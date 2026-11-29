@@ -207,18 +207,6 @@ a.card:focus-visible {
   margin-top: 0;
 }
 
-/* Long names in table cells may break, so a table fits a 320 px screen instead of scrolling. */
-@media (max-width: 50rem) {
-  .sl-markdown-content :is(td, th),
-  .sl-markdown-content :is(td, th) code {
-    overflow-wrap: anywhere;
-  }
-}
-[data-mode="reading"] .sl-markdown-content :is(td, th),
-[data-mode="reading"] .sl-markdown-content :is(td, th) code {
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 60rem) {
   .feature-grid,
   .cards.three,
