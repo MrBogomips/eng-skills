@@ -151,7 +151,7 @@ test("prepare prefers a skill's README, then a hand-written page, then the front
     "site/src/content/docs/skills/removed.md": "stale",
   });
   try {
-    const made = prepare(join(root, "site"));
+    const { made } = prepare(join(root, "site"));
     assert.deepEqual(made, [
       "agent helper: front matter",
       "skill bare: front matter",

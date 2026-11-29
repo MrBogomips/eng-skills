@@ -19,6 +19,7 @@ pnpm build                  # writes the generated pages, then astro build and t
 pnpm preview                # http://localhost:4321/eng-skills/
 node check.mjs              # the source check, with Node alone
 pnpm test                   # unit tests of the site's scripts
+pnpm i18n:status            # which translations are fresh, stale or missing
 ```
 
 The harness packages are private on GitHub Packages: a developer reads them with a classic token that has only
@@ -50,8 +51,10 @@ build (`pnpm build`, `pnpm dev`) and writes these pages, all ignored by git:
 | `agents/<name>` | The hand-written `pages/agents/<name>.mdx`; else a short page from the agent's `description` |
 
 A new skill or agent therefore gets its page, its sidebar entry and its card on the home page with no change to
-the site. Pages from a README or a description exist in English only: the Italian site shows them as untranslated
-pages, with Starlight's notice and `noindex`. When a skill gains a README, its hand-written pages stop being used:
+the site. Pages from a README or a description are translated by committed files under `i18n/it/` (see
+[Translating a generated page](#translating-a-generated-page)); without a translation, or once the English text has
+changed since it was translated, the Italian site shows the English page as untranslated, with Starlight's notice
+and `noindex`, and the build warns without failing. When a skill gains a README, its hand-written pages stop being used:
 `check.mjs` fails until they are deleted. `prepare.mjs` writes the new pages only once all of them were made, so a
 failure leaves the last good set in place.
 
@@ -71,6 +74,8 @@ go to `README.md` and, once the repository has one, to `DESIGN.md`.
 | `src/styles/site.css` | The home page's sections, cards, steps and calls to action, on the harness's tokens |
 | `scripts/pages.mjs` | Pure functions that turn the repository's files into pages |
 | `scripts/prepare.mjs` | Reads the repository and writes the generated pages |
+| `scripts/i18n.mjs` | Translations of the generated pages: freshness, the page made from each, and the `status`, `source` and `stamp` commands |
+| `i18n/it/` | The Italian translations of the generated pages: `setup.md`, `skills/<name>.md`, `agents/<name>.md` |
 
 ## Writing a page
 
@@ -93,8 +98,31 @@ reach the site at the next `pnpm build` or `pnpm dev`.
 Tone: a colleague explaining the plugin. Technical and exact, in full sentences; no marketing filler, no invented
 facts. Every claim must match the skill's `SKILL.md`, its references and scripts, or the README.
 
+## Translating a generated page
+
+A translation is a Markdown file in `i18n/it/`, named after the page (`setup.md`, `skills/<name>.md`,
+`agents/<name>.md`). Its front matter holds the Italian `title` and `description` (in the ranges above), the file
+the English page comes from (`source`) and the hash of the English text it was translated from (`sourceHash`):
+
+```bash
+pnpm i18n:status                                  # fresh, stale and missing translations (--check: exit 1 unless all fresh)
+node scripts/i18n.mjs source setup > setup.en.md  # the English text to translate, exactly as it is hashed
+node scripts/i18n.mjs stamp setup                 # after translating: record the current source and hash
+```
+
+The body keeps the English page's headings, in the same number and order: the build gives each Italian heading the
+anchor of its English twin, so links to `#project-configuration` work in both languages, and turns links to English
+pages (`/eng-skills/...`) into links to Italian ones. Code, commands, file names and the names of skills, agents
+and configuration keys stay in English. The Italian page's edit link goes to the English source, which the
+translation follows.
+
+When the English text changes, the translation goes stale: translate the new text, or update the old translation
+from the diff, then stamp it again. The 404 page has no Italian twin: GitHub Pages serves only the root
+`404.html`, so the Italian one is Starlight's untranslated fallback.
+
 ## Publishing
 
 `.github/workflows/pages.yml` checks the sources, runs the scripts' tests, builds the site with the harness's
 build checks, runs the browser and preview gates on every push to `main` that changes the site or a file it
-reads, and deploys `site/dist/` to GitHub Pages (the repository's Pages source must be "GitHub Actions").
+reads, and deploys `site/dist/` to GitHub Pages (the repository's Pages source must be "GitHub Actions"). A pull
+request that changes them runs the same checks and deploys nothing.

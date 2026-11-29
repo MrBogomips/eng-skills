@@ -76,3 +76,15 @@ test("reports AI attribution in a source", () => {
   const problems = problemsOf({ "site/pages/skills/demo.mdx": '## <a id="limits" />Limits\n\nCo-Authored-By: someone\n' });
   assert.ok(problems.some((p) => p.startsWith("pages/skills/demo.mdx: forbidden text")), problems.join("\n"));
 });
+
+test("reports a translation with unusable front matter, and one with no generated page to translate", () => {
+  const good = '---\ntitle: "Installa e configura eng-skills"\ndescription: "Come installare il plugin eng-skills e configurarlo per un progetto, dal README del repository."\nsource: "README.md"\nsourceHash: "sha256:0"\n---\n\nTesto.\n';
+  assert.deepEqual(problemsOf({ "site/i18n/it/setup.md": good, "site/i18n/it/skills/other.md": good.replace("README.md", "skills/other/SKILL.md") }), []);
+  assert.deepEqual(problemsOf({ "site/i18n/it/setup.md": '---\ntitle: "Breve"\n---\n', "site/i18n/it/skills/demo.md": good }), [
+    "i18n/it/setup.md: no description",
+    "i18n/it/setup.md: no source",
+    "i18n/it/setup.md: no sourceHash",
+    'i18n/it/setup.md: title is 18 characters with " · eng-skills", not 30 to 60',
+    "i18n/it/skills/demo.md: no generated page skills/demo to translate (it has a hand-written page, or the repository ships no such component)",
+  ]);
+});

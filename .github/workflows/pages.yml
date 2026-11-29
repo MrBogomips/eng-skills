@@ -70,7 +70,7 @@ jobs:
         run: node check.mjs
 
       - name: Unit tests of the site's scripts
-        run: node --test check.test.mjs scripts/prepare.test.mjs
+        run: node --test check.test.mjs scripts/prepare.test.mjs scripts/i18n.test.mjs
 
       - name: Install the site and the harness packages
         run: pnpm install --frozen-lockfile

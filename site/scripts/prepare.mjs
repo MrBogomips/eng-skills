@@ -5,13 +5,15 @@
 // - one page per skill (skills/<name>/) and per agent (agents/<name>.md), under skills/ and agents/. The
 //   source of each, in order of preference: the skill's own README.md; a hand-written page in pages/
 //   (pages/<kind>/<name>.mdx, with its Italian twin under pages/it/); a short page from the front matter.
-// Pages from a README or the front matter exist in English only: the Italian site shows them as
-// untranslated pages. A new skill or agent therefore gets its page, and its sidebar entry, with no change
-// to the site.
+// Pages from README.md, a skill's README or the front matter are translated by committed files under
+// i18n/<lang>/ (see scripts/i18n.mjs): a translation is used while the English text it was made from is
+// unchanged; otherwise, or with none, the Italian site shows the English page as untranslated, and the run
+// warns. A new skill or agent therefore gets its page, and its sidebar entry, with no change to the site.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TRANSLATED_LANGS, translate, translationPath } from "./i18n.mjs";
 import { parseFrontmatter, readmePage, setupPage, stubPage, writtenPage } from "./pages.mjs";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -47,21 +49,26 @@ function write(path, text) {
 }
 
 /**
- * The pages to write for the site in `site/`: `{ pages: Map<path, text>, made: string[] }`, where `made`
- * says how each component page was made. Reads only; throws on the first source it cannot turn into a page.
+ * The pages to write for the site in `site/`: `{ pages: Map<path, text>, made: string[], english, translations }`.
+ * `made` says how each component page was made; `english` holds the generated English pages that translations
+ * follow (page id → { text, source }); `translations` the state of each one's translation. Reads only; throws
+ * on the first source or translation it cannot turn into a page.
  */
 export function plan(site = SITE) {
   const repo = resolve(site, "..");
   const docs = join(site, "src/content/docs");
   const read = (path) => readFileSync(join(repo, path), "utf8");
   const dated = (path) => history(repo, path);
-  const pages = new Map([[join(docs, "setup.md"), setupPage(read("README.md"), dated("README.md"))]]);
+  const english = new Map([["setup", { text: setupPage(read("README.md"), dated("README.md")), source: "README.md" }]]);
+  const pages = new Map([[join(docs, "setup.md"), english.get("setup").text]]);
   const made = [];
   for (const c of components(repo)) {
     const out = (lang, ext) => join(docs, lang === "en" ? "" : lang, KINDS[c.kind], `${c.name}.${ext}`);
     const written = writtenSources(relative(repo, site), c);
     if (c.readme && existsSync(join(repo, c.readme))) {
-      pages.set(out("en", "md"), readmePage({ name: c.name, kind: c.kind, readme: read(c.readme), dir: c.dir, history: dated(c.readme) }));
+      const text = readmePage({ name: c.name, kind: c.kind, readme: read(c.readme), dir: c.dir, history: dated(c.readme) });
+      pages.set(out("en", "md"), text);
+      english.set(`${KINDS[c.kind]}/${c.name}`, { text, source: c.readme });
       const superseded = written.filter((p) => existsSync(join(repo, p)));
       made.push(`${c.kind} ${c.name}: README${superseded.length ? ` (no longer used, can be deleted: ${superseded.join(", ")})` : ""}`);
     } else if (existsSync(join(repo, written[0]))) {
@@ -71,11 +78,24 @@ export function plan(site = SITE) {
       made.push(`${c.kind} ${c.name}: written page`);
     } else {
       const { data } = parseFrontmatter(read(c.source));
-      pages.set(out("en", "md"), stubPage({ name: c.name, kind: c.kind, description: data.description, source: c.source, history: dated(c.source) }));
+      const text = stubPage({ name: c.name, kind: c.kind, description: data.description, source: c.source, history: dated(c.source) });
+      pages.set(out("en", "md"), text);
+      english.set(`${KINDS[c.kind]}/${c.name}`, { text, source: c.source });
       made.push(`${c.kind} ${c.name}: front matter`);
     }
   }
-  return { pages, made };
+  const translations = [];
+  for (const lang of TRANSLATED_LANGS) {
+    for (const [id, page] of english) {
+      const file = `${relative(repo, site)}/${translationPath(lang, id)}`;
+      const path = join(repo, file);
+      const translation = existsSync(path) ? readFileSync(path, "utf8") : undefined;
+      const result = translate({ english: page.text, translation, lang, file, history: dated(file) });
+      if (result.page) pages.set(join(docs, lang, `${id}.md`), result.page);
+      translations.push({ lang, id, file, state: result.state, reason: result.reason });
+    }
+  }
+  return { pages, made, english, translations };
 }
 
 /** The hand-written pages of a component, English then Italian, as repository paths. */
@@ -88,18 +108,25 @@ export function writtenSources(siteDir, c) {
  * made, so a failure leaves the last good set in place. Returns how each component page was made.
  */
 export function prepare(site = SITE) {
-  const { pages, made } = plan(site);
+  const { pages, made, translations } = plan(site);
   const docs = join(site, "src/content/docs");
   for (const lang of LANGS) for (const dir of Object.values(KINDS)) rmSync(join(docs, lang === "en" ? "" : lang, dir), { recursive: true, force: true });
+  for (const lang of TRANSLATED_LANGS) rmSync(join(docs, lang, "setup.md"), { force: true });
   for (const [path, text] of pages) write(path, text);
-  return made;
+  return { made, translations };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const made = prepare();
+    const { made, translations } = prepare();
     console.log(`prepare: setup page and ${made.length} component pages written`);
     for (const line of made) console.log(`  ${line}`);
+    const fresh = translations.filter((t) => t.state === "fresh");
+    console.log(`prepare: ${fresh.length} of ${translations.length} generated pages translated`);
+    for (const t of translations.filter((t) => t.state !== "fresh")) {
+      const why = t.state === "stale" ? `stale, ${t.reason}` : `missing, no ${t.file}`;
+      console.warn(`prepare: warning: ${t.lang}/${t.id} shows the English page untranslated (${why}); see pnpm i18n:status`);
+    }
   } catch (err) {
     console.error(`prepare: ${err.message}`);
     process.exit(1);
