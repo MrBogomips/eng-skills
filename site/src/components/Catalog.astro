@@ -1,0 +1,44 @@
+---
+// The skills and agents the site has pages for, as cards: read from the docs collection, so a component the
+// repository adds appears here with no change to the page. On the Italian home a component with no Italian
+// page links its untranslated page and says that it is in English.
+import { getCollection } from "astro:content";
+
+interface Props {
+  lang: "en" | "it";
+}
+const { lang } = Astro.props;
+const LABELS = {
+  en: { skills: "Skill", agents: "Agent", english: "" },
+  it: { skills: "Skill", agents: "Agente", english: "Pagina in inglese" },
+};
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const entries = await getCollection("docs");
+const byId = new Map(entries.map((e) => [e.id, e]));
+const items = entries
+  .filter((e) => /^(skills|agents)\/[^/]+$/.test(e.id))
+  .map((e) => {
+    const [kind, name] = e.id.split("/");
+    const local = lang === "en" ? e : byId.get(`${lang}/${e.id}`);
+    return {
+      kind,
+      name: e.data.sidebar?.label ?? name,
+      description: (local ?? e).data.description,
+      href: `${base}${lang === "en" ? "" : `${lang}/`}${e.id}/`,
+      english: !local,
+    };
+  })
+  .sort((a, b) => b.kind.localeCompare(a.kind) || a.name.localeCompare(b.name));
+---
+<div class="cards two catalog">
+  {
+    items.map((item) => (
+      <a class="card" href={item.href}>
+        <span class="num">{LABELS[lang][item.kind as "skills" | "agents"]}</span>
+        <span class="card-title">{item.name}</span>
+        <span class="card-text">{item.description}</span>
+        {item.english && <span class="card-note" lang={lang}>{LABELS[lang].english}</span>}
+      </a>
+    ))
+  }
+</div>

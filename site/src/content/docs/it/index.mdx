@@ -1,0 +1,118 @@
+---
+title: "eng-skills: skill di ingegneria per Claude Code"
+description: "Un plugin per Claude Code che aiuta i tuoi agenti a scrivere documentazione adatta a chi la legge, tecnicamente accurata e al passo con il codice."
+template: splash
+hero:
+  title: "La documentazione che scrivono i tuoi agenti, <em>pensata per chi la legge.</em>"
+  tagline: "eng-skills è un plugin per Claude Code dedicato al lavoro di ingegneria intorno al codice, a partire dalla documentazione: ogni testo scritto per chi lo leggerà davvero, riscritture controllate per non perdere comandi, valori o link e, prima di consegnare un branch, l'elenco delle pagine che le modifiche rendono errate."
+  actions:
+    - text: "Scopri le skill"
+      link: "/eng-skills/it/skills/technical-writing/"
+      icon: right-arrow
+    - text: "Installa e configura"
+      link: "/eng-skills/it/setup/"
+      variant: minimal
+---
+
+import { Code } from '@astrojs/starlight/components';
+import Catalog from '../../../components/Catalog.astro';
+import RepoDocs from '../../../components/RepoDocs.astro';
+import Version from '../../../components/Version.astro';
+import { installCommands } from '../../../lib/repo.mjs';
+
+export const install = installCommands();
+
+Si installa in Claude Code dal marketplace `mrbogomips`:
+
+<Code lang={install.lang} code={install.code} />
+
+Gli script inclusi nelle skill richiedono solo Python 3 e la libreria standard; per `docs-impact` serve anche Git 2.28 o successivo.
+
+<div class="feature">
+  <p class="eyebrow">Il problema</p>
+
+  ## <a id="where-agent-written-documentation-goes-wrong" />Dove sbagliano gli agenti quando scrivono documentazione.
+
+  <div class="cards three">
+    <div class="card">
+      <span class="num">01</span>
+
+      ### <a id="internal-references-in-published-text" />Riferimenti interni nei testi pubblicati
+
+      Un agente che conosce gli ID dei requisiti, le chiavi dei ticket e i nomi dei servizi tende a riportarli in tutto ciò che scrive: nei commenti di documentazione, nelle descrizioni OpenAPI e nelle note di rilascio. Chi legge quei testi non può aprire il tuo tracker: nel migliore dei casi quegli ID sono solo rumore, nel peggiore una fuga di informazioni.
+    </div>
+
+    <div class="card">
+      <span class="num">02</span>
+
+      ### <a id="documentation-that-trails-the-code" />Documentazione che resta indietro rispetto al codice
+
+      Un branch rinomina un flag o elimina una variabile d'ambiente, mentre il README e la guida utente continuano a descrivere il comportamento precedente. Per trovare le pagine da correggere bisogna rileggerle tutte confrontandole con il diff, un passaggio facile da saltare prima del merge.
+    </div>
+
+    <div class="card">
+      <span class="num">03</span>
+
+      ### <a id="rewrites-that-lose-facts" />Riscritture che perdono dettagli tecnici
+
+      Basta un "accorcialo" per far sparire, insieme alla prosa, un valore predefinito, un flag o un'avvertenza. Chi rilegge il proprio testo, persona o agente che sia, tende a vedere ciò che voleva scrivere invece di quello che c'è sulla pagina.
+    </div>
+  </div>
+</div>
+
+<div class="feature">
+  <p class="eyebrow">Cosa ottieni</p>
+
+  ## <a id="text-that-fits-its-reader-and-docs-that-keep-up" />Testi adatti a chi li legge e documentazione al passo con il codice.
+
+  <div class="ticks">
+    - **Ogni testo scritto per chi deve leggerlo.** La destinazione del testo definisce il pubblico: gli utenti consultano ciò che viene pubblicato, chi contribuisce legge il sorgente. Gli ID dei requisiti restano nei commenti di implementazione e nelle specifiche, dove servono per la tracciabilità, mentre il testo pubblicato descrive il comportamento.
+    - **Riscritture e traduzioni che conservano il contenuto tecnico.** Il testo accorciato o tradotto mantiene comandi, flag, numeri, avvertenze e link: uno script confronta questi elementi tra le due versioni prima che tu accetti quella nuova.
+    - **Un report sulla documentazione prima di ogni consegna.** Il report elenca le sezioni che le modifiche del branch rendono sbagliate o incomplete, i nuovi comandi e le nuove opzioni che nessuna pagina documenta e le pagine assenti dalla navigazione del sito. Non tocca la documentazione: decidi tu cosa correggere.
+    - **Un revisore che non ha scritto il testo.** Un agente separato, in sola lettura, rivede la documentazione e ordina i rilievi per gravità, a partire dalle fughe di informazioni.
+  </div>
+</div>
+
+<div class="feature">
+  <p class="eyebrow">Per chi è</p>
+
+  ## <a id="teams-whose-agents-write-more-than-code" />Per i team i cui agenti non scrivono solo codice.
+
+  <p class="sub">Se Claude Code scrive commenti di documentazione, guide di riferimento delle API, manuali utente, note di rilascio o email di annuncio, eng-skills porta in quei testi il rigore di un technical writer. È adatto sia a chi documenta da solo una libreria sia a un team che pubblica un'API per i partner.</p>
+
+  <div class="steps">
+    1. ### <a id="install" />Installa
+       Aggiungi il marketplace e installa il plugin con i due comandi in cima alla pagina.
+    2. ### <a id="describe-your-project" />Descrivi il progetto
+       Se vuoi, aggiungi al file `CLAUDE.md` o `AGENTS.md` del progetto una sezione `## Documentation` con i formati degli ID, i file che pubblichi e la lingua dei documenti. Senza questa sezione, le skill deducono quello che possono. Vedi [Installa e configura eng-skills](/eng-skills/it/setup/).
+    3. ### <a id="work-as-usual" />Lavora come sempre
+       Chiedi la documentazione come fai di solito: le skill intervengono quando il compito lo richiede. Prima di aprire la pull request finale, chiedi quali parti della documentazione tocca il branch:
+       ```text wrap
+       quale documentazione tocca questo branch?
+       ```
+  </div>
+</div>
+
+<div class="feature">
+  <p class="eyebrow">Cosa c'è oggi</p>
+
+  ## <a id="built-one-skill-at-a-time" />Costruito una skill alla volta, quando il lavoro lo richiede.
+
+  <p class="sub">eng-skills è in sviluppo attivo: prima viene la documentazione, poi l'architettura e il design. La versione attuale è la <Version />, con le skill e gli agenti qui sotto:</p>
+
+  <Catalog lang="it" />
+
+  Ogni pagina spiega quando Claude Code usa la skill o l'agente, cosa produce e dove si ferma.
+</div>
+
+<div class="cta-band">
+  <div>
+    ## <a id="the-repository" />Il repository
+
+    Il README elenca tutti i componenti e spiega come configurare un progetto e provare il plugin da un checkout.
+
+    <RepoDocs lang="it" />
+
+    Il plugin è distribuito con licenza MIT.
+  </div>
+</div>

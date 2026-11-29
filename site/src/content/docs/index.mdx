@@ -1,0 +1,118 @@
+---
+title: "eng-skills: engineering skills for Claude Code"
+description: "A Claude Code plugin to help your agents write documentation that fits its readers, preserves technical facts and keeps up with the code."
+template: splash
+hero:
+  title: "Documentation your agents write, <em>fit for the people who read it.</em>"
+  tagline: "eng-skills is a Claude Code plugin for the engineering work around the code, starting with documentation. It writes each piece for its actual reader, checks rewrites for lost commands, values and links, and flags the pages a branch leaves inaccurate before you hand it over."
+  actions:
+    - text: "Explore the skills"
+      link: "/eng-skills/skills/technical-writing/"
+      icon: right-arrow
+    - text: "Install and configure"
+      link: "/eng-skills/setup/"
+      variant: minimal
+---
+
+import { Code } from '@astrojs/starlight/components';
+import Catalog from '../../components/Catalog.astro';
+import RepoDocs from '../../components/RepoDocs.astro';
+import Version from '../../components/Version.astro';
+import { installCommands } from '../../lib/repo.mjs';
+
+export const install = installCommands();
+
+Install eng-skills in Claude Code from the `mrbogomips` marketplace:
+
+<Code lang={install.lang} code={install.code} />
+
+The scripts bundled with the skills need only Python 3 and its standard library; `docs-impact` also needs Git 2.28 or later.
+
+<div class="feature">
+  <p class="eyebrow">The problem</p>
+
+  ## <a id="where-agent-written-documentation-goes-wrong" />Where agent-written documentation goes wrong.
+
+  <div class="cards three">
+    <div class="card">
+      <span class="num">01</span>
+
+      ### <a id="internal-references-in-published-text" />Internal references in published text
+
+      An agent that knows your requirement IDs, ticket keys and service names easily carries them into whatever it writes: doc comments, OpenAPI descriptions and release notes. Your readers cannot open your tracker, so those references are noise at best and a leak at worst.
+    </div>
+
+    <div class="card">
+      <span class="num">02</span>
+
+      ### <a id="documentation-that-trails-the-code" />Documentation that trails the code
+
+      A branch renames a flag or drops an environment variable, while the README and user guide still describe the old behaviour. Finding what needs updating means checking every page against the diff, a step that is easy to skip before merging.
+    </div>
+
+    <div class="card">
+      <span class="num">03</span>
+
+      ### <a id="rewrites-that-lose-facts" />Rewrites that lose facts
+
+      Telling an agent to "make it shorter" cuts a default, a flag or a warning along with the extra words. Any writer reviewing their own text, human or agent, tends to see what they meant to write rather than what is on the page.
+    </div>
+  </div>
+</div>
+
+<div class="feature">
+  <p class="eyebrow">What you get</p>
+
+  ## <a id="text-that-fits-its-reader-and-docs-that-keep-up" />Documentation that fits its readers and keeps up with the code.
+
+  <div class="ticks">
+    - **Each document written for the readers it reaches.** Where a document ends up determines who reads it: users read what gets published, while contributors read the source. Requirement IDs stay in implementation comments and specs to preserve traceability; published text describes the behaviour instead.
+    - **Rewrites and translations that keep the technical facts.** Shortened or translated documentation keeps its commands, flags, numbers, warnings and links. Before you accept a new version, a script compares those items against the original.
+    - **A documentation report before each delivery.** Before you hand over a branch, a report lists the sections it leaves wrong or incomplete, new commands and options that no page documents and pages missing from the site navigation. It leaves the documentation untouched; you decide what to fix.
+    - **A reviewer that did not write the text.** A separate read-only agent reviews the documentation and ranks its findings by severity, leaks first.
+  </div>
+</div>
+
+<div class="feature">
+  <p class="eyebrow">Who it is for</p>
+
+  ## <a id="teams-whose-agents-write-more-than-code" />Teams whose agents write more than code.
+
+  <p class="sub">If Claude Code writes your doc comments, API references, user manuals, release notes or the email announcing a release, eng-skills brings a technical writer's discipline to them. It suits a single developer documenting a library as well as a team publishing an API to partners.</p>
+
+  <div class="steps">
+    1. ### <a id="install" />Install
+       Add the marketplace and install the plugin with the two commands at the top of this page.
+    2. ### <a id="describe-your-project" />Describe your project
+       Optionally, add a `## Documentation` section to your project's `CLAUDE.md` or `AGENTS.md` with your ID patterns, the files you publish and the document language. Without that section, the skills infer what they can. See [Install and configure eng-skills](/eng-skills/setup/).
+    3. ### <a id="work-as-usual" />Work as usual
+       Ask for documentation as you normally would; the skills activate when the task fits. Before you open the final pull request, ask what the branch changes in the documentation:
+       ```text wrap
+       which documentation does this branch affect?
+       ```
+  </div>
+</div>
+
+<div class="feature">
+  <p class="eyebrow">What ships today</p>
+
+  ## <a id="built-one-skill-at-a-time" />Built one skill at a time, as the work calls for it.
+
+  <p class="sub">eng-skills is under active development. Documentation comes first; architecture and design come next. Version <Version /> includes these skills and agents:</p>
+
+  <Catalog lang="en" />
+
+  Each page explains when Claude Code uses the skill or agent, what it produces and where it stops.
+</div>
+
+<div class="cta-band">
+  <div>
+    ## <a id="the-repository" />The repository
+
+    The README lists every component and explains how to configure a project and try the plugin from a checkout.
+
+    <RepoDocs lang="en" />
+
+    The plugin is released under the MIT license.
+  </div>
+</div>

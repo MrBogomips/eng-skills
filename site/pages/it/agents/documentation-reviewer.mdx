@@ -1,0 +1,62 @@
+---
+title: "Agente documentation-reviewer"
+description: "Un subagent in sola lettura che rivede la documentazione senza averla scritta: rilievi per gravità, prima le fughe di informazioni, ognuno con la correzione."
+sidebar:
+  label: documentation-reviewer
+---
+
+L'agente rivede i testi tecnici come farebbe un technical writer esperto che non li ha scritti. Esamina direttamente il
+testo e il codice, anziché basarsi su resoconti altrui, e non modifica mai i file. Applica i controlli della skill
+[technical-writing](/eng-skills/it/skills/technical-writing/).
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Usalo dopo che la documentazione è stata scritta, modificata o riscritta: commenti di documentazione, descrizioni di
+API, file OpenAPI, messaggi di errore, pagine di concetti, guide rapide, guide pratiche, pagine di componente, manuali
+utente, note di rilascio, commenti di implementazione, oppure email e aggiornamenti di stato per lettori esterni.
+
+Passagli i file, oppure una base git per il confronto, senza aggiungere la valutazione di chi li ha scritti: la
+revisione dà risultati migliori quando parte dal solo testo.
+
+```text
+usa l'agente documentation-reviewer sui file cambiati rispetto a main
+```
+
+Una volta completato il report, la skill [docs-impact](/eng-skills/it/skills/docs-impact/) propone questo agente per
+una revisione rapida delle pagine coinvolte.
+
+## <a id="what-it-checks" />Cosa controlla
+
+Per prima cosa esegue la scansione delle fughe di informazioni sui file da rivedere. Poi verifica:
+
+- **fughe di informazioni che la scansione non rileva**: nomi interni di servizi, code o tabelle, comandi operativi,
+  nomi in codice, nomi di persone, dati reali di clienti negli esempi, TODO o scuse nei testi per gli utenti;
+- **pubblico sbagliato**, e l'errore opposto: ID rimossi da registri delle decisioni, specifiche o commenti di
+  implementazione, dove invece servono a chi contribuisce;
+- **contratti incompleti**: se, nel confronto con il codice, il testo omette cosa fa un elemento, gli input, gli output,
+  gli errori, le garanzie o ciò che è provvisorio;
+- **fatti inventati o superati**, compresa la documentazione rimasta indietro dopo una modifica al comportamento nello
+  stesso diff;
+- **commenti che raccontano la storia** invece di spiegare il codice com'è ora;
+- **diagrammi**: se mancano dove un flusso o un ciclo di vita ne richiede uno, se sono superflui, se espongono dettagli
+  interni agli utenti o se sono privi di un equivalente testuale;
+- **struttura e registro**: se il testo segue lo schema del proprio tipo di contenuto e si adatta al lettore e al
+  canale;
+- **fedeltà**, quando la modifica riscrive o traduce un testo esistente: ogni elemento tecnico perso o aggiunto senza
+  giustificazione.
+
+## <a id="what-it-produces" />Cosa produce
+
+Restituisce un elenco di rilievi ordinati per gravità: prima le fughe di informazioni, poi i fatti errati, inventati o
+persi, infine le lacune, la struttura e la forma. Ogni rilievo indica il file e la riga, la categoria, il problema in
+una frase, la conseguenza per il lettore e una correzione concreta e applicabile. La risposta si chiude con ciò che ha
+controllato senza trovare problemi, seguito dai comandi di scansione e di controllo di fedeltà con il relativo output.
+Se non ci sono rilievi, lo dice in modo esplicito.
+
+## <a id="limits" />Limiti
+
+- Non modifica mai i file: legge, cerca ed esegue la scansione delle fughe di informazioni e, per una riscrittura, il
+  controllo di fedeltà. Le correzioni spettano a te o a
+  [documentation-writer](/eng-skills/it/agents/documentation-writer/).
+- Rivede solo i file che gli passi, oppure quelli modificati rispetto alla base git insieme ai file non tracciati: non
+  controlla l'intera documentazione.

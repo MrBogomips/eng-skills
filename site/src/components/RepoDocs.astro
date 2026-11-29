@@ -1,0 +1,23 @@
+---
+// Links to the repository's top-level documents: the README, and DESIGN.md once the repository has one.
+import { repoDocuments } from "../lib/repo.mjs";
+
+interface Props {
+  lang: "en" | "it";
+}
+const { lang } = Astro.props;
+const LABELS = {
+  en: { "README.md": "Read the README", "DESIGN.md": "Read the design notes" },
+  it: { "README.md": "Leggi il README", "DESIGN.md": "Leggi le note di design" },
+};
+const documents = repoDocuments();
+---
+<div class="ctas">
+  {
+    documents.map((doc, i) => (
+      <a class={`btn ${i === 0 ? "btn-primary" : "btn-ghost"}`} href={doc.href}>
+        {LABELS[lang][doc.file as "README.md" | "DESIGN.md"]}
+      </a>
+    ))
+  }
+</div>

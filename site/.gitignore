@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+# Written by scripts/prepare.mjs before every build, from the repository's own files (README.md, the skills'
+# READMEs and frontmatter, and the hand-written pages in pages/): the site keeps no second copy of them.
+src/content/docs/setup.md
+src/content/docs/skills/
+src/content/docs/agents/
+src/content/docs/it/skills/
+src/content/docs/it/agents/

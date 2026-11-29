@@ -1,0 +1,100 @@
+# Documentation site
+
+The source of <https://mrbogomips.github.io/eng-skills/>, in English (at the root) and Italian (under `it/`),
+with a dark and a light theme.
+
+It is an Astro site on Starlight, themed and checked by the MrBogomips site harness: `@mrbogomips/theme` gives
+the look, the header and footer, the language switch and the theme toggles; `@mrbogomips/seo` gives the
+metadata, the sitemap, `llms.txt`, the Markdown copies and the gates. The site's URL, base path, languages, mark
+and inks come from its entry, `eng-skills`, in the harness's registry.
+
+## Build and preview
+
+Requirements: Node 24 and pnpm 11.
+
+```bash
+cd site
+pnpm install
+pnpm build                  # writes the generated pages, then astro build and the harness's build checks
+pnpm preview                # http://localhost:4321/eng-skills/
+node check.mjs              # the source check, with Node alone
+pnpm test                   # unit tests of the site's scripts
+```
+
+The harness packages are private on GitHub Packages: a developer reads them with a classic token that has only
+`read:packages`, in the user-level `~/.npmrc`, never in the repository; the site's own `.npmrc` only names the
+registry of the `@mrbogomips` scope.
+
+## Gates
+
+```bash
+pnpm exec mrbogomips-seo check:static dist --site eng-skills
+pnpm exec mrbogomips-seo check:browser dist --site eng-skills    # needs: pnpm exec playwright install chromium
+pnpm exec mrbogomips-seo check:previews dist --site eng-skills
+```
+
+`check.mjs` adds what the gates do not see: the README's Installation section has the install commands, every
+hand-written page exists in both languages and belongs to a skill or agent the repository ships (and not to one
+whose README now gives its page), Italian pages link Italian pages, every link to a page or an anchor finds it,
+and no source carries AI attribution.
+
+## Where the pages come from
+
+The site keeps no second copy of what the repository already says. `scripts/prepare.mjs` runs before every
+build (`pnpm build`, `pnpm dev`) and writes these pages, all ignored by git:
+
+| Page | Written from |
+| --- | --- |
+| `setup.md` (Install and configure) | The Installation, Usage and Configuration sections of `README.md`, in README order |
+| `skills/<name>` | The skill's own `README.md` if it has one; else the hand-written `pages/skills/<name>.mdx`; else a short page from the `description` in its `SKILL.md` |
+| `agents/<name>` | The hand-written `pages/agents/<name>.mdx`; else a short page from the agent's `description` |
+
+A new skill or agent therefore gets its page, its sidebar entry and its card on the home page with no change to
+the site. Pages from a README or a description exist in English only: the Italian site shows them as untranslated
+pages, with Starlight's notice and `noindex`. When a skill gains a README, its hand-written pages stop being used:
+`check.mjs` fails until they are deleted. `prepare.mjs` writes the new pages only once all of them were made, so a
+failure leaves the last good set in place.
+
+The home page also reads the repository at build time: the install commands are the first code block of the
+README's Installation section, the version comes from `.claude-plugin/plugin.json`, and the links at the bottom
+go to `README.md` and, once the repository has one, to `DESIGN.md`.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `astro.config.mjs` | One call to the harness's `defineSiteConfig`: title, sidebar, edit link, styles |
+| `src/content/docs/` | The home page (`index.mdx`, `it/index.mdx`) and the 404 page; the generated pages land here too |
+| `pages/` | The hand-written skill and agent pages, English under `pages/<kind>/` and Italian under `pages/it/<kind>/` |
+| `src/components/` | `Catalog` (the skills and agents as cards), `RepoDocs` (README and DESIGN links), `Version` |
+| `src/lib/repo.mjs` | Reading the version, the install commands and the top-level documents |
+| `src/styles/site.css` | The home page's sections, cards, steps and calls to action, on the harness's tokens |
+| `scripts/pages.mjs` | Pure functions that turn the repository's files into pages |
+| `scripts/prepare.mjs` | Reads the repository and writes the generated pages |
+
+## Writing a page
+
+A page is an MDX file with a `title`, a `description` and a `sidebar.label` (the component's name). The gates
+want the title, once the template adds ` · eng-skills`, between 30 and 60 characters, and a description of 70 to
+160. Every hand-written page has an Italian twin with the same file name under `pages/it/`. Edits to `pages/`
+reach the site at the next `pnpm build` or `pnpm dev`.
+
+- **Headings** carry a fixed anchor before their text: `## <a id="limits" />Limits`. Links to a heading use the
+  anchor (`/eng-skills/skills/docs-impact/#limits`), so they survive a change of wording and work the same in both
+  languages.
+- **Links** between pages are absolute paths with the base: `/eng-skills/setup/` in English,
+  `/eng-skills/it/setup/` in Italian.
+- **No relative imports**: a hand-written page is copied into `src/content/docs/` before the build, so a path
+  relative to `pages/` would not resolve there. Import from `src/` with a path relative to the copy, as
+  `index.mdx` does.
+- A skill page says what the skill does, when Claude Code uses it, how to invoke it, what it produces and its
+  limits. It distils `SKILL.md` for a reader who uses the skill; it never copies it.
+
+Tone: a colleague explaining the plugin. Technical and exact, in full sentences; no marketing filler, no invented
+facts. Every claim must match the skill's `SKILL.md`, its references and scripts, or the README.
+
+## Publishing
+
+`.github/workflows/pages.yml` checks the sources, runs the scripts' tests, builds the site with the harness's
+build checks, runs the browser and preview gates on every push to `main` that changes the site or a file it
+reads, and deploys `site/dist/` to GitHub Pages (the repository's Pages source must be "GitHub Actions").

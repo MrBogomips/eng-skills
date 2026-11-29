@@ -1,0 +1,48 @@
+---
+title: "Skill docs-impact"
+description: "Prima di consegnare un branch, indica quali sezioni della documentazione le modifiche rendono errate, incomplete o irraggiungibili e come intervenire."
+sidebar:
+  label: docs-impact
+---
+
+Quando un branch modifica il codice, la documentazione pubblica continua a descrivere com'era prima. Prima di consegnare il branch, questa skill elenca le sezioni della documentazione diventate sbagliate, incomplete o irraggiungibili, indicando per ognuna quale intervento serve. Si limita a leggere e segnalare: non modifica nessuna pagina né prepara testo sostitutivo, quindi la correzione resta un passaggio separato che decidi tu.
+
+## <a id="when-it-is-used" />Quando la usa Claude Code
+
+Claude Code la usa prima della consegna di un branch: quando apri o aggiorni la pull request finale, quando lo passi a qualcun altro o quando dici che il lavoro è finito. Puoi anche chiedere direttamente su quale documentazione incide una modifica, un intervallo di commit o un branch:
+
+```text
+quale documentazione tocca questo branch?
+```
+
+La documentazione analizzata può essere il README, una guida utente, le pagine di riferimento delle API o un sito GitHub Pages, in formato Markdown, MDX, reStructuredText, AsciiDoc o HTML. Scrivere o rivedere la documentazione spetta invece a [technical-writing](/eng-skills/it/skills/technical-writing/) e ai due agenti dedicati.
+
+## <a id="how-it-works" />Come funziona
+
+1. **Ricava gli input** dalla sezione `## Documentation` del progetto, se presente: l'insieme dei documenti da controllare, un'eventuale documentazione tenuta fuori dal repository, una mappatura tra i glob del codice e le pagine che lo documentano e l'indicazione se cercare un sito GitHub Pages. Per i dettagli, consulta [Installa e configura eng-skills](/eng-skills/it/setup/). Come base usa il branch di destinazione della pull request, se indicato da te o dal progetto; altrimenti ripiega sul branch predefinito di `origin`, poi su `main` e infine su `master`.
+2. **Esegue lo scanner incluso**, `docs_impact.py`. Lo scanner estrae i termini pubblici toccati dal diff (flag, variabili d'ambiente, route, simboli e chiavi di configurazione) e individua le sezioni che li citano o a cui punta una mappatura dichiarata. Riconosce inoltre il generatore del sito (Docusaurus, MkDocs, Jekyll o un sito GitHub Pages statico) per associare a ogni sezione l'URL pubblicato, quando riesce a ricavarlo, e controllare la navigazione.
+3. **Completa il report con la propria valutazione.** Legge il diff e le sezioni segnalate dallo scanner per aggiungere ciò che l'analisi automatica non può cogliere: gli interventi necessari con i valori vecchi e nuovi, le sezioni il cui testo discorsivo descrive un comportamento cambiato senza condividere termini con il diff (un timeout predefinito, un codice di stato, l'ordine dei passaggi), le righe che risultano falsi positivi, i nuovi elementi pubblici non documentati, le nuove pagine assenti dalla navigazione e un verdetto in una frase.
+
+## <a id="what-it-produces" />Cosa produce
+
+La skill genera un report in Markdown, salvato nella cartella temporanea della sessione se non indichi un percorso. Ogni riga indica una sezione (percorso e ancora), l'URL pubblicato quando disponibile, i termini trovati con la riga di codice che li ha modificati e uno di tre possibili interventi. Una stessa sezione può avere una riga per ogni intervento necessario:
+
+- `update`: un elemento è stato rinominato o un valore è cambiato, quindi il testo va rivisto;
+- `obsolete`: un elemento è stato rimosso senza un sostituto, quindi la parte che lo riguarda va eliminata;
+- `check`: una mappatura dichiarata punta alla sezione senza termini in comune, quindi va riletta alla luce della modifica.
+
+Il report elenca anche i nuovi elementi (flag, variabili, route e simboli) non citati in alcuna sezione, le nuove pagine assenti dalla navigazione, le sezioni che il branch aggiorna già e, per ogni pagina coinvolta, i file di codice da consultare in parallelo.
+
+Al termine, la skill risponde con un breve riepilogo e propone il passo successivo senza eseguirlo: usare l'agente [documentation-writer](/eng-skills/it/agents/documentation-writer/) per applicare le modifiche oppure [documentation-reviewer](/eng-skills/it/agents/documentation-reviewer/) per rivedere le pagine coinvolte.
+
+## <a id="limits" />Limiti
+
+- Lo scanner individua solo ciò che condivide un termine con il diff e quanto mappi esplicitamente. I comportamenti descritti solo nel testo discorsivo restano affidati alla valutazione, quindi un report vuoto non equivale da solo a "nessun impatto".
+- Non esegue la build del sito e non segue alcun link: non controlla quindi link interrotti, redirect, documentazione multiversione, traduzioni o personalizzazioni del tema.
+- Per impostazione predefinita controlla il README, `docs/`, `doc/` e i file Markdown di primo livello, limitandosi ai formati di documentazione: changelog, file OpenAPI e output di build come `site/` restano esclusi. La configurazione del progetto può modificare l'insieme dei documenti e aggiungere altre esclusioni.
+- Il report elenca al massimo 50 impatti e indica quanti ne ha omessi.
+- Se la documentazione si trova fuori dal repository, non può rilevare quali sezioni il branch aggiorna già e salta il controllo della navigazione.
+- Lo scanner legge la configurazione del sito con pattern applicati riga per riga: non vede i valori calcolati durante la build e usa quelli predefiniti.
+- Controlla la navigazione solo quando è definita in modo esplicito (un `nav:` di MkDocs o una sidebar di Docusaurus scritta a mano).
+- Richiede Git 2.28 o successivo.
+- Quando lo scanner non può essere eseguito (per un argomento errato, un errore di Git o un branch di base non risolvibile), la skill lo segnala e non dichiara mai "nessun impatto".
