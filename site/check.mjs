@@ -4,11 +4,13 @@
 // source; a README with no install commands for the home page; a hand-written page in one language only; a
 // hand-written page for a skill or agent the repository does not ship, or that the skill's own README has
 // replaced; a link between pages that leaves the page's language; a link to a page that will not exist or to
-// an anchor the target page does not declare. Prints one line per problem.
+// an anchor the target page does not declare; a translation in i18n/ with incomplete front matter, a title or
+// description out of range, or no generated page to translate. Prints one line per problem.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readmeInstall } from "./scripts/pages.mjs";
+import { TRANSLATED_LANGS, translationProblems } from "./scripts/i18n.mjs";
+import { parseFrontmatter, readmeInstall } from "./scripts/pages.mjs";
 import { components } from "./scripts/prepare.mjs";
 
 /** AI attribution and AI-service links: never in the site, the commits or the pull request. */
@@ -69,7 +71,7 @@ function writtenPages(siteDir) {
 
 export function checkSources(siteDir, repoDir = resolve(siteDir, "..")) {
   const problems = [];
-  const sources = ["src", "pages", "scripts", "astro.config.mjs", "README.md"]
+  const sources = ["src", "pages", "i18n", "scripts", "astro.config.mjs", "README.md"]
     .flatMap((p) => (statSync(join(siteDir, p), { throwIfNoEntry: false })?.isDirectory() ? walk(join(siteDir, p)) : [join(siteDir, p)]))
     .filter((f) => existsSync(f) && /\.(mdx?|astro|mjs|ts|css|json)$/.test(f));
   for (const file of sources) {
@@ -92,6 +94,18 @@ export function checkSources(siteDir, repoDir = resolve(siteDir, "..")) {
       if (id !== "404" && !pages[other].has(id)) problems.push(`${relative(siteDir, page.file)}: no ${other === "it" ? "Italian" : "English"} page`);
       if (/^(skills|agents)\//.test(id) && !shipped.has(id)) problems.push(`${relative(siteDir, page.file)}: the repository ships no ${id.replace(/s\//, " ")}`);
       if (withReadme.has(id)) problems.push(`${relative(siteDir, page.file)}: the page now comes from the skill's README; delete this file`);
+    }
+  }
+
+  // Translations of the generated pages: usable front matter, and a generated page to translate.
+  const translatable = new Set(["setup", ...[...shipped].filter((id) => !pages.en.has(id))]);
+  for (const lang of TRANSLATED_LANGS) {
+    const dir = join(siteDir, "i18n", lang);
+    for (const file of walk(dir).filter((f) => f.endsWith(".md"))) {
+      const id = relative(dir, file).slice(0, -3);
+      const where = relative(siteDir, file);
+      if (!translatable.has(id)) problems.push(`${where}: no generated page ${id} to translate (it has a hand-written page, or the repository ships no such component)`);
+      for (const p of translationProblems(parseFrontmatter(readFileSync(file, "utf8")).data)) problems.push(`${where}: ${p}`);
     }
   }
 
