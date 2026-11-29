@@ -19,6 +19,15 @@ and any file marked as published.
 The `docs-impact` skill bundles `scripts/docs_impact.py` (Python 3, standard library only). The script compares the
 branch with its base and reports the documentation sections that the change affects.
 
+## Installation
+
+```text
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install eng-skills@mrbogomips
+```
+
+To try the plugin from a checkout instead, see [Development](#development).
+
 ## Project configuration
 
 The skills read an optional `## Documentation` section in the target project's `CLAUDE.md` or `AGENTS.md`:
