@@ -1,0 +1,59 @@
+---
+title: "Agente documentation-writer"
+description: "Un subagent che svolge nel proprio contesto un lavoro di documentazione circoscritto: l'API pubblica di un modulo, una guida o i commenti dopo una modifica."
+sidebar:
+  label: documentation-writer
+---
+
+L'agente lavora come un technical writer dentro il tuo repository, in un contesto separato. Gli affidi un lavoro di
+documentazione ben delimitato e lo svolge seguendo la skill
+[technical-writing](/eng-skills/it/skills/technical-writing/), mentre la sessione principale resta sul codice.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Usalo per un compito di documentazione dal perimetro chiaro:
+
+- documentare l'API pubblica di un modulo o di un servizio;
+- scrivere una pagina di concetti, una guida rapida, una guida pratica, una pagina di componente o una sezione di un
+  manuale utente;
+- riscrivere o tradurre pagine esistenti senza perdere contenuto tecnico;
+- redigere messaggi di errore, runbook e note di rilascio a partire da un intervallo di commit;
+- riallineare i commenti di documentazione e di implementazione dopo una modifica.
+
+Claude Code può delegargli il lavoro quando serve, oppure puoi chiamarlo per nome. Indicagli i file o l'area, il
+materiale di partenza (specifiche, note di design, commit) e, se lo conosci, il pubblico:
+
+```text
+usa l'agente documentation-writer per documentare l'API pubblica di src/refunds/, a partire da docs/specs/refunds.md
+```
+
+Dopo aver generato il report, la skill [docs-impact](/eng-skills/it/skills/docs-impact/) propone questo agente per
+applicare le modifiche, con il report come contesto di partenza.
+
+## <a id="how-it-works" />Come funziona
+
+Resta entro il perimetro che gli assegni: se trova un testo adiacente errato o non aggiornato, lo segnala senza
+correggerlo. Ricava ogni informazione dal materiale di partenza o dal codice e scrive nella lingua del documento che
+modifica. Legge la sezione `## Documentation` del progetto, stabilisce il pubblico di ogni testo e sposta i riferimenti
+di progetto dalla documentazione per gli utenti ai commenti di implementazione, alle specifiche o ai registri delle
+decisioni, senza mai eliminarli. Quando descrive flussi, cicli di vita, processi, architetture o modelli dei dati,
+valuta se inserire un diagramma.
+
+Esegue la scansione delle fughe di informazioni per ogni file su cui interviene; in caso di riscrittura o traduzione,
+svolge anche il controllo di fedeltà rispetto a una copia dell'originale. Non fa commit né push.
+
+## <a id="what-it-produces" />Cosa produce
+
+Oltre ai file modificati, restituisce una risposta con un ordine fisso. Riporta l'elenco dei file modificati, i
+riferimenti di progetto spostati con la nuova collocazione, i diagrammi disegnati o i rispettivi brief, le lacune
+(informazioni mancanti nel materiale di partenza, formulate come domande per il responsabile), il comando di scansione
+con il relativo output e, in caso di riscrittura, l'esito del controllo di fedeltà.
+
+## <a id="limits" />Limiti
+
+- Opera con gli strumenti a disposizione: lettura, scrittura e modifica dei file, ricerca e la shell per i due
+  controlli.
+- Disegna un diagramma solo tramite una skill o uno strumento che produce quel tipo di diagramma; altrimenti ne scrive
+  il brief.
+- Non rivede in modo indipendente il proprio lavoro: è compito di
+  [documentation-reviewer](/eng-skills/it/agents/documentation-reviewer/).

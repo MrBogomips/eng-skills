@@ -1,0 +1,48 @@
+---
+title: "Skill technical-writing"
+description: "Scrive commenti di documentazione, riferimenti API, manuali, note di rilascio e messaggi calibrati su chi li legge, senza ID interni nei testi pubblicati."
+sidebar:
+  label: technical-writing
+---
+
+La skill scrive e rivede i testi tecnici per chi li leggerà davvero, decidendo il pubblico in base alla destinazione del testo. Gli utenti leggono ciò che viene pubblicato: commenti di documentazione, metadati delle API, file OpenAPI, messaggi di errore, manuali e note di rilascio. Chi contribuisce legge il sorgente: commenti di implementazione, specifiche, note di design e messaggi di commit. Un ID di requisito o di ticket permette a chi contribuisce di risalire al motivo di una modifica, ma un utente non può consultarlo: per questo la skill lo lascia nei testi per chi contribuisce e spiega invece agli utenti cosa fa il software.
+
+## <a id="when-it-is-used" />Quando la usa Claude Code
+
+Non c'è un comando da lanciare. Claude Code carica la skill quando deve scrivere, rivedere, riscrivere, tradurre o controllare un testo tecnico:
+
+- commenti di documentazione e docstring, descrizioni delle API, documenti OpenAPI e AsyncAPI, messaggi di errore delle API;
+- pagine di concetti, guide rapide, guide pratiche, pagine di componente, README, manuali utente, testi di aiuto e testi dell'interfaccia;
+- note di rilascio, runbook, messaggi di log e avvisi di incidente;
+- email e messaggi di lavoro in chat rivolti a partner, clienti o colleghi, aggiornamenti di stato, verbali e proposte.
+
+Interviene anche quando si citano ID di requisiti, storie o ticket che potrebbero finire in un testo letto all'esterno, quando una riscrittura viene affidata a un altro modello o strumento e quando un flusso, un ciclo di vita o un modello dei dati risulterebbero più chiari con un diagramma. Puoi formulare la richiesta come fai di solito, per esempio "documenta l'API pubblica del modulo dei rimborsi" o "scrivi le note di rilascio di questo tag".
+
+Se vuoi svolgere un'attività di documentazione circoscritta in un contesto separato, affidala all'agente [documentation-writer](/eng-skills/it/agents/documentation-writer/). Per un controllo indipendente del risultato, usa [documentation-reviewer](/eng-skills/it/agents/documentation-reviewer/).
+
+## <a id="how-it-works" />Come funziona
+
+1. **Legge la configurazione della documentazione** dalla sezione `## Documentation` di `CLAUDE.md` o `AGENTS.md` del progetto: formati degli ID, percorsi pubblicati, lingua dei documenti, registro, glossario e guida di stile (vedi [Installa e configura eng-skills](/eng-skills/it/setup/)). Se la sezione manca, deduce i formati degli ID dalle specifiche e dal backlog e propone una sola volta di aggiungerla.
+2. **Decide il pubblico di ogni testo** in base alla destinazione. Un commento di documentazione è un testo per gli utenti anche su un'API interna, perché la generazione della documentazione può pubblicarlo in qualsiasi momento. Un commento di implementazione è un testo per chi contribuisce anche in un repository pubblico. Runbook e messaggi di log possono citare riferimenti interni quando a gestire il sistema è il tuo stesso team; un messaggio a un partner, invece, cita solo riferimenti che il destinatario può aprire.
+3. **Scrive i testi per gli utenti a partire dal contratto**: cosa fa l'elemento, con il linguaggio del lettore; come si usa (input, output, errori, un esempio); cosa è garantito e cosa è provvisorio. Al posto di un ID di requisito entra la descrizione del comportamento richiesto, mentre l'ID si sposta in un commento di implementazione accanto al codice.
+4. **Segue lo schema previsto per il tipo di contenuto.** Ogni tipo ha il suo: una pagina di concetti parte dal problema del lettore, una guida rapida arriva quasi subito al primo passo e un'email a un cliente si apre indicando cosa chiede ed entro quando. Le regole di registro coprono l'inglese e l'italiano.
+5. **Valuta a parte se inserire un diagramma.** Quando un diagramma rende più chiara la spiegazione, indica il tipo preciso (una macchina a stati UML, un diagramma dei container C4, un processo BPMN, un diagramma ER), ne scrive il brief e lo disegna se è disponibile una skill o uno strumento per quel tipo.
+
+Nei commenti di implementazione la skill spiega perché il codice è scritto così oggi; come ci si è arrivati va invece nel messaggio di commit e nella pull request. Quando il comportamento cambia, il commento di documentazione, il contratto, il manuale e il changelog si aggiornano nella stessa modifica.
+
+## <a id="what-it-produces" />Cosa produce
+
+Il testo richiesto, seguito da tre controlli:
+
+- **Una scansione delle fughe di informazioni** su ogni file modificato, eseguita con lo script incluso `scan_leaks.py`. Lo script esamina solo le parti destinate alla pubblicazione: commenti di documentazione, metadati delle API, documenti OpenAPI e AsyncAPI, file GraphQL e proto, oltre a ogni file indicato come pubblicato. Le regole integrate riconoscono i formati più comuni di ID, chiavi di tracker e nomi di host, a cui si aggiungono quelli del progetto.
+- **Un controllo di fedeltà** con `check_fidelity.py`, eseguito quando la skill riscrive o traduce un testo. Confronta l'originale e la nuova versione elemento per elemento (codice in linea, blocchi di codice, destinazioni dei link, numeri con le rispettive unità, variabili d'ambiente, celle delle tabelle, riquadri di avviso) e segnala cosa manca o è stato aggiunto. Ogni differenza va corretta o giustificata.
+- **Un riepilogo finale** in quattro righe: il diagramma disegnato o proposto, le lacune, il comando di scansione con l'esito e il comando del controllo di fedeltà con l'esito. Per un'email o un messaggio di chat compare solo la riga delle lacune.
+
+La skill non inventa mai un dato che manca nelle fonti, come un limite, una data o il sostituto di un endpoint rimosso: te lo chiede, oppure lo omette e lo elenca tra le lacune.
+
+## <a id="limits" />Limiti
+
+- La scansione intercetta gli errori, ma non protegge i segreti: ciò che si trova nel sorgente resta nella cronologia git e nelle source map. Esamina solo le parti destinate alla pubblicazione, quindi non segnala gli ID nei commenti di implementazione, com'è giusto, a meno che l'intero file non sia indicato come pubblicato.
+- Il controllo di fedeltà confronta gli elementi che riesce a estrarre. Individuare un cambio di significato nella prosa, come "abilitato" che diventa "disabilitato", resta compito di una persona o dell'agente di revisione.
+- La generazione di un diagramma richiede una skill o uno strumento per quel tipo; altrimenti ricevi il brief.
+- Non stabilisce quali pagine non sono più corrette dopo una modifica al codice: è il compito di [docs-impact](/eng-skills/it/skills/docs-impact/).

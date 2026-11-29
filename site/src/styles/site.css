@@ -1,0 +1,237 @@
+/* The site's own pieces on top of the harness theme: the home page's sections, cards, lists and calls to
+   action. Every colour comes from the tokens: the house violet is ink 1, the project's inks are 2 and 3. */
+
+/* Home page sections */
+.band,
+.feature {
+  margin-top: var(--space-64);
+}
+.band > :first-child,
+.feature > :first-child {
+  margin-top: 0;
+}
+.eyebrow {
+  font: var(--font-weight-semibold) 0.78rem var(--font-family-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-1-text);
+  margin-bottom: 0;
+}
+.eyebrow + h2 {
+  margin-top: var(--space-8);
+}
+.sub {
+  font-size: 1.125rem;
+  color: var(--color-body);
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-32);
+  align-items: start;
+}
+.feature-grid > * {
+  margin-top: 0 !important;
+  min-width: 0;
+}
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+.ctas a,
+.cta-band a.btn {
+  display: inline-block;
+  padding: var(--space-12) var(--space-24);
+  border: 1px solid var(--ink-1-text);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+.ctas > * {
+  margin-top: 0 !important;
+}
+.btn-primary {
+  background: var(--ink-1-text);
+  color: var(--color-ground) !important;
+}
+.btn-ghost {
+  color: var(--color-text) !important;
+}
+.btn:hover,
+.btn:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+.arrow {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Lists with a marker in ink 1 */
+.ticks ul {
+  list-style: none;
+  padding-left: 0;
+}
+.ticks li {
+  position: relative;
+  padding-left: var(--space-32);
+}
+.ticks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 14px;
+  height: 14px;
+  border: 4px solid var(--ink-1-text);
+}
+
+/* Cards */
+.cards {
+  display: grid;
+  gap: var(--space-16);
+}
+.cards.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cards.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cards > * {
+  margin-top: 0 !important;
+}
+.card {
+  display: block;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  padding: var(--space-24);
+  color: var(--color-body);
+  text-decoration: none;
+}
+.card > * + * {
+  margin-top: var(--space-8);
+}
+.card h3 {
+  margin-top: var(--space-8);
+  font-size: 1.15rem;
+  color: var(--color-text);
+}
+a.card:hover,
+a.card:focus-visible {
+  border-color: var(--ink-1-text);
+}
+a.card:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+.num {
+  font: var(--font-weight-semibold) 0.8rem var(--font-family-mono);
+  color: var(--ink-1-text);
+}
+
+/* The catalog of skills and agents: whole cards are links */
+.catalog .card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.catalog .card > * {
+  margin-top: 0;
+}
+.card-title {
+  font: var(--font-weight-semibold) 1.15rem var(--font-family-mono);
+  color: var(--color-text);
+}
+.card-text {
+  color: var(--color-body);
+}
+.card-note {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* Steps */
+.steps ol {
+  list-style: none;
+  counter-reset: step;
+  padding-left: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+.steps li {
+  counter-increment: step;
+  margin-top: 0 !important;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  padding: var(--space-24);
+  min-width: 0;
+}
+.steps li::before {
+  content: counter(step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background: var(--ink-1-text);
+  color: var(--color-ground);
+  font-weight: var(--font-weight-bold);
+}
+.steps h3 {
+  font-size: 1.15rem;
+}
+.steps li > * {
+  margin-top: var(--space-8) !important;
+}
+
+/* Call to action at the end of a page */
+.cta-band {
+  margin-top: var(--space-64);
+  padding: var(--space-32);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--ink-1-text);
+  background: var(--color-surface);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  align-items: center;
+  justify-content: space-between;
+}
+.cta-band > * {
+  margin-top: 0 !important;
+}
+.cta-band > div {
+  flex: 1 1 20rem;
+}
+.cta-band h2 {
+  margin-top: 0;
+}
+
+/* Long names in table cells may break, so a table fits a 320 px screen instead of scrolling. */
+@media (max-width: 50rem) {
+  .sl-markdown-content :is(td, th),
+  .sl-markdown-content :is(td, th) code {
+    overflow-wrap: anywhere;
+  }
+}
+[data-mode="reading"] .sl-markdown-content :is(td, th),
+[data-mode="reading"] .sl-markdown-content :is(td, th) code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 60rem) {
+  .feature-grid,
+  .cards.three,
+  .cards.two,
+  .steps ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The home page's hero: a title sized for the docs column, and the install commands under it */
+.hero h1 {
+  font-size: clamp(2rem, 1.2rem + 3vw, 3.25rem);
+}
+.hero-extra {
+  margin-top: 0;
+}
