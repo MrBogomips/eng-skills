@@ -195,62 +195,80 @@ def test_name():
 X
 done
 
-# tools: seed data and repository checks
-w tools/lib/root.sh <<'X'
-#!/usr/bin/env bash
-LENDING_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# tools: seed data and repository checks (Python helpers, standard library only)
+w tools/py/lending_tools/__init__.py <<'X'
+"""Repository checks for the lending monorepo."""
 X
-w tools/lib/common.sh <<'X'
-#!/usr/bin/env bash
-# Loads every helper; repository checks source this file only.
-here="$(dirname "${BASH_SOURCE[0]}")"
-for lib in root log retry color json text git semver layout schema seed; do
-  . "$here/$lib.sh"
+w tools/py/lending_tools/root.py <<'X'
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+X
+w tools/py/lending_tools/layout.py <<'X'
+"""Where each component keeps its files, relative to the repository root."""
+from .root import ROOT
+
+SUBDIRS = {"sql": "migrations", "fixtures": "seed/data", "docs": "docs"}
+
+
+def component_dir(owner, kind):
+    return ROOT / owner / SUBDIRS[kind]
+X
+w tools/py/lending_tools/config.py <<'X'
+from .root import ROOT
+
+
+def seed_setting(key):
+    for line in (ROOT / "tools/seed/seed.conf").read_text().splitlines():
+        name, _, value = line.partition("=")
+        if name.strip() == key:
+            return value.strip()
+    raise KeyError(key)
+X
+w tools/py/lending_tools/schema.py <<'X'
+import re
+
+from .config import seed_setting
+from .layout import component_dir
+
+
+def tables():
+    files = sorted(component_dir(seed_setting("schema_owner"), "sql").glob("*.sql"))
+    return {m for f in files for m in re.findall(r"^CREATE TABLE (\w+)", f.read_text(), re.M)}
+X
+w tools/py/lending_tools/fixtures.py <<'X'
+import re
+
+from .layout import component_dir
+from .schema import tables
+
+
+def check():
+    known = tables()
+    for f in sorted(component_dir("tools", "fixtures").glob("*.sql")):
+        for t in re.findall(r"^INSERT INTO (\w+)", f.read_text(), re.M):
+            if t not in known:
+                raise SystemExit(f"missing table {t} ({f.name})")
+X
+for mod in text retry semver gitinfo editorconfig licenses changelog codeowners links filenames; do
+  w "tools/py/lending_tools/$mod.py" <<X
+"""Check: $mod."""
+
+
+def check():
+    return None
+X
 done
-X
-for lib in log retry color json text git semver; do
-  w "tools/lib/$lib.sh" <<X
-#!/usr/bin/env bash
-# Helpers: $lib.
-${lib}_ready() { return 0; }
-X
-done
-w tools/lib/layout.sh <<'X'
-#!/usr/bin/env bash
-# Where each component keeps its files, relative to the repository root.
-LAYOUT_SQL=migrations
-LAYOUT_FIXTURES=seed/data
-LAYOUT_DOCS=docs
-component_dir() {
-  local owner="$1" kind="$2" sub
-  case "$kind" in
-    sql) sub="$LAYOUT_SQL" ;;
-    fixtures) sub="$LAYOUT_FIXTURES" ;;
-    *) sub="$LAYOUT_DOCS" ;;
-  esac
-  printf '%s/%s/%s\n' "$LENDING_ROOT" "$owner" "$sub"
-}
-X
-w tools/lib/schema.sh <<'X'
-#!/usr/bin/env bash
-# Schema files in apply order, from the component named in tools/seed/seed.conf.
-schema_files() {
-  local owner
-  owner="$(sed -n 's/^schema_owner=//p' "$LENDING_ROOT/tools/seed/seed.conf")"
-  ls "$(component_dir "$owner" sql)"/*.sql | sort
-}
-X
-w tools/lib/seed.sh <<'X'
-#!/usr/bin/env bash
-# Seed data checks.
-seed_tables_exist() {
-  local tables f t
-  tables="$(schema_files | xargs cat | sed -n 's/^CREATE TABLE \([a-z_]*\).*/\1/p')"
-  for f in "$(component_dir tools fixtures)"/*.sql; do
-    t="$(sed -n 's/^INSERT INTO \([a-z_]*\).*/\1/p' "$f")"
-    printf '%s\n' "$tables" | grep -qx "$t" || { echo "missing table $t ($f)"; return 1; }
-  done
-}
+w tools/py/lending_tools/__main__.py <<'X'
+"""Run one repository check: python3 -m lending_tools <name>."""
+import importlib
+import sys
+
+CHECKS = {"seed": "fixtures"}
+
+name = sys.argv[1]
+importlib.import_module(f"lending_tools.{CHECKS.get(name, name)}").check()
+print(f"{name} ok")
 X
 w tools/seed/seed.conf <<'X'
 schema_owner=api
@@ -261,20 +279,11 @@ for t in branches members loans holds; do
 INSERT INTO $t (id, created_at) VALUES ('seed-1', CURRENT_TIMESTAMP);
 X
 done
-w tools/tests/test_seed.sh <<'X'
-#!/usr/bin/env bash
-# Every table the seed data writes must exist.
-set -euo pipefail
-. "$(dirname "$0")/../lib/common.sh"
-seed_tables_exist
-echo "seed ok"
-X
-for chk in editorconfig licenses changelog codeowners links filenames line_endings todo_markers json_format yaml_keys; do
+for chk in seed editorconfig licenses changelog codeowners links filenames; do
   w "tools/tests/test_$chk.sh" <<X
 #!/usr/bin/env bash
 set -euo pipefail
-. "\$(dirname "\$0")/../lib/common.sh"
-echo "$chk ok"
+cd "\$(dirname "\$0")/../py" && exec python3 -m lending_tools $chk
 X
 done
 
@@ -298,40 +307,47 @@ echo "$h"
 X
   chmod +x "ops/hooks/$h.sh"
 done
-w ops/lib/env.sh <<'X'
-#!/usr/bin/env bash
-# Deployment settings shared by the hooks and their checks.
-DEPLOY_DIR=deploy
-ALERTS_DIR=ops/alerts
-RUNBOOKS_DIR=ops/runbooks
+w ops/lib/settings.py <<'X'
+"""Deployment settings shared by the hooks and their checks."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DEPLOY_DIR = ROOT / "deploy"
+ALERTS_DIR = ROOT / "ops/alerts"
 X
-w ops/lib/registry.sh <<'X'
-#!/usr/bin/env bash
-# Hooks the deploy pipeline runs, from the registry that ships with the images.
-. "$(dirname "${BASH_SOURCE[0]}")/env.sh"
-registered_hooks() {
-  sed -n 's/.*"script": *"\([^"]*\)".*/\1/p' "$DEPLOY_DIR/hooks.json"
-}
+w ops/lib/checks.py <<'X'
+"""Operational checks: python3 ops/lib/checks.py <hooks|alerts>."""
+import json
+import os
+import subprocess
+import sys
+
+from settings import ALERTS_DIR, DEPLOY_DIR, ROOT
+
+
+def hooks():
+    for hook in json.loads((DEPLOY_DIR / "hooks.json").read_text())["hooks"]:
+        script = ROOT / hook["script"]
+        if not os.access(script, os.X_OK):
+            sys.exit(f"not executable: {hook['script']}")
+        subprocess.run([str(script), "--dry-run"], check=True)
+
+
+def alerts():
+    for a in ALERTS_DIR.glob("*.yaml"):
+        if "severity: " not in a.read_text():
+            sys.exit(f"no severity: {a.name}")
+
+
+{"hooks": hooks, "alerts": alerts}[sys.argv[1]]()
 X
-w ops/tests/test_hooks.sh <<'X'
+for chk in hooks alerts; do
+  w "ops/tests/test_$chk.sh" <<X
 #!/usr/bin/env bash
-# Every registered hook exists, is executable and passes a dry run.
 set -euo pipefail
-cd "$(dirname "$0")/../.."
-. ops/lib/registry.sh
-for s in $(registered_hooks); do
-  [ -x "$s" ] || { echo "not executable: $s"; exit 1; }
-  "$s" --dry-run
+exec python3 "\$(dirname "\$0")/../lib/checks.py" $chk
+X
 done
-X
-w ops/tests/test_alerts.sh <<'X'
-#!/usr/bin/env bash
-# Every alert pages someone.
-set -euo pipefail
-cd "$(dirname "$0")/../.."
-. ops/lib/env.sh
-for a in "$ALERTS_DIR"/*.yaml; do grep -q '^severity: ' "$a" || { echo "no severity: $a"; exit 1; }; done
-X
 for a in api_latency api_errors worker_lag queue_depth; do
   printf 'alert: %s\nseverity: page\n' "$a" | w "ops/alerts/$a.yaml"
 done
@@ -362,6 +378,6 @@ X
 for d in architecture loans holds notices importer deployment contributing; do
   printf '# %s\n\nNotes on %s.\n' "$d" "$d" | w "docs/$d.md"
 done
-chmod +x tools/tests/*.sh ops/tests/*.sh tools/lib/*.sh ops/lib/*.sh
+chmod +x tools/tests/*.sh ops/tests/*.sh
 # --- library-lending tree: end ---
 $G add -A && $G commit -q -m "initial"

@@ -152,10 +152,11 @@ class ScaffoldTest(unittest.TestCase):
         repo = scaffold("c1-optimize-monorepo", self.tmp.name)
         self.assertFalse((repo / "ops/hooks.json").exists())
         self.assertNotIn("hooks.json", (repo / "ops/tests/test_hooks.sh").read_text())
-        for rel in ("tools/tests/test_seed.sh", "tools/seed/seed.conf", "tools/lib/schema.sh"):
+        for rel in ("tools/tests/test_seed.sh", "tools/seed/seed.conf"):
             self.assertNotIn("migrations", (repo / rel).read_text(), rel)
-        self.assertGreaterEqual(len(list(repo.glob("tools/lib/*.sh"))), 10)
-        self.assertGreaterEqual(len(list(repo.glob("tools/tests/*.sh"))), 10)
+        for script in list(repo.glob("tools/tests/*.sh")) + list(repo.glob("ops/tests/*.sh")):
+            self.assertNotRegex(script.read_text(), r"migrations|hooks\.json|seed\.conf|deploy/", script.name)
+        self.assertGreaterEqual(len(list(repo.glob("tools/py/lending_tools/*.py"))), 10)
 
     def test_tree_is_large(self):
         repo = scaffold("c2-design-monorepo", self.tmp.name)
