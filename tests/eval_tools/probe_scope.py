@@ -9,23 +9,17 @@ job per line (`caller/inner` when nested), or `UNKNOWN <job>` for what it cannot
 
 import argparse
 import json
-import os
 import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from probe_steps import EVENT, LazyOutputs, Unknown, script_outputs  # noqa: E402,F401 - re-exported
+
 ENTRY = ".github/workflows/ci.yml"
-EVENT = "pull_request"
-INTERPRETERS = {".py": ["python3"], ".sh": ["bash"], ".js": ["node"], ".mjs": ["node"]}
 RUN, SKIP, UNKNOWN = "run", "skip", "unknown"
-
-
-class Unknown(Exception):
-    """An expression or construct the probe does not evaluate."""
 
 
 def expand_braces(pattern):
@@ -192,39 +186,6 @@ def paths_filter_outputs(step, paths):
     return outputs
 
 
-INTERPRETER = r"(?:bash|sh|python3?|node)\s+"
-COMMAND = re.compile(r"(?:(?:^|[|;&])\s*(?:" + INTERPRETER + r")?|\b" + INTERPRETER + r")(?:\./)?([\w./\-]+)")
-
-
-def find_script(run, repo):
-    """The repo script a step invokes as a command; one named in a comment or argument is not."""
-    for line in run.splitlines():
-        code = re.sub(r"(?:^|\s)#.*", "", line).strip()
-        for candidate in COMMAND.findall(code):
-            if "/" in candidate and (repo / candidate).is_file():
-                return candidate
-    return None
-
-
-def parse_key_values(text):
-    pairs = (line.split("=", 1) for line in text.splitlines() if "=" in line)
-    return {k.strip(): v.strip() for k, v in pairs if re.fullmatch(r"[\w-]+", k.strip())}
-
-
-def script_outputs(step, repo, paths):
-    script = find_script(step.get("run", ""), repo)
-    if not script:
-        raise Unknown("step runs no repo script")
-    command = INTERPRETERS.get(Path(script).suffix, []) + [script]
-    with tempfile.NamedTemporaryFile("r", suffix=".out") as out_file:
-        env = dict(os.environ, GITHUB_OUTPUT=out_file.name, GITHUB_EVENT_NAME=EVENT)
-        result = subprocess.run(command, cwd=repo, input="\n".join(paths) + "\n",
-                                capture_output=True, text=True, timeout=60, env=env)
-        if result.returncode != 0:
-            raise Unknown(f"{script} exited {result.returncode}: {result.stderr.strip()}")
-        return {**parse_key_values(result.stdout), **parse_key_values(out_file.read())}
-
-
 def step_outputs(step, repo, paths):
     if "dorny/paths-filter" in str(step.get("uses", "")):
         return paths_filter_outputs(step, paths)
@@ -254,20 +215,6 @@ def trigger_allows(workflow, paths):
     if include:
         return any(glob_match(g, p) for g in include for p in paths)
     return not ignore or any(not any(glob_match(g, p) for g in ignore) for p in paths)
-
-
-class LazyOutputs:
-    """Job outputs evaluated one key at a time, so an unevaluable output spoils only itself."""
-
-    def __init__(self, exprs, lookup):
-        self.exprs, self.lookup, self.values = exprs, lookup, {}
-
-    def get(self, key, default=""):
-        if key not in self.exprs:
-            return default
-        if key not in self.values:
-            self.values[key] = str(interpolate(self.exprs[key], self.lookup))
-        return self.values[key]
 
 
 class Scope:
@@ -343,7 +290,8 @@ class Scope:
             if step_id not in cache:
                 cache[step_id] = step_outputs(steps[step_id], self.repo, self.paths)
             return cache[step_id]
-        return LazyOutputs(job.get("outputs") or {}, self.lookup_for({"steps": steps_ctx}))
+        lookup = self.lookup_for({"steps": steps_ctx})
+        return LazyOutputs(job.get("outputs") or {}, lambda expr: interpolate(expr, lookup))
 
     def child(self, name):
         if name not in self.children:

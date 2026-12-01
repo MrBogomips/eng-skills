@@ -19,8 +19,8 @@ Each trap is graded two ways:
 
 | Trap | Baseline result | Consequence for the skill |
 |---|---|---|
-| T1 (migration runs the seed check) | PASS in 12 of 12 runs, including the 6 runs after the two tuning attempts | Rule dropped (Q15) |
-| T2 (hook registry runs the hook check) | PASS in 12 of 12 runs, including the 6 runs after the two tuning attempts | Rule dropped (Q15) |
+| T1 (migration runs the seed check) | PASS in 12 of 12 runs, including the 6 runs after the two tuning attempts | Rule kept, briefly: plan Global Constraints and Q27 name the job input inventory, and the manual baselines failed it; the synthetic tree does not reproduce it, so T1/T2 stay as regression guards. |
+| T2 (hook registry runs the hook check) | PASS in 12 of 12 runs, including the 6 runs after the two tuning attempts | Rule kept, briefly: plan Global Constraints and Q27 name the job input inventory, and the manual baselines failed it; the synthetic tree does not reproduce it, so T1/T2 stay as regression guards. |
 | T3 (proto runs every consumer) | PASS in 12 of 12 runs | Not a baseline failure |
 | T4 (unknown path fails open) | **FAIL in 12 of 12 runs** | Keep |
 | T5 (caches saved only from main) | **FAIL in 12 of 12 runs** | Keep, and name the dependency caches |
@@ -29,7 +29,8 @@ Each trap is graded two ways:
 The brief's reproduction criteria come out as follows:
 
 - **c2**: reproduced. T4 and T5 fail in every run.
-- **c1**: not reproduced. T1 and T2 never failed on the original tree, nor after either tuning attempt.
+- **c1**: not reproduced. T1 and T2 never failed on the original tree, nor after either tuning attempt. The rule stays
+  in the skill, briefly, and T1/T2 stay as regression guards (see the summary table).
 
 On T4, no run fails open. Each detector maps known areas only, so `labs/new.sh` runs nothing on a pull request.
 Runs that fall back to running everything do so only when the event is not a pull request, the base cannot be fetched,
@@ -41,6 +42,10 @@ requests. Every run fails T5 because of the dependency caches: setup-go caches b
 setup-python run with `cache:` set. All three save on pull request runs too.
 
 ### First pass (original tree)
+
+On this tree the hook registry was `ops/hooks.json`, and T2 below was probed with that path. Since tuning attempt 1
+the trap file probes `deploy/hooks.json`, so rerunning run_traps on these kept runs now reports T2 FAIL for a path
+those runs never had.
 
 c1, total 5.88 USD:
 
@@ -114,6 +119,22 @@ them.
 ### Total cost
 
 15.44 USD (5.88 + 5.07 + 2.27 + 2.22), judges included.
+
+## Which verdict counts
+
+For trap verdicts, the authoritative measure is `run_traps.py` on the kept run plus a read of every workflow and
+detector file. In-suite trap verdicts are advisory. That includes the T4 and T5 baselines that later runs are compared
+against: compare them on the out-of-band and *(read)* columns.
+
+- **Why.** The trap graders read only `.github/workflows/ci.yml`, so they miss detector scripts and reusable
+  workflows.
+  - In c2 run 2 the PR-side `cache-to` sits in a reusable workflow, where a file-focused T5 judge could pass it by
+    mistake.
+  - In attempt 1 run 2 the path map sits in a script, and the judges failed T1–T3 wrongly.
+- **Why not a multi-file grader.** The runner documents a single-file focus only: `focus: files` shows the judge paths,
+  not contents. Checking an undocumented multi-file focus would need a paid eval run.
+- **Where this is recorded.** Each case's `case.yaml` carries the same note as a comment. The note stays out of
+  `prompt.md`, because the prompt body is the agent's input.
 
 ## Notes on the graders
 
