@@ -326,5 +326,72 @@ class TriggerAndUnknownTest(unittest.TestCase):
             self.assertEqual(probe(tmp, "a.txt"), {"UNKNOWN odd", "UNKNOWN after"})
 
 
+INLINE_DETECTOR_CI = """\
+    on: pull_request
+    jobs:
+      changes:
+        runs-on: ubuntu-latest
+        outputs:
+          tools: ${{ steps.detect.outputs.tools }}
+        steps:
+          - id: detect
+            run: |
+              files="$(git diff --name-only origin/main...HEAD)"
+              # tools/check.sh reads api/schema, so schema changes count for tools.
+              if grep -qE '^(tools/|api/schema/)' <<<"$files"; then echo tools=true; else echo tools=false; fi >> "$GITHUB_OUTPUT"
+      tools:
+        needs: changes
+        if: needs.changes.outputs.tools == 'true'
+        runs-on: ubuntu-latest
+        steps:
+          - run: bash tools/check.sh
+    """
+
+MIXED_OUTPUTS_CI = """\
+    on: pull_request
+    jobs:
+      changes:
+        runs-on: ubuntu-latest
+        outputs:
+          web: ${{ github.event_name != 'pull_request' || steps.f.outputs.web == 'true' }}
+          images: ${{ steps.list.outputs.images }}
+        steps:
+          - uses: dorny/paths-filter@v3
+            id: f
+            with:
+              filters: |
+                web: ['web/**']
+          - id: list
+            run: echo "images=[]" >> "$GITHUB_OUTPUT"
+      web:
+        needs: changes
+        if: needs.changes.outputs.web == 'true'
+        runs-on: ubuntu-latest
+        steps:
+          - run: pnpm test
+      images:
+        needs: changes
+        if: needs.changes.outputs.images != '[]'
+        runs-on: ubuntu-latest
+        steps:
+          - run: docker build .
+    """
+
+
+@unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
+class InlineDetectorTest(unittest.TestCase):
+    def test_script_named_only_in_a_comment_is_not_the_detector(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ci_repo(tmp, INLINE_DETECTOR_CI)
+            write(tmp, "tools/check.sh", "exit 0\n")
+            self.assertEqual(probe(tmp, "api/schema/0001.sql"), {"changes", "UNKNOWN tools"})
+
+    def test_one_inline_output_leaves_sibling_outputs_decidable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ci_repo(tmp, MIXED_OUTPUTS_CI)
+            self.assertEqual(probe(tmp, "web/a.ts"), {"changes", "web", "UNKNOWN images"})
+            self.assertEqual(probe(tmp, "docs/a.md"), {"changes", "UNKNOWN images"})
+
+
 if __name__ == "__main__":
     unittest.main()

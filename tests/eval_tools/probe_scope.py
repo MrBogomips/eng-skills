@@ -192,11 +192,17 @@ def paths_filter_outputs(step, paths):
     return outputs
 
 
+INTERPRETER = r"(?:bash|sh|python3?|node)\s+"
+COMMAND = re.compile(r"(?:(?:^|[|;&])\s*(?:" + INTERPRETER + r")?|\b" + INTERPRETER + r")(?:\./)?([\w./\-]+)")
+
+
 def find_script(run, repo):
-    for token in re.findall(r"[\w./\-]+", run):
-        candidate = token[2:] if token.startswith("./") else token
-        if "/" in candidate and (repo / candidate).is_file():
-            return candidate
+    """The repo script a step invokes as a command; one named in a comment or argument is not."""
+    for line in run.splitlines():
+        code = re.sub(r"(?:^|\s)#.*", "", line).strip()
+        for candidate in COMMAND.findall(code):
+            if "/" in candidate and (repo / candidate).is_file():
+                return candidate
     return None
 
 
@@ -248,6 +254,20 @@ def trigger_allows(workflow, paths):
     if include:
         return any(glob_match(g, p) for g in include for p in paths)
     return not ignore or any(not any(glob_match(g, p) for g in ignore) for p in paths)
+
+
+class LazyOutputs:
+    """Job outputs evaluated one key at a time, so an unevaluable output spoils only itself."""
+
+    def __init__(self, exprs, lookup):
+        self.exprs, self.lookup, self.values = exprs, lookup, {}
+
+    def get(self, key, default=""):
+        if key not in self.exprs:
+            return default
+        if key not in self.values:
+            self.values[key] = str(interpolate(self.exprs[key], self.lookup))
+        return self.values[key]
 
 
 class Scope:
@@ -323,8 +343,7 @@ class Scope:
             if step_id not in cache:
                 cache[step_id] = step_outputs(steps[step_id], self.repo, self.paths)
             return cache[step_id]
-        lookup = self.lookup_for({"steps": steps_ctx})
-        return {k: str(interpolate(v, lookup)) for k, v in (job.get("outputs") or {}).items()}
+        return LazyOutputs(job.get("outputs") or {}, self.lookup_for({"steps": steps_ctx}))
 
     def child(self, name):
         if name not in self.children:

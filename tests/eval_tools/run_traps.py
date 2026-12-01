@@ -10,7 +10,8 @@ touching each trap's paths runs, and identifies the jobs a trap cares about:
   `working-directory` and `with` values (never a paths-filter `filters`). Each must-run pattern must
   hit a running job; a must-not-run pattern that names no job is ignored unless none names one.
 - `must_run: "all"`: the run set covers every job that runs for the `reference` path lists and for
-  the other traps' paths.
+  the other traps' paths. A reference job the probe decides is skipped is a FAIL even when other
+  jobs are UNKNOWN.
 
 A job that cannot be identified, or a verdict that depends on a job the probe reports as UNKNOWN,
 gives UNKNOWN, never FAIL. Exit status: 1 if any trap FAILs, 0 otherwise, 2 on a usage error.
@@ -148,9 +149,10 @@ def check_all(repo, trap, others, seen):
         if unsure:
             return UNKNOWN, f"covers {len(expected)} reference jobs, probe reports UNKNOWN {sorted(unsure)}"
         return PASS, f"runs all {len(expected)} reference jobs"
-    if seen.unknown:
-        return UNKNOWN, f"missing {sorted(missing)}, probe reports UNKNOWN {sorted(seen.unknown)}"
-    return FAIL, f"skips {sorted(missing)}"
+    skipped = {j for j in missing if not seen.is_unknown(j)}
+    if skipped:
+        return FAIL, f"skips {sorted(skipped)}, which run for a reference change"
+    return UNKNOWN, f"missing {sorted(missing)}, probe reports UNKNOWN {sorted(seen.unknown)}"
 
 
 def apply(repo, traps):
