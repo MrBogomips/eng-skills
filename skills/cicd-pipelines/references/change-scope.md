@@ -62,7 +62,7 @@ Run everything when:
 
 - a path matches no rule;
 - the diff is empty, or the diff command fails, or the base commit cannot be fetched;
-- the event is not a pull request or a merge queue entry (a push to the integration branch runs everything).
+- the event is not a pull request: a push to the integration branch and a merge queue entry run everything.
 
 ### Jobs under a minute run always
 
@@ -78,7 +78,8 @@ with unit tests that run in CI whenever the detector, its tests or the workflow 
 - one per cross-area read from the inventory;
 - a file in a new top-level folder, expecting everything;
 - an empty diff, expecting everything;
-- a documentation-only change, expecting nothing;
+- a documentation-only change, expecting the explicit `none`;
+- a file moved from an area into the no-CI list, expecting that area's jobs;
 - a pipeline file and a lockfile, each expecting everything.
 
 The aggregate required check accepts `skipped` only for the path-selected jobs, and only when the `changes` job
@@ -87,7 +88,8 @@ detector into a green pull request.
 
 ## Safety net
 
-Run everything on the integration branch after each merge, or in the merge queue before it. A failure there that
+Run everything in the merge queue before each merge, or on the integration branch after it (the detector selects
+everything for both events). A failure there that
 passed on the pull request is a scope miss: the metrics script lists it under "Skipped in PR, failed after merge".
 Fix the map and add the test case for the path.
 
@@ -153,7 +155,8 @@ def jobs_for(paths: list[str]) -> set[str]:
 
 
 def changed_paths(base: str, head: str) -> list[str]:
-    out = subprocess.run(["git", "diff", "--name-only", f"{base}...{head}"],
+    # --no-renames lists both sides of a move, so the area a file leaves still runs
+    out = subprocess.run(["git", "diff", "--name-only", "--no-renames", f"{base}...{head}"],
                          capture_output=True, text=True, check=True)
     return [line for line in out.stdout.splitlines() if line]
 
@@ -162,9 +165,9 @@ if __name__ == "__main__":
     refs = [arg for arg in sys.argv[1:3] if arg]
     try:
         selected = jobs_for(changed_paths(*refs)) if len(refs) == 2 else set(ALL_JOBS)
-    except subprocess.CalledProcessError:
-        selected = set(ALL_JOBS)  # base not fetched or diff failed: fail open
-    print(" ".join(sorted(selected)))
+    except Exception:  # base not fetched, diff failed, any detector error: fail open
+        selected = set(ALL_JOBS)
+    print(" ".join(sorted(selected)) or "none")  # explicit token, never an empty answer
 ```
 
 Test cases derived from the inventory:
@@ -179,6 +182,7 @@ Test cases derived from the inventory:
 | `buoys/collector.c` (new top-level folder) | all |
 | (empty diff) | all |
 | `docs/stations.md` | none |
+| `forecast/NOTES.md` moved to `docs/forecast-notes.md` (both sides listed) | `forecast-test` |
 | `.github/workflows/ci.yml` | all |
 | `requirements.lock` | all |
 | `dashboard/package-lock.json` (nested lockfile) | all |

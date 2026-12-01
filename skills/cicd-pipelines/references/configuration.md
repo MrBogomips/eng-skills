@@ -50,7 +50,7 @@ A weather telemetry platform, private, on hosted runners:
 
 - Security policy: enforce
 - Cost context: private repository, hosted runners, monthly minutes budget shared with two other repositories
-- Required checks: ci-ok
+- Required checks: ci-passed
 - Platforms: GitHub Actions
 
 ## Notes

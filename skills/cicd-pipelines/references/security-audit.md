@@ -35,7 +35,9 @@ Look for: no `permissions:` key (the default token may have write scopes), `perm
 at workflow level that only one job needs.
 
 Fix: `permissions: contents: read` (or `{}`) at workflow level, and each job elevates only what it uses
-(`packages: write` for the job that publishes an image, `pull-requests: write` for the job that comments).
+(`packages: write` for the job that publishes an image, `pull-requests: write` for the job that comments). With
+`permissions: {}` the token has no scope at all: every job that checks out the repository must grant
+`contents: read` again, or the checkout fails on a private repository.
 
 ### 2. `pull_request_target` with a checkout of the pull request head
 

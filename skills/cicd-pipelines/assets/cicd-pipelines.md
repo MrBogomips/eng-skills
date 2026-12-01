@@ -1,7 +1,8 @@
 # cicd-pipelines
 
 How this project's CI/CD is tailored. Read by the `cicd-pipelines` skill. Record only what the repository cannot
-tell; edit the values, keep the keys. Meaning of each key: the skill's `references/configuration.md`.
+tell; edit the values, and leave out a key whose value is unknown. Meaning of each key: the skill's
+`references/configuration.md`.
 
 - Security policy: {enforce | report | ignore}
 - Cost context: {who pays for the minutes and what matters more, for example "private repository, hosted runners,

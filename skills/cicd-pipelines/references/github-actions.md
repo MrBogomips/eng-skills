@@ -21,7 +21,7 @@ concurrency:
 | Event | Base | Head |
 |---|---|---|
 | `pull_request` | `github.event.pull_request.base.sha` | `github.event.pull_request.head.sha` |
-| `merge_group` | `github.event.merge_group.base_sha` | `github.event.merge_group.head_sha` |
+| `merge_group` | run everything: the queue is the full run before the merge | |
 | `push` | run everything (`github.event.before` is all zeros for a new branch) | |
 
 The checkout must contain both commits: `fetch-depth: 0`, or a shallow checkout plus `git fetch` of the base SHA.
@@ -41,17 +41,25 @@ changes:
       with: { fetch-depth: 0 }
     - run: python3 -m unittest discover .github/scripts
     - id: detect
-      run: echo "jobs=$(python3 .github/scripts/changes.py "$BASE" "$HEAD")" >> "$GITHUB_OUTPUT"
+      run: |
+        jobs=$(python3 .github/scripts/changes.py "$BASE" "$HEAD")
+        test -n "$jobs"
+        echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
       env:
-        BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        BASE: ${{ github.event.pull_request.base.sha }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
 forecast-test:
   needs: changes
   if: contains(format(' {0} ', needs.changes.outputs.jobs), ' forecast-test ')
 ```
 
-The padded `format` keeps one job name from matching inside another. On `push`, `BASE` and `HEAD` are empty and
-the detector runs everything.
+The padded `format` keeps one job name from matching inside another. On `push` and `merge_group`, `BASE` and
+`HEAD` are empty and the detector runs everything.
+
+Assign the detector's output to a variable before writing it: `echo "jobs=$(...)"` exits 0 even when the command
+inside fails, and a crashed detector would then select nothing. The assignment fails the step under the default
+`bash -e` shell, `test -n` catches an empty answer, and the detector prints `none` when a change selects no job, so
+"nothing to run" and "crashed" never look alike. A failed `changes` job fails the aggregate check below.
 
 ## Aggregate required check
 
@@ -59,7 +67,7 @@ One job is the required check. It runs whatever happened upstream, accepts `skip
 jobs, and only when `changes` succeeded:
 
 ```yaml
-ci-ok:
+ci-passed:
   if: always()
   needs: [changes, lint, ingest-test, forecast-test, qa-check, dashboard-test]
   runs-on: ubuntu-latest
@@ -122,5 +130,5 @@ on:
     types: [checks_requested]
 ```
 
-The merge queue is one place for the full run that catches scope misses before the merge; the other is a full run on
-`push` to the integration branch after it.
+The detector selects everything on `merge_group`, so the queue is the full run that catches scope misses before the
+merge; without a merge queue, the full run on `push` to the integration branch catches them after it.

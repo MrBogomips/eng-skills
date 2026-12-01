@@ -16,18 +16,20 @@ against safety.
 
 Paths to the skill's own files are relative to this skill's folder; every other path is relative to the target
 project's root, where the script runs. Mechanisms per platform:
-[references/github-actions.md](references/github-actions.md). For another platform, apply the same rules and check its mechanisms in its official documentation.
+[references/github-actions.md](references/github-actions.md). For another platform, apply the same rules and check
+its mechanisms in its official documentation.
 
 ## 1. Tailoring
 
 Read the project's tailoring file: `.eng-skills/cicd-pipelines.md`, or the path its `AGENTS.md` / `CLAUDE.md` gives.
 If there is none, create `.eng-skills/cicd-pipelines.md` from [assets/cicd-pipelines.md](assets/cicd-pipelines.md),
-filling every value the repository shows, and tell the user it was created. Write only keys whose value is
-known; leave the others out, never a `{...}` placeholder. Keys, sources and meaning:
+filling every value the repository shows, and tell the user it was created. For the keys the repository cannot
+tell (security policy, cost context, required checks it cannot read), ask the user once, in one question. Write only
+keys whose value is known; leave the others out, never a `{...}` placeholder. Keys, sources and meaning:
 [references/configuration.md](references/configuration.md).
 
-- **Security policy** (`enforce` | `report` | `ignore`): if none is recorded, ask once and offer to record the
-  answer. With no answer, use `report` and say so, without writing it to the file.
+- **Security policy** (`enforce` | `report` | `ignore`): if none is recorded, it is part of that question, with
+  the offer to record the answer. With no answer, use `report` and say so, without writing it to the file.
 - **Visibility**: ask `gh repo view --json visibility` first; fall back to the key; otherwise say it is unknown.
 - **Integration branch**: the branch pull requests target, from the repository (default branch, branch rules).
 
