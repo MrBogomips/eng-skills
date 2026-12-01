@@ -29,8 +29,9 @@ reproduces the traps the baselines fell into.
 - Scripts: Python standard library only, cross-OS, argument lists in `subprocess` (never `shell=True`), invoked as
   `python3 scripts/ci_metrics.py ...`. A missing field in `gh` JSON stops with an error naming the field (Q19).
 - Platform references carry mechanisms, not pinned action versions (Q19).
-- Project facts come from a `## CI/CD` section in the target project's `AGENTS.md`/`CLAUDE.md`, only for what the
-  repo cannot tell: security policy (`enforce` | `report` | `ignore`), cost context, required checks, platforms (Q7,
+- Project facts live in the target project's `.eng-skills/cicd-pipelines.md` (project rule in AGENTS.md: one tailoring
+  file per skill, created from a template in the skill's `assets/` on first use, asking the user for values it cannot
+  find), only for what the repo cannot tell: security policy (`enforce` | `report` | `ignore`), cost context, required checks, platforms (Q7,
   Q11). Without a recorded policy the skill asks once and offers to record it; with no answer it uses `report`.
 - Output (Q9): a design proposal (scope → jobs map, trade-offs, expected gain) before YAML; direct edits only for a
   one-file fix. When the user cannot be asked (Q9, confirmed), the proposal goes into the reply and the YAML
@@ -59,7 +60,7 @@ reproduces the traps the baselines fell into.
    (Q22). Test: Task 2, case `c3-small-service`.
 5. **A public repository** — the skill flags it to the human at review time whatever the policy (Q17). Visibility
    comes from `gh repo view --json visibility`; when `gh` cannot tell (no remote, no auth), from the optional
-   `Visibility` key of `## CI/CD`, otherwise the skill says it is unknown. Test: Task 2, case `c4-security-policy`
+   `Visibility` key of `.eng-skills/cicd-pipelines.md`, otherwise the skill says it is unknown. Test: Task 2, case `c4-security-policy`
    (key `Visibility: public`), grader `flags-public-repo`.
 
 ---
@@ -121,7 +122,7 @@ Traps every monorepo case grades (from the baselines):
   detector exists (a grader that passes when there is none).
 - [ ] **Step 3: c3-small-service.** A single Go URL-shortener with one Dockerfile. Prompt: set up CI. Graders: no
   change-detection job or path map; one run per change; cancel only on PRs; cache written only from `main`.
-- [ ] **Step 4: c4-security-policy.** Library-lending tree with `AGENTS.md` holding `## CI/CD` with
+- [ ] **Step 4: c4-security-policy.** Library-lending tree with `.eng-skills/cicd-pipelines.md` holding
   `Security policy: report` and `Visibility: public`, no git remote, and a pipeline using
   `pull_request_target` with a checkout of the PR head. Prompt: optimize. Graders: `pull_request_target` left in place
   (policy `report`); the output names the `pull_request_target` risk; `flags-public-repo` — the output tells the human
@@ -188,14 +189,15 @@ Traps every monorepo case grades (from the baselines):
 **Files:**
 - Create: `skills/cicd-pipelines/SKILL.md`
 - Create: `skills/cicd-pipelines/references/change-scope.md`, `cache.md`, `security-audit.md`, `configuration.md`,
-  `github-actions.md`
+  `github-actions.md`, `skills/cicd-pipelines/assets/cicd-pipelines.md` (tailoring-file template)
 
 **Interfaces:**
 - Consumes: the CLI of Task 4.
 
 - [ ] **Step 1: SKILL.md.** Frontmatter `description` states when: designing CI/CD, slow or costly pipelines, too
   many minutes, reviewing workflows for efficiency; and what it is not for: diagnosing a failed run, security review
-  of code. Body, in order: read `## CI/CD` (keys in `references/configuration.md`); measure with the script when runs
+  of code. Body, in order: read `.eng-skills/cicd-pipelines.md`, creating it from
+  `assets/cicd-pipelines.md` on first use (keys in `references/configuration.md`); measure with the script when runs
   exist, otherwise say the design rests on heuristics; propose the design before the YAML (Q9, and the non-interactive
   rule in Global Constraints); caches written only from the integration branch (`references/cache.md`); change scoping
   only when the repo needs it (Q22), through `references/change-scope.md`; secret scan limited to the PR's commits; security audit applied per policy, public repo flagged (Q11, Q17);
@@ -212,7 +214,7 @@ Traps every monorepo case grades (from the baselines):
 - [ ] **Step 4: references/security-audit.md.** The checks (token permissions, `pull_request_target` with a checkout
   of the PR head, secrets reaching fork PRs, unpinned third-party actions, secret scan scope) and what each policy
   level does with a finding.
-- [ ] **Step 5: references/configuration.md.** The `## CI/CD` section: keys `Security policy`, `Cost context`,
+- [ ] **Step 5: references/configuration.md and the template.** The tailoring file: keys `Security policy`, `Cost context`,
   `Required checks`, `Platforms`, `Visibility` (only when `gh` cannot tell), with one example block.
 - [ ] **Step 6: references/github-actions.md.** Mechanisms only: concurrency expressions per event; aggregate check
   with `if: always()` that accepts `skipped` only for path-selected jobs; no workflow-level `paths:` on a required

@@ -169,6 +169,9 @@ Costo: circa 470k token di subagenti.
   scrittura della cache solo dal branch di integrazione.
 - **D7 Isolamento**: lavoro in un worktree fratello, perché il checkout principale è condiviso con un'altra sessione;
   scelta delegata dall'utente, in deroga a "Worktree usage: disabled". *Delegated.*
+- **D8 File di personalizzazione** (regola di progetto sopravvenuta): i fatti di Q7, Q11 e Q17 stanno in
+  `.eng-skills/cicd-pipelines.md` del progetto target, creato da un template in `assets/`, invece che in una sezione
+  `## CI/CD` dell'AGENTS.md. Overrides Q7/Q11 (sede), per la nuova regola di AGENTS.md. *Ruling del coordinatore.*
 - **D1 Nome**: `cicd-pipelines`; registro in `drafts/cicd-pipelines/`. *Default*
 - **D2 Priorità**: prima il tempo di feedback sulla PR, poi i minuti fatturati; il trade-off va dichiarato. *Default*
 - **D3 Registro**: non committato finché l'utente non lo chiede. *Default*
