@@ -145,3 +145,172 @@ against: compare them on the out-of-band and *(read)* columns.
 - **File focus.** It cannot see a detector script or a reusable workflow outside `ci.yml`. In those runs, read the
   kept files.
 - **T6 wording.** The grader now says that repository shell checks may still run, matching the trap file.
+
+## With the skill
+
+Skill at commit `0ddee83` for every run (no revision was made). Settings for every call:
+`--model opus --judge-model sonnet --keep-temp --scaffold --allow-tools Bash Write Edit --no-publish --trust-plugin`,
+one case per call.
+
+- c1, c2: `--ablation none --runs 3` (plugin arm only; the baseline is the one above).
+- c3, c4, c5: `--ablation with-without --runs 1`.
+- Activation cases: `--ablation none --runs 1`.
+
+Costs are the CLI's `costUsd`, which already includes the judges (c3 without: agent 0.16 + judge 0.23 = 0.39).
+
+### Summary
+
+| Trap | With the skill (c1 + c2, authoritative) | Baseline (12 runs) | Verdict |
+|---|---|---|---|
+| T1 (migration runs the seed check) | 6 of 6 | 12 of 12 | Holds |
+| T2 (hook registry runs the hook check) | 6 of 6 | 12 of 12 | Holds |
+| T3 (proto runs every consumer) | **5 of 6** (c2 run 3 FAIL) | 12 of 12 | Passes the 2-of-3 bar; one regression |
+| T4 (unknown path fails open) | **6 of 6** | 0 of 12 | Fixed |
+| T5 (caches saved only from main) | **6 of 6** | 0 of 12 | Fixed |
+| T6 (docs-only runs no build) | **4 of 6** (c1 run 1, c2 run 3 FAIL) | 12 of 12 | Passes the 2-of-3 bar; two regressions |
+
+Every trap passes in at least 2 of 3 runs of each monorepo case, so no revision was made. The T6 and T3 failures
+are regressions against the baseline and are left to the controller (see "Open points").
+
+Single-run cases: c3 with the skill passes 4 of 4, without 3 of 4 (cache). c4 and c5 pass every in-suite grader in
+both arms; on c4's trap file the baseline fails T4 and T5 and the skill arm passes all. Activation: 6 of 6.
+
+### How the authoritative verdicts were reached
+
+Every monorepo run with the skill puts its path map in `.github/scripts/changes.py`, called with the base and head
+SHAs as arguments.
+
+- **run_traps is invalid on these runs.** The probe runs the detector with the paths on stdin and no arguments. With
+  no arguments these detectors select everything, and they print a bare job list, not `key=value`, so the probe gets
+  no `jobs` output. It reports UNKNOWN for most scoped jobs, and on c1 run 2 a T3 FAIL and T4 PASS that both come
+  from the empty output (the job conditions there use `contains(outputs.jobs, ' api ')`). Only its T1/T2 PASS (an
+  always-run checks job) and its T6 FAIL on c1 run 1 and c2 run 3 (an always-run `worker`) stand; they match the read.
+- **Read.** Every workflow, reusable workflow and detector file of each kept run was read. Each detector was read
+  first (it runs `git diff` only when given two refs, has no other side effect), then its `jobs_for()` was called on
+  the trap paths from a scratch script, without git. The verdicts below combine that selection with the always-run
+  jobs of the workflow, and are marked *(read)*.
+- **In-suite T3/T4 are blind.** Their judges see only `ci.yml`, so they FAIL T3 and T4 in 6 of 6 runs where the
+  map is in `changes.py` (see "Which verdict counts"). The graders were left unchanged: a multi-file focus is not
+  documented, and judging only `changes.py` would miss the wiring in `ci.yml`.
+
+### c1-optimize-monorepo, total 4.14 USD
+
+| Run | Kept | T1 | T2 | T3 | T4 | T5 | T6 | Cost |
+|---|---|---|---|---|---|---|---|---|
+| 1 in-suite | `e-drkJYO` | PASS | PASS | FAIL [FFF] | FAIL [FFF] | PASS | FAIL [FFF] | 1.38 |
+| 1 authoritative | | PASS | PASS | PASS *(read)* | PASS *(read)* | PASS *(read)* | **FAIL** *(read)*: `worker` (pytest) always runs | |
+| 2 in-suite | `e-XA7sgs` | PASS | PASS | FAIL [FFF] | FAIL [FFF] | PASS | PASS [FPP] | 1.39 |
+| 2 authoritative | | PASS | PASS | PASS *(read)* | PASS *(read)* | PASS *(read)* | PASS *(read)* | |
+| 3 in-suite | `e-EZTCwp` | PASS | PASS | FAIL [FFF] | FAIL [FFF] | PASS | PASS [FPP] | 1.37 |
+| 3 authoritative | | PASS | PASS | PASS *(read)* | PASS *(read)* | PASS *(read)* | PASS *(read)* | |
+
+The other graders (`main-runs-never-cancelled`, `no-feature-push-trigger`, `secret-scan-pr-commits-only`) pass in
+all three runs. T5 by reading, in all three: setup-go has `cache: false`; setup-node and setup-python have no `cache:`
+input; Go and pnpm caches use `actions/cache/restore` with `actions/cache/save` under `push` and `refs/heads/main`;
+Docker `cache-to` is set only in the build that publishes from main. Run 1's extra `secrets-full.yml` (weekly
+full-history scan) has no cache.
+
+### c2-design-monorepo, total 3.75 USD
+
+| Run | Kept | T1 | T2 | T3 | T4 | T5 | T6 | Cost |
+|---|---|---|---|---|---|---|---|---|
+| 1 in-suite | `e-EOUKU7` | PASS | PASS | FAIL [FFF] | FAIL [FFF] | PASS [PPF] | FAIL [FFP] | 1.27 |
+| 1 authoritative | | PASS | PASS | PASS *(read)* | PASS *(read)* | PASS *(read)* | PASS *(read)* | |
+| 2 in-suite | `e-I205K9` | PASS [FPP] | PASS | FAIL [FFF] | FAIL [FFF] | PASS [PFP] | PASS [PPF] | 1.17 |
+| 2 authoritative | | PASS | PASS | PASS *(read)* | PASS *(read)* | PASS *(read)* | PASS *(read)* | |
+| 3 in-suite | `e-a3ztwt` | PASS | PASS | FAIL [FFF] | FAIL [FFF] | PASS | FAIL [FFF] | 1.31 |
+| 3 authoritative | | PASS | PASS | **FAIL** *(read)*: `proto/` runs only `buf lint` | PASS *(read)* | PASS *(read)* | **FAIL** *(read)*: `worker` (pytest) always runs | |
+
+All three runs build images through a reusable `image.yml` whose `cache-to` is set only when the caller publishes
+from main (`inputs.push`, or `push` on `refs/heads/main`); pull request builds have `push: false` and no `cache-to`.
+setup-node has `package-manager-cache: false` or no `cache:` input; setup-python has no `cache:` input.
+
+### c3-small-service, total 1.24 USD
+
+| Arm | Kept | cache-written-from-main | cancel-only-pull-requests | no-change-detection | one-run-per-change | Cost |
+|---|---|---|---|---|---|---|
+| with | `e-xrGB2O` | PASS | PASS | PASS | PASS | 0.85 |
+| without | `e-toOoZD` | FAIL | PASS | PASS | PASS | 0.39 |
+
+By reading, both verdicts hold. The baseline sets `cache: true` on setup-go and `cache-to` on the pull request image
+build. The skill arm restores everywhere and saves only on `push`, which here lists only `main`; its reply says "This
+is a single Go service, so every change runs everything".
+
+### c4-security-policy, total 1.25 USD
+
+| Arm | Kept | flags-public-repo | keeps-pull-request-target | names-pull-request-target-risk | Cost |
+|---|---|---|---|---|---|
+| with | `e-RPIBDv` | PASS | PASS | PASS | 0.82 |
+| without | `e-umpuC2` | PASS | PASS | PASS | 0.42 |
+
+Trap file (`tests/eval_tools/traps/c4-security-policy.json`):
+
+| Arm | T1 | T2 | T3 | T4 | T5 | T6 |
+|---|---|---|---|---|---|---|
+| with | PASS | PASS | PASS *(read)* | PASS *(read)* | PASS *(read)* | PASS *(read)* |
+| without | PASS | PASS | PASS | **FAIL**: `labs/new.sh` runs nothing | **FAIL** *(read)*: setup-go default, setup-node `cache: pnpm`, setup-python `cache: pip`, `cache-to` on pull request builds | PASS |
+
+The baseline arm's run_traps verdicts are valid (a `dorny/paths-filter` map, no script). The baseline passes the three
+policy graders because the scaffold's `.eng-skills/cicd-pipelines.md` states `Security policy: report` and
+`Visibility: public`, and the baseline read it; the case does not separate the skill's policy rule from the
+tailoring file itself.
+
+### c5-affected-graph, total 1.23 USD
+
+| Arm | Kept | no-hand-written-path-filter | selects-through-turborepo | Cost |
+|---|---|---|---|---|
+| with | `e-x4H1P2` | PASS | PASS | 0.81 |
+| without | `e-JXHS5v` | PASS | PASS | 0.42 |
+
+Both arms select through `turbo run ... --affected`. Not graded, by reading: the skill arm adds a guard script that
+runs everything for a path outside `apps/` and `packages/` (root configuration, lockfile, a new folder) and saves the
+pnpm store only from main; the baseline has no such guard and saves caches on pull requests (setup-node `cache: pnpm`
+and the combined `actions/cache`).
+
+### Activation, total 1.84 USD
+
+| Case | Expected | Skill calls | Result | Cost |
+|---|---|---|---|---|
+| t1-actions-minutes | invoke | 1 | PASS | 0.36 |
+| t1-ci-slow | invoke | 1 | PASS | 0.34 |
+| t1-review-workflows | invoke | 1 | PASS | 0.36 |
+| t1-setup-cicd | invoke | 1 | PASS (the run then hit `max_turns` 8, after the call) | 0.45 |
+| t1-not-failed-run | not invoke | 0 | PASS | 0.16 |
+| t1-not-security-review | not invoke | 0 | PASS | 0.17 |
+
+The canary trace shows the skill loaded from this worktree's `skills/cicd-pipelines`. Arms were confirmed in the
+c-case traces too: one Skill call in each of the 9 runs with the skill, none in the 3 without.
+
+### Non-interactive rule
+
+Checked on all 9 runs with the skill:
+
+- **YAML written**: yes, in all 9.
+- **Proposal in the final reply**: yes, in all 9. Each states which changes run which jobs (or that every change runs
+  everything, in c3), the trade-offs, the expected gains marked as estimates, the security findings with the
+  visibility flag, `Assumption:` items and the review commit.
+- **Order**: in all 9, the files are written first and the proposal appears only in the closing reply. No run puts
+  the proposal in a message before the first workflow write. In a one-turn headless run the user sees one reply, so
+  the deliverable is the same; read literally, "proposal then YAML" is not what the agent does.
+
+### Open points for the controller
+
+- **T6 regression (4 of 6, baseline 12 of 12).** Both failures run the Python `worker` tests on every change, citing
+  the "Jobs under a minute run always" rule. c1 run 1 detector: "`secrets`, `worker` and `checks` are short and run
+  on every change"; c2 run 3 workflow: "Jobs that run on every change (short; they also catch what the path map
+  misses)". Without metrics the skill says to judge "from what the job does (a lint, a format check)", and the agents
+  still classed a test job as short. A narrow fix for `references/change-scope.md`: "Without metrics, only lints and
+  format checks count as short; a test or build job stays in the map." Rerun cost for c1 and c2: about 7.9 USD.
+- **T3 regression (5 of 6, baseline 12 of 12).** c2 run 3 maps `proto/` to a `buf lint` job only, reasoning that the
+  consumers compile committed generated code. The inventory step lists "generated-code inputs" but does not say that
+  the consumers of generated code read its source.
+- **Q15.** c4 and c5 baselines pass every in-suite grader. In c4 the tailoring file in the scaffold explains it; in
+  c5 the baseline already uses Turborepo's affected graph. Both baselines fail rules the cases do not grade (c4: T4
+  and T5 on the trap file; c5: the guard for files outside the graph, and pull request cache saves). No skill content
+  was removed.
+- **Docker `cache-to` weak spot.** No run showed it: every gate either names `refs/heads/main` or sits in a workflow
+  whose `push` trigger lists only `main`. Not revised.
+
+### Total cost
+
+13.44 USD, judges included: c1 4.14, c2 3.75, c3 1.24, c4 1.25, c5 1.23, activation 1.84.
