@@ -14,11 +14,12 @@ report = load("report")
 SUMMARY = {
     "repo": "o/r",
     "runs": {"count": 4, "p50_s": 120.0, "p95_s": 150.0, "queue_p50_s": 3.0, "queue_p95_s": 9.0},
-    "jobs": {"build": {"count": 4, "p50_s": 90.0, "p95_s": 99.0, "billable_min": 8}},
-    "duplicate_runs": ["abc123"],
+    "jobs": [{"workflow": "CI", "job": "build", "count": 4, "p50_s": 90.0, "p95_s": 99.0,
+              "billable_min": 8}],
+    "duplicate_runs": [{"workflow": "CI", "head_sha": "abc123"}],
     "skipped_then_failed": [{"pr": 8, "job": "deploy", "run_url": "https://example.test/runs/1"}],
 }
-EMPTY = {**SUMMARY, "jobs": {}, "duplicate_runs": [], "skipped_then_failed": []}
+EMPTY = {**SUMMARY, "jobs": [], "duplicate_runs": [], "skipped_then_failed": []}
 
 
 class RenderTest(unittest.TestCase):
@@ -29,8 +30,8 @@ class RenderTest(unittest.TestCase):
 
     def test_md_shows_the_values(self):
         out = report.render(SUMMARY, "md")
-        self.assertIn("| build | 4 | 90 s | 99 s | 8 |", out)
-        self.assertIn("abc123", out)
+        self.assertIn("| CI | build | 4 | 90 s | 99 s | 8 |", out)
+        self.assertIn("- `abc123` (CI)", out)
         self.assertIn("#8", out)
         self.assertIn("https://example.test/runs/1", out)
 

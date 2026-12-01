@@ -2,7 +2,7 @@
 title: "Skill cicd-pipelines: pipeline CI/CD"
 description: "Progetta e ottimizza pipeline CI/CD, GitHub Actions per prima, per un feedback più rapido sulle pull request e meno minuti fatturati."
 source: "skills/cicd-pipelines/README.md"
-sourceHash: "sha256:4f857ccf86cec8813fc37e9a3c4fb52b31b4b04cfcdcaa092cb2245e24962b46"
+sourceHash: "sha256:d2c653cd72b0841b61dfe36dc644ad834077a1fa2ba7074e7c3b4bcfe798f1cb"
 ---
 
 Progetta una nuova pipeline CI/CD od ottimizza una esistente, GitHub Actions per prima, puntando al tempo di
@@ -42,8 +42,10 @@ proposta insieme ai workflow scritti, e ogni scelta aperta è segnata come ipote
 - **Metriche delle esecuzioni**: lo script incluso `ci_metrics.py` legge le esecuzioni recenti del
   repository (50 se non indicato altro) tramite `gh` e riporta le durate dei job, il tempo in coda, i minuti
   stimati dalle durate dei job, le esecuzioni duplicate e i job saltati in una pull request che sono falliti
-  dopo il merge. La misura "dopo" rilancia lo script con le stesse opzioni, quando la nuova pipeline ha
-  altrettante esecuzioni; fino ad allora ricevi il comando da lanciare più tardi.
+  dopo il merge. Il report "prima" va nella proposta e nella descrizione della pull request o nel messaggio
+  di commit, così una sessione successiva può confrontarsi con esso. La misura "dopo" rilancia lo script con
+  le stesse opzioni, quando la nuova pipeline ha altrettante esecuzioni; fino ad allora ricevi il comando da
+  lanciare più tardi.
 - **Workflow**: i file nuovi o rivisti in `.github/workflows/`, e un rilevatore delle modifiche quando il
   repository ne ha bisogno.
 

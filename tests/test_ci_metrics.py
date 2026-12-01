@@ -44,7 +44,8 @@ def run(run_id, event, sha, **extra):
 class DuplicateRunsTest(unittest.TestCase):
     def test_duplicate_runs_finds_push_and_pr_on_same_sha(self):
         runs, _ = gh_source.load_recorded(FIXTURES / "duplicates")
-        self.assertEqual(metrics.duplicate_runs(runs), ["2a38f4d638f7cf7fe686cf9d30bc560265f88069"])
+        self.assertEqual(metrics.duplicate_runs(runs),
+                         [{"workflow": "Pages", "head_sha": "2a38f4d638f7cf7fe686cf9d30bc560265f88069"}])
 
     def test_no_duplicates_in_a_clean_history(self):
         runs, _ = gh_source.load_recorded(FIXTURES / "clean")
@@ -54,29 +55,44 @@ class DuplicateRunsTest(unittest.TestCase):
         runs = [run(1, "push", "a"), run(2, "push", "a"), run(3, "pull_request", "b")]
         self.assertEqual(metrics.duplicate_runs(runs), [])
 
+    def test_push_and_pr_in_different_workflows_is_not_a_duplicate(self):
+        runs = [run(1, "push", "a", workflowName="Release"), run(2, "pull_request", "a")]
+        self.assertEqual(metrics.duplicate_runs(runs), [])
+
+
+def durations(jobs_by_run, workflows=None):
+    """job_durations keyed by (workflow, job); runs are in workflow "CI" unless ``workflows`` says."""
+    runs = [run(i, "push", "a", workflowName=(workflows or {}).get(i, "CI")) for i in jobs_by_run]
+    return {(s.workflow, s.job): s for s in metrics.job_durations(runs, jobs_by_run)}
+
 
 class JobDurationsTest(unittest.TestCase):
     def test_job_durations_p50_p95(self):
         jobs_by_run = {i: [job("build", 10 * i)] for i in range(1, 21)}  # 10 s .. 200 s
-        stats = metrics.job_durations(jobs_by_run)["build"]
+        stats = durations(jobs_by_run)[("CI", "build")]
         self.assertEqual(stats.count, 20)
         self.assertEqual(stats.p50_s, 100)
         self.assertEqual(stats.p95_s, 190)
 
     def test_billable_minutes_rounds_up_per_job(self):
         jobs_by_run = {1: [job("build", 61)], 2: [job("build", 60)], 3: [job("lint", 1)]}
-        stats = metrics.job_durations(jobs_by_run)
-        self.assertEqual(stats["build"].billable_min, 2 + 1)
-        self.assertEqual(stats["lint"].billable_min, 1)
+        stats = durations(jobs_by_run)
+        self.assertEqual(stats[("CI", "build")].billable_min, 2 + 1)
+        self.assertEqual(stats[("CI", "lint")].billable_min, 1)
 
     def test_skipped_and_unfinished_jobs_are_not_counted(self):
         unfinished = job("build", 30)
         unfinished["completedAt"] = "0001-01-01T00:00:00Z"
         jobs_by_run = {1: [job("build", 30), job("build", 5, conclusion="skipped"), unfinished]}
-        self.assertEqual(metrics.job_durations(jobs_by_run)["build"].count, 1)
+        self.assertEqual(durations(jobs_by_run)[("CI", "build")].count, 1)
 
     def test_a_job_that_never_ran_has_no_stats(self):
-        self.assertEqual(metrics.job_durations({1: [job("deploy", 5, conclusion="skipped")]}), {})
+        self.assertEqual(durations({1: [job("deploy", 5, conclusion="skipped")]}), {})
+
+    def test_the_same_job_name_in_two_workflows_is_counted_apart(self):
+        stats = durations({1: [job("build", 30)], 2: [job("build", 300)]}, {2: "Release"})
+        self.assertEqual(set(stats), {("CI", "build"), ("Release", "build")})
+        self.assertEqual(stats[("Release", "build")].p50_s, 300)
 
 
 class QueueSecondsTest(unittest.TestCase):
@@ -88,8 +104,31 @@ class QueueSecondsTest(unittest.TestCase):
         jobs = [job("early", 1, start="2026-01-01T10:00:01Z", conclusion="skipped"), job("b", 5)]
         self.assertEqual(metrics.queue_seconds(run(1, "push", "a"), jobs), 10.0)
 
-    def test_no_started_job_is_zero(self):
-        self.assertEqual(metrics.queue_seconds(run(1, "push", "a"), []), 0.0)
+    def test_a_rerun_is_measured_from_its_own_start(self):
+        rerun = run(1, "push", "a", startedAt="2026-01-01T12:00:00Z")  # createdAt stays at 10:00
+        jobs = [job("carried", 5, start="2026-01-01T10:00:10Z"),  # from the first attempt
+                job("b", 5, start="2026-01-01T12:00:30Z")]
+        self.assertEqual(metrics.queue_seconds(rerun, jobs), 30.0)
+
+    def test_no_started_job_has_no_queue_time(self):
+        self.assertIsNone(metrics.queue_seconds(run(1, "push", "a"), []))
+        self.assertIsNone(metrics.queue_seconds(run(1, "push", "a"), [job("b", 5, conclusion="skipped")]))
+
+    def test_runs_with_no_started_job_are_left_out_of_the_queue_figures(self):
+        runs = [run(1, "push", "a"), run(2, "push", "b"), run(3, "push", "c")]
+        jobs_by_run = {1: [job("b", 5, start="2026-01-01T10:01:00Z")], 2: [], 3: []}
+        summary = metrics.summarize("o/r", runs, jobs_by_run, [])
+        self.assertEqual((summary["runs"]["queue_p50_s"], summary["runs"]["queue_p95_s"]), (60.0, 60.0))
+
+    def test_the_run_start_is_a_requested_field(self):
+        self.assertIn("startedAt", gh_source.RUN_FIELDS)
+
+
+class ParseTimeTest(unittest.TestCase):
+    def test_malformed_timestamps_raise_a_time_format_error(self):
+        for value in ("yesterday", 1735725600, ["2026-01-01T10:00:00Z"]):
+            with self.subTest(value=value), self.assertRaises(metrics.TimeFormatError):
+                metrics.parse_time(value)
 
 
 def pr_job_fixture(name):
@@ -128,6 +167,15 @@ class SkippedThenFailedTest(unittest.TestCase):
                    "jobs": [job("deploy", 5, conclusion="failure")]}]
         self.assertEqual(metrics.skipped_then_failed(pr_runs, merged, {1: "merge"}), [])
 
+    def test_a_timed_out_job_counts_as_failed(self):
+        for conclusion in ("timed_out", "startup_failure"):
+            pr_runs = {1: [{**run(10, "pull_request", "head"),
+                            "jobs": [job("deploy", 5, conclusion="skipped")]}]}
+            merged = [{**run(11, "push", "merge"), "jobs": [job("deploy", 5, conclusion=conclusion)]}]
+            with self.subTest(conclusion=conclusion):
+                misses = metrics.skipped_then_failed(pr_runs, merged, {1: "merge"})
+                self.assertEqual([m.job for m in misses], ["deploy"])
+
     def test_runs_of_unmerged_shas_are_ignored(self):
         pr_runs, post_merge, merge_sha = pr_job_fixture("squash-miss")
         self.assertEqual(metrics.skipped_then_failed(pr_runs, post_merge, {}), [])
@@ -140,7 +188,8 @@ class SummaryTest(unittest.TestCase):
         summary = metrics.summarize("o/r", runs, jobs_by_run, prs)
         self.assertEqual(summary["repo"], "o/r")
         self.assertEqual(summary["runs"]["count"], 4)
-        self.assertEqual(set(summary["jobs"]), {"build", "deploy"})
+        self.assertEqual({(j["workflow"], j["job"]) for j in summary["jobs"]},
+                         {("Pages", "build"), ("Pages", "deploy")})
         self.assertEqual(summary["duplicate_runs"], [])
         self.assertEqual([m["pr"] for m in summary["skipped_then_failed"]], [8])
         json.dumps(summary)  # plain data only
@@ -176,6 +225,28 @@ class CliTest(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertIn("missing field 'createdAt'", err)
         self.assertEqual(len(err.strip().splitlines()), 1)
+
+    def test_malformed_timestamp_is_one_line_exit_1(self):
+        runs, jobs_by_run = gh_source.load_recorded(FIXTURES / "clean")
+        prs = gh_source.load_recorded_prs(FIXTURES / "clean")
+        runs[0] = {**runs[0], "startedAt": "not a time"}
+        with tempfile.TemporaryDirectory() as tmp:
+            gh_source.save_recorded(Path(tmp), runs, jobs_by_run, prs)
+            code, out, err = run_main("--repo", "o/r", "--input", tmp)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("invalid timestamp", err)
+        self.assertEqual(len(err.strip().splitlines()), 1)
+
+    def test_non_utf8_recording_is_one_line_exit_1(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "runs.json").write_bytes(b'["\xff\xfe"]')
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPTS / "ci_metrics.py"), "--repo", "o/r", "--input", tmp],
+                capture_output=True, text=True)
+        self.assertEqual((proc.returncode, proc.stdout), (1, ""))
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn("not UTF-8", proc.stderr)
+        self.assertEqual(len(proc.stderr.strip().splitlines()), 1)
 
     def test_no_runs_message(self):
         with tempfile.TemporaryDirectory() as tmp:

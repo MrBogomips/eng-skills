@@ -28,19 +28,20 @@ def _runs_section(runs: dict) -> list[str]:
     ]
 
 
-def _jobs_section(jobs: dict) -> list[str]:
+def _jobs_section(jobs: list[dict]) -> list[str]:
     lines = ["## Jobs", ""]
     if not jobs:
         return lines + [NONE_FOUND, ""]
-    rows = [[name, str(s["count"]), _seconds(s["p50_s"]), _seconds(s["p95_s"]), str(s["billable_min"])]
-            for name, s in sorted(jobs.items())]
-    return lines + _table(["Job", "Runs", "p50", "p95", "Billable min"], rows) + [""]
+    rows = [[s["workflow"], s["job"], str(s["count"]), _seconds(s["p50_s"]), _seconds(s["p95_s"]),
+             str(s["billable_min"])] for s in jobs]
+    return lines + _table(["Workflow", "Job", "Runs", "p50", "p95", "Billable min"], rows) + [""]
 
 
-def _duplicates_section(shas: list[str]) -> list[str]:
+def _duplicates_section(duplicates: list[dict]) -> list[str]:
     lines = ["## Duplicate runs", "",
-             "Head commits that ran for both a push and a pull request:", ""]
-    return lines + ([f"- `{sha}`" for sha in shas] or [NONE_FOUND]) + [""]
+             "Head commits that ran the same workflow for both a push and a pull request:", ""]
+    rows = [f"- `{d['head_sha']}` ({d['workflow']})" for d in duplicates]
+    return lines + (rows or [NONE_FOUND]) + [""]
 
 
 def _misses_section(misses: list[dict]) -> list[str]:

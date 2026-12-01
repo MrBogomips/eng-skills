@@ -309,8 +309,6 @@ Checked on all 9 runs with the skill:
 - **T3 (5 of 6, baseline 12 of 12).** c2 run 3 maps `proto/` to a `buf lint` job only, reasoning that the consumers
   compile committed generated code. The inventory step listed "generated-code inputs" but did not say that the
   consumers of generated code read its source.
-- **Docker `cache-to` weak spot.** No run showed it: every gate either names `refs/heads/main` or sits in a workflow
-  whose `push` trigger lists only `main`. Not revised.
 
 ### Q15 decision (controller, fix round 1)
 
@@ -376,3 +374,14 @@ c2-design-monorepo, total 4.50 USD:
 
 - First pass: 13.44 USD (c1 4.14, c2 3.75, c3 1.24, c4 1.25, c5 1.23, activation 1.84).
 - Revision 1 rerun: 8.87 USD (c1 4.37, c2 4.50).
+
+## Fixed in the final review
+
+- **Docker `cache-to` weak spot.** No run showed it (every gate named `refs/heads/main` or sat in a workflow pushed
+  only from `main`). The `cache.md` example now gates `push:` and `cache-to:` on event and branch via a `PUBLISH` flag.
+- **Skill text changed after `cbbc271`, no eval rerun.** T1–T6 stay valid: no change loosens a rule they check.
+  - Not covered by any eval: SKILL.md sections 2, 6 (`ignore`), 7 and 8; `change-scope.md` "Safety net"; the metrics
+    scripts (the scaffolds have no run history; unit tests only).
+  - Exercised and only tightened, not re-measured: T5 (Docker gate; push trigger kept beside `merge_group` for saves),
+    T4 (detector sketch logs the exception to stderr; selection unchanged), `github-actions.md` aggregate `needs` and
+    push concurrency (`main-runs-never-cancelled` still holds).

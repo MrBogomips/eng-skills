@@ -30,6 +30,9 @@ documentation for its defaults at the time of use: they change between major ver
 A setup action whose `cache:` line was merely removed may still save: check its default before calling the cache
 disabled.
 
+Keep a `push` trigger on the integration branch for the save steps, even with a merge queue: `merge_group` runs are
+not on the integration branch, so without that trigger no run ever saves and every run starts cold.
+
 ## Paths once the built-in cache is off
 
 Ask the tool for its cache directories instead of hard-coding them, and pass the answer as a step output:
@@ -88,16 +91,20 @@ Ask the tool for its cache directories instead of hard-coding them, and pass the
 ```
 
 The image build of the same service reads the layer cache everywhere and writes it only when it publishes from the
-integration branch; an empty `cache-to` exports nothing:
+integration branch. Gate `push` and `cache-to` on the event and the branch, never on the event alone: a push trigger
+that also lists other branches or tags would publish and write the cache from them. `env` values are strings, so
+compare with `'true'`; an empty `cache-to` exports nothing:
 
 ```yaml
-- uses: docker/build-push-action@<ref>
-  with:
-    context: ingest
-    push: ${{ github.event_name == 'push' }}
-    cache-from: type=gha,scope=ingest
-    cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=ingest' || '' }}
+image:
+  runs-on: ubuntu-latest
+  env:
+    PUBLISH: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+  steps:
+    - uses: docker/build-push-action@<ref>
+      with:
+        context: ingest
+        push: ${{ env.PUBLISH == 'true' }}
+        cache-from: type=gha,scope=ingest
+        cache-to: ${{ env.PUBLISH == 'true' && 'type=gha,mode=max,scope=ingest' || '' }}
 ```
-
-The second example assumes the workflow's push trigger lists only the integration branch; otherwise add the branch
-to the condition as in the first.

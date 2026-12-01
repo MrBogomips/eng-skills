@@ -57,6 +57,14 @@ class LoadRecordedTest(unittest.TestCase):
             with self.assertRaises(gh_source.GhFormatError):
                 gh_source.load_recorded(Path(tmp))
 
+    def test_non_utf8_file_is_a_format_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "runs.json").write_bytes(b"\xff\xfe[]")
+            with self.assertRaises(gh_source.GhFormatError) as ctx:
+                gh_source.load_recorded(Path(tmp))
+        self.assertIn("not UTF-8", str(ctx.exception))
+        self.assertNotIn("\n", str(ctx.exception))
+
     def test_job_without_a_field_names_it(self):
         raw = {"jobs": [{"name": "build"}]}
         with self.assertRaises(gh_source.GhFormatError) as ctx:

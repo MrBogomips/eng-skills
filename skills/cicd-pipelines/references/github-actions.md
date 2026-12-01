@@ -13,7 +13,10 @@ concurrency:
 ```
 
 - `pull_request`: grouped by pull request number; a new push cancels the superseded run.
-- `push` to the integration branch, `schedule`, tags: grouped by ref and never cancelled mid-publication.
+- `push` to the integration branch, `schedule`, tags: grouped by ref and never cancelled mid-publication. A group
+  still holds one pending run: a newer pending run replaces an older pending one even when cancel-in-progress is
+  false, so intermediate merge commits can be skipped. When every merge commit must run, group pushes per SHA
+  (`github.sha` in place of `github.ref`).
 - `merge_group`: each queue entry has its own ref, so entries do not cancel each other; the queue manages them.
 
 ## Diff base per event
@@ -83,7 +86,9 @@ ci-passed:
 ```
 
 `cancelled` and `failure` fail the check, and so does a skip of a job that is not path-selected (a skipped `lint`
-means something upstream broke).
+means something upstream broke). `needs` must list every job of the workflow, including the upstream jobs the
+path-selected ones depend on (a build whose output a test consumes): a job missing from `needs` can fail without
+failing the check.
 
 ## No workflow-level `paths:` on a required check
 
@@ -105,8 +110,9 @@ Branch condition for save steps and `cache-to`:
 if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
 ```
 
-Use the branch name literally when the integration branch is not the default branch. Writers to cover and the
-restore/save split: [cache.md](cache.md).
+Use the branch name literally when the integration branch is not the default branch. Keep the `push` trigger on the
+integration branch even with a merge queue: it is the only run that saves. Writers to cover and the restore/save
+split: [cache.md](cache.md).
 
 ## Secret scan on pull requests
 
@@ -131,4 +137,6 @@ on:
 ```
 
 The detector selects everything on `merge_group`, so the queue is the full run that catches scope misses before the
-merge; without a merge queue, the full run on `push` to the integration branch catches them after it.
+merge; without a merge queue, the full run on `push` to the integration branch catches them after it. Keep the
+`push` trigger on the integration branch beside `merge_group`: queue runs restore caches but never save them, since
+they do not run on the integration branch.

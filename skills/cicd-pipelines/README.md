@@ -39,8 +39,10 @@ wrote, and each open choice is marked as an assumption.
   choose), cost context, required checks, platforms. Only known values are written.
 - **Run metrics**: the bundled `ci_metrics.py` script reads the repository's recent runs (50 by default)
   through `gh` and reports job durations, queue time, minutes estimated from job durations, duplicate runs,
-  and jobs skipped on a pull request that failed after merge. The "after" measure reruns it with the same
-  options, once the new pipeline has as many runs; until then you get the command to run later.
+  and jobs skipped on a pull request that failed after merge. The "before" report goes into the proposal
+  and into the pull request description or commit message, so a later session can compare against it. The
+  "after" measure reruns the script with the same options, once the new pipeline has as many runs; until
+  then you get the command to run later.
 - **Workflows**: the new or revised files under `.github/workflows/`, and a change detector when the
   repository needs one.
 

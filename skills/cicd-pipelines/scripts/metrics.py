@@ -14,10 +14,17 @@ from datetime import datetime, timezone
 
 SECONDS_PER_MINUTE = 60
 JOB_SUFFIX = re.compile(r"/job/\d+$")
+FAILED = {"failure", "timed_out", "startup_failure"}
+
+
+class TimeFormatError(ValueError):
+    """A timestamp gh (or a recording) returned is not ISO 8601; reported as one line."""
 
 
 @dataclass(frozen=True)
 class JobStats:
+    workflow: str
+    job: str
     count: int
     p50_s: float
     p95_s: float
@@ -33,9 +40,12 @@ class Miss:
 
 def parse_time(value: str) -> datetime | None:
     """A gh timestamp, or None for the zero value gh reports for a job that never started."""
-    if not value or value.startswith("0001-"):
+    if not value or (isinstance(value, str) and value.startswith("0001-")):
         return None
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise TimeFormatError(f"invalid timestamp {value!r}") from exc
 
 
 def _seconds_between(start: str, end: str) -> float | None:
@@ -57,38 +67,47 @@ def _job_seconds(job: dict) -> float | None:
     return _seconds_between(job["startedAt"], job["completedAt"])
 
 
-def job_durations(jobs_by_run: dict[int, list[dict]]) -> dict[str, JobStats]:
-    """Per job name: runs counted, p50 and p95 duration, billable minutes (rounded up per job)."""
-    durations: dict[str, list[float]] = defaultdict(list)
-    for jobs in jobs_by_run.values():
-        for job in jobs:
+def job_durations(runs: list[dict], jobs_by_run: dict[int, list[dict]]) -> list[JobStats]:
+    """Per (workflow, job): runs counted, p50 and p95 duration, billable minutes (rounded up per job)."""
+    durations: dict[tuple[str, str], list[float]] = defaultdict(list)
+    for run in runs:
+        for job in jobs_by_run[run["databaseId"]]:
             seconds = _job_seconds(job)
             if seconds is not None:
-                durations[job["name"]].append(seconds)
-    stats = {}
-    for name, values in durations.items():
+                durations[(run["workflowName"], job["name"])].append(seconds)
+    stats = []
+    for (workflow, name), values in sorted(durations.items()):
         values.sort()
         billable = sum(math.ceil(v / SECONDS_PER_MINUTE) for v in values)
-        stats[name] = JobStats(len(values), _percentile(values, 0.5), _percentile(values, 0.95), billable)
+        stats.append(JobStats(workflow, name, len(values), _percentile(values, 0.5),
+                              _percentile(values, 0.95), billable))
     return stats
 
 
-def queue_seconds(run: dict, jobs: list[dict]) -> float:
-    """First job start minus run creation; 0 when no job of the run started."""
-    created = parse_time(run["createdAt"])
+def queue_seconds(run: dict, jobs: list[dict]) -> float | None:
+    """First job start minus the start of the run's latest attempt; None when no job started.
+
+    The jobs gh returns are those of the latest attempt, and the run's ``startedAt`` resets on
+    each re-run, unlike ``createdAt``. Jobs carried over from an earlier attempt started before
+    it and are left out.
+    """
+    started = parse_time(run["startedAt"])
+    if started is None:
+        return None
     starts = [parse_time(j["startedAt"]) for j in jobs if j["conclusion"] != "skipped"]
-    starts = [s for s in starts if s is not None]
-    if created is None or not starts:
-        return 0.0
-    return max((min(starts) - created).total_seconds(), 0.0)
+    starts = [s for s in starts if s is not None and s >= started]
+    if not starts:
+        return None
+    return (min(starts) - started).total_seconds()
 
 
-def duplicate_runs(runs: list[dict]) -> list[str]:
-    """Head SHAs that have both a push run and a pull_request run."""
-    events: dict[str, set[str]] = defaultdict(set)
+def duplicate_runs(runs: list[dict]) -> list[dict]:
+    """(workflow, head SHA) pairs that have both a push run and a pull_request run."""
+    events: dict[tuple[str, str], set[str]] = defaultdict(set)
     for run in runs:
-        events[run["headSha"]].add(run["event"])
-    return sorted(sha for sha, seen in events.items() if {"push", "pull_request"} <= seen)
+        events[(run["workflowName"], run["headSha"])].add(run["event"])
+    return [{"workflow": workflow, "head_sha": sha} for (workflow, sha), seen in sorted(events.items())
+            if {"push", "pull_request"} <= seen]
 
 
 def attach_jobs(runs: list[dict], jobs_by_run: dict[int, list[dict]]) -> list[dict]:
@@ -135,7 +154,7 @@ def skipped_then_failed(pr_runs: dict[int, list[dict]], post_merge_runs: list[di
                 continue
             for job in run["jobs"]:
                 key = (run["workflowName"], job["name"])
-                if job["conclusion"] == "failure" and key in skipped and key not in seen:
+                if job["conclusion"] in FAILED and key in skipped and key not in seen:
                     seen.add(key)
                     misses.append(Miss(pr, job["name"], _run_url(job)))
     return misses
@@ -151,7 +170,7 @@ def _spread(values: list[float]) -> tuple[float, float]:
 def _runs_summary(runs: list[dict], jobs_by_run: dict[int, list[dict]]) -> dict:
     walls = [s for r in runs if r["status"] == "completed"
              if (s := _seconds_between(r["startedAt"], r["updatedAt"])) is not None]
-    queues = [queue_seconds(r, jobs_by_run[r["databaseId"]]) for r in runs]
+    queues = [q for r in runs if (q := queue_seconds(r, jobs_by_run[r["databaseId"]])) is not None]
     wall_p50, wall_p95 = _spread(walls)
     queue_p50, queue_p95 = _spread(queues)
     return {"count": len(runs), "p50_s": wall_p50, "p95_s": wall_p95,
@@ -165,7 +184,7 @@ def summarize(repo: str, runs: list[dict], jobs_by_run: dict[int, list[dict]],
     return {
         "repo": repo,
         "runs": _runs_summary(runs, jobs_by_run),
-        "jobs": {name: asdict(s) for name, s in sorted(job_durations(jobs_by_run).items())},
+        "jobs": [asdict(s) for s in job_durations(runs, jobs_by_run)],
         "duplicate_runs": duplicate_runs(runs),
         "skipped_then_failed": [asdict(m) for m in skipped_then_failed(pr_runs, full, merge_sha)],
     }

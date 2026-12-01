@@ -119,6 +119,8 @@ def _read_json(path: Path) -> object:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
         raise GhError(f"cannot read {path}: {_one_line(exc.strerror or str(exc))}") from exc
+    except UnicodeDecodeError as exc:
+        raise GhFormatError(f"{path} is not UTF-8 text: byte {exc.start}") from exc
     return _parse_json(text, str(path))
 
 

@@ -2,7 +2,8 @@
 
 Run it before and after an optimization and compare. Fetches with the gh CLI, or replays
 a folder written by ``--record``. Exit 0 with a report; exit 1 with one line on stderr when
-gh is missing or fails, a field is missing, there are no runs or an argument is bad.
+gh is missing or fails, a field is missing or malformed, there are no runs or an argument is
+bad.
 """
 
 from __future__ import annotations
@@ -76,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         runs, jobs_by_run, prs = _replay(args) if args.input else _fetch(args)
         summary = metrics.summarize(args.repo, runs, jobs_by_run, prs)
-    except gh_source.GhError as exc:
+    except (gh_source.GhError, metrics.TimeFormatError) as exc:
         sys.stderr.write(f"ci_metrics: {exc}\n")
         return 1
     sys.stdout.write(render(summary, args.format))

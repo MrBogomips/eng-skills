@@ -42,6 +42,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/ci_metrics.py" --repo OWNER/NAME --base <in
   --record <session scratchpad>/ci-before --format md
 ```
 
+- Keep the Markdown report: put it in the proposal and in the pull request description or commit message of the
+  change. It is the "before" that section 7 compares against; the recording lives only in this session, and the old
+  runs cannot be fetched again once newer ones push them past `--limit`.
 - Leave `--branch` out: it filters out the pull request branches, and with them the "Skipped in PR, failed after
   merge" finding. Add `--workflow` only to narrow a repository with many unrelated workflows.
 - Exit 1 prints one reason (no `gh`, no authentication, no runs). Then read the workflows statically and say in the
@@ -91,6 +94,8 @@ the full run after merge.
 - **Audit**: run the checks in [references/security-audit.md](references/security-audit.md) and act on each finding
   as the policy says: `enforce` fixes it in the design, `report` lists it in the proposal and leaves the workflow as
   it is, `ignore` skips the audit.
+- **Under `ignore`**: keep the existing hardening (pins, permissions), and write least-privilege defaults into any
+  YAML written from scratch, as under every policy.
 - **Public repository**: whatever the policy, flag it to the human in the proposal, with the findings that matter
   more because of it (fork pull requests, `pull_request_target`).
 
@@ -98,8 +103,10 @@ the full run after merge.
 
 Once the new pipeline has as many runs as the first measure covered, run the script again with the same
 options (`--base`, `--workflow`, `--limit`) into `<session scratchpad>/ci-after`, and report before and after side by
-side. If too few runs exist yet, say so and give the exact command for later. Never compare a measured "before" with
-an estimated "after" without saying which is which.
+side. The "before" is the report kept in section 2 (the proposal, the pull request or the commit message); replay it
+with `--input <session scratchpad>/ci-before` only when that recording still exists. If too few runs exist yet, say
+so and give the exact command for later. Never compare a measured "before" with an estimated "after" without saying
+which is which.
 
 ## 8. When to look again
 
@@ -107,11 +114,12 @@ End the reply with the commit the review was based on (`git rev-parse HEAD`) and
 review, each checkable from that commit:
 
 - workflow or detector files changed since: `git log --oneline <sha>..HEAD -- .github/`;
-- new project files (a new top-level folder, package or project manifest): `git diff --name-only --diff-filter=A
-  <sha>..HEAD`;
+- new project manifests or top-level folders (not every added file): `git diff --name-only --diff-filter=A
+  <sha>..HEAD`, read for manifests and new first path segments;
 - lockfile churn (cache keys and install times move): `git log --oneline <sha>..HEAD -- <lockfiles>`;
 - merged pull requests since the review at least as many as the runs the measure read (`--limit`), enough to measure
-  again.
+  again: `gh pr list --state merged --base <integration branch> --search "merged:>=<review date>" --limit <n>`
+  (squash merges leave no merge commit to count with `git log`).
 
 ## Common mistakes
 

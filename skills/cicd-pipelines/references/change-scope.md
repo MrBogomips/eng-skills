@@ -92,9 +92,10 @@ detector into a green pull request.
 ## Safety net
 
 Run everything in the merge queue before each merge, or on the integration branch after it (the detector selects
-everything for both events). A failure there that
-passed on the pull request is a scope miss: the metrics script lists it under "Skipped in PR, failed after merge".
-Fix the map and add the test case for the path.
+everything for both events). A failure there that passed on the pull request is a scope miss. After the merge, the
+metrics script lists it under "Skipped in PR, failed after merge". In the merge queue it does not: the entry never
+merges, so no run exists on a merge commit, and the miss shows only as the failed queue entry. Fix the map and add
+the test case for the path.
 
 ## Example: a weather telemetry platform
 
@@ -168,7 +169,8 @@ if __name__ == "__main__":
     refs = [arg for arg in sys.argv[1:3] if arg]
     try:
         selected = jobs_for(changed_paths(*refs)) if len(refs) == 2 else set(ALL_JOBS)
-    except Exception:  # base not fetched, diff failed, any detector error: fail open
+    except Exception as exc:  # base not fetched, diff failed, any detector error: fail open
+        print(f"changes: {exc}; running everything", file=sys.stderr)
         selected = set(ALL_JOBS)
     print(" ".join(sorted(selected)) or "none")  # explicit token, never an empty answer
 ```

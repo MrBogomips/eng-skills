@@ -12,6 +12,7 @@ from pathlib import Path
 
 INTERPRETERS = {".py": ["python3"], ".sh": ["bash"], ".js": ["node"], ".mjs": ["node"]}
 EVENT = "pull_request"
+KEPT_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT")  # no tokens or keys for agent-written code
 
 
 class Unknown(Exception):
@@ -43,7 +44,8 @@ def script_outputs(step, repo, paths):
         raise Unknown("step runs no repo script")
     command = INTERPRETERS.get(Path(script).suffix, []) + [script]
     with tempfile.NamedTemporaryFile("r", suffix=".out") as out_file:
-        env = dict(os.environ, GITHUB_OUTPUT=out_file.name, GITHUB_EVENT_NAME=EVENT)
+        env = {k: os.environ[k] for k in KEPT_ENV if k in os.environ}
+        env.update(GITHUB_OUTPUT=out_file.name, GITHUB_EVENT_NAME=EVENT)
         result = subprocess.run(command, cwd=repo, input="\n".join(paths) + "\n",
                                 capture_output=True, text=True, timeout=60, env=env)
         if result.returncode != 0:
