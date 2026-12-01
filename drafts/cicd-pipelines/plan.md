@@ -33,7 +33,7 @@ reproduces the traps the baselines fell into.
   repo cannot tell: security policy (`enforce` | `report` | `ignore`), cost context, required checks, platforms (Q7,
   Q11). Without a recorded policy the skill asks once and offers to record it; with no answer it uses `report`.
 - Output (Q9): a design proposal (scope → jobs map, trade-offs, expected gain) before YAML; direct edits only for a
-  one-file fix. *Pending Q9 reopened:* when the user cannot be asked, the proposal goes into the reply and the YAML
+  one-file fix. When the user cannot be asked (Q9, confirmed), the proposal goes into the reply and the YAML
   follows, with each open choice marked as an assumption.
 - Narrowed by the two baselines (Q22, Q29): the skill does not restate what passed 3/3 (one run per change, cancel
   only on PRs, aggregate check, timeouts, single-source versions, dependency caches). It covers cache writes only from
@@ -41,6 +41,9 @@ reproduces the traps the baselines fell into.
   conditions.
 - Priority (D2): PR feedback time first, billed minutes second; every trade-off is stated.
 - Activation evals: English phrasing only (Q18).
+- Work happens in the sibling worktree `../eng-skills-worktrees/feature/cicd-pipelines`; the main checkout is shared
+  with another session and stays on `main`.
+- Eval budget: 3 runs for c1 and c2, 1 run for c3, c4, c5 and activation cases.
 - Each source file under 400 lines; functions under 50 lines.
 
 ## Review Focus
@@ -243,6 +246,6 @@ Traps every monorepo case grades (from the baselines):
 
 - The periodic maintenance mechanism (Q22–Q26): its own plan, once this skill ships.
 - The Azure DevOps reference (Q4): when a real case provides an eval.
-- "Jobs that ran outside their scope" in the metrics script (Q10, reopened for the user): it needs the project's
-  scope map, which only the detector knows; proposed to move to the maintenance plan, which reads both.
+- "Jobs that ran outside their scope" in the metrics script (Q10, confirmed): it needs the project's
+  scope map, which only the detector knows; moved to the maintenance plan, which reads both.
 - The project-structure tree and index (Q12–Q14).

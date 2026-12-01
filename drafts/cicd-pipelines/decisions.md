@@ -162,6 +162,13 @@ Costo: circa 470k token di subagenti.
   corretto (inventario di ciò che ogni job legge, nel dubbio tutto, test del rilevatore con un caso per dipendenza fra
   aree, job brevi sempre accesi), disciplina delle cache, script delle metriche, condizioni di revisione per la
   manutenzione. Il resto resta al modello.
+- **Q9 (riaperta e confermata) Output senza interlocutore**: la proposta va nella risposta e lo YAML segue, con le
+  scelte aperte marcate come assunzioni.
+- **Q10 (riaperta e confermata) Job fuori scope**: spostato nel piano della manutenzione, che legge la mappa dello scope.
+- **Q22 (ristretta e confermata)**: le scelte di design che la baseline applica già escono dallo skill; resta la
+  scrittura della cache solo dal branch di integrazione.
+- **D7 Isolamento**: lavoro in un worktree fratello, perché il checkout principale è condiviso con un'altra sessione;
+  scelta delegata dall'utente, in deroga a "Worktree usage: disabled". *Delegated.*
 - **D1 Nome**: `cicd-pipelines`; registro in `drafts/cicd-pipelines/`. *Default*
 - **D2 Priorità**: prima il tempo di feedback sulla PR, poi i minuti fatturati; il trade-off va dichiarato. *Default*
 - **D3 Registro**: non committato finché l'utente non lo chiede. *Default*
@@ -196,12 +203,5 @@ Costo: circa 470k token di subagenti.
 - **Q18 Frasi di attivazione anche in italiano**: lo skill è pubblicato in inglese in un repo open source.
 
 ## Open
-- **Q9 riaperta: output senza interlocutore**: quando l'utente non può rispondere (eval, esecuzione non interattiva),
-  la proposta di design va nella risposta e lo YAML segue, con le scelte aperte marcate come assunzioni. Da confermare.
-- **Q10 riaperta in parte: job fuori scope**: richiede la mappa dello scope del progetto; proposta di spostarlo nel
-  piano della manutenzione. Da confermare.
-- **Q22 ristretta da Q28**: le scelte di design iniziale che la baseline applica già (una corsa per modifica,
-  annullamento solo nelle PR, check aggregato, timeout, versioni da una sola fonte) escono dallo skill; restano le
-  scritture della cache solo dal branch di integrazione. Da confermare.
 - **Q14 Frequenza e consumatori dell'indice**: non risposto; si assume manutenzione su richiesta e nessun consumatore
   oltre allo skill CI/CD. Passa all'albero della struttura (Q12) e si richiede solo se il gate di Q13 è superato.
