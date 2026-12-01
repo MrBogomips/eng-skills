@@ -16,16 +16,27 @@ Follows the standard Claude Code plugin structure:
   plugin's release version.
 - `skills/<skill-name>/SKILL.md`: one directory per skill. The YAML frontmatter `name` must match the
   directory name; `description` is what triggers the skill, so it states *when* to use it, not just
-  what it does.
+  what it does. A skill that needs more than the least capable model declares it under
+  `metadata.minimum-model` (a capability class, such as `Sonnet class or above`) and says so in its
+  first step.
 - `skills/<skill-name>/references/`, `scripts/`, `assets/`: optional supporting files, loaded on demand
   and referenced by relative path from `SKILL.md`. Keep `SKILL.md` lean and push detail here. Invoke
   bundled scripts through their interpreter (`python3 scripts/x.py`), never by bare path.
 - `agents/<agent-name>.md`: subagents shipped with the plugin (frontmatter `name`, `description`, `tools`).
+  An agent built for a specific task also declares `model`, the least capable model that does the task
+  well (`sonnet`, `opus`), and `effort` when the task needs a given level.
 - `tests/`: unit tests for bundled scripts (standard-library `unittest`).
 - `evals/`: eval cases for `claude plugin eval` (default location).
 
-Skills and agents are generic: no project names, client names or project-specific identifiers. A skill
-that needs project facts reads them from the target project's own `CLAUDE.md` / `AGENTS.md`.
+Skills and agents are generic: no project names, client names or project-specific identifiers.
+
+Skills are methodological: they carry a method, and each project tailors it. The tailoring lives in one
+file per skill, `.eng-skills/<skill-name>.md` at the target project's root, committed with the project.
+The skill reads only its own file, creates it from a template in its `assets/` on first use and asks the
+user for the values it cannot find. A project can move the folder with one line in its `AGENTS.md`. Other
+project facts (where documents live, editorial rules) still come from the project's `CLAUDE.md` /
+`AGENTS.md`. Skills written before this rule (`technical-writing`, `docs-impact`) read their settings from
+the project's instruction file until they are aligned.
 
 ## Commands
 
@@ -60,11 +71,23 @@ Eval grader syntax (not in `--help`):
 - One criterion per LLM grader, and `--judge-model sonnet` for judgments on content: compound criteria get
   unstable votes. Prefer a regex when the rule is checkable.
 - `--keep-temp` keeps the traces: read the agent's real output before blaming the skill or the grader.
+- Bash may fail to start in the eval sandbox (`E2BIG`): a case that needs a shell step, such as `git mv`,
+  then fails for the environment, not the skill. Check the trace before changing the skill.
+- Trigger tests: run the real plugin (`claude -p --plugin-dir .`, one fresh session per request).
+  skill-creator's `run_eval` registers the skill as a temporary command and never triggers a plugin skill.
 
 ## Authoring skills
 
-Create and revise skills with the `superpowers:writing-skills` skill: write the eval or pressure test
-first, confirm the baseline fails without the skill, then write the skill.
+Create a skill with `skill-maker:skill-new` (marketplace `mrbogomips`): it runs the value gate and the
+baseline first, then hands the writing to Anthropic's official tools, `skill-creator` for the skill, its
+evals and its trigger tests, and `plugin-dev` (`claude-plugins-official`) for agents, hooks, commands and
+the plugin structure. Check the result with `skill-maker:skill-check` and with `plugin-dev`'s
+`skill-reviewer` and `plugin-validator` agents before a release. Revise an existing skill with
+`skill-creator`, eval first.
+
+Whatever the tool, the test comes first: write the eval or pressure test, confirm the baseline fails
+without the skill, then write the skill. `superpowers:writing-skills` adds the pressure tests for
+discipline skills.
 
 - Each deliverable is a skill, plus agents where a separate context helps, such as a writer/reviewer pair for
   independent review.
