@@ -142,7 +142,7 @@ Traps every monorepo case grades (from the baselines):
 - [ ] **Step 2:** The baseline must reproduce the measured failures: T4 or T5 in c2, T1 or T2 in at least one run of c1.
   If it passes, make the cross-area reads less visible (more packages, the read buried in a helper) and rerun; after
   two attempts with no failure, drop that rule from the skill (Q15).
-- [ ] **Step 3:** Record the baseline in `drafts/cicd-pipelines/eval-results.md`; commit
+- [ ] **Step 3:** Record the baseline in `drafts/cicd-pipelines-baseline.md`; commit
   `test(evals): cicd-pipelines baseline`.
 
 ### Task 4: Run metrics script (TDD)
@@ -230,7 +230,7 @@ Traps every monorepo case grades (from the baselines):
   arm fails at least one trap per monorepo case. A baseline that passes everything in a case removes that case's
   rule from the skill (Q15).
 - [ ] **Step 3:** For any failure, read the agent's trace in the kept temp dir before changing the skill or the
-  grader. Record results in `drafts/cicd-pipelines/eval-results.md`; commit
+  grader. Record results in `drafts/cicd-pipelines-baseline.md`; commit
   `test(evals): cicd-pipelines results`.
 
 ### Task 7: Release
