@@ -1,7 +1,7 @@
 {
   "name": "eng-skills",
-  "version": "0.4.0",
-  "description": "Skills and agents for engineering work: technical writing, documentation impact checks, architecture decision records.",
+  "version": "0.5.0",
+  "description": "Skills and agents for engineering work: technical writing, documentation impact checks, architecture decision records, CI/CD pipelines.",
   "author": {
     "name": "Giovanni Costagliola"
   },

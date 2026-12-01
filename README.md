@@ -1,25 +1,28 @@
 ---
-summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks and architecture decision records.
+summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records and CI/CD pipelines.
 ---
 
 # eng-skills
 
 A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact
-checks and architecture decision records, with independent reviewer agents. Each skill carries a method and
-reads the project's own settings, so the same plugin fits projects with different conventions.
+checks, architecture decision records and CI/CD pipelines, with independent reviewer agents. Each skill
+carries a method and reads the project's own settings, so the same plugin fits projects with different
+conventions.
 
 ## Why
 
-Models write documentation and design notes readily, but not to a project's conventions: published text
-leaks internal IDs, documentation goes stale after a code change, decision records lose track of what is
-still in force. These skills add the method and the checks that a plain request does not bring, and the
-reviewer agents check the result in a separate context, independent of whoever wrote it.
+Models write documentation, design notes and pipelines readily, but not to a project's conventions:
+published text leaks internal IDs, documentation goes stale after a code change, decision records lose
+track of what is still in force, pipelines grow slower and costlier with no measure of where the time goes.
+These skills add the method and the checks that a plain request does not bring, and the reviewer agents
+check written documentation and ADR registers in a separate context, independent of whoever wrote them.
 
 ## Included components
 
 - [`technical-writing`](skills/technical-writing/SKILL.md): documentation for the audience each text reaches, without leaking project IDs.
 - [`docs-impact`](skills/docs-impact/SKILL.md): which documentation sections a branch's code changes affect.
 - [`adr`](skills/adr/README.md): architecture decision records, their archive and a generated index.
+- [`cicd-pipelines`](skills/cicd-pipelines/README.md): CI/CD pipelines designed or optimized for pull request feedback time and billed minutes, measured on the repository's own runs when it has history.
 
 ## Agents
 
@@ -55,8 +58,9 @@ Python 3 for the bundled scripts (standard library only).
 ## Configuration
 
 `adr` keeps its settings in `.eng-skills/adr.md` at the project root, which it creates the first time it
-writes an ADR. `technical-writing` and `docs-impact` read an optional `## Documentation` section in the
-target project's `CLAUDE.md` or `AGENTS.md`:
+writes an ADR, and `cicd-pipelines` in `.eng-skills/cicd-pipelines.md`, created on first use.
+`technical-writing` and `docs-impact` read an optional `## Documentation` section in the target project's
+`CLAUDE.md` or `AGENTS.md`:
 
 ```markdown
 ## Documentation
