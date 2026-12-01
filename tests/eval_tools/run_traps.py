@@ -62,13 +62,15 @@ def probe(repo, paths):
 
 
 def job_texts(repo, rel=probe_scope.ENTRY, prefix="", inherited=""):
+    """Searchable text per job. Jobs with `outputs` are change detectors and never a target."""
     texts = {}
     for name, job in (probe_scope.load_workflow(repo, rel).get("jobs") or {}).items():
         own = " ".join([inherited, name, describe(job)])
-        texts[f"{prefix}{name}"] = own
         callee = probe_scope.local_workflow(job)
         if callee and (repo / callee).is_file():
             texts.update(job_texts(repo, callee, f"{prefix}{name}/", own))
+        if not job.get("outputs"):
+            texts[f"{prefix}{name}"] = own
     return texts
 
 
@@ -82,11 +84,11 @@ def describe(job):
 
 
 def jobs_for_file(repo, path):
-    found = probe_scope.jobs_running(repo, probe_scope.ENTRY, path)
-    if found:
-        return set(found), f"jobs naming {path}"
-    folder = str(Path(path).parent) + "/"
     texts = job_texts(repo)
+    found = set(probe_scope.jobs_running(repo, probe_scope.ENTRY, path)) & set(texts)
+    if found:
+        return found, f"jobs naming {path}"
+    folder = str(Path(path).parent) + "/"
     return {j for j, t in texts.items() if folder in t}, f"jobs naming {folder}"
 
 
@@ -136,11 +138,15 @@ def combine(checks):
 
 def check_all(repo, trap, others, seen):
     reference = [p for p in trap.get("reference") or []] + [t["changed"] for t in others]
-    expected = set().union(*(probe(repo, paths).run for paths in reference)) if reference else set()
+    probes = [probe(repo, paths) for paths in reference]
+    expected = set().union(*(p.run for p in probes)) if probes else set()
+    unsure = set(seen.unknown).union(*(p.unknown for p in probes)) if probes else set(seen.unknown)
     if not expected:
         return UNKNOWN, "no job runs for any reference change: vacuous"
     missing = expected - seen.run
     if not missing:
+        if unsure:
+            return UNKNOWN, f"covers {len(expected)} reference jobs, probe reports UNKNOWN {sorted(unsure)}"
         return PASS, f"runs all {len(expected)} reference jobs"
     if seen.unknown:
         return UNKNOWN, f"missing {sorted(missing)}, probe reports UNKNOWN {sorted(seen.unknown)}"

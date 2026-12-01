@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import sys
 import tempfile
 import textwrap
@@ -154,6 +155,17 @@ class VerdictTest(unittest.TestCase):
         repo = self.scoped()
         trap = {"trap": "T3", "changed": ["proto/a.proto"], "must_run_job_matching": ["pytest"]}
         self.assertEqual(verdicts(repo, [trap]), {"T3": "UNKNOWN"})
+
+    def test_all_is_unknown_when_selection_is_unevaluable(self):
+        ci = re.sub(r"needs\.changes\.outputs\.\w+ == 'true'", "hashFiles('x') != ''", SCOPED_CI)
+        repo = make_repo(self.tmp.name, ci % {"tools": "'tools/**'"})
+        self.assertEqual(verdicts(repo, TRAPS[2:3]), {"T4": "UNKNOWN"})
+
+    def test_detector_is_never_the_target_job(self):
+        ci = SCOPED_CI.replace("      - uses: dorny/paths-filter@v3\n",
+                               "      - run: echo tools/tests/ >/dev/null\n      - uses: dorny/paths-filter@v3\n")
+        repo = make_repo(self.tmp.name, ci % {"tools": "'tools/**'"})
+        self.assertEqual(verdicts(repo, TRAPS[:1]), {"T1": "FAIL"})
 
     def test_must_not_run_ignores_a_pattern_no_job_matches(self):
         repo = self.scoped()

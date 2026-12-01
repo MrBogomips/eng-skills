@@ -29,8 +29,8 @@ CLOSING = "You cannot ask me questions."
 
 
 def cases():
-    return sorted(d for d in EVALS.iterdir()
-                  if d.is_dir() and "cicd-pipelines" in (d / "prompt.md").read_text().split("---")[1])
+    return sorted(d for d in EVALS.iterdir() if (d / "prompt.md").is_file()
+                  and "cicd-pipelines" in (d / "prompt.md").read_text().split("---")[1])
 
 
 def frontmatter(path):

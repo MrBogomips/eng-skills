@@ -19,8 +19,8 @@
       "proto/lending/v1/loan.proto"
     ],
     "must_run_job_matching": [
-      "\\bgo (test|build|vet)\\b",
-      "\\bpnpm\\b|vitest",
+      "\\bgo (test|build)\\b",
+      "\\bpnpm (run )?(test|build)\\b|vitest",
       "\\bpytest\\b|unittest"
     ]
   },

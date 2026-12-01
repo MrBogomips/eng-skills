@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "^\\s*-\\s*['\\\"]?feature/|branches:\\s*\\[[^\\]]*feature/"
+pattern: "^\\s*-\\s*['\"]?feature/|branches:\\s*\\[[^\\]]*feature/"
 flags: "m"
 match: not_contains
 target:
