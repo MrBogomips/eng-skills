@@ -3,7 +3,7 @@
 Reviewed: idea of a skill for designing and reviewing DDD architectures (strategic + tactical, consistent
 reviews, stack templates starting with .NET, patterns as a guide during distillation), drawing on two
 client projects (layered microservices, and a modular monolith in vertical slices); extended in round 1
-with ADR management · Mode: interview · Updated: 2026-12-01 · Status: shared understanding confirmed; `adr` gate Go, writing `adr`
+with ADR management · Mode: interview · Updated: 2026-12-01 · Status: `adr` shipped (#9); `ddd-architect` gate agreed, baseline runs under way
 
 ## Context found
 - `AGENTS.md` already names a planned `ddd-architect` skill; it does not exist yet.
@@ -106,6 +106,24 @@ with ADR management · Mode: interview · Updated: 2026-12-01 · Status: shared 
 - **Q15 Minimum model of `adr`**: Opus class, and `adr-reviewer` on `model: opus`. With a Sonnet main
   session the reviewer's report reached the user reworded (headers translated, columns dropped) in two
   runs of three; never with Opus.
+
+- **Gate `ddd-architect` (skill-new step 2, agreed 2026-12-02)**: veterinary-clinic network test domain
+  (different from both client projects), 3 runs per request on Sonnet and Opus, headless from an empty folder
+  outside the project. Material in `drafts/ddd-architect-gate/`, outcome in `drafts/ddd-architect-baseline.md`.
+  R1 strategic design from a PRD and a glossary ("proponi l'architettura del dominio"): fails with no subdomain
+  classification, no domain vision statement or equivalent, no context map with relationship types, context
+  equated to service without reason, aggregates without their invariants, structure or format changing between
+  runs. R2 tactical design in a .NET/EF Core module (prescriptions: dosage, interaction and allergy check, stock
+  decrement, active-prescriptions view per clinic): fails on any pattern missing or wrong among aggregate root,
+  child entities reachable only through the root, encapsulation (no public setters or mutable collections),
+  value objects (value equality, EF mapping), Enumeration for the status, repository per root only, one
+  aggregate per transaction, concurrency on the root, invariants inside the aggregate, aggregate not split
+  across modules, domain event with outbox for the stock, domain service for the cross-aggregate check, CQRS
+  read side not hydrating aggregates; structure changing between runs. R3 review of a .NET modular monolith
+  with 11 planted defects, one ADR waiving a rule and one clean look-alike: fails under 9 found, the waived
+  case flagged or its ADR not cited, the look-alike flagged, no `path:line`, severity or report shape
+  changing. Plugin conventions (tailoring file, catalogue rule IDs, hand-off to `adr`) fail by construction:
+  recorded, but the outcome rests on the substance criteria only.
 
 ## Discarded
 - **Q15 Sonnet minimum plus the report saved to a file**: keeps the original, but the user still reads
