@@ -37,7 +37,9 @@ Before writing the map, list for every job the files it reads, not just its fold
 
 - the scripts it calls, followed through sourced helpers and imported modules to the files they open;
 - fixtures, schemas, migrations, generated-code inputs, registration files and configuration outside its folder;
-- files other jobs produce that it consumes (an API description a client is generated from).
+- files other jobs produce that it consumes (an API description a client is generated from);
+- the source of generated code it compiles, even when the generated code is committed: a change to the source runs
+  every consumer.
 
 Write the result as a table, job → paths read. Every read outside the job's own area becomes a map entry and a
 detector test case. A dependency found later in review is a dependency the inventory missed: add the test, then the
@@ -67,7 +69,8 @@ Run everything when:
 ### Jobs under a minute run always
 
 Keep jobs with a p50 under a minute out of the map: skipping them saves less than the detector and the skip logic
-cost, and they catch what the map misses. Without metrics, judge from what the job does (a lint, a format check).
+cost, and they catch what the map misses. Without metrics, only lints and format checks count as short; a test or
+build job stays in the map.
 
 ### The detector is a tested script
 
