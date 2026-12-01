@@ -67,6 +67,7 @@ Eval grader syntax (not in `--help`):
 - Grader types are `regex`, `tool_used`, `tool_order`, `file_exists`, `llm` and `baseline`: there is no command
   grader. Checks that need to execute the agent's work, such as which CI jobs run for a changed path, use
   `python3 tests/eval_tools/probe_scope.py <kept-dir> <changed-path>...` on `--keep-temp` directories.
+- A kept run's work directory is `<kept>/sealed/home/cwd`, after `chmod 700 <kept> <kept>/sealed`; never run git inside it.
 
 ## Authoring skills
 
