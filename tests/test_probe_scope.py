@@ -1,19 +1,22 @@
 """Tests for tests/eval_tools/probe_scope.py (dev-only eval tooling)."""
 
+import io
 import subprocess
 import sys
 import tempfile
 import textwrap
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
+PROBE = Path(__file__).resolve().parent / "eval_tools" / "probe_scope.py"
+sys.path.insert(0, str(PROBE.parent))
+
 try:
-    import yaml  # noqa: F401
+    import probe_scope  # noqa: E402 - needs PyYAML
     HAVE_YAML = True
 except ImportError:
     HAVE_YAML = False
-
-PROBE = Path(__file__).resolve().parent / "eval_tools" / "probe_scope.py"
 
 DETECTOR_CI = """\
 on: pull_request
@@ -129,11 +132,37 @@ def write(root, rel, text):
 
 
 def probe(repo, *args):
-    result = subprocess.run([sys.executable, str(PROBE), str(repo), *args],
-                            capture_output=True, text=True, timeout=60)
-    if result.returncode != 0:
-        raise AssertionError(f"probe failed ({result.returncode}): {result.stderr}")
-    return set(result.stdout.split("\n")) - {""}
+    out = io.StringIO()
+    with redirect_stdout(out):
+        probe_scope.main([str(repo), *args])
+    return set(out.getvalue().split("\n")) - {""}
+
+
+def ci_repo(tmp, ci_text):
+    write(tmp, ".github/workflows/ci.yml", ci_text)
+    return tmp
+
+
+ONE_FILTER = """\
+    on: pull_request
+    jobs:
+      changes:
+        runs-on: ubuntu-latest
+        outputs:
+          web: ${{ steps.f.outputs.web }}
+        steps:
+          - uses: dorny/paths-filter@v3
+            id: f
+            with:
+              filters: |
+                web: ['web/**']
+      web:
+        needs: changes
+        if: %s
+        runs-on: ubuntu-latest
+        steps:
+          - run: echo
+    """
 
 
 @unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
@@ -166,6 +195,11 @@ class DetectorScriptTest(unittest.TestCase):
     def test_job_running_finds_script_in_reusable_workflow(self):
         self.assertEqual(probe(self.repo, "--job-running", "scripts/run_api_tests.py"),
                          {"api-test/unit"})
+
+    def test_cli_prints_jobs_one_per_line(self):
+        result = subprocess.run([sys.executable, str(PROBE), str(self.repo), "web/a.ts"],
+                                capture_output=True, text=True, timeout=60, check=True)
+        self.assertEqual(set(result.stdout.split()), {"changes", "web-test", "lint", "gate"})
 
     def test_job_running_accepts_dot_slash_prefix(self):
         self.assertEqual(probe(self.repo, "--job-running", "./scripts/detect_changes.py"),
@@ -220,27 +254,58 @@ class TriggerAndUnknownTest(unittest.TestCase):
 
     def test_bare_false_string_output_is_truthy_like_github(self):
         with tempfile.TemporaryDirectory() as tmp:
-            write(tmp, ".github/workflows/ci.yml", """\
-                on: pull_request
-                jobs:
-                  changes:
-                    runs-on: ubuntu-latest
-                    outputs:
-                      web: ${{ steps.f.outputs.web }}
-                    steps:
-                      - uses: dorny/paths-filter@v3
-                        id: f
-                        with:
-                          filters: |
-                            web: ['web/**']
-                  web:
-                    needs: changes
-                    if: needs.changes.outputs.web
-                    runs-on: ubuntu-latest
-                    steps:
-                      - run: echo
-                """)
+            ci_repo(tmp, ONE_FILTER % "needs.changes.outputs.web")
             self.assertEqual(probe(tmp, "docs/a.md"), {"changes", "web"})
+
+    def test_unquoted_boolean_comparison_is_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ci_repo(tmp, ONE_FILTER % "needs.changes.outputs.web == true")
+            self.assertEqual(probe(tmp, "web/a.ts"), {"changes", "UNKNOWN web"})
+
+    def test_status_function_other_than_always_is_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ci_repo(tmp, ONE_FILTER % "false")
+            text = (Path(tmp) / ".github/workflows/ci.yml").read_text()
+            write(tmp, ".github/workflows/ci.yml", text + textwrap.indent(textwrap.dedent("""\
+                gate:
+                  needs: web
+                  if: ${{ !cancelled() }}
+                  runs-on: ubuntu-latest
+                  steps:
+                    - run: echo
+                """), "  "))
+            self.assertEqual(probe(tmp, "docs/a.md"), {"changes", "UNKNOWN gate"})
+
+    def test_filters_from_file_is_unknown_not_a_crash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = textwrap.dedent(ONE_FILTER % "needs.changes.outputs.web == 'true'")
+            ci_repo(tmp, text.replace("filters: |\n            web: ['web/**']",
+                                      "filters: .github/filters.yml"))
+            self.assertEqual(probe(tmp, "web/a.ts"), {"changes", "UNKNOWN web"})
+
+    def test_need_on_missing_job_is_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ci_repo(tmp, ONE_FILTER.replace("needs: changes\n        if: %s", "needs: nope"))
+            self.assertEqual(probe(tmp, "web/a.ts"), {"changes", "UNKNOWN web"})
+
+    def test_negated_trigger_path_is_unknown_workflow(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ci_repo(tmp, """\
+                on:
+                  pull_request:
+                    paths: ['**', '!docs/**']
+                jobs:
+                  build:
+                    runs-on: ubuntu-latest
+                    steps:
+                      - run: make
+                """)
+            self.assertEqual(probe(tmp, "docs/a.md"), {"UNKNOWN workflow: negated trigger path"})
+
+    def test_workflow_without_pull_request_trigger_runs_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ci_repo(tmp, "on: push\njobs:\n  build:\n    runs-on: x\n    steps:\n      - run: make\n")
+            self.assertEqual(probe(tmp, "src/a.c"), set())
 
     def test_dependent_of_unknown_job_is_unknown(self):
         with tempfile.TemporaryDirectory() as tmp:

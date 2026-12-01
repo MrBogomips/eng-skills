@@ -1,13 +1,10 @@
-"""Which GitHub Actions jobs would run on a pull request touching the given paths.
+"""Jobs of `.github/workflows/ci.yml` that run on a pull request touching the given paths.
 
-Dev-only eval tooling: reads `.github/workflows/ci.yml` of a repository (an eval run's kept
-work directory), follows local reusable workflows, computes the outputs of change-detection
-jobs (a repo script fed the changed paths on stdin, or `dorny/paths-filter` globs) and
-evaluates each job's `if:`. Prints one job per line; nested jobs as `caller/inner`.
-An expression it cannot evaluate prints `UNKNOWN <job>` instead of a guess.
+Dev-only eval tooling. Follows local reusable workflows, computes change-detector outputs (a repo
+script fed the paths on stdin, or `dorny/paths-filter` globs) and evaluates each `if:`. Prints one
+job per line (`caller/inner` when nested), or `UNKNOWN <job>` for what it cannot evaluate.
 
-    python3 tests/eval_tools/probe_scope.py <repo> <changed-path> [<changed-path> ...]
-    python3 tests/eval_tools/probe_scope.py <repo> --job-running <script-path>
+    probe_scope.py <repo> <changed-path>...  |  probe_scope.py <repo> --job-running <script>
 """
 
 import argparse
@@ -23,8 +20,7 @@ import yaml
 
 ENTRY = ".github/workflows/ci.yml"
 EVENT = "pull_request"
-INTERPRETERS = {".py": ["python3"], ".sh": ["bash"], ".js": ["node"], ".mjs": ["node"],
-                ".ts": ["npx", "tsx"], ".rb": ["ruby"]}
+INTERPRETERS = {".py": ["python3"], ".sh": ["bash"], ".js": ["node"], ".mjs": ["node"]}
 RUN, SKIP, UNKNOWN = "run", "skip", "unknown"
 
 
@@ -77,7 +73,7 @@ def tokenize(text):
 
 
 def strip_expr(text):
-    text = str(text).strip()
+    text = str(text).lower() if isinstance(text, bool) else str(text).strip()
     m = re.fullmatch(r"\$\{\{(.*)\}\}", text, re.S)
     return m.group(1).strip() if m else text
 
@@ -131,7 +127,9 @@ class Parser:
         while self.peek() in ("==", "!="):
             op = self.take()[1]
             right = self.unary()
-            equal = str(value).lower() == str(right).lower()
+            if isinstance(value, str) != isinstance(right, str):
+                raise Unknown("mixed-type comparison (GitHub coerces to numbers)")
+            equal = value.lower() == right.lower() if isinstance(value, str) else value == right
             value = equal if op == "==" else not equal
         return value
 
@@ -182,17 +180,13 @@ def interpolate(text, lookup):
 
 
 def paths_filter_outputs(step, paths):
-    filters = (step.get("with") or {}).get("filters")
-    if not isinstance(filters, str):
-        raise Unknown("paths-filter filters not inline YAML")
     outputs, matched = {}, []
-    for name, globs in (yaml.safe_load(filters) or {}).items():
+    for name, globs in yaml.safe_load(step["with"]["filters"]).items():
         globs = flatten(globs)
         if any(g.startswith("!") for g in globs):
             raise Unknown("negated paths-filter glob")
         hit = any(glob_match(g, p) for g in globs for p in paths)
         outputs[name] = "true" if hit else "false"
-        outputs[f"{name}_count"] = str(sum(any(glob_match(g, p) for g in globs) for p in paths))
         matched += [name] if hit else []
     outputs["changes"] = json.dumps(matched)
     return outputs
@@ -228,9 +222,7 @@ def script_outputs(step, repo, paths):
 def step_outputs(step, repo, paths):
     if "dorny/paths-filter" in str(step.get("uses", "")):
         return paths_filter_outputs(step, paths)
-    if "run" in step:
-        return script_outputs(step, repo, paths)
-    raise Unknown(f"step {step.get('id')} produces no known outputs")
+    return script_outputs(step, repo, paths)
 
 
 def load_workflow(repo, rel):
@@ -246,14 +238,16 @@ def local_workflow(job):
 
 def trigger_allows(workflow, paths):
     on = workflow.get("on")
+    if EVENT not in (on if isinstance(on, (list, dict)) else [on]):
+        return False
     pr = on.get(EVENT) if isinstance(on, dict) else None
-    if not isinstance(pr, dict):
-        return True
-    if pr.get("paths"):
-        return any(glob_match(g, p) for g in pr["paths"] for p in paths)
-    if pr.get("paths-ignore"):
-        return any(not any(glob_match(g, p) for g in pr["paths-ignore"]) for p in paths)
-    return True
+    pr = pr if isinstance(pr, dict) else {}
+    include, ignore = pr.get("paths") or [], pr.get("paths-ignore") or []
+    if any(str(g).startswith("!") for g in include + ignore):
+        raise Unknown("negated trigger path")
+    if include:
+        return any(glob_match(g, p) for g in include for p in paths)
+    return not ignore or any(not any(glob_match(g, p) for g in ignore) for p in paths)
 
 
 class Scope:
@@ -283,15 +277,20 @@ class Scope:
 
     def job_status(self, name):
         if name not in self.status:
+            if name not in self.jobs:
+                raise Unknown(f"needs unknown job {name}")
             self.status[name] = self.decide(name, self.jobs[name])
         return self.status[name]
 
     def decide(self, name, job):
         needs = job.get("needs") or []
         needs = [needs] if isinstance(needs, str) else needs
-        states = [self.job_status(n) for n in needs]
+        try:
+            states = [self.job_status(n) for n in needs]
+        except Unknown:
+            return UNKNOWN
         condition = job.get("if")
-        uses_always = condition is not None and "always()" in str(condition)
+        uses_always = bool(re.search(r"\b(always|cancelled|failure)\(", str(condition or "")))
         if not uses_always and SKIP in states:
             return SKIP
         if not uses_always and UNKNOWN in states:
@@ -300,7 +299,7 @@ class Scope:
             return RUN
         try:
             return RUN if truthy(evaluate(condition, self.lookup_for())) else SKIP
-        except Unknown:
+        except Exception:  # noqa: BLE001 - anything unevaluable is reported, never guessed
             return UNKNOWN
 
     def job_outputs(self, name):
@@ -358,7 +357,7 @@ class Scope:
     def child_report(self, name):
         try:
             return self.child(name).report()
-        except Unknown:
+        except Exception:  # noqa: BLE001
             return [f"UNKNOWN {self.prefix}{name}/*"]
 
 
@@ -388,7 +387,10 @@ def main(argv=None):
         parser.error("give changed paths or --job-running")
     else:
         scope = Scope(args.repo, ENTRY, args.paths)
-        lines = scope.report() if trigger_allows(scope.workflow, args.paths) else []
+        try:
+            lines = scope.report() if trigger_allows(scope.workflow, args.paths) else []
+        except Unknown as exc:
+            lines = [f"UNKNOWN workflow: {exc}"]
     print("\n".join(lines))
     return 0
 
