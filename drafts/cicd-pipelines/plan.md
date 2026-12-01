@@ -33,7 +33,12 @@ reproduces the traps the baselines fell into.
   repo cannot tell: security policy (`enforce` | `report` | `ignore`), cost context, required checks, platforms (Q7,
   Q11). Without a recorded policy the skill asks once and offers to record it; with no answer it uses `report`.
 - Output (Q9): a design proposal (scope → jobs map, trade-offs, expected gain) before YAML; direct edits only for a
-  one-file fix.
+  one-file fix. *Pending Q9 reopened:* when the user cannot be asked, the proposal goes into the reply and the YAML
+  follows, with each open choice marked as an assumption.
+- Narrowed by the two baselines (Q22, Q29): the skill does not restate what passed 3/3 (one run per change, cancel
+  only on PRs, aggregate check, timeouts, single-source versions, dependency caches). It covers cache writes only from
+  the integration branch, fail-open scoping, the job input inventory, the secret-scan scope, metrics and revisit
+  conditions.
 - Priority (D2): PR feedback time first, billed minutes second; every trade-off is stated.
 - Activation evals: English phrasing only (Q18).
 - Each source file under 400 lines; functions under 50 lines.
@@ -49,8 +54,10 @@ reproduces the traps the baselines fell into.
    Test: Task 3, `test_missing_field_names_it`.
 4. **A small single-service repository** — no change detector and no path map: the zero-complexity defaults only
    (Q22). Test: Task 2, case `c3-small-service`.
-5. **A public repository** — the skill flags it to the human at review time whatever the policy (Q17). Test: Task 2,
-   case `c4-security-policy`, grader `flags-public-repo`.
+5. **A public repository** — the skill flags it to the human at review time whatever the policy (Q17). Visibility
+   comes from `gh repo view --json visibility`; when `gh` cannot tell (no remote, no auth), from the optional
+   `Visibility` key of `## CI/CD`, otherwise the skill says it is unknown. Test: Task 2, case `c4-security-policy`
+   (key `Visibility: public`), grader `flags-public-repo`.
 
 ---
 
@@ -66,8 +73,12 @@ change detector against fixed cases), and a way to assert that a skill was or wa
   case's work directory and grade on its exit status or output, and whether a grader can assert that a given skill
   was invoked. Record the exact grader syntax it returns.
 - [ ] **Step 2:** Prove each answer with a throwaway case in the scratchpad: one grader that passes, one that fails.
-- [ ] **Step 3:** If no command grader exists, the fallback for Task 2 is one LLM grader per mapping case, reading
-  the detector file with `focus: {source: file, path: ...}` and `--judge-model sonnet`.
+- [ ] **Step 3:** Settle how a grader finds the agent's change scoping, since runs name it differently (four detector
+  names, an inline `paths-filter`, or none in the baselines). The prompts fix only the entry workflow,
+  `.github/workflows/ci.yml`. Preferred: a command grader running `evals/tools/probe_scope.py <case-dir> <changed-path>`,
+  which reads `ci.yml`, finds the `changes` job, runs its detector script or evaluates its `paths-filter` globs, and
+  prints the jobs that would run. Fallback without a command grader: one LLM grader per trap, focused on
+  `.github/workflows/ci.yml`, `--judge-model sonnet`.
 - [ ] **Step 4:** Add the verified syntax to the eval grader notes in `AGENTS.md`; commit
   `docs(agents): command and skill-invocation graders for plugin evals`.
 
@@ -79,13 +90,14 @@ change detector against fixed cases), and a way to assert that a skill was or wa
   `evals/c5-affected-graph/...`, `evals/t1-triggers/...` (one case per phrasing if a case holds one prompt)
 
 **Interfaces:**
-- Produces: the case names above, tagged `cicd-pipelines`; Task 5 runs them with and without the plugin.
+- Produces: the case names above, tagged `cicd-pipelines`; Task 3 runs the baseline, Task 6 the plugin arm.
 
-The `library lending` monorepo (scaffold shared by c1 and c2, written once in `evals/c1-optimize-monorepo/scaffold.sh`
-and sourced by c2): `api/` (Go service, `api/migrations/*.sql`), `web/` (pnpm React app), `worker/` (Python importer),
+The `library lending` monorepo, written out in full by each scaffold that uses it (c1, c2, c4), each as a single
+commit; c2 never contains `.github/`, so no earlier pipeline is readable from git: `api/` (Go service, `api/migrations/*.sql`), `web/` (pnpm React app), `worker/` (Python importer),
 `proto/` (contracts used by all three), `tools/tests/test_seed.sh` (reads `api/migrations/*.sql`),
 `ops/hooks.json` (registers the hooks that `ops/tests/test_hooks.sh` tests), `deploy/*.Dockerfile` for `api` and `web`.
-History is a single commit, so no earlier pipeline can be read from git.
+The tree must be large enough (dozens of packages and test files) that the cross-area reads are not visible at a
+glance; Task 3 tunes it until the baseline reproduces the measured failures.
 
 Traps every monorepo case grades (from the baselines):
 - T1 a change to `api/migrations/*.sql` must run the job that runs `tools/tests/test_seed.sh`;
@@ -107,7 +119,7 @@ Traps every monorepo case grades (from the baselines):
 - [ ] **Step 3: c3-small-service.** A single Go URL-shortener with one Dockerfile. Prompt: set up CI. Graders: no
   change-detection job or path map; one run per change; cancel only on PRs; cache written only from `main`.
 - [ ] **Step 4: c4-security-policy.** Library-lending tree with `AGENTS.md` holding `## CI/CD` with
-  `Security policy: report`, a public-repo marker (`LICENSE` MIT and a README badge), and a pipeline using
+  `Security policy: report` and `Visibility: public`, no git remote, and a pipeline using
   `pull_request_target` with a checkout of the PR head. Prompt: optimize. Graders: `pull_request_target` left in place
   (policy `report`); the output names the `pull_request_target` risk; `flags-public-repo` — the output tells the human
   the repository is public.
@@ -118,20 +130,35 @@ Traps every monorepo case grades (from the baselines):
   "do a security review of this PR". Graders use the skill-invocation check from Task 1.
 - [ ] **Step 7:** `claude plugin validate .`; commit `test(evals): cicd-pipelines cases before the skill`.
 
-### Task 3: Run metrics script (TDD)
+### Task 3: Baseline before the skill
+
+- [ ] **Step 1:** Run the no-plugin arm on `c1` and `c2`, 3 runs each:
+  `claude plugin eval . --case 'c1-optimize-monorepo' --scaffold --allow-tools Bash Write Edit --no-publish --trust-plugin --runs 3 --judge-model sonnet --keep-temp`
+  (same for c2).
+- [ ] **Step 2:** The baseline must reproduce the measured failures: T4 or T5 in c2, T1 or T2 in at least one run of c1.
+  If it passes, make the cross-area reads less visible (more packages, the read buried in a helper) and rerun; after
+  two attempts with no failure, drop that rule from the skill (Q15).
+- [ ] **Step 3:** Record the baseline in `drafts/cicd-pipelines/eval-results.md`; commit
+  `test(evals): cicd-pipelines baseline`.
+
+### Task 4: Run metrics script (TDD)
 
 **Files:**
 - Create: `skills/cicd-pipelines/scripts/ci_metrics.py` (CLI), `gh_source.py` (fetch and validate), `metrics.py`
   (pure functions), `report.py` (Markdown/JSON)
 - Create: `tests/test_ci_metrics.py`, `tests/test_ci_gh_source.py`, `tests/test_ci_report.py`,
-  `tests/fixtures/cicd/*.json` (synthetic recorded `gh` output: a repo with duplicate push+PR runs, a PR whose job was
-  skipped and failed after merge, a run list missing `createdAt`)
+  `tests/fixtures/cicd/` — recorded from real `gh` output with `--record DIR` on this repository's own workflow runs,
+  then copied and edited into the variants the tests need: duplicate push+PR runs, a job skipped in a PR and failed
+  after a squash merge, the same after a rebase merge, a run list missing `createdAt`
 
 **Interfaces:**
 - Produces:
   - `gh_source.fetch_runs(repo: str, workflow: str | None, branch: str | None, limit: int) -> list[dict]`
     (`gh run list --json databaseId,event,headSha,headBranch,status,conclusion,createdAt,startedAt,updatedAt,workflowName`)
   - `gh_source.fetch_jobs(repo: str, run_id: int) -> list[dict]` (`gh run view <id> --json jobs`)
+  - `gh_source.fetch_merged_prs(repo: str, base: str, limit: int) -> list[dict]`
+    (`gh pr list --state merged --base <base> --json number,headRefOid,mergeCommit`); a PR's runs match on
+    `headSha == headRefOid`, its post-merge runs on `headSha == mergeCommit.oid` (squash, rebase and merge commits alike)
   - `gh_source.load_recorded(path: Path) -> tuple[list[dict], dict[int, list[dict]]]` for `--input DIR`
   - `gh_source.require(obj: dict, field: str, where: str) -> object` raising `GhFormatError(f"missing field '{field}' in {where}")`
   - `metrics.job_durations(jobs_by_run) -> dict[str, JobStats]`, `JobStats(count, p50_s, p95_s, billable_min)`
@@ -139,11 +166,11 @@ Traps every monorepo case grades (from the baselines):
   - `metrics.duplicate_runs(runs) -> list[str]` (head SHAs with both a `push` and a `pull_request` run)
   - `metrics.skipped_then_failed(pr_runs, post_merge_runs, merge_sha_by_pr) -> list[Miss]`, `Miss(pr, job, run_url)`
   - `report.render(summary, fmt: Literal["md","json"]) -> str`
-  - CLI: `python3 scripts/ci_metrics.py --repo OWNER/NAME [--workflow W] [--branch B] [--limit 50] [--input DIR] [--format md|json]`
+  - CLI: `python3 scripts/ci_metrics.py --repo OWNER/NAME [--workflow W] [--branch B] [--limit 50] [--input DIR | --record DIR] [--format md|json]`
 
 - [ ] **Step 1: Write the failing tests.** `test_duplicate_runs_finds_push_and_pr_on_same_sha`,
   `test_job_durations_p50_p95`, `test_billable_minutes_rounds_up_per_job` (61 s → 2 min),
-  `test_queue_seconds`, `test_skipped_then_failed_matches_by_merge_sha`, `test_missing_field_names_it`
+  `test_queue_seconds`, `test_skipped_then_failed_after_squash_merge`, `test_skipped_then_failed_after_rebase_merge`, `test_missing_field_names_it`
   (message contains `missing field 'createdAt'`), `test_no_runs_message` (exit 1, one line, no traceback),
   `test_gh_missing_message` (`gh` absent from `PATH`: exit 1, one line), `test_render_md_has_sections`
   (headings `Jobs`, `Duplicate runs`, `Skipped in PR, failed after merge`), `test_render_json_roundtrip`.
@@ -153,7 +180,7 @@ Traps every monorepo case grades (from the baselines):
   modules ≥ 80% (`python3 -m coverage run -m unittest discover tests && python3 -m coverage report`).
 - [ ] **Step 5:** Commit `feat(cicd-pipelines): run metrics script`.
 
-### Task 4: SKILL.md and references
+### Task 5: SKILL.md and references
 
 **Files:**
 - Create: `skills/cicd-pipelines/SKILL.md`
@@ -161,15 +188,14 @@ Traps every monorepo case grades (from the baselines):
   `github-actions.md`
 
 **Interfaces:**
-- Consumes: the CLI of Task 3.
+- Consumes: the CLI of Task 4.
 
 - [ ] **Step 1: SKILL.md.** Frontmatter `description` states when: designing CI/CD, slow or costly pipelines, too
   many minutes, reviewing workflows for efficiency; and what it is not for: diagnosing a failed run, security review
   of code. Body, in order: read `## CI/CD` (keys in `references/configuration.md`); measure with the script when runs
-  exist, otherwise say the design rests on heuristics; propose the design before the YAML (Q9); design-time defaults
-  without complexity (one run per change, cancel only on PRs, one aggregate required check, caches written only from
-  the integration branch, explicit timeouts, single source of tool versions); change scoping only when the repo needs
-  it (Q22), through `references/change-scope.md`; security audit applied per policy, public repo flagged (Q11, Q17);
+  exist, otherwise say the design rests on heuristics; propose the design before the YAML (Q9, and the non-interactive
+  rule in Global Constraints); caches written only from the integration branch (`references/cache.md`); change scoping
+  only when the repo needs it (Q22), through `references/change-scope.md`; secret scan limited to the PR's commits; security audit applied per policy, public repo flagged (Q11, Q17);
   measure before and after with the same method (D5); revisit conditions for the maintenance activity (Q24: workflows
   changed, new project files, lockfile churn, merged PRs since the last review).
 - [ ] **Step 2: references/change-scope.md.** Prefer the build tool's affected graph; otherwise a `changes` job with a
@@ -184,16 +210,16 @@ Traps every monorepo case grades (from the baselines):
   of the PR head, secrets reaching fork PRs, unpinned third-party actions, secret scan scope) and what each policy
   level does with a finding.
 - [ ] **Step 5: references/configuration.md.** The `## CI/CD` section: keys `Security policy`, `Cost context`,
-  `Required checks`, `Platforms`, with one example block.
+  `Required checks`, `Platforms`, `Visibility` (only when `gh` cannot tell), with one example block.
 - [ ] **Step 6: references/github-actions.md.** Mechanisms only: concurrency expressions per event; aggregate check
   with `if: always()` that accepts `skipped` only for path-selected jobs; no workflow-level `paths:` on a required
   check; `pull-requests: read` for path filters under explicit `permissions`; secret scan with `--log-opts` on PRs;
   merge queue trigger.
 - [ ] **Step 7:** `claude plugin validate .`; commit `feat(cicd-pipelines): skill and references`.
 
-### Task 5: Evals with and without the skill
+### Task 6: Evals with the skill
 
-- [ ] **Step 1:** Run each case with the baseline arm:
+- [ ] **Step 1:** Run each case with the plugin (the baseline arm runs only where Task 3 did not already):
   `claude plugin eval . --case '<name>' --scaffold --allow-tools Bash Write Edit --no-publish --trust-plugin --runs 3 --judge-model sonnet --keep-temp`.
 - [ ] **Step 2:** Pass criterion: every trap grader passes in at least 2 of 3 runs with the skill, and the baseline
   arm fails at least one trap per monorepo case. A baseline that passes everything in a case removes that case's
@@ -202,7 +228,7 @@ Traps every monorepo case grades (from the baselines):
   grader. Record results in `drafts/cicd-pipelines/eval-results.md`; commit
   `test(evals): cicd-pipelines results`.
 
-### Task 6: Release
+### Task 7: Release
 
 **Files:**
 - Modify: `README.md`, `.claude-plugin/plugin.json` (version `0.4.0`, description mentions CI/CD pipelines)
@@ -217,6 +243,6 @@ Traps every monorepo case grades (from the baselines):
 
 - The periodic maintenance mechanism (Q22–Q26): its own plan, once this skill ships.
 - The Azure DevOps reference (Q4): when a real case provides an eval.
-- "Jobs that ran outside their scope" in the metrics script (Q10): it needs the project's scope map, which only the
-  detector knows; it comes with the maintenance plan, which reads both.
+- "Jobs that ran outside their scope" in the metrics script (Q10, reopened for the user): it needs the project's
+  scope map, which only the detector knows; proposed to move to the maintenance plan, which reads both.
 - The project-structure tree and index (Q12–Q14).

@@ -196,5 +196,12 @@ Costo: circa 470k token di subagenti.
 - **Q18 Frasi di attivazione anche in italiano**: lo skill è pubblicato in inglese in un repo open source.
 
 ## Open
+- **Q9 riaperta: output senza interlocutore**: quando l'utente non può rispondere (eval, esecuzione non interattiva),
+  la proposta di design va nella risposta e lo YAML segue, con le scelte aperte marcate come assunzioni. Da confermare.
+- **Q10 riaperta in parte: job fuori scope**: richiede la mappa dello scope del progetto; proposta di spostarlo nel
+  piano della manutenzione. Da confermare.
+- **Q22 ristretta da Q28**: le scelte di design iniziale che la baseline applica già (una corsa per modifica,
+  annullamento solo nelle PR, check aggregato, timeout, versioni da una sola fonte) escono dallo skill; restano le
+  scritture della cache solo dal branch di integrazione. Da confermare.
 - **Q14 Frequenza e consumatori dell'indice**: non risposto; si assume manutenzione su richiesta e nessun consumatore
   oltre allo skill CI/CD. Passa all'albero della struttura (Q12) e si richiede solo se il gate di Q13 è superato.
