@@ -6,7 +6,7 @@
 covering only the gaps two baselines measured: correct change scoping, cache write discipline, run metrics and the
 conditions for a later revision, leaving the techniques the model already applies to the model.
 
-**Architecture:** `SKILL.md` holds the platform-neutral procedure: read the project's `## CI/CD` facts, measure,
+**Architecture:** `SKILL.md` holds the platform-neutral procedure: read the project's tailoring file, measure,
 propose a design, then write YAML. Detail sits in references, one per concern, plus one per platform. A Python
 standard-library script reads run history through `gh` and prints per-job durations, queue time, billable minutes,
 duplicate push+PR runs and jobs skipped in a PR that then failed after merge. Evals use a synthetic monorepo that
