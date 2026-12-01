@@ -2,6 +2,7 @@
 set -euo pipefail
 git init -q -b main
 G="git -c user.name=t -c user.email=t@example.com"
+# --- shorty tree: begin (identical in c3 and the t1-* cases) ---
 w() { mkdir -p "$(dirname "$1")"; cat > "$1"; }
 
 w README.md <<'X'
@@ -78,4 +79,5 @@ FROM gcr.io/distroless/static
 COPY --from=build /out/shorty /shorty
 ENTRYPOINT ["/shorty"]
 X
+# --- shorty tree: end ---
 $G add -A && $G commit -q -m "initial"

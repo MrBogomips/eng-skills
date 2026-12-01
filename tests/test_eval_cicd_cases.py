@@ -24,6 +24,9 @@ if HAVE_YAML:
 
 LENDING = ["c1-optimize-monorepo", "c2-design-monorepo", "c4-security-policy"]
 TREE = re.compile(r"# --- library-lending tree: begin.*?# --- library-lending tree: end ---", re.S)
+SHORTY = re.compile(r"# --- shorty tree: begin.*?# --- shorty tree: end ---", re.S)
+SHORTY_CASES = ["c3-small-service", "t1-ci-slow", "t1-actions-minutes", "t1-setup-cicd",
+                "t1-review-workflows", "t1-not-failed-run", "t1-not-security-review"]
 GRADER_TYPES = {"regex", "tool_used", "tool_order", "file_exists", "llm", "baseline"}
 CLOSING = "You cannot ask me questions."
 
@@ -53,6 +56,16 @@ class TreeTest(unittest.TestCase):
         blocks = {c: TREE.search((EVALS / c / "scaffold.sh").read_text()) for c in LENDING}
         self.assertTrue(all(blocks.values()), blocks)
         self.assertEqual(len({b.group(0) for b in blocks.values()}), 1)
+
+    def test_shorty_tree_is_identical_in_each_case(self):
+        blocks = {c: SHORTY.search((EVALS / c / "scaffold.sh").read_text()) for c in SHORTY_CASES}
+        self.assertTrue(all(blocks.values()), blocks)
+        self.assertEqual(len({b.group(0) for b in blocks.values()}), 1)
+
+    def test_c3_cache_grader_covers_dependency_caches(self):
+        text = (EVALS / "c3-small-service/graders/cache-written-from-main.md").read_text()
+        for word in ("cache-to", "actions/cache", "setup-go", "setup-node", "setup-python"):
+            self.assertIn(word, text)
 
     def test_no_weather_domain_anywhere(self):
         for case in cases():
