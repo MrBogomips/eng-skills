@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: adr-r1-no-template
+context:
+  scaffold_script: scaffold.sh

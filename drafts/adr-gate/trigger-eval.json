@@ -1,0 +1,22 @@
+[
+ {"query": "devo mettere per iscritto perché abbiamo scelto Kafka invece di RabbitMQ per gli eventi tra i servizi billing e shipping, nel repo c'è docs/decisions con gli altri", "should_trigger": true},
+ {"query": "write an ADR for moving our session store from Redis to Postgres - the team agreed on it in yesterday's arch sync", "should_trigger": true},
+ {"query": "l'ADR 0012 sul monorepo non vale più, siamo passati a polyrepo con l'ADR 0019 accettato oggi da Luca: sistemami il registro", "should_trigger": true},
+ {"query": "can you look at docs/adr/0021-graphql-gateway.md? it's my draft, tighten it up before I send it round for review", "should_trigger": true},
+ {"query": "the index in docs/architecture/decisions/README.md is out of sync with the files, half the statuses there are wrong", "should_trigger": true},
+ {"query": "rivedi tutto il registro delle decisioni architetturali in docs/adr, voglio sapere se ci sono contraddizioni o adr superati ancora attivi", "should_trigger": true},
+ {"query": "ADR 0007 (feature flags via LaunchDarkly) is deprecated, we dropped feature flags entirely last sprint. update the records accordingly", "should_trigger": true},
+ {"query": "we use MADR in this repo; add a record for choosing OpenTelemetry over the Datadog agent for tracing", "should_trigger": true},
+ {"query": "registra la decisione: niente ORM nel servizio pagamenti, solo Dapper con query scritte a mano. motivazioni: performance e controllo sulle transazioni", "should_trigger": true},
+ {"query": "our architecture decision records have no consistent format at all. set up the convention for docs/adr and write the first one about adopting trunk-based development", "should_trigger": true},
+ {"query": "aggiungi al decision log del progetto che il cliente ha approvato lo slittamento della milestone M3 al 15 gennaio", "should_trigger": false},
+ {"query": "write the architecture overview page in docs/architecture/overview.md describing our five services and how they talk to each other", "should_trigger": false},
+ {"query": "help me decide between Kafka and RabbitMQ for our event bus, we have 3 services and roughly 200 msg/s, ops team of two", "should_trigger": false},
+ {"query": "draw a C4 container diagram of the payment platform based on docker-compose.yml", "should_trigger": false},
+ {"query": "review this PR: it changes the Order aggregate to reference Customer by id instead of holding the full object", "should_trigger": false},
+ {"query": "summarize the decisions taken in today's steering committee from notes/2026-12-01.md and send them to the team", "should_trigger": false},
+ {"query": "update CHANGELOG.md for the 2.3 release from the commits since v2.2", "should_trigger": false},
+ {"query": "draft an RFC template we can use to propose new public API endpoints, with sections for motivation and alternatives", "should_trigger": false},
+ {"query": "spiegami cos'è un architecture decision record e quando conviene usarne uno in un team piccolo", "should_trigger": false},
+ {"query": "fix the typo 'architecure' in the intro paragraph of docs/adr/README.md", "should_trigger": false}
+]
