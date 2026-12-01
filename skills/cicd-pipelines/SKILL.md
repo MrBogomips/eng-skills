@@ -1,0 +1,123 @@
+---
+name: cicd-pipelines
+description: Designs and optimizes CI/CD pipelines (GitHub Actions first) for pull request feedback time and billed minutes. Use when setting up or designing CI/CD for a repository, when pipelines are slow or costly or use too many Actions minutes, when every job runs on every change, or when workflows are to be reviewed for efficiency. On first use it creates a per-project tailoring file, `.eng-skills/cicd-pipelines.md`. Not for diagnosing why a particular run failed, and not for a security review of application code.
+---
+
+# CI/CD pipelines
+
+You already know the common techniques: one run per change, cancelling superseded pull request runs, an aggregate
+required check, timeouts, versions from one source, dependency caches. Apply them as usual. This skill adds what goes
+wrong without it: measuring before and after, change scoping that fails open, caches written only from the
+integration branch, a secret scan limited to the pull request, the security policy the project chose, and when to
+look at the pipeline again.
+
+Priority: pull request feedback time first, billed minutes second. State every trade-off you make between them, or
+against safety.
+
+Paths to the skill's own files are relative to this skill's folder; every other path is relative to the target
+project's root, where the script runs. Mechanisms per platform:
+[references/github-actions.md](references/github-actions.md). For another platform, apply the same rules and check its mechanisms in its official documentation.
+
+## 1. Tailoring
+
+Read the project's tailoring file: `.eng-skills/cicd-pipelines.md`, or the path its `AGENTS.md` / `CLAUDE.md` gives.
+If there is none, create `.eng-skills/cicd-pipelines.md` from [assets/cicd-pipelines.md](assets/cicd-pipelines.md),
+filling every value the repository shows, and tell the user it was created. Write only keys whose value is
+known; leave the others out, never a `{...}` placeholder. Keys, sources and meaning:
+[references/configuration.md](references/configuration.md).
+
+- **Security policy** (`enforce` | `report` | `ignore`): if none is recorded, ask once and offer to record the
+  answer. With no answer, use `report` and say so, without writing it to the file.
+- **Visibility**: ask `gh repo view --json visibility` first; fall back to the key; otherwise say it is unknown.
+- **Integration branch**: the branch pull requests target, from the repository (default branch, branch rules).
+
+## 2. Measure first
+
+When the repository has run history, measure before designing:
+
+```sh
+python3 "${CLAUDE_SKILL_DIR}/scripts/ci_metrics.py" --repo OWNER/NAME --base <integration branch> \
+  --record <session scratchpad>/ci-before --format md
+```
+
+- Leave `--branch` out: it filters out the pull request branches, and with them the "Skipped in PR, failed after
+  merge" finding. Add `--workflow` only to narrow a repository with many unrelated workflows.
+- Exit 1 prints one reason (no `gh`, no authentication, no runs). Then read the workflows statically and say in the
+  proposal that the design rests on heuristics and that the expected gains are estimates.
+- Reading the output: job p50/p95 and billable minutes show where pull request time and money go; a high queue p95
+  is runner capacity, not YAML; duplicate runs mean a push and a pull request trigger fire for the same commit.
+- Each "Skipped in PR, failed after merge" hit is a candidate to triage, not a confirmed scope miss: jobs skipped on
+  pull requests by a branch condition (deploy only from the integration branch) show up too. A job that was skipped
+  by change scoping and then failed is a scope miss: fix the map and add a detector test case for the path.
+
+## 3. Propose the design before the YAML
+
+Before writing any workflow, give a design proposal:
+
+- **Scope → jobs map**: which changes run which jobs, or "every change runs everything" when no scoping is needed.
+- **Trade-offs**: each one, with what it costs (time, minutes, coverage, maintenance).
+- **Expected gain**: per job from the measured p50 and billable minutes, or marked as an estimate.
+- **Security findings** per section 6, and the public-repository flag.
+
+Wait for approval, then write the YAML. Edit directly only for a fix confined to one file. When the user cannot be
+asked (a non-interactive run, or no way to put a question to the user in this session), put the proposal in the
+reply and write the YAML after it, marking each open choice `Assumption:` with the alternative you did not take.
+
+## 4. Caches: read everywhere, write only from the integration branch
+
+Every cache is restored on every run and saved only by runs on the integration branch. Inventory every step that can
+write a cache, not only the explicit cache steps: the built-in caches of setup actions (some save by default),
+Docker `cache-to`, third-party actions with their own cache. Mechanisms and trade-offs:
+[references/cache.md](references/cache.md).
+
+## 5. Change scoping, only when the repository needs it
+
+Scope jobs to the changed paths only when both hold:
+
+- the repository has several areas that build and test independently (services, packages, apps);
+- pull request time or minutes go mostly to jobs unrelated to a typical change (from the metrics, or from the job
+  list when there are none).
+
+A single service, or a repository where every job is short, gets no change detector and no path map: say so in the
+proposal and stop at the techniques above. Otherwise follow [references/change-scope.md](references/change-scope.md):
+it covers the build tool's affected graph, the inventory of what each job reads, failing open on unknown paths, and
+the full run after merge.
+
+## 6. Secret scan and security audit
+
+- **Secret scan**: on pull requests, scan only the commits of the pull request, not the whole history.
+- **Audit**: run the checks in [references/security-audit.md](references/security-audit.md) and act on each finding
+  as the policy says: `enforce` fixes it in the design, `report` lists it in the proposal and leaves the workflow as
+  it is, `ignore` skips the audit.
+- **Public repository**: whatever the policy, flag it to the human in the proposal, with the findings that matter
+  more because of it (fork pull requests, `pull_request_target`).
+
+## 7. Measure after, with the same method
+
+Once the new pipeline has as many runs as the first measure covered, run the script again with the same
+options (`--base`, `--workflow`, `--limit`) into `<session scratchpad>/ci-after`, and report before and after side by
+side. If too few runs exist yet, say so and give the exact command for later. Never compare a measured "before" with
+an estimated "after" without saying which is which.
+
+## 8. When to look again
+
+End the reply with the commit the review was based on (`git rev-parse HEAD`) and the conditions that call for a new
+review, each checkable from that commit:
+
+- workflow or detector files changed since: `git log --oneline <sha>..HEAD -- .github/`;
+- new project files (a new top-level folder, package or project manifest): `git diff --name-only --diff-filter=A
+  <sha>..HEAD`;
+- lockfile churn (cache keys and install times move): `git log --oneline <sha>..HEAD -- <lockfiles>`;
+- merged pull requests since the review at least as many as the runs the measure read (`--limit`), enough to measure
+  again.
+
+## Common mistakes
+
+| Mistake | Instead |
+|---|---|
+| A path map that lists known areas and lets anything else run nothing | Unknown paths run everything; test a new top-level folder |
+| Dropping a setup action's `cache:` line and calling the cache disabled | Check the action's default: some cache unless told not to |
+| `--branch main` on the metrics script | No `--branch`, or the pull request runs disappear from the scope-miss finding |
+| Treating every scope-miss hit as a bug | Triage: branch-gated jobs are skipped on pull requests by design |
+| A change detector on a single-service repository | No detector; the section 5 test says when one pays |
+| YAML first, rationale after | Proposal first; in a non-interactive run, proposal then YAML with assumptions |
