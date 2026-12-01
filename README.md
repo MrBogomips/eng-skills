@@ -1,23 +1,31 @@
+---
+summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks and architecture decision records.
+---
+
 # eng-skills
 
-A Claude Code plugin with skills and agents for engineering work: technical writing and documentation impact checks now,
-architecture and design next.
+A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact
+checks and architecture decision records, with independent reviewer agents. Each skill carries a method and
+reads the project's own settings, so the same plugin fits projects with different conventions.
 
-## Contents
+## Why
 
-| Component | Kind | Use it to |
-|---|---|---|
-| `technical-writing` | skill | Write doc comments, API references, OpenAPI descriptions, error messages, user manuals, release notes, runbooks and implementation comments for the audience each text reaches. It keeps requirement and ticket IDs out of published text without losing traceability, and it recognises when a UML, C4, ERD or BPMN diagram should go with the text. |
-| `docs-impact` | skill | Check which documentation a branch's code changes affect. It compares the branch with its base, matches the public terms the change touches (flags, environment variables, routes, symbols, configuration keys) and any configured code-to-docs mapping against the documentation, and writes a report of the sections to adjust. It also detects GitHub Pages and checks the navigation. |
-| `documentation-writer` | agent | Hand off a scoped documentation pass (a module's public API, a guide section, release notes) to its own context. |
-| `documentation-reviewer` | agent | Review written or changed documentation independently, read-only, with ranked findings. |
+Models write documentation and design notes readily, but not to a project's conventions: published text
+leaks internal IDs, documentation goes stale after a code change, decision records lose track of what is
+still in force. These skills add the method and the checks that a plain request does not bring, and the
+reviewer agents check the result in a separate context, independent of whoever wrote it.
 
-The skill bundles `scripts/scan_leaks.py` (Python 3, standard library only). The script reports project references
-in the parts of files that get published: documentation comments, API metadata, OpenAPI and AsyncAPI documents,
-and any file marked as published.
+## Included components
 
-The `docs-impact` skill bundles `scripts/docs_impact.py` (Python 3, standard library only). The script compares the
-branch with its base and reports the documentation sections that the change affects.
+- [`technical-writing`](skills/technical-writing/SKILL.md): documentation for the audience each text reaches, without leaking project IDs.
+- [`docs-impact`](skills/docs-impact/SKILL.md): which documentation sections a branch's code changes affect.
+- [`adr`](skills/adr/README.md): architecture decision records, their archive and a generated index.
+
+## Agents
+
+- `documentation-writer`: takes a scoped documentation pass in its own context.
+- `documentation-reviewer`: reviews written or changed documentation independently, read-only.
+- `adr-reviewer`: reviews a whole ADR register independently, read-only, in a fixed report.
 
 ## Installation
 
@@ -26,11 +34,29 @@ branch with its base and reports the documentation sections that the change affe
 /plugin install eng-skills@mrbogomips
 ```
 
-To try the plugin from a checkout instead, see [Development](#development).
+Install the whole plugin: `adr` hands register reviews to the `adr-reviewer` agent, and the
+documentation agents rely on `technical-writing`. To try the plugin from a checkout instead, see
+[Development](#development).
 
-## Project configuration
+## Quick start
 
-The skills read an optional `## Documentation` section in the target project's `CLAUDE.md` or `AGENTS.md`:
+```text
+write an ADR for the decision to use PostgreSQL as our event store
+```
+
+You get a proposed ADR in the project's register (`docs/adr/` unless the project keeps ADRs elsewhere),
+its row in the register's index, and `.eng-skills/adr.md`, which records the register's conventions. If
+the repository does not show them, the skill asks first.
+
+## Requirements
+
+Python 3 for the bundled scripts (standard library only).
+
+## Configuration
+
+`adr` keeps its settings in `.eng-skills/adr.md` at the project root, which it creates the first time it
+writes an ADR. `technical-writing` and `docs-impact` read an optional `## Documentation` section in the
+target project's `CLAUDE.md` or `AGENTS.md`:
 
 ```markdown
 ## Documentation
@@ -58,3 +84,7 @@ claude --plugin-dir .                  # try the plugin from this checkout
 claude plugin validate .
 python3 -m unittest discover tests
 ```
+
+## License
+
+MIT

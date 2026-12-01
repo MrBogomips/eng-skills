@@ -2,7 +2,7 @@
 title: "Installa e configura eng-skills"
 description: "Come installare il plugin eng-skills e configurarlo per un progetto, secondo quanto descritto nel README del repository."
 source: "README.md"
-sourceHash: "sha256:a08009c3d6b77827b0879823247aa46da5dc0c4ec6b3c6c5b4a0e1cdf28eafa5"
+sourceHash: "sha256:83ffb5c31af8980f270ae426d8c2166e6accc30f86b577a92dd0d790d3890543"
 ---
 
 ## Installazione
@@ -12,11 +12,29 @@ sourceHash: "sha256:a08009c3d6b77827b0879823247aa46da5dc0c4ec6b3c6c5b4a0e1cdf28e
 /plugin install eng-skills@mrbogomips
 ```
 
-Se invece vuoi provare il plugin da un checkout, vedi [Sviluppo](https://github.com/MrBogomips/eng-skills#development).
+Installa il plugin intero: `adr` affida la review del registro all'agente `adr-reviewer`, e gli agenti
+della documentazione si appoggiano a `technical-writing`. Se invece vuoi provare il plugin da un checkout,
+vedi [Sviluppo](https://github.com/MrBogomips/eng-skills#development).
 
-## Configurazione del progetto
+## Primi passi
 
-Le skill leggono una sezione facoltativa `## Documentation` nel file `CLAUDE.md` o `AGENTS.md` del progetto di destinazione:
+```text
+scrivi un ADR per la decisione di usare PostgreSQL come event store
+```
+
+Ottieni un ADR in stato *proposto* nel registro del progetto (`docs/adr/`, se il progetto non tiene gli ADR
+altrove), la sua riga nell'indice del registro e `.eng-skills/adr.md`, che registra le convenzioni del
+registro. Se il repository non le mostra, la skill prima chiede.
+
+## Requisiti
+
+Python 3 per gli script inclusi (solo libreria standard).
+
+## Configurazione
+
+`adr` tiene le sue impostazioni in `.eng-skills/adr.md` nella radice del progetto, e lo crea la prima volta
+che scrive un ADR. `technical-writing` e `docs-impact` leggono una sezione facoltativa `## Documentation`
+nel file `CLAUDE.md` o `AGENTS.md` del progetto di destinazione:
 
 ```markdown
 ## Documentation
