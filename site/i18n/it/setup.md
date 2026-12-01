@@ -2,7 +2,7 @@
 title: "Installa e configura eng-skills"
 description: "Come installare il plugin eng-skills e configurarlo per un progetto, secondo quanto descritto nel README del repository."
 source: "README.md"
-sourceHash: "sha256:83ffb5c31af8980f270ae426d8c2166e6accc30f86b577a92dd0d790d3890543"
+sourceHash: "sha256:6d1f1c00ecfda32079b897814d49a40a70803f6803a854b0cd07a9de0d5b021c"
 ---
 
 ## Installazione
@@ -33,7 +33,8 @@ Python 3 per gli script inclusi (solo libreria standard).
 ## Configurazione
 
 `adr` tiene le sue impostazioni in `.eng-skills/adr.md` nella radice del progetto, e lo crea la prima volta
-che scrive un ADR. `technical-writing` e `docs-impact` leggono una sezione facoltativa `## Documentation`
+che scrive un ADR; `cicd-pipelines` le tiene in `.eng-skills/cicd-pipelines.md`, creato al primo uso.
+`technical-writing` e `docs-impact` leggono una sezione facoltativa `## Documentation`
 nel file `CLAUDE.md` o `AGENTS.md` del progetto di destinazione:
 
 ```markdown
