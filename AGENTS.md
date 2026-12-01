@@ -71,6 +71,10 @@ Eval grader syntax (not in `--help`):
 - One criterion per LLM grader, and `--judge-model sonnet` for judgments on content: compound criteria get
   unstable votes. Prefer a regex when the rule is checkable.
 - `--keep-temp` keeps the traces: read the agent's real output before blaming the skill or the grader.
+- Bash may fail to start in the eval sandbox (`E2BIG`): a case that needs a shell step, such as `git mv`,
+  then fails for the environment, not the skill. Check the trace before changing the skill.
+- Trigger tests: run the real plugin (`claude -p --plugin-dir .`, one fresh session per request).
+  skill-creator's `run_eval` registers the skill as a temporary command and never triggers a plugin skill.
 
 ## Authoring skills
 
