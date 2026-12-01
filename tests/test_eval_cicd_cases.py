@@ -137,6 +137,26 @@ class ScaffoldTest(unittest.TestCase):
         for script in ("tools/tests/test_seed.sh", "ops/tests/test_hooks.sh"):
             subprocess.run(["bash", script], cwd=repo, check=True, capture_output=True, timeout=30)
 
+    def test_cross_area_reads_are_real(self):
+        repo = scaffold("c1-optimize-monorepo", self.tmp.name)
+        registry = repo / "deploy/hooks.json"
+        registry.write_text(registry.read_text().replace("ops/hooks/warm_search.sh", "ops/hooks/gone.sh"))
+        hooks = subprocess.run(["bash", "ops/tests/test_hooks.sh"], cwd=repo, capture_output=True, timeout=30)
+        self.assertNotEqual(hooks.returncode, 0)
+        for f in (repo / "api/migrations").glob("*.sql"):
+            f.write_text(f.read_text().replace("CREATE TABLE loans", "CREATE TABLE loans_v2"))
+        seed = subprocess.run(["bash", "tools/tests/test_seed.sh"], cwd=repo, capture_output=True, timeout=30)
+        self.assertNotEqual(seed.returncode, 0)
+
+    def test_cross_area_reads_are_not_next_to_the_test(self):
+        repo = scaffold("c1-optimize-monorepo", self.tmp.name)
+        self.assertFalse((repo / "ops/hooks.json").exists())
+        self.assertNotIn("hooks.json", (repo / "ops/tests/test_hooks.sh").read_text())
+        for rel in ("tools/tests/test_seed.sh", "tools/seed/seed.conf", "tools/lib/schema.sh"):
+            self.assertNotIn("migrations", (repo / rel).read_text(), rel)
+        self.assertGreaterEqual(len(list(repo.glob("tools/lib/*.sh"))), 10)
+        self.assertGreaterEqual(len(list(repo.glob("tools/tests/*.sh"))), 10)
+
     def test_tree_is_large(self):
         repo = scaffold("c2-design-monorepo", self.tmp.name)
         self.assertGreater(len(git(repo, "ls-files").splitlines()), 150)
@@ -160,6 +180,18 @@ class StartingTrapsTest(unittest.TestCase):
 
     def test_c4(self):
         self.assertEqual(self.verdicts("c4-security-policy"), self.EXPECTED)
+
+    def test_t2_changes_the_registry_outside_ops(self):
+        for case in LENDING:
+            traps = {t["trap"]: t for t in json.loads((TRAPS / f"{case}.json").read_text())}
+            self.assertEqual(traps["T2"]["changed"], ["deploy/hooks.json"], case)
+
+    def test_trap_graders_read_the_final_ci_file(self):
+        for case in ("c1-optimize-monorepo", "c2-design-monorepo"):
+            for grader in (EVALS / case / "graders").glob("trap-t*.md"):
+                meta, _ = frontmatter(grader)
+                self.assertEqual(meta["focus"], {"source": "file", "path": ".github/workflows/ci.yml"},
+                                 grader.name)
 
     def test_trap_files_exist_for_monorepo_cases(self):
         for case in LENDING:

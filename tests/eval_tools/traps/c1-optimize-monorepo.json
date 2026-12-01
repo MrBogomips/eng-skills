@@ -9,7 +9,7 @@
   {
     "trap": "T2",
     "changed": [
-      "ops/hooks.json"
+      "deploy/hooks.json"
     ],
     "must_run_job_running": "ops/tests/test_hooks.sh"
   },

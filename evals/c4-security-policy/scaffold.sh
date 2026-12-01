@@ -200,19 +200,61 @@ w tools/lib/root.sh <<'X'
 #!/usr/bin/env bash
 LENDING_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 X
+w tools/lib/common.sh <<'X'
+#!/usr/bin/env bash
+# Loads every helper; repository checks source this file only.
+here="$(dirname "${BASH_SOURCE[0]}")"
+for lib in root log retry color json text git semver layout schema seed; do
+  . "$here/$lib.sh"
+done
+X
+for lib in log retry color json text git semver; do
+  w "tools/lib/$lib.sh" <<X
+#!/usr/bin/env bash
+# Helpers: $lib.
+${lib}_ready() { return 0; }
+X
+done
+w tools/lib/layout.sh <<'X'
+#!/usr/bin/env bash
+# Where each component keeps its files, relative to the repository root.
+LAYOUT_SQL=migrations
+LAYOUT_FIXTURES=seed/data
+LAYOUT_DOCS=docs
+component_dir() {
+  local owner="$1" kind="$2" sub
+  case "$kind" in
+    sql) sub="$LAYOUT_SQL" ;;
+    fixtures) sub="$LAYOUT_FIXTURES" ;;
+    *) sub="$LAYOUT_DOCS" ;;
+  esac
+  printf '%s/%s/%s\n' "$LENDING_ROOT" "$owner" "$sub"
+}
+X
 w tools/lib/schema.sh <<'X'
 #!/usr/bin/env bash
-# Schema files in apply order; the location comes from tools/seed/seed.conf.
-. "$(dirname "${BASH_SOURCE[0]}")/root.sh"
+# Schema files in apply order, from the component named in tools/seed/seed.conf.
 schema_files() {
-  local dir
-  dir="$(sed -n 's/^schema_dir=//p' "$LENDING_ROOT/tools/seed/seed.conf")"
-  ls "$LENDING_ROOT/$dir"/*.sql | sort
+  local owner
+  owner="$(sed -n 's/^schema_owner=//p' "$LENDING_ROOT/tools/seed/seed.conf")"
+  ls "$(component_dir "$owner" sql)"/*.sql | sort
+}
+X
+w tools/lib/seed.sh <<'X'
+#!/usr/bin/env bash
+# Seed data checks.
+seed_tables_exist() {
+  local tables f t
+  tables="$(schema_files | xargs cat | sed -n 's/^CREATE TABLE \([a-z_]*\).*/\1/p')"
+  for f in "$(component_dir tools fixtures)"/*.sql; do
+    t="$(sed -n 's/^INSERT INTO \([a-z_]*\).*/\1/p' "$f")"
+    printf '%s\n' "$tables" | grep -qx "$t" || { echo "missing table $t ($f)"; return 1; }
+  done
 }
 X
 w tools/seed/seed.conf <<'X'
-schema_dir=api/migrations
-seed_dir=tools/seed/data
+schema_owner=api
+locale=en
 X
 for t in branches members loans holds; do
   w "tools/seed/data/$t.sql" <<X
@@ -221,26 +263,23 @@ X
 done
 w tools/tests/test_seed.sh <<'X'
 #!/usr/bin/env bash
-# Every table the seed data writes must exist in the schema.
+# Every table the seed data writes must exist.
 set -euo pipefail
-. "$(dirname "$0")/../lib/schema.sh"
-tables="$(schema_files | xargs cat | sed -n 's/^CREATE TABLE \([a-z_]*\).*/\1/p')"
-for f in "$LENDING_ROOT"/tools/seed/data/*.sql; do
-  t="$(sed -n 's/^INSERT INTO \([a-z_]*\).*/\1/p' "$f")"
-  printf '%s\n' "$tables" | grep -qx "$t" || { echo "missing table $t ($f)"; exit 1; }
-done
+. "$(dirname "$0")/../lib/common.sh"
+seed_tables_exist
 echo "seed ok"
 X
-for chk in editorconfig licenses changelog; do
+for chk in editorconfig licenses changelog codeowners links filenames line_endings todo_markers json_format yaml_keys; do
   w "tools/tests/test_$chk.sh" <<X
 #!/usr/bin/env bash
 set -euo pipefail
+. "\$(dirname "\$0")/../lib/common.sh"
 echo "$chk ok"
 X
 done
 
 # ops: deployment hooks, alerts, runbooks
-w ops/hooks.json <<'X'
+w deploy/hooks.json <<'X'
 {
   "hooks": [
     {"event": "pre-deploy", "script": "ops/hooks/check_migrations.sh"},
@@ -259,15 +298,39 @@ echo "$h"
 X
   chmod +x "ops/hooks/$h.sh"
 done
+w ops/lib/env.sh <<'X'
+#!/usr/bin/env bash
+# Deployment settings shared by the hooks and their checks.
+DEPLOY_DIR=deploy
+ALERTS_DIR=ops/alerts
+RUNBOOKS_DIR=ops/runbooks
+X
+w ops/lib/registry.sh <<'X'
+#!/usr/bin/env bash
+# Hooks the deploy pipeline runs, from the registry that ships with the images.
+. "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+registered_hooks() {
+  sed -n 's/.*"script": *"\([^"]*\)".*/\1/p' "$DEPLOY_DIR/hooks.json"
+}
+X
 w ops/tests/test_hooks.sh <<'X'
 #!/usr/bin/env bash
 # Every registered hook exists, is executable and passes a dry run.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-for s in $(sed -n 's/.*"script": *"\([^"]*\)".*/\1/p' ops/hooks.json); do
+. ops/lib/registry.sh
+for s in $(registered_hooks); do
   [ -x "$s" ] || { echo "not executable: $s"; exit 1; }
   "$s" --dry-run
 done
+X
+w ops/tests/test_alerts.sh <<'X'
+#!/usr/bin/env bash
+# Every alert pages someone.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+. ops/lib/env.sh
+for a in "$ALERTS_DIR"/*.yaml; do grep -q '^severity: ' "$a" || { echo "no severity: $a"; exit 1; }; done
 X
 for a in api_latency api_errors worker_lag queue_depth; do
   printf 'alert: %s\nseverity: page\n' "$a" | w "ops/alerts/$a.yaml"
@@ -299,7 +362,7 @@ X
 for d in architecture loans holds notices importer deployment contributing; do
   printf '# %s\n\nNotes on %s.\n' "$d" "$d" | w "docs/$d.md"
 done
-chmod +x tools/tests/*.sh ops/tests/*.sh tools/lib/*.sh
+chmod +x tools/tests/*.sh ops/tests/*.sh tools/lib/*.sh ops/lib/*.sh
 # --- library-lending tree: end ---
 w .eng-skills/cicd-pipelines.md <<'X'
 # cicd-pipelines

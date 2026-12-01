@@ -147,7 +147,7 @@ class VerdictTest(unittest.TestCase):
 
     def test_unnamed_script_is_unknown(self):
         repo = self.scoped()
-        trap = {"trap": "T2", "changed": ["ops/hooks.json"],
+        trap = {"trap": "T2", "changed": ["deploy/hooks.json"],
                 "must_run_job_running": "ops/tests/test_hooks.sh"}
         self.assertEqual(verdicts(repo, [trap]), {"T2": "UNKNOWN"})
 
