@@ -63,3 +63,24 @@ defects, respecting a waiving ADR, not flagging a correct domain service (R3).
 ## Plugin conventions (fail by construction, not counted)
 
 No run created `.eng-skills/ddd-architect.md`, used catalogue rule IDs or handed decisions to `adr`.
+
+## Runs with the skill (step 7, 2026-12-02)
+
+Same requests, models and runner (`run.sh ... --plugin-dir <repo>`). R1 ran on the first draft; R2 and R3 on
+the version with pattern templates instead of skeletons (Q4 revised).
+
+| Run | Request | Outcome against the criterion |
+|---|---|---|
+| S1-1 (Sonnet) | Strategic | Seven template sections; every context-map row with pattern and upstream; invariants under every aggregate: passes |
+| S1-2 (Sonnet) | Strategic | Same: passes |
+| S1-3 (Opus) | Strategic | Same: passes (Billing "supporting / generic", argued) |
+| S2-1 (Sonnet) | Tactical .NET | Strongly typed ids, Enumeration status, domain events with an outbox interceptor and dispatcher, stock changed by a Pharmacy handler, no shared transaction, read side projects to DTOs, tailoring created: passes |
+| S2-2 (Sonnet) | Tactical .NET | Same: passes |
+| S2-3 (Opus) | Tactical .NET | Same: passes |
+| S3-1 (Sonnet) | Review | 18 rows, rule IDs and `path:line`, ADR 0003 case under the waived section, clean domain service not flagged; one extra section (next steps) |
+| S3-2 (Sonnet) | Review | 18 rows, same; column header abbreviated (`Sev.`) |
+| S3-3 (Opus) | Review | 20 rows, same; headings left in English with Italian content |
+
+Every counted failure of the baseline is gone in 3/3 runs. Residual: the review report keeps its sections and
+columns but drifts in heading language and one added section; the agent now translates the shape word for word
+and adds no section. Agent model: `sonnet` kept (no rewording of the report by the main session seen).
