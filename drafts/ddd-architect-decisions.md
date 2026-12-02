@@ -3,7 +3,7 @@
 Reviewed: idea of a skill for designing and reviewing DDD architectures (strategic + tactical, consistent
 reviews, stack templates starting with .NET, patterns as a guide during distillation), drawing on two
 client projects (layered microservices, and a modular monolith in vertical slices); extended in round 1
-with ADR management · Mode: interview · Updated: 2026-12-01 · Status: `adr` shipped (#9); `ddd-architect` gate agreed, baseline runs under way
+with ADR management · Mode: interview · Updated: 2026-12-01 · Status: `adr` shipped (#9); `ddd-architect` gate Reshape, shape agreed, writing
 
 ## Context found
 - `AGENTS.md` already names a planned `ddd-architect` skill; it does not exist yet.
@@ -124,8 +124,23 @@ with ADR management · Mode: interview · Updated: 2026-12-01 · Status: `adr` s
   case flagged or its ADR not cited, the look-alike flagged, no `path:line`, severity or report shape
   changing. Plugin conventions (tailoring file, catalogue rule IDs, hand-off to `adr`) fail by construction:
   recorded, but the outcome rests on the substance criteria only.
+- **Gate `ddd-architect` verdict**: Reshape, see `drafts/ddd-architect-baseline.md`.
+- **Q1 revised after the baseline (2026-12-02, user)**: core-domain distillation stays only as mandatory
+  sections of the strategic document template (subdomain classification, domain vision), with no method
+  instructions: the runs did it unaided, the template stabilises the shape.
+- **Q2 confirmed after the baseline (user)**: `ddd-reviewer` agent kept for an independent review in its own
+  context; the skill gives it the rule catalogue and the report template (the baseline failed on report shape
+  and severities only).
+- **Q4 confirmed after the baseline (user)**: the full skeleton set stays (AggregateRoot, ValueObject,
+  Result, domain events and outbox, architecture tests), plus strongly typed ids and Enumeration; the runs
+  failed only on ids, events with outbox and transaction per aggregate, so the other skeletons are kept by
+  the user's choice, not by the baseline.
 
 ## Discarded
+- **Q1 distillation dropped entirely / kept as full method** (after the baseline): dropping loses the
+  template sections; the full method repeats what the runs did unaided.
+- **Q2 template only, no agent** (after the baseline): the review would share the writer's context.
+- **Q4 only the skeletons the runs missed** (after the baseline): the user keeps the full set.
 - **Q15 Sonnet minimum plus the report saved to a file**: keeps the original, but the user still reads
   the reworded table.
 - **Q14 One tailoring file per plugin**: every skill would read the others' sections.
