@@ -1,11 +1,11 @@
 ---
-summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, CI/CD pipelines and domain-driven design.
+summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, CI/CD pipelines, domain-driven design and clean architecture.
 ---
 
 # eng-skills
 
 A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact
-checks, architecture decision records, CI/CD pipelines and domain-driven design, with independent reviewer
+checks, architecture decision records, CI/CD pipelines, domain-driven design and clean architecture, with independent reviewer
 agents. Each skill carries a method and reads the project's own settings, so the same plugin fits projects
 with different conventions.
 
@@ -26,6 +26,7 @@ wrote them.
 - [`adr`](skills/adr/README.md): architecture decision records, their archive and a generated index.
 - [`cicd-pipelines`](skills/cicd-pipelines/README.md): CI/CD pipelines designed or optimized for pull request feedback time and billed minutes, measured on the repository's own runs when it has history.
 - [`ddd-architect`](skills/ddd-architect/README.md): domain-driven design, from bounded contexts to aggregates, and reviews against a DDD rule catalogue.
+- [`clean-architecture`](skills/clean-architecture/README.md): application architecture reviews (dependency rule, application layer, SOLID) and new code steered away from the house anti-patterns.
 
 ## Agents
 
@@ -33,6 +34,7 @@ wrote them.
 - `documentation-reviewer`: reviews written or changed documentation independently, read-only.
 - `adr-reviewer`: reviews a whole ADR register independently, read-only, in a fixed report.
 - `ddd-reviewer`: reviews a codebase or module against DDD rules independently, read-only, in a fixed report.
+- `clean-architecture-reviewer`: reviews a codebase or module against clean architecture and SOLID rules independently, read-only, in a fixed report with mentoring notes.
 
 ## Installation
 
@@ -42,7 +44,8 @@ wrote them.
 ```
 
 Install the whole plugin: `adr` hands register reviews to the `adr-reviewer` agent, `ddd-architect`
-hands reviews to `ddd-reviewer` and decisions to `adr`, and the
+hands reviews to `ddd-reviewer` and decisions to `adr`, `clean-architecture` hands reviews to
+`clean-architecture-reviewer` and offers `ddd-reviewer` on code with a domain model, and the
 documentation agents rely on `technical-writing`. To try the plugin from a checkout instead, see
 [Development](#development).
 

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ca-r3-crud-review
+context:
+  scaffold_script: scaffold.sh

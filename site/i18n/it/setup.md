@@ -2,7 +2,7 @@
 title: "Installa e configura eng-skills"
 description: "Come installare il plugin eng-skills e configurarlo per un progetto, secondo quanto descritto nel README del repository."
 source: "README.md"
-sourceHash: "sha256:bff8d915734247c3fbbafa4c0446796b5b69f62d9a32b76e6ca8328c1afe8147"
+sourceHash: "sha256:9711cbefd75c225f25686fceea9229732dbdc63f43e673486731952ef874d41f"
 ---
 
 ## Installazione
@@ -13,8 +13,9 @@ sourceHash: "sha256:bff8d915734247c3fbbafa4c0446796b5b69f62d9a32b76e6ca8328c1afe
 ```
 
 Installa il plugin per intero: `adr` affida le review del registro all'agente `adr-reviewer`, `ddd-architect`
-affida le review a `ddd-reviewer` e le decisioni a `adr`, e gli agenti di documentazione si appoggiano a
-`technical-writing`. Per provare il plugin da un checkout, vedi
+affida le review a `ddd-reviewer` e le decisioni a `adr`, `clean-architecture` affida le review a
+`clean-architecture-reviewer` e offre `ddd-reviewer` sul codice con un modello di dominio, e gli agenti di
+documentazione si appoggiano a `technical-writing`. Per provare il plugin da un checkout, vedi
 [Development](https://github.com/MrBogomips/eng-skills#development).
 
 ## Avvio rapido
