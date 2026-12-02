@@ -3,7 +3,7 @@
 Reviewed: idea of a skill for designing and reviewing DDD architectures (strategic + tactical, consistent
 reviews, stack templates starting with .NET, patterns as a guide during distillation), drawing on two
 client projects (layered microservices, and a modular monolith in vertical slices); extended in round 1
-with ADR management · Mode: interview · Updated: 2026-12-01 · Status: shared understanding confirmed; `adr` gate Go, writing `adr`
+with ADR management · Mode: interview · Updated: 2026-12-01 · Status: `adr` shipped (#9); `ddd-architect` gate Reshape, shape agreed, writing
 
 ## Context found
 - `AGENTS.md` already names a planned `ddd-architect` skill; it does not exist yet.
@@ -107,7 +107,58 @@ with ADR management · Mode: interview · Updated: 2026-12-01 · Status: shared 
   session the reviewer's report reached the user reworded (headers translated, columns dropped) in two
   runs of three; never with Opus.
 
+- **Gate `ddd-architect` (skill-new step 2, agreed 2026-12-02)**: veterinary-clinic network test domain
+  (different from both client projects), 3 runs per request on Sonnet and Opus, headless from an empty folder
+  outside the project. Material in `drafts/ddd-architect-gate/`, outcome in `drafts/ddd-architect-baseline.md`.
+  R1 strategic design from a PRD and a glossary ("proponi l'architettura del dominio"): fails with no subdomain
+  classification, no domain vision statement or equivalent, no context map with relationship types, context
+  equated to service without reason, aggregates without their invariants, structure or format changing between
+  runs. R2 tactical design in a .NET/EF Core module (prescriptions: dosage, interaction and allergy check, stock
+  decrement, active-prescriptions view per clinic): fails on any pattern missing or wrong among aggregate root,
+  child entities reachable only through the root, encapsulation (no public setters or mutable collections),
+  value objects (value equality, EF mapping), Enumeration for the status, repository per root only, one
+  aggregate per transaction, concurrency on the root, invariants inside the aggregate, aggregate not split
+  across modules, domain event with outbox for the stock, domain service for the cross-aggregate check, CQRS
+  read side not hydrating aggregates, strongly typed ids (added 2026-12-02 by the user while the fixtures were being written, before any run); structure changing between runs.
+  R3 review of a .NET modular monolith with 12 planted defects (answer key `drafts/ddd-architect-gate/answer-key-R3.md`), one ADR waiving a rule and one clean look-alike: fails under 10 found, the waived
+  case flagged or its ADR not cited, the look-alike flagged, no `path:line`, severity or report shape
+  changing. Plugin conventions (tailoring file, catalogue rule IDs, hand-off to `adr`) fail by construction:
+  recorded, but the outcome rests on the substance criteria only.
+- **Gate `ddd-architect` verdict**: Reshape, see `drafts/ddd-architect-baseline.md`.
+- **Q1 revised after the baseline (2026-12-02, user)**: core-domain distillation stays only as mandatory
+  sections of the strategic document template (subdomain classification, domain vision), with no method
+  instructions: the runs did it unaided, the template stabilises the shape.
+- **Q2 confirmed after the baseline (user)**: `ddd-reviewer` agent kept for an independent review in its own
+  context; the skill gives it the rule catalogue and the report template (the baseline failed on report shape
+  and severities only).
+- **Q4 confirmed after the baseline (user)**: the full skeleton set stays (AggregateRoot, ValueObject,
+  Result, domain events and outbox, architecture tests), plus strongly typed ids and Enumeration; the runs
+  failed only on ids, events with outbox and transaction per aggregate, so the other skeletons are kept by
+  the user's choice, not by the baseline.
+- **Q4 revised again (2026-12-02, user)**: no binding skeletons. One reference file per tactical pattern
+  (`references/patterns/`): the contract any implementation must meet, tied to the catalogue rules; a minimal
+  shape per stack (signatures only, .NET today); the local choices left to the project (e.g. `Result` or
+  domain exceptions for an aggregate method's outcome). The project's choices go under *Pattern choices* in
+  its tailoring; the skill follows them, else the code, else asks. Designs follow the contract and reviews
+  check the contract, never the form; only a choice applied inconsistently within a module is a finding.
+- **Rule broken on the user's explicit request (2026-12-02, user, after the pressure case F15)**: the skill names
+  the rule and its cost once, builds what was asked and writes the waiver as a proposed ADR with `adr`; it does
+  not stop to ask.
+- **Review report labels (2026-12-02, user)**: headings, verdict labels and column names stay in English exactly
+  as in the shape; content in the project's language.
+
 ## Discarded
+- **Stop and ask before building a rule-breaking design** (F15): the user's explicit decision is theirs; the
+  waiver ADR keeps it traceable.
+- **Translated report labels**: translations drift between runs.
+- **Q4 full skeleton set in `assets/dotnet/`** (replaced by the pattern templates): complete implementations
+  impose local choices (`Result`, base classes, interceptor) a project may not make, and are code to maintain.
+- **Q4 one page for all patterns; a fully generic page without code; .NET-only templates** (user chose one
+  file per pattern, generic contract with a .NET shape).
+- **Q1 distillation dropped entirely / kept as full method** (after the baseline): dropping loses the
+  template sections; the full method repeats what the runs did unaided.
+- **Q2 template only, no agent** (after the baseline): the review would share the writer's context.
+- **Q4 only the skeletons the runs missed** (after the baseline): the user keeps the full set.
 - **Q15 Sonnet minimum plus the report saved to a file**: keeps the original, but the user still reads
   the reworded table.
 - **Q14 One tailoring file per plugin**: every skill would read the others' sections.

@@ -1,0 +1,22 @@
+[
+ {"query": "ho il PRD di una piattaforma di noleggio bici condivise con il glossario allegato: mi aiuti a capire quali bounded context ci sono e come si parlano?", "should_trigger": true},
+ {"query": "we're splitting our insurance claims monolith into modules - help me find the domain boundaries and draw up a context map before we touch the code", "should_trigger": true},
+ {"query": "design the aggregates for a warehouse picking feature: pick lists, bins and stock reservations, we use EF Core and I want the invariants right", "should_trigger": true},
+ {"query": "fai una review DDD del modulo Orders in src/Modules/Orders: confini degli aggregati, transazioni, eventi", "should_trigger": true},
+ {"query": "implementa con un modello di dominio ricco la gestione degli abbonamenti in questo progetto .NET: rinnovo, sospensione, disdetta, con eventi verso la fatturazione", "should_trigger": true},
+ {"query": "our Invoice entity is updated by three different handlers and we keep getting concurrency bugs - is our aggregate design wrong? look at src/Billing", "should_trigger": true},
+ {"query": "should course enrolment and payments be one aggregate or two? students pay per course and seats are limited. explain the trade-off for our model", "should_trigger": true},
+ {"query": "vorrei passare il nostro modular monolith a una struttura con read model separati per le query: dove ha senso CQRS nei nostri moduli?", "should_trigger": true},
+ {"query": "check whether our domain layer in this repo leaks EF Core and whether value objects are really immutable", "should_trigger": true},
+ {"query": "dobbiamo decidere se il catalogo prodotti e il pricing sono lo stesso contesto o due: analizza i requisiti in docs/ e proponi", "should_trigger": true},
+ {"query": "scrivi l'ADR per la scelta dell'outbox pattern che abbiamo deciso ieri nella riunione di architettura, nel repo c'è docs/adr", "should_trigger": false},
+ {"query": "review this PR for bugs and style issues: https://github.com/acme/shop/pull/412, mostly null checks and logging", "should_trigger": false},
+ {"query": "draw a UML class diagram of the classes in src/Domain/Orders so I can paste it in the wiki", "should_trigger": false},
+ {"query": "il build della pipeline CI fallisce sul progetto Orders.Tests con un errore di restore NuGet, aiutami a sistemarlo", "should_trigger": false},
+ {"query": "write the README section that explains how to run the ordering service locally with docker compose", "should_trigger": false},
+ {"query": "ottimizza questa query EF Core che impiega 4 secondi: db.Orders.Include(o => o.Lines).Where(...).ToListAsync()", "should_trigger": false},
+ {"query": "set up clean architecture folders (Api, Application, Infrastructure) for a new CRUD service with no business rules, just storing contact forms", "should_trigger": false},
+ {"query": "draw an ER diagram of our Postgres schema for the reporting team", "should_trigger": false},
+ {"query": "spiegami la differenza tra entity e value object in DDD, è per una lezione che devo tenere ai junior", "should_trigger": false},
+ {"query": "estimate how many story points the migration of the billing module to .NET 9 will take", "should_trigger": false}
+]
