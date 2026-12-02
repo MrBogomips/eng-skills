@@ -11,7 +11,7 @@ Severity: **high** breaks consistency or correctness at runtime; **medium** lets
 
 | ID | Severity | Rule |
 |---|---|---|
-| DDD-S1 | high | Every relationship in the context map names its pattern (partnership, shared kernel, customer/supplier, conformist, anticorruption layer, open host service, published language, separate ways) and which side is upstream. |
+| DDD-S1 | medium | Every relationship in the context map names its pattern (partnership, shared kernel, customer/supplier, conformist, anticorruption layer, open host service, published language, separate ways) and which side is upstream. |
 | DDD-S2 | medium | Every aggregate lists the invariants it protects, and the other aggregates it references by id. |
 | DDD-S3 | medium | Subdomains are classified core, supporting or generic, and a domain vision statement says what makes the core worth the investment. |
 | DDD-S4 | medium | A term with two meanings lives in two contexts under two names; no shared model reconciles them. |
@@ -29,7 +29,7 @@ Severity: **high** breaks consistency or correctness at runtime; **medium** lets
 | DDD-T5 | high | An aggregate lives in one module: one module maps its tables and writes it. |
 | DDD-T6 | medium | The concurrency token is on the root, and a change to any child bumps it. |
 | DDD-T7 | medium | Repositories exist for aggregate roots only. Variant: the tailoring may allow the module's `DbContext` in place of repositories; the rule then applies to the sets the context exposes. |
-| DDD-T8 | medium | State is encapsulated: no public setters, collections exposed read-only, changes through behaviour methods that check the invariants. |
+| DDD-T8 | medium | State is encapsulated: no public setters, collections exposed read-only, changes through behaviour methods that check the invariants and report a business failure in the one way the module has chosen (no mix of outcome styles within a module). |
 | DDD-T9 | medium | Invariants are enforced inside the aggregate, not in handlers or services. |
 | DDD-T10 | medium | A value object is immutable, compares by value and is mapped as a value (owned type, complex type or converter), not as an entity. |
 | DDD-T11 | medium | Aggregate ids are strongly typed (one type per aggregate, with its persistence converter), so ids of different aggregates cannot be swapped. Variant: `ids: primitive` in the tailoring waives it. |

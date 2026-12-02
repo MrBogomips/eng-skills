@@ -6,20 +6,24 @@ get wrong.
 
 ## Per rule
 
-| Rule | In .NET |
-|---|---|
-| DDD-T1 | Map children with `OwnsMany` or as entities with no `DbSet` of their own; the root holds a private `List<T>` exposed as `IReadOnlyCollection<T>`, mapped with `UsePropertyAccessMode(PropertyAccessMode.Field)`. |
-| DDD-T2 | The aggregate holds `OtherId`, never a navigation to another root. A query that needs both joins in the read side. |
-| DDD-T3 | One `SaveChangesAsync` per command, on one aggregate. Never a `TransactionScope`, a shared `DbConnection` or `UseTransaction` spanning modules' contexts. |
-| DDD-T4 | The root collects events ; a `SaveChangesInterceptor` writes them to the outbox table in the same `SaveChanges`; a background dispatcher publishes them and marks them processed; handlers are idempotent. |
-| DDD-T5 | One `DbContext` per module, one schema per module; no `ToTable` pointing at another module's schema. Guard it with architecture tests. |
-| DDD-T6 | A version on the root only. A database row version (`IsRowVersion()`, PostgreSQL `xmin`) misses changes to children stored in their own table; prefer an application-managed `Version` mapped with `IsConcurrencyToken()` and bumped by every behaviour method. |
-| DDD-T7 | `IRepository<TRoot>` constrained to `AggregateRoot<TId>`; no generic repository over any class, no `GetAll`. |
-| DDD-T8 | `private set` or `init`; private parameterless constructor for EF; behaviour methods that return `Result` or throw a domain exception. |
-| DDD-T10 | `record` or `readonly record struct` with validation in the factory; map with `OwnsOne`, `ComplexProperty` (EF Core 8+) or a value converter for single-value types. |
-| DDD-T11 | `readonly record struct OrderId(Guid Value)` with a `ValueConverter` registered in `ConfigureConventions`. |
-| DDD-T12 | `AsNoTracking()` plus `Select` into a DTO, filtered and aggregated in SQL; never `ToListAsync()` on entities followed by an in-memory mapping. |
-| DDD-T14 | A class with static instances and the transitions it allows, mapped with a value converter on its name or id. |
+The middle column is what breaks the rule in .NET, and a review reports it. The last column is a common choice,
+never binding: the project's *Pattern choices* in the tailoring decide the form, and a different form that meets
+the contract is not a finding.
+
+| Rule | Breaks the rule | A common choice |
+|---|---|---|
+| DDD-T1 | A `DbSet` or a handler writing a child; a public mutable collection | Children as `OwnsMany`; a private `List<T>` exposed as `IReadOnlyCollection<T>`, field access mode |
+| DDD-T2 | A navigation property to another root, or an `Include` across roots | `OtherId` on the aggregate; joins only in the read side |
+| DDD-T3 | A `TransactionScope`, a shared `DbConnection` or `UseTransaction` spanning aggregates or modules' contexts | One `SaveChangesAsync` per command |
+| DDD-T4 | `SaveChanges` followed by a publish; a direct call into another module's write side | Events collected on the root and written to the outbox in the same `SaveChanges` (interceptor, unit of work or handler) |
+| DDD-T5 | `ToTable` pointing at another module's schema; one module's `DbContext` mapping another's entity | One `DbContext` and one schema per module, guarded by architecture tests |
+| DDD-T6 | A database row version (`IsRowVersion()`, PostgreSQL `xmin`) when children live in their own table: their changes do not touch the root's row | An application-managed version mapped with `IsConcurrencyToken()` and bumped by every behaviour method |
+| DDD-T7 | A generic repository over any class, `GetAll` on a repository | A repository per root, or the module's `DbContext` (tailoring `persistence: dbcontext`) |
+| DDD-T8 | Public setters, mutable collections, outcome styles mixed in one module | `private set` or `init`, a private constructor for EF, behaviour methods |
+| DDD-T10 | A class with setters, reference equality, mapping as an entity | `record` with validation at creation, mapped with `OwnsOne` or `ComplexProperty` (EF Core 8+) |
+| DDD-T11 | `Guid` parameters for different aggregates | `readonly record struct OrderId(Guid Value)` with a value converter |
+| DDD-T12 | `ToListAsync()` on entities followed by an in-memory mapping | `AsNoTracking()` plus `Select` into a DTO, filtered and aggregated in SQL |
+| DDD-T14 | `switch` blocks on a status spread across handlers | A class with static instances and its transitions, mapped by name or id |
 
 ## Topology variants
 

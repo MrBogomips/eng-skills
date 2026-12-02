@@ -53,6 +53,19 @@ Document shape differs in all three R1 runs and report shape in all three R3 run
 - Model split, from a single Opus run: both R1 substance failures are Sonnet runs; the R2 failures also occur
   on Opus. Observed, not concluded; it bears on the minimum model and on the with-skill runs.
 
+## Limits and exceptions
+
+- **Environment (F7 of skill-check):** runs used the user environment as is; the user's global rules include
+  advice on aggregate-root mutation and likely loaded in headless runs. This can only inflate "done well
+  without the skill", not the failures counted: do not cut anything from that list on this evidence alone.
+- **V4 exception (F6):** the pattern files for aggregate, repository, domain service, operation outcome and
+  architecture tests cover what the baseline did unaided; they stay by the user's choice (Q4 revised), as
+  on-demand references with the contract and the local choices. Not to be reopened by an audit without new
+  evidence.
+- **To re-check at every V5 review (F17):** the strategic bullets (typed context map, invariants per
+  aggregate) fixed failures seen only on Sonnet; Opus passed. If the minimum model rises or Sonnet passes
+  unaided, drop them and keep the template sections that stabilise the shape.
+
 ## Done well without the skill
 
 Bounded contexts drawn from the glossary ambiguities, core from the PRD's competitive advantage, modular

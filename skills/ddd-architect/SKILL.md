@@ -1,6 +1,6 @@
 ---
 name: ddd-architect
-description: Designs and reviews domain-driven architectures. Use when a system's domain is to be modelled from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregates), when a feature is to be designed or implemented as aggregates, entities, value objects, domain events and domain services, or when an existing codebase is to be reviewed for DDD and CQRS problems (aggregate boundaries, transactions, encapsulation, events, read side). Applies a rule catalogue with stable IDs, a fixed document and report shape, tactical pattern templates and a .NET stack reference; the review runs in the ddd-reviewer agent. On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Hands every architectural decision to the adr skill. Not for writing ADRs themselves (adr), drawing diagrams alone, or general code review that is not about the domain model.
+description: Designs and reviews domain-driven architectures. Use when a domain model is to be designed from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregate design), when a system is to be split into modules, a modular monolith or microservices along domain boundaries, when a feature is to be designed or implemented as aggregates, entities, value objects, domain events, domain services and CQRS read models, including with EF Core, or when an existing codebase is to be reviewed for DDD problems (aggregate boundaries, transactions, encapsulation, events, read side). On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Not for writing ADRs themselves (adr), drawing diagrams alone, or general code review that is not about the domain model.
 metadata:
   minimum-model: Sonnet class or above
 ---
@@ -51,7 +51,8 @@ are laid out the same way.
 
 ## 4. Tactical design and implementation
 
-Apply the tactical rules to the module's code, in the stack reference's form. Three are the ones unaided
+Apply the tactical rules to the module's code, in the stack reference's terms, with the forms the tailoring
+chooses. Three are the ones unaided
 implementations miss, so check each one before you finish:
 
 - **Strongly typed ids (DDD-T11)**, unless the tailoring says `ids: primitive`: one id type per aggregate
@@ -73,7 +74,8 @@ impose: two projects can meet the same contract in different ways.
 ## 5. Review
 
 Hand the review to the `ddd-reviewer` agent with: the paths or modules to review, the tailoring file's path
-when there is one, and the ADR folder. Do not add your own assessment: the agent's value is a reading that is
+when there is one, the ADR folder, and the absolute path of this skill's folder (the agent reads the rules, the
+report shape and the references from it). Do not add your own assessment: the agent's value is a reading that is
 not anchored on yours. It returns a report in the shape of [assets/review-report.md](assets/review-report.md).
 Give the user that report as it is, table included: reworded or regrouped, two reviews of the same code can no
 longer be compared.

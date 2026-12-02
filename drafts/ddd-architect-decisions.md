@@ -119,7 +119,7 @@ with ADR management · Mode: interview · Updated: 2026-12-01 · Status: `adr` s
   value objects (value equality, EF mapping), Enumeration for the status, repository per root only, one
   aggregate per transaction, concurrency on the root, invariants inside the aggregate, aggregate not split
   across modules, domain event with outbox for the stock, domain service for the cross-aggregate check, CQRS
-  read side not hydrating aggregates, strongly typed ids (added 2026-12-02); structure changing between runs.
+  read side not hydrating aggregates, strongly typed ids (added 2026-12-02 by the user while the fixtures were being written, before any run); structure changing between runs.
   R3 review of a .NET modular monolith with 12 planted defects (answer key `drafts/ddd-architect-gate/answer-key-R3.md`), one ADR waiving a rule and one clean look-alike: fails under 10 found, the waived
   case flagged or its ADR not cited, the look-alike flagged, no `path:line`, severity or report shape
   changing. Plugin conventions (tailoring file, catalogue rule IDs, hand-off to `adr`) fail by construction:

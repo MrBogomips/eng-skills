@@ -18,4 +18,5 @@ the form. A design follows the contract; a review checks the contract, never the
 | Read side (CQRS) | [read-side.md](read-side.md) | DDD-T12 |
 | Architecture tests | [architecture-tests.md](architecture-tests.md) | DDD-T2, T5 |
 
-A stack without a shape in a file still follows the contract; add its shape there when the project adopts it.
+A stack without a shape in these files still follows the contract. The shapes here are .NET; a second stack
+puts its shapes in its own reference (`references/stacks/<stack>.md`), so that a run loads only its stack.
