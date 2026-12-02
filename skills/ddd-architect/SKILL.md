@@ -81,7 +81,7 @@ Hand the review to the `ddd-reviewer` agent with: the paths or modules to review
 when there is one, the ADR folder, and the absolute path of this skill's folder (the agent reads the rules, the
 report shape and the references from it). Do not add your own assessment: the agent's value is a reading that is
 not anchored on yours. It returns a report in the shape of [assets/review-report.md](assets/review-report.md).
-Give the user that report as it is, table included: reworded or regrouped, two reviews of the same code can no
+Give the user that report as it is, table and English headings included, without translating them: reworded or regrouped, two reviews of the same code can no
 longer be compared. Your own remarks, if any, go after it, below a horizontal rule, never as a section of the
 report.
 

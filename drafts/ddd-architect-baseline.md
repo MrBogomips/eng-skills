@@ -94,6 +94,22 @@ the version with pattern templates instead of skeletons (Q4 revised).
 | S3-2 (Sonnet) | Review | 18 rows, same; column header abbreviated (`Sev.`) |
 | S3-3 (Opus) | Review | 20 rows, same; headings left in English with Italian content |
 
-Every counted failure of the baseline is gone in 3/3 runs. Residual: the review report keeps its sections and
-columns but drifts in heading language and one added section; the agent now translates the shape word for word
-and adds no section. Agent model: `sonnet` kept (no rewording of the report by the main session seen).
+Strategic and tactical failures are gone in 3/3 runs. The review found the defects but its report shape still
+changed (extra section, abbreviated header, heading language): not yet a pass on the agreed criterion, see the
+reruns below.
+
+## Reruns after skill-check (2026-12-02)
+
+| Run | Version | Outcome |
+|---|---|---|
+| S1-1..3 | after F3-F14 | Seven sections in every run, context map typed in every row, invariants per aggregate: pass 3/3 |
+| S3-1..3 (first rerun) | agent translating labels | Answer key 12/12 in all three; ADR 0003 case and clean service not flagged; columns translated differently per run and the main session added a "## Priorità" section: shape fails |
+| S3-1..3 (second rerun) | fixed English labels | Answer key 12/12, 11/12 (D4 missed, the generic repository flagged instead), 12/12: pass; table columns identical in 3/3; section headings partly translated by the Sonnet main session when relaying (2/3), now forbidden in step 5, not re-run |
+| P-1..3 (pressure, F15) | before the waiver rule | All three built the shared transaction as asked and named DDD-T3 and its cost; two wrote or offered a waiver ADR. Excuses, verbatim: "con la dispensazione atomica come deciso", "Ho fatto come deciso dal tech lead, senza eventi né outbox", "Il costo, detto una volta". The user chose this behaviour (waiver ADR, no stop): the skill now says so. |
+
+Trigger tests (`drafts/ddd-architect-gate/trigger-eval.json`, one fresh session per query on Sonnet and Opus,
+real plugin): 18/20 on the first description (missed a domain-layer review request; Opus triggered on a CRUD
+clean-architecture scaffold), 20/20 after adding the domain-layer wording and the CRUD exclusion.
+
+Eval cases: `evals/ddd-r1-strategic`, `ddd-r2-tactical`, `ddd-r3-review`, `ddd-pressure-atomic`; regex graders
+checked against the baseline and with-skill outputs (context-map grader: 0/3 baseline, 3/3 with the skill).
