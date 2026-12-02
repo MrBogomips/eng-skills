@@ -1,6 +1,6 @@
 ---
 name: ddd-architect
-description: Designs and reviews domain-driven architectures. Use when a domain model is to be designed from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregate design), when a system is to be split into modules, a modular monolith or microservices along domain boundaries, when a feature is to be designed or implemented as aggregates, entities, value objects, domain events, domain services and CQRS read models, including with EF Core, or when an existing codebase or its domain layer is to be reviewed for DDD problems (aggregate boundaries, transactions, encapsulation, value objects, events, read side, persistence leaking into the domain). On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Not for writing ADRs themselves (adr), drawing diagrams alone, application-layer, layering or SOLID review (clean-architecture), or any review or design of CRUD code where no entity guards its own invariants.
+description: Designs and reviews domain-driven architectures. Use when a domain model is to be designed from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregate design), when a system is to be split into modules, a modular monolith or microservices along domain boundaries, when a feature is to be designed or implemented as aggregates, entities, value objects, domain events, domain services and CQRS read models, including with EF Core, when a codebase's DDD patterns are to be audited as the reference for new code, or when an existing codebase or its domain layer is to be reviewed for DDD problems (aggregate boundaries, transactions, encapsulation, events, read side, persistence in the domain). On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Not for writing ADRs themselves (adr), drawing diagrams alone, application-layer, layering or SOLID review (clean-architecture), or any review or design of CRUD code where no entity guards its own invariants.
 metadata:
   minimum-model: Sonnet class or above
 ---
@@ -20,13 +20,17 @@ target project's root.
 ## 1. Tailoring
 
 Read `.eng-skills/ddd-architect.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. If there is
-none, create `.eng-skills/ddd-architect.md` from [assets/tailoring.md](assets/tailoring.md), filling what
-the repository shows: the stack, the topology (one deployable with module folders, or one service per
-context), the module paths, and the choices the code already makes (id types, statuses, repositories or
-`DbContext`, read side). Ask the user only for what the repository does not show, and tell them the file
-was created. Before a review with no tailoring, offer to create it the same way: show the inferred values and
-ask about the uncertain ones; if the user declines, the review runs on inferred values and says so. The reviewer
-never writes the file.
+none, create `.eng-skills/ddd-architect.md` from [assets/tailoring.md](assets/tailoring.md), filling what the
+repository shows: the stack, the topology (one deployable with module folders, or one service per context), the
+module paths, and the choices the code already makes (id types, statuses, repositories or `DbContext`, read
+side). Ask the user only for what the repository does not show, and tell them the file was created. An audit
+never creates it: it proposes it in its report (section 7). Before a review with no tailoring, offer to create
+it the same way: show the inferred values and ask about the uncertain ones; if the user declines, the review
+runs on inferred values and says so. The reviewer never writes the file.
+
+When the tailoring has an Evidence section, run `git diff --stat <commit> -- <the files it lists>` before a
+review or a design. A listed file that changed is a project template that changed: say so and ask the user to
+look at it carefully before going on; offer to run the audit again.
 
 The tailoring selects variants of the rules; it never waives one. A waiver is a decision, so it lives in an
 ADR.
@@ -92,6 +96,14 @@ report.
 A design or a review ends with the decisions it takes or needs (section 6 of the strategic document, Decisions
 needed in the report). List them and offer to record each one with the `adr` skill. The ADR is proposed until
 the user says who accepted it; this skill never marks a decision accepted.
+
+## 7. Audit
+
+When the user asks how the project implements DDD, or for its patterns as a reference for new code, hand the
+audit to the `ddd-reviewer` agent in `audit` mode, with the same inputs as a review and the current commit
+(`git rev-parse --short HEAD`). Write nothing before the report, the tailoring included. The audit describes; it never judges: a review does that. It returns a report in
+the shape of [assets/audit-report.md](assets/audit-report.md): give it as it is. Then ask, in one question,
+which proposed diffs (tailoring, `AGENTS.md`, project skills and agents) to apply, and apply only those.
 
 ## Example
 

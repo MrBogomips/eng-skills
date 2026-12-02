@@ -39,3 +39,13 @@ specialised belong in ADRs, not here.
 - Domain events to outbox: {SaveChanges interceptor | unit of work | handler}; dispatcher {hosted service | broker library}
 - Read side tooling: {EF Core projections | Dapper | raw SQL}
 - Architecture tests: {NetArchTest | ArchUnitNET | none}
+
+## Evidence
+
+Written by an audit: the reference implementation of each pattern above, the project's template for new code.
+When one of these files changed after the commit, the skill warns before a review or a design that a project
+template changed and asks for a careful look at it.
+
+Commit: {short hash} · Audited: {YYYY-MM-DD}
+
+- {Aggregate root}: {src/Lending/Loan.cs:12}

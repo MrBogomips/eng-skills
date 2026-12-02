@@ -1,0 +1,14 @@
+#!/bin/bash
+# usage: run.sh <label> <fixture> <model> <prompt> [extra claude args...]
+# Baseline: copies the fixture to a folder outside the project, so no project instructions load.
+# DENY=1 denies Skill and Agent (baseline isolated from installed plugins).
+# With-skill runs pass --plugin-dir <repo> as extra args; Skill and Agent are then added to the tools.
+G="$(cd "$(dirname "$0")" && pwd)"
+OUT="${GATE_OUT:?set GATE_OUT to a folder outside the project}"
+L=$1; F=$2; M=$3; P=$4; shift 4; X=("$@")
+D="$OUT/work/$L"; rm -rf "$D"; mkdir -p "$OUT/work"; cp -R "$G/fixtures/$F" "$D"
+cd "$D" && git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm fixture
+T=(Read Write Edit Glob Grep Bash); [ ${#X[@]} -gt 0 ] && T+=(Skill Agent)
+claude -p "$P" --model "$M" "${X[@]}" --allowedTools "${T[@]}" ${DENY:+--disallowedTools Skill Agent} > "$OUT/$L.out.md" 2> "$OUT/$L.err"
+echo "exit=$?" >> "$OUT/$L.err"
+git add -A >/dev/null; git -c core.pager=cat diff --cached --stat > "$OUT/$L.diffstat"; git -c core.pager=cat diff --cached -M > "$OUT/$L.diff"

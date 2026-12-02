@@ -27,6 +27,7 @@ Ask in your own words; Claude Code picks the skill:
 here are the PRD and the glossary of our ticketing platform: design the bounded contexts and the context map
 design the aggregates for seat reservation and payment, with EF Core
 review the Ordering module for DDD problems
+show me how this repository implements DDD, as the reference for new code
 ```
 
 On first use it may ask what the repository does not show. The strategic design goes where the project keeps
@@ -38,12 +39,15 @@ ask for a design that breaks a rule, the skill builds it and records the waiver 
 
 - **Tailoring file**: `.eng-skills/ddd-architect.md`, or the path the project's `AGENTS.md` / `CLAUDE.md`
   gives, created on first use from what the repository shows: stack, topology, modules and pattern choices.
-  A review never creates it.
+  Before a review without one, the skill offers to create it.
 - **Strategic design**: one document with fixed sections, from subdomains and bounded contexts to the
   context map, the aggregates and the decisions to record.
 - **Review report**: a table with severity, rule ID, `path:line` and fix, a mentoring note per finding (why it
   matters, the next step, the pattern), the strengths to keep, the cases a project ADR waives, the decisions
   needed and what the review read.
+- **Audit report**: how the code implements each tactical pattern, described and not judged, with the
+  commit, a `path:line` reference and the signature; it proposes the tailoring's pattern choices and a pointer
+  in `AGENTS.md`, applied only on your yes. When a reference file changes later, the skill warns.
 - **ADRs**: the decisions a design or review takes, offered to the `adr` skill as proposed.
 
 ## Requirements

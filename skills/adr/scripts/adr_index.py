@@ -40,6 +40,7 @@ DEFAULTS = {
     "scope_field": "scope",
     "superseded_pattern": r"(?i)superseded",
     "labels": "ADR|Title|Status|Rule|Scope",
+    "area_indexes": "none",
 }
 HASH_RE = re.compile(r"\s*<!-- h:([0-9a-f]{8}) -->")
 LINK_RE = re.compile(r"\]\(([^)#\s]+\.md)(?:#[^)]*)?\)")
@@ -274,13 +275,31 @@ def _with_block(index_text: str, block: str, names: frozenset = frozenset()) -> 
     return (base + "\n\n" if base else "") + block + "\n", 0
 
 
+def _areas(scope: str) -> list[str]:
+    return [a.strip().strip("'\"") for a in scope.strip("[] ").split(",") if a.strip().strip("'\"")]
+
+
+def _area_targets(active: Path, adrs: list[Adr]) -> list[tuple[Path, list[Adr]]]:
+    """One index per scope value, `index-<area>.md` next to the master index."""
+    areas = sorted({area for adr in adrs for area in _areas(adr.scope)})
+    return [(active / f"index-{area}.md", [a for a in adrs if area in _areas(a.scope)]) for area in areas]
+
+
 def _targets(root: Path, cfg: dict) -> list[tuple[Path, list[Adr]]]:
+    """Master, archive, then area indexes; only the first two are checked ADR by ADR."""
     active = root / cfg["adr_dir"]
     archive = root / cfg["archive_dir"]
-    targets = [(active / cfg["index_file"], _adrs(root, active, cfg))]
+    adrs = _adrs(root, active, cfg)
+    targets = [(active / cfg["index_file"], adrs)]
     if archive.is_dir():
         targets.append((archive / cfg["index_file"], _adrs(root, archive, cfg)))
+    if cfg["area_indexes"].lower() == "by-scope":
+        targets += _area_targets(active, adrs)
     return targets
+
+
+def _is_area_index(index: Path, cfg: dict) -> bool:
+    return index.name != cfg["index_file"] and index.name.startswith("index-")
 
 
 def _read(path: Path) -> str:
@@ -352,6 +371,8 @@ def check(root: Path, cfg: dict) -> list[Issue]:
         kept = _kept_rules(text)
         if _with_block(text, render_block(adrs, kept, cfg), frozenset(a.path for a in adrs))[0] != text:
             issues.append(Issue(str(index.relative_to(root)), 1, "index out of date: run build"))
+        if _is_area_index(index, cfg):
+            continue
         for adr in adrs:
             issues += _adr_issues(root, index.parent, adr, kept, cfg)
     return issues + _link_issues(root, cfg)
