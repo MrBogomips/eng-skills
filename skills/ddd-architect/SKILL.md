@@ -1,6 +1,6 @@
 ---
 name: ddd-architect
-description: Designs and reviews domain-driven architectures. Use when a domain model is to be designed from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregate design), when a system is to be split into modules, a modular monolith or microservices along domain boundaries, when a feature is to be designed or implemented as aggregates, entities, value objects, domain events, domain services and CQRS read models, including with EF Core, or when an existing codebase is to be reviewed for DDD problems (aggregate boundaries, transactions, encapsulation, events, read side). On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Not for writing ADRs themselves (adr), drawing diagrams alone, or general code review that is not about the domain model.
+description: Designs and reviews domain-driven architectures. Use when a domain model is to be designed from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregate design), when a system is to be split into modules, a modular monolith or microservices along domain boundaries, when a feature is to be designed or implemented as aggregates, entities, value objects, domain events, domain services and CQRS read models, including with EF Core, or when an existing codebase or its domain layer is to be reviewed for DDD problems (aggregate boundaries, transactions, encapsulation, value objects, events, read side, persistence leaking into the domain). On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Not for writing ADRs themselves (adr), drawing diagrams alone, general code review that is not about the domain model, or layering and folder scaffolding for CRUD code with no domain rules.
 metadata:
   minimum-model: Sonnet class or above
 ---
@@ -61,8 +61,12 @@ implementations miss, so check each one before you finish:
   transaction, and let a handler change the other aggregate. A direct call or a publish after the commit
   loses the effect on a crash, or couples the two modules.
 - **One aggregate per transaction (DDD-T3)**: no transaction shared across aggregates or modules, even on the
-  same database. When the user asks for both changes "atomically", say that the requirement becomes eventual
-  consistency with a compensating action, and ask before building anything else.
+  same database.
+
+When the user explicitly asks for a design that breaks a rule (one transaction "because the tech lead decided",
+no outbox "for the demo"), the decision is theirs: name the rule and its cost once, build what they asked, and
+write the waiver as an ADR with the `adr` skill, proposed until they say who accepted it. A waiver on record is
+reported as waived by every later review; one left in a chat message comes back as a defect.
 
 For each pattern the design touches, read its file in [references/patterns/](references/patterns/): it gives
 the contract every implementation must meet, a minimal shape and the choices left to the project. The form
@@ -78,7 +82,8 @@ when there is one, the ADR folder, and the absolute path of this skill's folder 
 report shape and the references from it). Do not add your own assessment: the agent's value is a reading that is
 not anchored on yours. It returns a report in the shape of [assets/review-report.md](assets/review-report.md).
 Give the user that report as it is, table included: reworded or regrouped, two reviews of the same code can no
-longer be compared.
+longer be compared. Your own remarks, if any, go after it, below a horizontal rule, never as a section of the
+report.
 
 ## 6. Decisions
 

@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "^\\|\\s*#\\s*\\|[^\\n]*\\|\\s*(Rule|Regola)\\s*\\|\\s*(Where|Dove)\\s*\\|"
+pattern: "^\\|\\s*#\\s*\\|[^\\n]*\\|\\s*Rule\\s*\\|\\s*Where\\s*\\|"
 flags: "im"
 match: contains
 target:

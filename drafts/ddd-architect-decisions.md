@@ -141,8 +141,16 @@ with ADR management · Mode: interview · Updated: 2026-12-01 · Status: `adr` s
   domain exceptions for an aggregate method's outcome). The project's choices go under *Pattern choices* in
   its tailoring; the skill follows them, else the code, else asks. Designs follow the contract and reviews
   check the contract, never the form; only a choice applied inconsistently within a module is a finding.
+- **Rule broken on the user's explicit request (2026-12-02, user, after the pressure case F15)**: the skill names
+  the rule and its cost once, builds what was asked and writes the waiver as a proposed ADR with `adr`; it does
+  not stop to ask.
+- **Review report labels (2026-12-02, user)**: headings, verdict labels and column names stay in English exactly
+  as in the shape; content in the project's language.
 
 ## Discarded
+- **Stop and ask before building a rule-breaking design** (F15): the user's explicit decision is theirs; the
+  waiver ADR keeps it traceable.
+- **Translated report labels**: translations drift between runs.
 - **Q4 full skeleton set in `assets/dotnet/`** (replaced by the pattern templates): complete implementations
   impose local choices (`Result`, base classes, interceptor) a project may not make, and are code to maintain.
 - **Q4 one page for all patterns; a fully generic page without code; .NET-only templates** (user chose one

@@ -43,9 +43,10 @@ rows sorted by severity (high, medium, low) then by path. Every row cites the ru
 relative to the repository root, and quotes the code that shows it. The severity is the one the rule fixes:
 never raise or lower it. A defect no rule covers goes in the table with Rule `—` and the severity of the
 closest rule, said in the finding. A fix that needs a person's choice points to a numbered item under
-Decisions needed. Write the report in the tailoring's language, or the language of the request: translate
-every heading and column name of the shape word for word, keep their order, and add no section of your own
-(next steps, summaries) - reviews of the same code are compared section by section.
+Decisions needed. Headings, the verdict line's labels and column names stay exactly as in the shape, in
+English, whatever the language of the content; add no section of your own (next steps, summaries). Reviews of
+the same code are compared section by section, and fixed labels keep them comparable. Write the findings, fixes
+and decisions in the tailoring's language, or the language of the request.
 
 ## Done when
 
