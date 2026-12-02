@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Writes and maintains architecture decision records (ADRs, MADR, decision logs). Use when an architectural or design decision is to be recorded ("write an ADR for…", "record why we chose X"), when a draft ADR needs improving, when a decision changes and its ADR must be superseded, deprecated or rejected, when the ADR index or table is out of date, or when a whole ADR register is to be reviewed, which it hands to the adr-reviewer agent. On first use it creates a per-project tailoring file, `.eng-skills/adr.md`. Not for the design work behind a decision, and not for other documentation.
+description: Writes and maintains architecture decision records (ADRs, MADR, decision logs). Use when an architectural or design decision is to be recorded ("write an ADR for…", "record why we chose X"), when a draft ADR needs improving, when a decision changes and its ADR must be superseded, deprecated or rejected, when a register is to be set up (its scope, areas in a monorepo, wiring into the agents' instructions), when the ADR index or table is out of date, or when a whole ADR register is to be reviewed, which it hands to the adr-reviewer agent. On first use it creates a per-project tailoring file, `.eng-skills/adr.md`. Not for the design work behind a decision, and not for other documentation.
 metadata:
   minimum-model: Opus class or above
 ---
@@ -40,7 +40,27 @@ that path is the `--config` of every script call. If there is none, create `.eng
 Ask the user only for what the repository does not show, and tell them the file was created. A review
 never creates it: the reviewer infers the values and says so.
 
+When the register is new, settle three more things with the user before the first ADR, each with its default
+as the recommended answer, and record them in the tailoring:
+
+- **Scope** (`## Register scope`): what the register holds. Default: decisions about the product being built
+  (architecture, design, contracts). Out of it: the tools and working practices used to build it (formatters,
+  editor and CI conventions, AI tooling, plugins, team procedures); those go in `AGENTS.md` / `CLAUDE.md`,
+  project settings, or project skills and agents.
+- **Areas**, when the repository holds more than one product or deployable (a monorepo): one register, one
+  numbering, the area in `scope_field` with `scope_values` listing the areas (plus `repo` for decisions that
+  span them), and `area_indexes: by-scope`, so `adr_index.py build` writes the master index and one
+  `index-<area>.md` per area. An existing register keeps its numbering and layout: propose, never move.
+- **Wiring**: propose (as a diff, applied only on a yes) a short section in the project's `AGENTS.md` that
+  says where the index is, which area index governs which folders, and that agents read it before changing a
+  governed area; and, where a project skill or agent works on one area, a line pointing it to that index.
+
 ## 2. Writing an ADR
+
+Before writing, check the decision against the register's scope. A decision outside it (by default, tooling
+and working practices) gets no ADR: say where it belongs instead (`AGENTS.md` / `CLAUDE.md`, the project
+settings, a project skill or agent) and offer to write it there. The user can still widen the scope in the
+tailoring.
 
 1. **File.** The next free ID across `adr_dir` and `archive_dir`, a name that matches `file_pattern`
    (the existing names show the form), in `adr_dir`.
@@ -89,7 +109,9 @@ Check the draft against the quality criteria and propose the changes, criterion 
 
 ## 5. Reviewing the whole register
 
-Run `adr_index.py check` when the tailoring file exists, then hand the review to the `adr-reviewer` agent
+Run `adr_index.py check` when the tailoring file exists. Check the wiring too: the `AGENTS.md` section and
+the pointers in project skills and agents still name the indexes and areas in force; propose the fixes as
+diffs. Then hand the review to the `adr-reviewer` agent
 with the register path, the tailoring file's path when there is one, and the check's output. The agent
 reviews in its own context and returns a report in the shape of
 [assets/review-report.md](assets/review-report.md). Give the user that report as it is, table included:

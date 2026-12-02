@@ -407,3 +407,48 @@ class CheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+AREA_CONFIG = CONFIG_FRONTMATTER.replace("scope_field: scope\n", "scope_field: scope\narea_indexes: by-scope\n")
+
+
+def area_adr(adr_id, title, scope, rule="One rule."):
+    return f'---\nid: "{adr_id}"\ntitle: {title}\nstatus: accepted\nrule: {rule}\nscope: {scope}\n---\n\nText.\n'
+
+
+class AreaIndexTest(unittest.TestCase):
+    def make(self, config=AREA_CONFIG):
+        repo = Repo(config, {
+            "docs/adr/0001-shop-orders.md": area_adr("0001", "Orders as aggregates", "[shop]"),
+            "docs/adr/0002-routing-solver.md": area_adr("0002", "OR-Tools solver", "routing"),
+            "docs/adr/0003-shared-ci.md": area_adr("0003", "One CI pipeline", "[shop, routing]"),
+        })
+        self.addCleanup(repo.close)
+        return repo
+
+    def test_master_and_area_indexes_are_built(self):
+        repo = self.make()
+        repo.run("build")
+        master = repo.path("docs/adr/README.md").read_text()
+        shop = repo.path("docs/adr/index-shop.md").read_text()
+        routing = repo.path("docs/adr/index-routing.md").read_text()
+        self.assertIn("0002-routing-solver.md", master)
+        self.assertIn("0001-shop-orders.md", shop)
+        self.assertIn("0003-shared-ci.md", shop)
+        self.assertNotIn("0002-routing-solver.md", shop)
+        self.assertIn("0003-shared-ci.md", routing)
+
+    def test_area_indexes_check_clean_and_report_drift(self):
+        repo = self.make()
+        repo.run("build")
+        code, out = repo.run("check")
+        self.assertEqual(code, 0, out)
+        repo.path("docs/adr/0004-shop-search.md").write_text(area_adr("0004", "Search", "shop"))
+        code, out = repo.run("check")
+        self.assertIn("docs/adr/index-shop.md:1: index out of date", out)
+        self.assertEqual(out.count("0004-shop-search.md"), 0, out)
+
+    def test_no_area_indexes_by_default(self):
+        repo = self.make(CONFIG_FRONTMATTER)
+        repo.run("build")
+        self.assertFalse(repo.path("docs/adr/index-shop.md").exists())

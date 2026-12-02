@@ -27,6 +27,7 @@ write an ADR for using PostgreSQL as the event store instead of EventStoreDB
 improve my draft ADR in docs/adr/0012-partner-auth.md
 the decision in ADR 0007 changed: we move from Redis to an in-process cache
 ADR 0004 is deprecated, nothing replaces it
+set up an ADR register for this monorepo
 review the ADR register in docs/adr
 ```
 
@@ -41,7 +42,11 @@ archive only once its successor is accepted.
   created the first time the skill writes an ADR, from what the register shows: folders, template,
   language, field names, status wording, index labels. A review never creates it.
 - **Index**: a generated block in the register's index file (`README.md` by default), one row per ADR
-  with its rule sentence; the archive has its own. The skill runs the script itself.
+  with its rule sentence; the archive has its own, and in a monorepo each area gets `index-<area>.md`. The
+  skill runs the script itself.
+- **Register setup**: for a new register, what it covers (the product by default, not tooling or working
+  practices, which go to `AGENTS.md`, settings or project skills), the areas of a monorepo, and a pointer in
+  `AGENTS.md` so agents read the index, proposed as diffs.
 - **Review report**: a fixed table with severity, criterion, `path:line` and fix, a mentoring note per finding,
   the strengths to keep and what the review read.
 

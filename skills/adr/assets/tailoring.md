@@ -29,9 +29,22 @@ headings: Status|Context|Decision drivers|Options considered|Decision|Consequenc
 consequence_labels: Positive|Negative, accepted|Risks and mitigations
 # Index column labels.
 labels: ADR|Title|Status|Rule|Scope
-# Controlled vocabulary for scope.
+# Controlled vocabulary for scope. In a monorepo, one value per area (product or deployable), plus repo.
 scope_values: repo|backend|frontend|infrastructure
+# by-scope: build also writes index-<area>.md per scope value, next to the master index; none otherwise.
+area_indexes: none
 ```
+
+## Register scope
+
+{What the register holds. Default: decisions about the product (architecture, design, contracts). Out of
+scope: tools and working practices (formatters, editor and CI conventions, AI tooling, plugins, team
+procedures), which go in AGENTS.md / CLAUDE.md, project settings or project skills.}
+
+## Wiring
+
+{Where the register is wired into the harness: the AGENTS.md section, and the project skills or agents that
+point to an area index.}
 
 ## Notes
 

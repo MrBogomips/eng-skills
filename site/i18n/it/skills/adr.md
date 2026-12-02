@@ -2,7 +2,7 @@
 title: "Skill adr: registri delle decisioni"
 description: "Scrive gli ADR nel modello del progetto e tiene pulito il registro: archivio per le decisioni superate e un indice di una riga per ADR."
 source: "skills/adr/README.md"
-sourceHash: "sha256:094996f2cce1ae2933c037c1845f6e71fdda4e19b519bb67d5de9da5ec65323b"
+sourceHash: "sha256:43a8b5fb849263598e183cb5ce5d6a0fa4c831807a07ebcee4ac786a1494ebe8"
 ---
 
 Scrive gli ADR (architecture decision record) nel modello del progetto, o in una struttura fissa quando il
@@ -28,6 +28,7 @@ write an ADR for using PostgreSQL as the event store instead of EventStoreDB
 improve my draft ADR in docs/adr/0012-partner-auth.md
 the decision in ADR 0007 changed: we move from Redis to an in-process cache
 ADR 0004 is deprecated, nothing replaces it
+set up an ADR register for this monorepo
 review the ADR register in docs/adr
 ```
 
@@ -42,7 +43,12 @@ solo quando il suo successore è accettato.
   progetto, creato la prima volta che lo skill scrive un ADR, da ciò che il registro mostra: cartelle,
   modello, lingua, nomi dei campi, diciture degli stati, etichette dell'indice. Una review non lo crea mai.
 - **Indice**: un blocco generato nel file indice del registro (`README.md` se non indicato altro), una riga
-  per ADR con la sua frase-regola; l'archivio ha il proprio. Lo script lo lancia lo skill.
+  per ADR con la sua frase-regola; l'archivio ha il proprio e, in un monorepo, ogni area ha il suo
+  `index-<area>.md`. Lo script lo lancia lo skill.
+- **Impianto del registro**: per un registro nuovo, che cosa copre (il prodotto, se non si decide altro; non
+  gli strumenti né le pratiche di lavoro, che vanno in `AGENTS.md`, nelle impostazioni o negli skill del
+  progetto), le aree di un monorepo e un rimando in `AGENTS.md` perché gli agenti leggano l'indice, proposti
+  come diff.
 - **Report di review**: una tabella fissa con severità, criterio, `path:line` e correzione, una nota di
   mentoring per ogni rilievo, i punti di forza da conservare e ciò che la review ha letto.
 
