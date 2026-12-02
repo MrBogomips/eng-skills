@@ -42,7 +42,8 @@ archive only once its successor is accepted.
   language, field names, status wording, index labels. A review never creates it.
 - **Index**: a generated block in the register's index file (`README.md` by default), one row per ADR
   with its rule sentence; the archive has its own. The skill runs the script itself.
-- **Review report**: a fixed table with severity, criterion, `path:line` and fix.
+- **Review report**: a fixed table with severity, criterion, `path:line` and fix, a mentoring note per finding,
+  the strengths to keep and what the review read.
 
 ## Requirements
 

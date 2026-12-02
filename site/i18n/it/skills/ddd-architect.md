@@ -2,7 +2,7 @@
 title: "Skill ddd-architect: architetture domain-driven"
 description: "Progetta architetture domain-driven, dai bounded context agli aggregati, e rivede il codice con un catalogo di regole DDD in report confrontabili."
 source: "skills/ddd-architect/README.md"
-sourceHash: "sha256:1419fabf5a3a7a19d440ed2b8f2164f76872f9767b49da387c2be1467ff753bc"
+sourceHash: "sha256:6b885092e6ab5d785eb71f0ccfda0f71574b41c6bafad76ca92de0145cda60e0"
 ---
 
 Progetta architetture domain-driven, dai bounded context di un sistema agli aggregati di un modulo, e rivede
@@ -44,8 +44,9 @@ ADR proposto.
   scelte di pattern. Una review non lo crea mai.
 - **Design strategico**: un unico documento con sezioni fisse, dai sottodomini e dai bounded context fino
   alla context map, agli aggregati e alle decisioni da registrare.
-- **Report di review**: una tabella con severità, ID della regola, `path:line` e correzione, più i casi che
-  un ADR del progetto ammette in deroga e le decisioni necessarie.
+- **Report di review**: una tabella con severità, ID della regola, `path:line` e correzione, una nota di
+  mentoring per ogni rilievo (perché conta, il passo successivo, il pattern), i punti di forza da conservare, i
+  casi che un ADR del progetto ammette in deroga, le decisioni necessarie e ciò che la review ha letto.
 - **ADR**: le decisioni che un design o una review prende, offerte come proposte allo skill `adr`.
 
 ## Requisiti

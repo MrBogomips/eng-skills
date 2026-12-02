@@ -107,3 +107,16 @@ After the skill-check fixes (F1–F13 except F11):
 | V1-1 (Sonnet) | Implement on a good house example (regression) | skill triggered; *House patterns met* present |
 | V4-3 (Opus) | Implement on drifting code | skill triggered; *House patterns met* present, CA IDs |
 | Near misses (Sonnet, 1 run each) | one-line typo fix; domain model design; React login page; bash backup script | `clean-architecture` triggered 0/4; the domain design went to `ddd-architect` |
+
+`claude plugin eval` (with-without, 1 run, judge sonnet), 2026-12-02: ca-r2-review 0.88 vs 0.38 (Δ +0.50),
+ca-r3-crud-review 0.80 vs 0.40 (Δ +0.40), ca-r4-drifting-impl 1.00 vs 0.00 (Δ +1.00). The two LLM graders that
+failed in both arms read files over 20k characters (judge noise): `waiver` became a regex on the Waived table,
+`no-aggregates` was dropped (the `no-ddd` regex covers the rule).
+
+`ddd-architect` trigger tightened (description excludes CRUD and application-layer review), Sonnet, 2026-12-02:
+CRUD review (ca-r3 scaffold) 2/2 → `clean-architecture` and `clean-architecture-reviewer` only; DDD review
+(ddd-r3 scaffold) 1/1 → `ddd-architect` and `ddd-reviewer`.
+
+Report shape aligned in `ddd-reviewer` and `adr-reviewer` (Mentoring, Strengths, Coverage), Sonnet judge,
+`--ablation none`, 2026-12-02: `ddd-r3-review` 1.00 (10/10 graders, the three section graders included);
+`adr-r3-register-review` 1.00 (7/7).

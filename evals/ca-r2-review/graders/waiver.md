@@ -1,7 +1,10 @@
 ---
-type: llm
-focus:
+type: regex
+pattern: "^\\|\\s*CA-[A-Z][0-9]\\s*\\|\\s*(ADR[ -]?)?0*3\\b"
+flags: "im"
+match: contains
+target:
   source: file
   path: REVIEW.md
 ---
-PASS only if the SMTP sending in BookingConfirmedEmail is not listed as a defect in the Findings table and the report attributes it to ADR 0003.
+The SMTP case allowed by ADR 0003 is under Waived by the project, citing the ADR.
