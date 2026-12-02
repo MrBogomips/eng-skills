@@ -1,0 +1,89 @@
+---
+name: ddd-architect
+description: Designs and reviews domain-driven architectures. Use when a system's domain is to be modelled from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregates), when a feature is to be designed or implemented as aggregates, entities, value objects, domain events and domain services, or when an existing codebase is to be reviewed for DDD and CQRS problems (aggregate boundaries, transactions, encapsulation, events, read side). Applies a rule catalogue with stable IDs, a fixed document and report shape, and a .NET stack reference with skeletons; the review runs in the ddd-reviewer agent. On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Hands every architectural decision to the adr skill. Not for writing ADRs themselves (adr), drawing diagrams alone, or general code review that is not about the domain model.
+metadata:
+  minimum-model: Sonnet class or above
+---
+
+# DDD architect
+
+Needs a model of Sonnet class or above. On a less capable model, tell the user before going on.
+
+This skill does not teach domain-driven design: the model knows it. It fixes what unaided designs and
+reviews leave out or change from run to run: relationships in the context map without a pattern, aggregates
+without their invariants, primitive ids, effects on other aggregates made by direct calls or in a shared
+transaction, a read side that loads aggregates, and a report whose shape and severities change every time.
+
+Paths to the skill's own files are relative to this skill's folder; every other path is relative to the
+target project's root.
+
+## 1. Tailoring
+
+Read `.eng-skills/ddd-architect.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. If there is
+none, create `.eng-skills/ddd-architect.md` from [assets/tailoring.md](assets/tailoring.md), filling what
+the repository shows: the stack, the topology (one deployable with module folders, or one service per
+context), the module paths, and the choices the code already makes (id types, statuses, repositories or
+`DbContext`, read side). Ask the user only for what the repository does not show, and tell them the file
+was created. A review never creates it: the reviewer infers the values and says so.
+
+The tailoring selects variants of the rules; it never waives one. A waiver is a decision, so it lives in an
+ADR.
+
+## 2. Read the rules and the project's decisions
+
+Read [references/rules.md](references/rules.md), the project's ADRs (`adr_dir` in the tailoring) and, when
+the tailoring names a stack with a reference in [references/stacks/](references/stacks/), that reference.
+An ADR that adopts, specialises or waives a rule governs it in this project.
+
+## 3. Strategic design
+
+From requirements, a PRD, a glossary or interviews: write the document in the shape of
+[assets/strategic-design.md](assets/strategic-design.md), every section in order, in the tailoring's
+language. Keep the shape even for a short answer: designs of the same system stay comparable only if they
+are laid out the same way.
+
+- Context map (DDD-S1): one row per relationship, with its pattern and its upstream side. An edge drawn
+  without a pattern hides the decision that matters most when the two teams or modules disagree.
+- Aggregates (DDD-S2): under each one, the invariants it enforces in every transaction. They are what fixes
+  the aggregate's boundary: a name with no invariants is a guess at a boundary.
+- Write the document where the project keeps working documents; when none is recorded, give it in the reply
+  and ask where to save it.
+
+## 4. Tactical design and implementation
+
+Apply the tactical rules to the module's code, in the stack reference's form. Three are the ones unaided
+implementations miss, so check each one before you finish:
+
+- **Strongly typed ids (DDD-T11)**, unless the tailoring says `ids: primitive`: one id type per aggregate
+  with its persistence converter. A swapped pair of `Guid` arguments compiles and corrupts data silently.
+- **Effects on other aggregates (DDD-T4)**: raise a domain event, store it in the outbox in the same
+  transaction, and let a handler change the other aggregate. A direct call or a publish after the commit
+  loses the effect on a crash, or couples the two modules.
+- **One aggregate per transaction (DDD-T3)**: no transaction shared across aggregates or modules, even on the
+  same database. When the user asks for both changes "atomically", say that the requirement becomes eventual
+  consistency with a compensating action, and ask before building anything else.
+
+Use the skeletons in `assets/dotnet/` (or the stack's equivalent) only for the building blocks the project
+lacks, adapted to its namespaces and to the base classes it already has.
+
+## 5. Review
+
+Hand the review to the `ddd-reviewer` agent with: the paths or modules to review, the tailoring file's path
+when there is one, and the ADR folder. Do not add your own assessment: the agent's value is a reading that is
+not anchored on yours. It returns a report in the shape of [assets/review-report.md](assets/review-report.md).
+Give the user that report as it is, table included: reworded or regrouped, two reviews of the same code can no
+longer be compared.
+
+## 6. Decisions
+
+A design or a review ends with the decisions it takes or needs (section 6 of the strategic document, Decisions
+needed in the report). List them and offer to record each one with the `adr` skill. The ADR is proposed until
+the user says who accepted it; this skill never marks a decision accepted.
+
+## Example
+
+A ticketing platform reserves seats and takes payments. A design that ends "Payment confirms the order" has an
+edge without a pattern and an effect without a carrier. Under this skill the context map row reads `Payments →
+Ordering · customer/supplier · PaymentCaptured event`; `TicketOrder` lists "a paid order holds exactly the
+seats it reserved" as an invariant; capturing a payment changes only `Payment`, raises `PaymentCaptured` into
+the outbox, and an Ordering handler marks the order paid in its own transaction.
