@@ -46,12 +46,15 @@ Fill the report shape exactly: same sections, same table columns (`#`, Severity,
 Fix), rows sorted by severity (high, medium, low) then by path. Every row cites the criterion ID and the
 `path:line` of the evidence, and quotes the words that show it. The severity is the one the criterion fixes:
 never raise or lower it. Index-check lines go under Index check, not in the table. A fix that needs a person's
-choice points to a numbered item under Decisions needed. Write the report in the register's language.
+choice points to a numbered item under Decisions needed. Mentoring has one entry per finding, numbered like the
+table, written as advice to a colleague with the cost for this register, not a definition of the criterion;
+Strengths list what the register does well. Write the report in the register's language.
 
 ## Done when
 
 - every active ADR was read in full and checked against ADR-Q1 to ADR-Q9;
 - ADR-R1 to ADR-R7 were applied across the register;
-- every table row has a criterion ID, a `path:line` and a quote;
+- every table row has a criterion ID, a `path:line` and a quote, and a Mentoring entry with the same number;
+- Coverage lists what was read in full, sampled or not read, with the reason;
 - the table has exactly the columns of the report shape;
 - Template gaps is filled when the project has its own template, and omitted otherwise.

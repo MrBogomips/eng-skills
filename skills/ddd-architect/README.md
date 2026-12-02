@@ -41,8 +41,9 @@ ask for a design that breaks a rule, the skill builds it and records the waiver 
   A review never creates it.
 - **Strategic design**: one document with fixed sections, from subdomains and bounded contexts to the
   context map, the aggregates and the decisions to record.
-- **Review report**: a table with severity, rule ID, `path:line` and fix, plus the cases a project ADR
-  waives and the decisions needed.
+- **Review report**: a table with severity, rule ID, `path:line` and fix, a mentoring note per finding (why it
+  matters, the next step, the pattern), the strengths to keep, the cases a project ADR waives, the decisions
+  needed and what the review read.
 - **ADRs**: the decisions a design or review takes, offered to the `adr` skill as proposed.
 
 ## Requirements

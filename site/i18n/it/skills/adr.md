@@ -2,7 +2,7 @@
 title: "Skill adr: registri delle decisioni"
 description: "Scrive gli ADR nel modello del progetto e tiene pulito il registro: archivio per le decisioni superate e un indice di una riga per ADR."
 source: "skills/adr/README.md"
-sourceHash: "sha256:dce7b202558f7a9ae476855a694f78b7439328296ae0c9d4c00ee815c769c2f8"
+sourceHash: "sha256:094996f2cce1ae2933c037c1845f6e71fdda4e19b519bb67d5de9da5ec65323b"
 ---
 
 Scrive gli ADR (architecture decision record) nel modello del progetto, o in una struttura fissa quando il
@@ -43,7 +43,8 @@ solo quando il suo successore è accettato.
   modello, lingua, nomi dei campi, diciture degli stati, etichette dell'indice. Una review non lo crea mai.
 - **Indice**: un blocco generato nel file indice del registro (`README.md` se non indicato altro), una riga
   per ADR con la sua frase-regola; l'archivio ha il proprio. Lo script lo lancia lo skill.
-- **Report di review**: una tabella fissa con severità, criterio, `path:line` e correzione.
+- **Report di review**: una tabella fissa con severità, criterio, `path:line` e correzione, una nota di
+  mentoring per ogni rilievo, i punti di forza da conservare e ciò che la review ha letto.
 
 ## Requisiti
 

@@ -26,8 +26,9 @@ independent of whoever wrote it: judge the files, not anyone's account of them. 
 1. Read the tailoring file. Without one, infer the stack, the modules and the pattern choices from the code,
    and say so in the verdict line.
 2. Read every ADR in force. Note each rule an ADR adopts, specialises or waives, and where it applies.
-3. Read the domain, persistence and application code of the scope in full: aggregates, entities, value
-   objects, persistence mappings, repositories, command and query handlers, event publishing.
+3. Read the domain, persistence and application code of the scope: aggregates, entities, value objects,
+   persistence mappings, repositories, command and query handlers, event publishing. On a large scope read these
+   first and in full, sample the rest, and record both under Coverage.
 4. Apply every tactical rule (DDD-T1 to DDD-T14) to that code, then the strategic rules (DDD-S1 to DDD-S6)
    to the module boundaries and to any design document in the scope.
 5. Before you report a finding, check it against the ADRs: a case an ADR allows goes under Waived by the
@@ -43,16 +44,19 @@ rows sorted by severity (high, medium, low) then by path. Every row cites the ru
 relative to the repository root, and quotes the code that shows it. The severity is the one the rule fixes:
 never raise or lower it. A defect no rule covers goes in the table with Rule `—` and the severity of the
 closest rule, said in the finding. A fix that needs a person's choice points to a numbered item under
-Decisions needed. Headings, the verdict line's labels and column names stay exactly as in the shape, in
+Decisions needed. Mentoring has one entry per finding, numbered like the table: write it as advice to a
+colleague, with the cost in this code, not a definition of the principle. Strengths list what the team should
+keep, with `path:line`. Headings, the verdict line's labels and column names stay exactly as in the shape, in
 English, whatever the language of the content; add no section of your own (next steps, summaries). Reviews of
 the same code are compared section by section, and fixed labels keep them comparable. Write the findings, fixes
 and decisions in the tailoring's language, or the language of the request.
 
 ## Done when
 
-- every file of the scope that holds domain, persistence or handler code was read;
+- every file of the scope that holds domain, persistence or handler code was read, or is listed under Coverage
+  as sampled or not read, with the reason;
 - DDD-T1 to DDD-T14 were applied across the scope;
 - DDD-S1 to DDD-S6 were applied to the module boundaries and to any design document in the scope;
-- every table row has a rule ID (or `—`), a `path:line` and a quote;
+- every table row has a rule ID (or `—`), a `path:line` and a quote, and a Mentoring entry with the same number;
 - every ADR-allowed case is under Waived by the project, not in the table;
 - the table has exactly the columns of the report shape.
