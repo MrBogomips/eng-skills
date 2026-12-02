@@ -42,8 +42,8 @@ Plus, from the decisions (not from a baseline failure, decided by the user):
   tracking, owned types and value converters, row version on the root, records for value objects, outbox
   through a `SaveChanges` interceptor, architecture tests); topologies as variants the tailoring selects
   (Q4 amended).
-- .NET skeletons in `assets/dotnet/`: AggregateRoot and Entity, ValueObject, StronglyTypedId with its EF
-  converter, Enumeration, Result, DomainEvent and Outbox, ArchitectureTests (Q4, full set by user choice).
+- Tactical pattern templates in `references/patterns/`, one file per pattern: contract, minimal shape per
+  stack, local choices; not binding implementations (Q4 revised).
 - Hand-off of decisions to the `adr` skill (Q6).
 
 Everything else the model already does: leave it out (bounded contexts from glossary ambiguities, core from

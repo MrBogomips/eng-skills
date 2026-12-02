@@ -1,6 +1,6 @@
 ---
 name: ddd-architect
-description: Designs and reviews domain-driven architectures. Use when a system's domain is to be modelled from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregates), when a feature is to be designed or implemented as aggregates, entities, value objects, domain events and domain services, or when an existing codebase is to be reviewed for DDD and CQRS problems (aggregate boundaries, transactions, encapsulation, events, read side). Applies a rule catalogue with stable IDs, a fixed document and report shape, and a .NET stack reference with skeletons; the review runs in the ddd-reviewer agent. On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Hands every architectural decision to the adr skill. Not for writing ADRs themselves (adr), drawing diagrams alone, or general code review that is not about the domain model.
+description: Designs and reviews domain-driven architectures. Use when a system's domain is to be modelled from requirements, a PRD or a glossary (subdomains, bounded contexts, context map, aggregates), when a feature is to be designed or implemented as aggregates, entities, value objects, domain events and domain services, or when an existing codebase is to be reviewed for DDD and CQRS problems (aggregate boundaries, transactions, encapsulation, events, read side). Applies a rule catalogue with stable IDs, a fixed document and report shape, tactical pattern templates and a .NET stack reference; the review runs in the ddd-reviewer agent. On first use it creates a per-project tailoring file, `.eng-skills/ddd-architect.md`. Hands every architectural decision to the adr skill. Not for writing ADRs themselves (adr), drawing diagrams alone, or general code review that is not about the domain model.
 metadata:
   minimum-model: Sonnet class or above
 ---
@@ -63,8 +63,12 @@ implementations miss, so check each one before you finish:
   same database. When the user asks for both changes "atomically", say that the requirement becomes eventual
   consistency with a compensating action, and ask before building anything else.
 
-Use the skeletons in `assets/dotnet/` (or the stack's equivalent) only for the building blocks the project
-lacks, adapted to its namespaces and to the base classes it already has.
+For each pattern the design touches, read its file in [references/patterns/](references/patterns/): it gives
+the contract every implementation must meet, a minimal shape and the choices left to the project. The form
+follows the project's *Pattern choices* in the tailoring (`Result` or exceptions, base classes or
+conventions, and so on). When a choice is not recorded, follow what the code already does; when the code
+does not show it either, ask, then record the answer in the tailoring. The templates are never a form to
+impose: two projects can meet the same contract in different ways.
 
 ## 5. Review
 

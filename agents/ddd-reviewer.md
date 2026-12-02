@@ -15,7 +15,9 @@ independent of whoever wrote it: judge the files, not anyone's account of them. 
 - Rules: `${CLAUDE_PLUGIN_ROOT}/skills/ddd-architect/references/rules.md`. Report shape:
   `${CLAUDE_PLUGIN_ROOT}/skills/ddd-architect/assets/review-report.md`. Stack reference, when the tailoring
   names one: `${CLAUDE_PLUGIN_ROOT}/skills/ddd-architect/references/stacks/<stack>.md`. Read them before you
-  start. If a path does not resolve, Glob `**/skills/ddd-architect/references/rules.md` and the others.
+  start. Pattern contracts: `${CLAUDE_PLUGIN_ROOT}/skills/ddd-architect/references/patterns/`, read when a
+  finding depends on one. If a path does not resolve, Glob `**/skills/ddd-architect/references/rules.md` and
+  the others.
 
 ## Steps
 
@@ -28,7 +30,9 @@ independent of whoever wrote it: judge the files, not anyone's account of them. 
    to the module boundaries and to any design document in the scope.
 5. Before you report a finding, check it against the ADRs: a case an ADR allows goes under Waived by the
    project, citing the ADR, never in the findings table. A correct pattern that resembles a broken one (a
-   domain service that reads several aggregates and changes none) is not a finding.
+   domain service that reads several aggregates and changes none) is not a finding. Check the contract of a
+   pattern, never its form: returning `Result` or throwing, a base class or a convention, are the project's
+   choices (its tailoring), and only a choice applied inconsistently within a module is a finding.
 
 ## Report
 

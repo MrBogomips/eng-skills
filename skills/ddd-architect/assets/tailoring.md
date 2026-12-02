@@ -28,5 +28,14 @@ language: en
 
 ## Pattern choices
 
-{Project-specific adaptations of the tactical patterns: base classes in use, naming, where events and
-contracts live. Rules waived or specialised belong in ADRs, not here.}
+The local choices of each tactical pattern (`references/patterns/` in the skill), as this project makes them.
+Leave a line out when the project has not chosen; the skill then follows the code or asks. Rules waived or
+specialised belong in ADRs, not here.
+
+- Aggregate base classes: {AggregateRoot<TId> / Entity<TId> in BuildingBlocks | plain conventions}
+- Concurrency token: {application-managed version | database row version}
+- Operation outcome: {Result / Result<T> | domain exceptions | discriminated unions}
+- Value objects: {records | ValueObject base class}; mapping {owned types | complex types | converters}
+- Domain events to outbox: {SaveChanges interceptor | unit of work | handler}; dispatcher {hosted service | broker library}
+- Read side tooling: {EF Core projections | Dapper | raw SQL}
+- Architecture tests: {NetArchTest | ArchUnitNET | none}

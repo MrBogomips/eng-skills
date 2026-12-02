@@ -135,8 +135,18 @@ with ADR management · Mode: interview · Updated: 2026-12-01 · Status: `adr` s
   Result, domain events and outbox, architecture tests), plus strongly typed ids and Enumeration; the runs
   failed only on ids, events with outbox and transaction per aggregate, so the other skeletons are kept by
   the user's choice, not by the baseline.
+- **Q4 revised again (2026-12-02, user)**: no binding skeletons. One reference file per tactical pattern
+  (`references/patterns/`): the contract any implementation must meet, tied to the catalogue rules; a minimal
+  shape per stack (signatures only, .NET today); the local choices left to the project (e.g. `Result` or
+  domain exceptions for an aggregate method's outcome). The project's choices go under *Pattern choices* in
+  its tailoring; the skill follows them, else the code, else asks. Designs follow the contract and reviews
+  check the contract, never the form; only a choice applied inconsistently within a module is a finding.
 
 ## Discarded
+- **Q4 full skeleton set in `assets/dotnet/`** (replaced by the pattern templates): complete implementations
+  impose local choices (`Result`, base classes, interceptor) a project may not make, and are code to maintain.
+- **Q4 one page for all patterns; a fully generic page without code; .NET-only templates** (user chose one
+  file per pattern, generic contract with a .NET shape).
 - **Q1 distillation dropped entirely / kept as full method** (after the baseline): dropping loses the
   template sections; the full method repeats what the runs did unaided.
 - **Q2 template only, no agent** (after the baseline): the review would share the writer's context.
