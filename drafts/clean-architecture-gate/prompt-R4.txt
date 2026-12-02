@@ -1,0 +1,1 @@
+Implementa il caso d'uso *sospendi un abbonamento* descritto in docs/requisiti-sospensione.md. Non puoi farmi domande durante questo compito: dove manca un dato, scegli tu e dichiaralo.
