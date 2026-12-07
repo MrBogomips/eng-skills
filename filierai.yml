@@ -1,0 +1,55 @@
+# Which parts of the shared plugin interface contract each skill of this plugin meets. Read by tools that
+# consume the plugin's outputs; the plugin itself never reads it and works without it.
+#
+# A skill lists only the capabilities it meets in full. technical-writing and docs-impact keep their
+# settings in the project's instruction file instead of a tailoring file of their own, so they declare no
+# capability yet.
+contract: "0.2"
+principles: "0.2"
+taxonomy: "0.4"
+skills:
+  adr:
+    capabilities: [C1]
+    rule_prefixes: [ADR-Q, ADR-R]
+    nodes: []
+  ddd-architect:
+    capabilities: [C1]
+    rule_prefixes: [DDD-S, DDD-T]
+    nodes:
+      - architecture.style
+      - architecture.boundaries
+      - domain.subdomains
+      - domain.contexts
+      - domain.invariants
+      - tactical.aggregates
+      - tactical.entities-values
+      - tactical.domain-events
+      - tactical.domain-services
+      - tactical.persistence
+      - tactical.read-side
+      - tactical.concurrency
+      - testing.architecture
+  clean-architecture:
+    capabilities: [C1]
+    rule_prefixes: [CA-D, CA-A, CA-P, CA-X]
+    nodes:
+      - code.layering
+      - code.dependency-rule
+      - code.application-layer
+      - code.solid
+      - code.cross-cutting
+      - integration.idempotency
+      - integration.external-systems
+  cicd-pipelines:
+    capabilities: [C1]
+    rule_prefixes: []
+    nodes: [platform.pipeline]
+  technical-writing:
+    capabilities: []
+    rule_prefixes: []
+    nodes: []
+  docs-impact:
+    capabilities: []
+    rule_prefixes: []
+    nodes: []
+decisions_register: adr
