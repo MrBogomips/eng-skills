@@ -1,7 +1,7 @@
 name: CI
 
 # Checks the plugin itself: the unit tests of the bundled scripts, the plugin manifest and components, and the
-# conformance of filierai.yml with the shared interface contract. Every change runs every job: the repository is
+# conformance of filierai.yml and PRINCIPLES.md with the shared interface contract. Every change runs every job: the repository is
 # one plugin and each job takes a few minutes at most, so no change detector would pay for itself.
 #
 # Public repository: pull requests from forks run here with a read-only token and no secrets. The workflow uses
@@ -61,14 +61,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The hub's conformance checks: declaration shape, what each declared capability requires,
-      # PRINCIPLES.md against its source, and the plugin working on its own. Exit 0 passes (checks not run
-      # are reported), 1 fails. Until the hub's first release tag exists, this step only checks that the
-      # declaration exists; it then becomes:
-      #   - uses: MrBogomips/filierai-hub@<release commit SHA> # <tag>
-      #     with:
-      #       mode: plugin
+      # PRINCIPLES.md against its source, and the plugin working on its own. Exit 0 passes, with the checks
+      # it could not run reported as not run; 1 fails.
       - name: Conformance with the interface contract
-        run: test -f filierai.yml
+        uses: MrBogomips/filierai-hub@2d45c9fc642d13ea669444ba0956a8d9ca4755a1 # v0.1.0-rc.1
+        with:
+          mode: plugin
 
   # The one check to require in branch rules: it fails when any job above failed or was cancelled.
   ci-ok:

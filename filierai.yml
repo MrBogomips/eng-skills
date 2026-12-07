@@ -1,18 +1,18 @@
 # Which parts of the shared plugin interface contract each skill of this plugin meets. Read by tools that
 # consume the plugin's outputs; the plugin itself never reads it and works without it.
 #
-# A skill lists only the capabilities it meets in full. A capability the contract requires and a skill
-# does not meet yet is listed under known_deviations, with the change that will close it.
+# Every skill declares C1, and C2 when it has a rule catalogue. Where a declared capability is not yet met
+# in full, known_deviations says what is missing and the change that will close it.
 contract: "0.2"
 principles: "0.2"
 taxonomy: "0.4"
 skills:
   adr:
-    capabilities: [C1]
+    capabilities: [C1, C2]
     rule_prefixes: [ADR-Q, ADR-R]
     nodes: []
   ddd-architect:
-    capabilities: [C1]
+    capabilities: [C1, C2]
     rule_prefixes: [DDD-S, DDD-T]
     nodes:
       - architecture.style
@@ -29,7 +29,7 @@ skills:
       - tactical.concurrency
       - testing.architecture
   clean-architecture:
-    capabilities: [C1]
+    capabilities: [C1, C2]
     rule_prefixes: [CA-D, CA-A, CA-P, CA-X]
     nodes:
       - code.layering
@@ -44,11 +44,11 @@ skills:
     rule_prefixes: []
     nodes: [platform.pipeline]
   technical-writing:
-    capabilities: []
+    capabilities: [C1]
     rule_prefixes: []
     nodes: []
   docs-impact:
-    capabilities: []
+    capabilities: [C1]
     rule_prefixes: []
     nodes: []
 decisions_register: adr
@@ -61,3 +61,15 @@ known_deviations:
     capability: C1
     reason: reads its settings from a section of the project's instruction file, not from a tailoring file of its own
     closed_by: a tailoring file in .eng-skills/, with a migration from that section
+  - skill: adr
+    capability: C2
+    reason: where each rule applies, its variants and how it is verified are in the rule text, not in fields of their own; the catalogue orders its columns differently from the other two
+    closed_by: separate scope, variant and verification fields, and the same column order in every catalogue
+  - skill: ddd-architect
+    capability: C2
+    reason: where each rule applies, its variants and how it is verified are in the rule text, not in fields of their own
+    closed_by: separate scope, variant and verification fields in the catalogue
+  - skill: clean-architecture
+    capability: C2
+    reason: where each rule applies, its variants and how it is verified are in the rule text, not in fields of their own
+    closed_by: separate scope, variant and verification fields in the catalogue
