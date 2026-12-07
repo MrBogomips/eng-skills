@@ -1,9 +1,8 @@
 # Which parts of the shared plugin interface contract each skill of this plugin meets. Read by tools that
 # consume the plugin's outputs; the plugin itself never reads it and works without it.
 #
-# A skill lists only the capabilities it meets in full. technical-writing and docs-impact keep their
-# settings in the project's instruction file instead of a tailoring file of their own, so they declare no
-# capability yet.
+# A skill lists only the capabilities it meets in full. A capability the contract requires and a skill
+# does not meet yet is listed under known_deviations, with the change that will close it.
 contract: "0.2"
 principles: "0.2"
 taxonomy: "0.4"
@@ -53,3 +52,12 @@ skills:
     rule_prefixes: []
     nodes: []
 decisions_register: adr
+known_deviations:
+  - skill: technical-writing
+    capability: C1
+    reason: reads its settings from a section of the project's instruction file, not from a tailoring file of its own
+    closed_by: a tailoring file in .eng-skills/, with a migration from that section
+  - skill: docs-impact
+    capability: C1
+    reason: reads its settings from a section of the project's instruction file, not from a tailoring file of its own
+    closed_by: a tailoring file in .eng-skills/, with a migration from that section

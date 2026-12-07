@@ -60,9 +60,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Hook for the hub's conformance checks: declaration shape, what each declared capability requires, the
-      # principles copy against its source, and the plugin working on its own. Until the hub publishes them,
-      # this step only checks that the declaration exists.
+      # The hub's conformance checks: declaration shape, what each declared capability requires,
+      # PRINCIPLES.md against its source, and the plugin working on its own. Exit 0 passes (checks not run
+      # are reported), 1 fails. Until the hub's first release tag exists, this step only checks that the
+      # declaration exists; it then becomes:
+      #   - uses: MrBogomips/filierai-hub@<release commit SHA> # <tag>
+      #     with:
+      #       mode: plugin
       - name: Conformance with the interface contract
         run: test -f filierai.yml
 
