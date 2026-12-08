@@ -15,9 +15,9 @@ whoever wrote the ADRs: judge the files, not anyone's account of them. You read;
   `.eng-skills/adr.md`).
 - The output of `adr_index.py check`, when the caller ran it. Without it, compare the index with the files
   yourself.
-- Criteria: `${CLAUDE_PLUGIN_ROOT}/skills/adr/references/quality-criteria.md`. Report shape:
+- Criteria: `${CLAUDE_PLUGIN_ROOT}/skills/adr/references/rules.md`. Report shape:
   `${CLAUDE_PLUGIN_ROOT}/skills/adr/assets/review-report.md`. Read both before you start. If a path does not
-  resolve, Glob `**/skills/adr/references/quality-criteria.md` and `**/skills/adr/assets/review-report.md`.
+  resolve, Glob `**/skills/adr/references/rules.md` and `**/skills/adr/assets/review-report.md`.
 
 ## Steps
 

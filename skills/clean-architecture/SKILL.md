@@ -31,10 +31,17 @@ user declines, the review runs on inferred values and says so.
 
 The tailoring chooses forms; it never waives a rule. A waiver is a decision, so it lives in an ADR.
 
+Pattern references live in the folder `pattern_refs` names (default `docs/patterns`): one file per adopted
+pattern, in the shape of [assets/pattern-reference.md](assets/pattern-reference.md). Before a review or new code,
+for each file whose `pattern` is a card of this skill, run `git diff --stat <its commit> -- <its reference
+path>`; a reference that changed is a project template that changed: say so and ask the user to look at it before
+going on.
+
 ## 2. Read the rules and the project's decisions
 
-Read [references/rules.md](references/rules.md) and the project's ADRs (`adr_dir`). An ADR that adopts,
-specialises or waives a rule governs it in this project. Where a rule cites a `DDD-` rule, that principle
+Read [references/rules.md](references/rules.md) and the project's ADRs (`adr_dir`). An accepted ADR whose
+`realizes` lists a rule governs that rule in this project: it adopts, specialises or waives it. A proposed ADR
+governs nothing yet. Where a rule cites a `DDD-` rule, that principle
 belongs to `ddd-architect`: apply its catalogue for it, never restate it here.
 
 When the tailoring says `domain_model: no` (CRUD code: no entity or aggregate guards its invariants, even when
@@ -46,7 +53,10 @@ aggregate.
 
 Apply the rules in the forms the tailoring and the code choose. For each pattern the work touches, read its file
 through the index [references/patterns/README.md](references/patterns/README.md): the contract any implementation must meet, a minimal shape, the
-choices left to the project.
+choices left to the project. When the project has a reference file for the pattern, read the code at its
+`reference`, follow it and cite it as `path:line`. When it has none and the work uses a mechanism that implements
+a card well (a unit of work, a pipeline behaviour, a port), propose its reference file as a diff, applied on the
+user's yes; when the file exists, change only the fields of the template and keep every other field.
 
 Existing code is the strongest pull on new code: a feature written next to a handler that opens its own
 transaction, checks permissions inline and switches on a type will do the same, and say nothing. So, for each
@@ -75,7 +85,9 @@ repository root and a `DDD-` ID where the pattern belongs to that catalogue, eve
 ```
 
 When the user explicitly asks for a design that breaks a rule, the decision is theirs: name the rule and its cost
-once, build what they asked, and offer to record the waiver as a proposed ADR with the `adr` skill.
+once, build what they asked, and write the waiver as an ADR with the `adr` skill, with the rule in `realizes`,
+proposed until they say who accepted it. A waiver on record is reported as waived by every later review; one left
+in a chat message comes back as a finding.
 
 ## 4. Review
 

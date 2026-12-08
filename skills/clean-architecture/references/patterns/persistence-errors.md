@@ -1,5 +1,7 @@
 # Persistence errors behind the application
 
+**Applies to**: Handlers and application services that meet database failures (duplicates, conflicts, transient errors). Not to infrastructure adapters.
+
 **Contract**
 - No handler or application service names a database driver, an error code of the database (`23505`), a
   constraint name or an ORM exception type (CA-D2).

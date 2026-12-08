@@ -22,6 +22,8 @@ persistence: repository
 read_side: projection
 # Where the project's ADRs live; decisions go to the adr skill.
 adr_dir: docs/adr
+# Folder of the pattern reference files, one per adopted pattern (assets/pattern-reference.md in the skill).
+pattern_refs: docs/patterns
 # Language of the documents this skill writes.
 language: en
 ```
@@ -30,7 +32,8 @@ language: en
 
 The local choices of each tactical pattern (`references/patterns/` in the skill), as this project makes them.
 Leave a line out when the project has not chosen; the skill then follows the code or asks. Rules waived or
-specialised belong in ADRs, not here.
+specialised belong in ADRs, not here; the reference implementation of each pattern, in the files under
+`pattern_refs`.
 
 - Aggregate base classes: {AggregateRoot<TId> / Entity<TId> in BuildingBlocks | plain conventions}
 - Concurrency token: {application-managed version | database row version}
@@ -40,12 +43,3 @@ specialised belong in ADRs, not here.
 - Read side tooling: {EF Core projections | Dapper | raw SQL}
 - Architecture tests: {NetArchTest | ArchUnitNET | none}
 
-## Evidence
-
-Written by an audit: the reference implementation of each pattern above, the project's template for new code.
-When one of these files changed after the commit, the skill warns before a review or a design that a project
-template changed and asks for a careful look at it.
-
-Commit: {short hash} · Audited: {YYYY-MM-DD}
-
-- {Aggregate root}: {src/Lending/Loan.cs:12}

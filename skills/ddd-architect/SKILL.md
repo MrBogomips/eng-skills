@@ -28,9 +28,16 @@ never creates it: it proposes it in its report (section 7). Before a review with
 it the same way: show the inferred values and ask about the uncertain ones; if the user declines, the review
 runs on inferred values and says so. The reviewer never writes the file.
 
-When the tailoring has an Evidence section, run `git diff --stat <commit> -- <the files it lists>` before a
-review or a design. A listed file that changed is a project template that changed: say so and ask the user to
-look at it carefully before going on; offer to run the audit again.
+Pattern references live in the folder `pattern_refs` names (default `docs/patterns`): one file per adopted
+pattern, in the shape of [assets/pattern-reference.md](assets/pattern-reference.md). Before a review or a design,
+for each file whose `pattern` is a card of this skill, run `git diff --stat <its commit> -- <its reference
+path>`. A reference that changed is a project template that changed: say so and ask the user to look at it
+carefully before going on; offer to run the audit again.
+
+A tailoring with an `## Evidence` section comes from an older version of this skill. Propose, as one diff applied
+on the user's yes, one reference file per line of it (pattern ID from the card index, its rules, the line's
+`path:line`, the section's commit, the variant from the tailoring), the `pattern_refs` key, and the removal of
+the section.
 
 The tailoring selects variants of the rules; it never waives one. A waiver is a decision, so it lives in an
 ADR.
@@ -39,7 +46,8 @@ ADR.
 
 Read [references/rules.md](references/rules.md), the project's ADRs (`adr_dir` in the tailoring) and, when
 the tailoring names a stack with a reference in [references/stacks/](references/stacks/), that reference.
-An ADR that adopts, specialises or waives a rule governs it in this project.
+An accepted ADR whose `realizes` lists a rule governs that rule in this project: it adopts, specialises or
+waives it. A proposed ADR governs nothing yet.
 
 ## 3. Strategic design
 
@@ -71,15 +79,17 @@ implementations miss, so check each one before you finish:
 
 When the user explicitly asks for a design that breaks a rule (one transaction "because the tech lead decided",
 no outbox "for the demo"), the decision is theirs: name the rule and its cost once, build what they asked, and
-write the waiver as an ADR with the `adr` skill, proposed until they say who accepted it. A waiver on record is
+write the waiver as an ADR with the `adr` skill, with the rule in `realizes`, proposed until they say who
+accepted it. A waiver on record is
 reported as waived by every later review; one left in a chat message comes back as a defect.
 
 For each pattern the design touches, read its file in [references/patterns/](references/patterns/): it gives
 the contract every implementation must meet, a minimal shape and the choices left to the project. The form
 follows the project's *Pattern choices* in the tailoring (`Result` or exceptions, base classes or
 conventions, and so on). When a choice is not recorded, follow what the code already does; when the code
-does not show it either, ask, then record the answer in the tailoring. The templates are never a form to
-impose: two projects can meet the same contract in different ways.
+does not show it either, ask, then record the answer in the tailoring. When the project has a reference file
+for the pattern, read the code at its `reference`, follow it as the project's template and cite it as
+`path:line`. The templates are never a form to impose: two projects can meet the same contract in different ways.
 
 ## 5. Review
 
@@ -103,7 +113,9 @@ When the user asks how the project implements DDD, or for its patterns as a refe
 audit to the `ddd-reviewer` agent in `audit` mode, with the same inputs as a review and the current commit
 (`git rev-parse --short HEAD`). Write nothing before the report, the tailoring included. The audit describes; it never judges: a review does that. It returns a report in
 the shape of [assets/audit-report.md](assets/audit-report.md): give it as it is. Then ask, in one question,
-which proposed diffs (tailoring, `AGENTS.md`, project skills and agents) to apply, and apply only those.
+which proposed diffs (tailoring, pattern reference files, `AGENTS.md`, project skills and agents) to apply, and
+apply only those. When you write a reference file that exists, change only the fields of
+[assets/pattern-reference.md](assets/pattern-reference.md) and keep every other field and the body.
 
 ## Example
 

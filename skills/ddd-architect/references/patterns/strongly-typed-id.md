@@ -1,5 +1,7 @@
 # Strongly typed id
 
+**Applies to**: Ids of aggregate roots and the references to them (`ids: strongly-typed`). Not to ids of children inside one aggregate, or with `ids: primitive`.
+
 **Contract**
 - One id type per aggregate, so ids of different aggregates cannot be passed for one another (DDD-T11).
 - Persisted as the underlying value, with no change to the schema.

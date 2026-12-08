@@ -69,7 +69,10 @@ tailoring.
    with the headings and labels from the tailoring.
 3. **Status.** A new ADR is *proposed*, in the register's wording, unless the user said it was accepted,
    by whom and when. Say so in your reply. Accepting is the team's act, not the writer's.
-4. **Quality.** Check the draft against [references/quality-criteria.md](references/quality-criteria.md).
+4. **Quality.** Check the draft against [references/rules.md](references/rules.md).
+   A decision that adopts, specialises or waives a rule of a method catalogue (`DDD-T3`, `CA-D2`) lists the
+   rule's ID in `realizes`: reviewers count a waiver only from an accepted ADR that lists the rule there. When
+   the project's template has no such field, say so and treat it as a template gap (step 5).
 5. **Template gaps.** When the project has its own template, end your reply with the criteria it has no
    place for and what each loses. Changing the template is the user's decision: propose, never apply.
 6. **Index and rule sentence.** Run `adr_index.py build`. Write the decision as one prescriptive sentence of

@@ -1,5 +1,7 @@
 # One owner for a variation by type
 
+**Applies to**: Behaviour that varies with the value of one type in two places or more.
+
 **Contract**
 - Behaviour that varies with a type (a plan, a category, a channel) is decided in one place: the type itself, a
   strategy per value, or one table (CA-P2).

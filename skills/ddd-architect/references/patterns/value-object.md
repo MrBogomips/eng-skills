@@ -1,5 +1,7 @@
 # Value object
 
+**Applies to**: Concepts defined by their value and without identity of their own (amounts, periods, addresses).
+
 **Contract**
 - Immutable: an operation returns a new value.
 - Equal by value, never by reference.

@@ -1,5 +1,7 @@
 # Domain service
 
+**Applies to**: Domain rules that read more than one aggregate. Not to orchestration of load and save, which is the application's.
+
 **Contract**
 - Holds a domain rule that belongs to no single aggregate, typically one that reads several (DDD-T13).
 - Stateless; changes at most one aggregate, or none and returns a decision.

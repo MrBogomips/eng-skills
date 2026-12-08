@@ -1,5 +1,7 @@
 # Aggregate root and entity
 
+**Applies to**: Aggregate roots and the entities inside them. Not to value objects, DTOs or read models.
+
 **Contract**
 - The root is the only entry point: children are created, changed and removed through the root's methods
   (DDD-T1).

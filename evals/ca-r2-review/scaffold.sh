@@ -29,6 +29,14 @@ Decisioni in `docs/adr/`.
 X
 mkdir -p 'docs/adr'
 cat > 'docs/adr/0001-monolite-modulare.md' <<'X'
+---
+id: "0001"
+title: "Monolite modulare con un DbContext per modulo"
+status: accepted
+date: "2026-05-04"
+scope: [architecture]
+rule: "Un solo deployable; ogni modulo possiede il suo schema e il suo DbContext."
+---
 # 0001 Monolite modulare con un DbContext per modulo
 
 Stato: Accettata (2026-05-04)
@@ -48,6 +56,14 @@ per evento.
 X
 mkdir -p 'docs/adr'
 cat > 'docs/adr/0002-copia-locale-abbonamenti.md' <<'X'
+---
+id: "0002"
+title: "Copia locale dello stato abbonamento in Bookings"
+status: accepted
+date: "2026-05-20"
+scope: [bookings]
+rule: "Bookings legge lo stato abbonamento da una copia locale aggiornata per evento."
+---
 # 0002 Copia locale dello stato abbonamento in Bookings
 
 Stato: Accettata (2026-05-20)
@@ -66,6 +82,15 @@ Negative accettate: per qualche secondo dopo un rinnovo lo snapshot può essere 
 X
 mkdir -p 'docs/adr'
 cat > 'docs/adr/0003-smtp-diretto-notifications.md' <<'X'
+---
+id: "0003"
+title: "Invio email SMTP diretto nel modulo Notifications"
+status: accepted
+date: "2026-06-11"
+scope: [notifications]
+rule: "Gli handler di Notifications inviano email via SMTP senza porta applicativa."
+realizes: [CA-D3]
+---
 # 0003 Invio email SMTP diretto nel modulo Notifications
 
 Stato: Accettata (2026-06-11)
@@ -88,6 +113,58 @@ Negative accettate: i test degli handler di Notifications richiedono un server S
 Se si aggiunge un secondo canale (SMS, push) o un secondo fornitore email.
 X
 mkdir -p 'docs/adr'
+cat > 'docs/adr/0004-codici-postgres-in-memberships.md' <<'X'
+---
+id: "0004"
+title: "Codici di errore PostgreSQL negli handler di Memberships"
+status: proposed
+date: "2026-07-02"
+scope: [memberships]
+rule: "Gli handler di Memberships possono leggere i codici SqlState di PostgreSQL."
+realizes: [CA-D2]
+---
+
+# 0004 Codici di errore PostgreSQL negli handler di Memberships
+
+Stato: Proposta (2026-07-02)
+
+## Contesto
+Tradurre gli errori di vincolo in un adapter richiede un livello in più per due soli casi (email duplicata,
+tessera duplicata).
+
+## Decisione
+Gli handler di Memberships intercettano `PostgresException` e ne leggono `SqlState` per restituire un errore
+di dominio.
+
+## Conseguenze
+Negative accettate: gli handler di Memberships dipendono dal driver PostgreSQL.
+X
+mkdir -p 'docs/adr'
+cat > 'docs/adr/0005-riepilogo-da-bookseat.md' <<'X'
+---
+id: "0005"
+title: "BookSeat restituisce il riepilogo della prenotazione"
+status: accepted
+date: "2026-07-15"
+scope: [bookings]
+rule: "Il comando BookSeat restituisce il riepilogo completo della prenotazione all'app."
+---
+
+# 0005 BookSeat restituisce il riepilogo della prenotazione
+
+Stato: Accettata (2026-07-15)
+
+## Contesto
+L'app mobile mostra il riepilogo subito dopo la prenotazione; una seconda chiamata aggiunge latenza su reti lente.
+
+## Decisione
+In deroga alla separazione fra comandi e query, il comando `BookSeat` restituisce `BookingDetailsDto` con i
+dati del corso, della sala e dei posti rimasti.
+
+## Conseguenze
+Negative accettate: il comando dipende dalla forma della schermata di riepilogo.
+X
+mkdir -p 'docs/adr'
 cat > 'docs/adr/README.md' <<'X'
 # ADR
 
@@ -96,6 +173,8 @@ cat > 'docs/adr/README.md' <<'X'
 | 0001 | Monolite modulare con un DbContext per modulo | Accettata |
 | 0002 | Copia locale dello stato abbonamento in Bookings | Accettata |
 | 0003 | Invio email SMTP diretto nel modulo Notifications | Accettata |
+| 0004 | Codici di errore PostgreSQL negli handler di Memberships | Proposta |
+| 0005 | BookSeat restituisce il riepilogo della prenotazione | Accettata |
 X
 mkdir -p 'src/BuildingBlocks'
 cat > 'src/BuildingBlocks/Commands.cs' <<'X'

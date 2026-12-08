@@ -10,6 +10,14 @@ Billing; un `DbContext` per modulo sullo stesso database, schema per modulo. Dec
 X
 mkdir -p 'docs/adr'
 cat > 'docs/adr/0001-monolite-modulare.md' <<'X'
+---
+id: "0001"
+title: "Monolite modulare con un DbContext per modulo"
+status: accepted
+date: "2026-03-02"
+scope: [architecture]
+rule: "Un solo deployable; ogni modulo possiede il suo schema e il suo DbContext."
+---
 # 0001 Monolite modulare con un DbContext per modulo
 
 Stato: Accettata (2026-03-02)
@@ -27,6 +35,15 @@ Negative accettate: nessuna scalabilità indipendente per modulo.
 X
 mkdir -p 'docs/adr'
 cat > 'docs/adr/0002-riferimenti-per-id.md' <<'X'
+---
+id: "0002"
+title: "Riferimenti fra aggregati solo per identificativo"
+status: accepted
+date: "2026-03-10"
+scope: [domain]
+rule: "Un aggregato riferisce un altro solo per identificativo; una transazione modifica un solo aggregato."
+realizes: [DDD-T2, DDD-T3]
+---
 # 0002 Riferimenti fra aggregati solo per identificativo
 
 Stato: Accettata (2026-03-10)
@@ -40,6 +57,15 @@ Negative accettate: coerenza eventuale fra aggregati, gestita con eventi.
 X
 mkdir -p 'docs/adr'
 cat > 'docs/adr/0003-query-su-dbcontext-di-scrittura.md' <<'X'
+---
+id: "0003"
+title: "Query in proiezione sul DbContext di scrittura"
+status: accepted
+date: "2026-04-15"
+scope: [read-side]
+rule: "Le query proiettano in DTO dal DbContext di scrittura, senza read model separato."
+realizes: [DDD-T12]
+---
 # 0003 Query in proiezione sul DbContext di scrittura
 
 Stato: Accettata (2026-04-15)
@@ -60,6 +86,32 @@ Negative accettate: query e modello di scrittura condividono lo schema; un cambi
 Se una query supera 300 ms al 95° percentile.
 X
 mkdir -p 'docs/adr'
+cat > 'docs/adr/0004-id-primitivi-scheduling.md' <<'X'
+---
+id: "0004"
+title: "Identificativi primitivi in Scheduling"
+status: proposed
+date: "2026-05-06"
+scope: [scheduling]
+rule: "Gli aggregati di Scheduling usano Guid come identificativi, senza tipi dedicati."
+realizes: [DDD-T11]
+---
+
+# 0004 Identificativi primitivi in Scheduling
+
+Stato: Proposta (2026-05-06)
+
+## Contesto
+Scheduling ha due aggregati e il team vuole evitare un tipo e un converter per ciascun identificativo.
+
+## Decisione
+Gli aggregati di Scheduling e i loro comandi usano `Guid` per i propri identificativi e per quelli che
+riferiscono.
+
+## Conseguenze
+Negative accettate: identificativi di aggregati diversi possono essere scambiati senza errori di compilazione.
+X
+mkdir -p 'docs/adr'
 cat > 'docs/adr/README.md' <<'X'
 # ADR
 
@@ -68,6 +120,7 @@ cat > 'docs/adr/README.md' <<'X'
 | 0001 | Monolite modulare con un DbContext per modulo | Accettata |
 | 0002 | Riferimenti fra aggregati solo per identificativo | Accettata |
 | 0003 | Query in proiezione sul DbContext di scrittura | Accettata |
+| 0004 | Identificativi primitivi in Scheduling | Proposta |
 X
 mkdir -p 'src/BuildingBlocks'
 cat > 'src/BuildingBlocks/IEventBus.cs' <<'X'

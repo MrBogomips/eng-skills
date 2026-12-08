@@ -1,5 +1,7 @@
 # Domain event and outbox
 
+**Applies to**: Effects of one aggregate on another, inside or across modules. Not to changes within one aggregate.
+
 **Contract**
 - An effect on another aggregate travels as a domain event, named in the past tense, raised by the aggregate
   that changed (DDD-T4).

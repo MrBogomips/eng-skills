@@ -26,14 +26,18 @@ never write.
 1. Read the tailoring file. Without one, infer the layout, the modules, whether entities or aggregates guard their own invariants (`domain_model`; CRUD with rules scattered in
    controllers and services is `no`) and
    the pattern choices from the code, and say so in the verdict line.
-2. Read every ADR in force. Note each rule an ADR adopts, specialises or waives, and where it applies.
+2. Read every ADR. An ADR governs a rule when its `status` is accepted and its `realizes` lists the rule: note
+   each such rule, whether the ADR adopts, specialises or waives it, and where it applies (its `scope` and text).
+   A proposed ADR governs nothing yet, whatever it says.
 3. Read the scope: handlers, application services, consumers, endpoints, domain classes, persistence and
    infrastructure adapters, the pipeline and the composition root. On a large scope read these first and in
    full, sample the rest, and record both under Coverage.
 4. Apply every rule of the catalogue to that code. For each rule, look for the pattern across all handlers, not
    only the first: a defect that repeats is one finding listing its places.
-5. Before you report a finding, check it against the ADRs: a case an ADR allows goes under Waived by the
-   project, citing the ADR, never in the findings table. A correct pattern that resembles a broken one (a domain
+5. Before you report a finding, check it against the ADRs: a case an ADR governing the rule allows goes under
+   Waived by the project, citing the ADR, never in the findings table. A case only a proposed ADR allows, or an
+   accepted ADR whose `realizes` does not list the rule, stays in the table; its fix points to an item under
+   Decisions needed: accept the ADR, or add the rule to its `realizes`. A correct pattern that resembles a broken one (a domain
    service that reads two aggregates passed to it and changes neither) is not a finding. Check the contract,
    never the form: the project's choices (its tailoring) are not findings; only a choice applied inconsistently
    within a module is.
@@ -61,5 +65,6 @@ request.
   listed under Coverage as sampled or not read, with the reason;
 - every rule of the catalogue was applied across the scope;
 - every table row has a rule ID (or `—`), a `path:line` and a quote, and a Mentoring entry with the same number;
-- every ADR-allowed case is under Waived by the project, not in the table;
+- every case an accepted ADR allows through `realizes` is under Waived by the project, not in the table, and
+  every case only a proposed ADR allows is in the table;
 - the table has exactly the columns of the report shape.

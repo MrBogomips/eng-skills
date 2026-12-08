@@ -43,11 +43,12 @@ ask for a design that breaks a rule, the skill builds it and records the waiver 
 - **Strategic design**: one document with fixed sections, from subdomains and bounded contexts to the
   context map, the aggregates and the decisions to record.
 - **Review report**: a table with severity, rule ID, `path:line` and fix, a mentoring note per finding (why it
-  matters, the next step, the pattern), the strengths to keep, the cases a project ADR waives, the decisions
-  needed and what the review read.
+  matters, the next step, the pattern), the strengths to keep, the cases an accepted ADR waives through `realizes`, the decisions needed and what the review read.
 - **Audit report**: how the code implements each tactical pattern, described and not judged, with the
-  commit, a `path:line` reference and the signature; it proposes the tailoring's pattern choices and a pointer
-  in `AGENTS.md`, applied only on your yes. When a reference file changes later, the skill warns.
+  pattern's ID, the commit, a `path:line` reference and the signature; it proposes pattern choices, a pointer
+  in `AGENTS.md` and the pattern reference files, applied only on your yes.
+- **Pattern reference files**: one per adopted pattern in `docs/patterns`, with its rules, `path:line` and
+  commit. New code follows them; the skill warns when a referenced file changed.
 - **ADRs**: the decisions a design or review takes, offered to the `adr` skill as proposed.
 
 ## Requirements
