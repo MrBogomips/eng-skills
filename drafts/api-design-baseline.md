@@ -35,3 +35,9 @@ health endpoint). Request: R1, with "where something is missing, choose and say 
 - Fixed in the skill after the trial: an incremental build did not rewrite a deleted contract, so the template's
   `generate` command now uses `--no-incremental`.
 - Not done in the trial: the `api-reviewer` review, and the CI job on a real pull request.
+
+## Runs with the skill
+
+| Run | Model | Result against the criterion |
+|---|---|---|
+| R2 | Sonnet class | Pass. Fixed report shape, 16 findings with rule IDs and `path:line`; all three checks run (drift, compat and error-format failed, each reported); removed `venue` reported as API-C2 with no version change (three operations); the hidden attendee endpoint, every off-format error body (seven places) and the undeclared statuses reported; decisions needed listed; closing findings block present. |
