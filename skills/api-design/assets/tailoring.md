@@ -12,7 +12,7 @@ contract_source: code
 # The versioned contract file, relative to the project root. Consumers generate types and mocks from it.
 contract_path: contract/openapi.json
 # One command, from the project root, that rewrites contract_path from the code.
-generate: dotnet build src/{Api} --configuration Release
+generate: dotnet build src/{Api} --configuration Release --no-incremental
 # Integration branch the contract is compared with (in CI, fetch it first).
 base_ref: origin/main
 # info-version: a breaking change needs a new major in info.version. url-path: a breaking change needs a new

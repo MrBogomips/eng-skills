@@ -17,3 +17,21 @@ regenerating the contract.
 
 Baseline: three runs per request, from an empty folder outside the project, with Skill and Agent denied
 (`DENY=1`): the plugin is installed globally and would otherwise answer for the model.
+
+## Trial on the layered CRUD reference project (contract from the code)
+
+2026-12-08 · Sonnet class · with the skill (`--plugin-dir`), on a local clone of the reference project at its
+bootstrap commit plus seven instrument and maintenance endpoints added for the trial (the project had only a
+health endpoint). Request: R1, with "where something is missing, choose and say so".
+
+- The skill ran end to end: tailoring created, build-time generation into `contract/openapi.json`, every error
+  body moved to one `ApiError` with listed codes, pagination capped at 100, the script copied to
+  `.eng-skills/api-design/`, a `contract` CI job with the three checks and a pinned `oasdiff`, pattern
+  references in `docs/patterns/`, an `AGENTS.md` section.
+- Two builds wrote identical bytes. Drift and error-format passed; compat, tried with an operation removed, failed
+  with "API removed without deprecation", then passed once reverted.
+- It listed the behaviour changes the setup makes for existing clients (error bodies, a 404 that was an empty
+  list, paging of a list) and the decisions worth an ADR.
+- Fixed in the skill after the trial: an incremental build did not rewrite a deleted contract, so the template's
+  `generate` command now uses `--no-incremental`.
+- Not done in the trial: the `api-reviewer` review, and the CI job on a real pull request.

@@ -24,6 +24,9 @@ Identifier: `contract-from-code` · Rules: API-C1, API-S1
     group.MapGet("/{id:guid}", GetStation).WithName("GetStation")
         .Produces<StationDto>().Produces<ApiError>(404, "application/problem+json");
 
+The `generate` command rebuilds without incremental build (`--no-incremental`): an incremental build that
+finds nothing to compile does not rewrite a deleted contract file.
+
 Pin the package versions in the project's usual way: a floating version can change the document between two
 builds of the same code.
 
