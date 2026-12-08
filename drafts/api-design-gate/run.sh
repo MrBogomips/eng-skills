@@ -12,8 +12,9 @@ D="$OUT/work/$L"; rm -rf "$D"; mkdir -p "$D"
 if [ -x "$G/fixtures/$F/setup.sh" ]; then (cd "$D" && bash "$G/fixtures/$F/setup.sh")
 else cp -R "$G/fixtures/$F/." "$D" && (cd "$D" && git init -q -b main && git add -A && git -c user.name=t -c user.email=t@t commit -qm fixture); fi
 cd "$D" || exit 1
+B=$(git rev-parse HEAD)
 T=(Read Write Edit Glob Grep Bash); [ ${#X[@]} -gt 0 ] && T+=(Skill Agent)
 U=(); for v in $(env | grep -oE '^SESSION_HUB_[A-Z_]+'); do U+=(-u "$v"); done
 env "${U[@]}" claude -p "$P" --model "$M" --settings '{"enabledPlugins":{"session-hub@mrbogomips":false}}' "${X[@]}" --allowedTools "${T[@]}" ${DENY:+--disallowedTools Skill Agent} > "$OUT/$L.out.md" 2> "$OUT/$L.err"
 echo "exit=$?" >> "$OUT/$L.err"
-git add -A >/dev/null; git -c core.pager=cat diff --cached --stat > "$OUT/$L.diffstat"; git -c core.pager=cat diff --cached -M > "$OUT/$L.diff"
+git add -A >/dev/null; git -c core.pager=cat diff --cached "$B" --stat > "$OUT/$L.diffstat"; git -c core.pager=cat diff --cached -M "$B" > "$OUT/$L.diff"
