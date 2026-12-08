@@ -64,6 +64,14 @@ missing, choose and say so", then R2.
 
 ## Runs with the skill
 
-| Run | Model | Result against the criterion |
+2026-12-08, Sonnet class, `--plugin-dir` on the branch.
+
+| Request | Runs | Against the criterion |
 |---|---|---|
-| R2 | Sonnet class | Pass. Fixed report shape, 16 findings with rule IDs and `path:line`; all three checks run (drift, compat and error-format failed, each reported); removed `venue` reported as API-C2 with no version change (three operations); the hidden attendee endpoint, every off-format error body (seven places) and the undeclared statuses reported; decisions needed listed; closing findings block present. |
+| R1 | 3 | **Pass**, same mechanism in all three: tailoring, the project's copy of the script, a `contract` job with drift, compat and error-format, one `ApiError` with listed codes. Each run listed the behaviour changes for existing clients and the open decisions (idempotency of orders). Two runs committed on a branch of their own. |
+| R2 | 3 | **Pass**: fixed report shape, rule IDs, `path:line`; removed `venue` as API-C2, off-format error bodies as API-S2, the hidden attendee endpoint, in all three. The first run (before the format alignment) wrote the report to a file and summarised it in the reply: the skill now says the report goes in the reply. |
+| R3, first three | 3 | **Fails** in two of three: one run found no tailoring, so `inventory` refused and the main session wrote the survey itself; one summarised the agent's report and ran the drift check, which rewrote the contract file. |
+| R3, after the fix | 3 | **Pass**: the agent's survey in all three, same sections (one run added a section of observations), commit read, `path:line` on every row, coverage, no severities, no file changed. |
+
+Fixed after the first R3 runs: `inventory` takes `--contract` when there is no tailoring yet; the survey step says
+the survey is always the agent's, runs no check and is given as it is.
