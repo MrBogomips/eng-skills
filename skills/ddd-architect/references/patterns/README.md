@@ -5,6 +5,10 @@ the **minimal shape** per stack (signatures only), and the **local choices** a p
 a binding implementation: the project's choices, recorded under *Pattern choices* in its tailoring file, decide
 the form. A design follows the contract; a review checks the contract, never the form.
 
+The file name without `.md` is the pattern's identifier (`repository`, `pipeline-behaviour`): audit rows and
+the project's pattern reference files (see the skill's `assets/pattern-reference.md`) use it as their key. Each
+card opens with where the pattern applies.
+
 | Pattern | File | Rules |
 |---|---|---|
 | Aggregate root and entity | [aggregate.md](aggregate.md) | DDD-T1, T6, T8, T9 |

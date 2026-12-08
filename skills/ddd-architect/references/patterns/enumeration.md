@@ -1,5 +1,7 @@
 # Enumeration
 
+**Applies to**: Statuses or kinds with transitions or per-state rules (`status: enumeration`). Not to plain labels, or with `status: enum`.
+
 **Contract**
 - A status or kind with behaviour owns that behaviour: allowed transitions and per-state rules live in one
   place, not in `switch` blocks spread across handlers (DDD-T14).

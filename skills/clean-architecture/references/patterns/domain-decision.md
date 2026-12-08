@@ -1,5 +1,7 @@
 # Domain decision placement
 
+**Applies to**: Decisions taken from domain state in handlers and application services. With `domain_model: no`, the decision goes to one domain-level function or class.
+
 **Contract**
 - A decision made from domain state (eligibility, a limit, an allowed transition) is taken by the aggregate that
   owns the state (DDD-T9) or, when it spans aggregates, by a stateless domain service that receives them already

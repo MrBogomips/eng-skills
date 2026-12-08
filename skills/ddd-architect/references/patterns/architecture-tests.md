@@ -1,5 +1,7 @@
 # Architecture tests
 
+**Applies to**: Projects with modules or layers whose edges CI can check. Not to a single-module codebase.
+
 **Contract**
 - The module and aggregate rules that code review alone lets slip are checked in CI: modules do not reach into
   each other's internals (DDD-T5), roots do not hold other roots (DDD-T2), the domain does not depend on

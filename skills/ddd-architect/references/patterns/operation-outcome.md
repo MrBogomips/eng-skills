@@ -1,5 +1,7 @@
 # Operation outcome
 
+**Applies to**: Business failures reported by aggregate methods and handlers. Not to bugs and broken invariants the caller could not prevent.
+
 **Contract**
 - A business failure (an order already paid, a seat already taken) reaches the caller in one consistent way
   across a module, and the caller cannot mistake it for success.

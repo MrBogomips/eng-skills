@@ -6,6 +6,10 @@ recorded under *Pattern choices* in its tailoring file. A design follows the con
 contract, never the form. Rules without a file here are ones the model applies unaided: the catalogue line is
 enough.
 
+The file name without `.md` is the pattern's identifier (`repository`, `pipeline-behaviour`): audit rows and
+the project's pattern reference files (see the skill's `assets/pattern-reference.md`) use it as their key. Each
+card opens with where the pattern applies.
+
 | Pattern | File | Rules |
 |---|---|---|
 | Persistence errors behind the application | [persistence-errors.md](persistence-errors.md) | CA-D2 |

@@ -27,7 +27,7 @@
 |---|---|---|
 | {DDD-T11} | {0007} | {src/Venues/GetSeatMap.cs:13} |
 
-{Omit the section when no ADR waives or specialises a rule that the code touches.}
+{Omit the section when no accepted ADR lists in `realizes` a rule that the code touches. A proposed ADR is never listed here.}
 
 ## Decisions needed
 

@@ -1,5 +1,7 @@
 # Repository
 
+**Applies to**: Write-side persistence access to aggregate roots (`persistence: repository`; with `dbcontext`, the sets the context exposes). Not to the read side.
+
 **Contract**
 - Persistence access for writes exists per aggregate root only, and loads and saves the whole aggregate
   (DDD-T7).

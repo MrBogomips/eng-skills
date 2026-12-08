@@ -1,5 +1,7 @@
 # Read side (CQRS)
 
+**Applies to**: Queries and read endpoints. Not to command handlers.
+
 **Contract**
 - Queries return DTOs shaped for their screen or API, built by projection: filtering, sorting and
   aggregation happen in the store, not in memory (DDD-T12).

@@ -25,14 +25,18 @@ independent of whoever wrote it: judge the files, not anyone's account of them. 
 
 1. Read the tailoring file. Without one, infer the stack, the modules and the pattern choices from the code,
    and say so in the verdict line.
-2. Read every ADR in force. Note each rule an ADR adopts, specialises or waives, and where it applies.
+2. Read every ADR. An ADR governs a rule when its `status` is accepted and its `realizes` lists the rule: note
+   each such rule, whether the ADR adopts, specialises or waives it, and where it applies (its `scope` and text).
+   A proposed ADR governs nothing yet, whatever it says.
 3. Read the domain, persistence and application code of the scope: aggregates, entities, value objects,
    persistence mappings, repositories, command and query handlers, event publishing. On a large scope read these
    first and in full, sample the rest, and record both under Coverage.
 4. Apply every tactical rule (DDD-T1 to DDD-T14) to that code, then the strategic rules (DDD-S1 to DDD-S6)
    to the module boundaries and to any design document in the scope.
-5. Before you report a finding, check it against the ADRs: a case an ADR allows goes under Waived by the
-   project, citing the ADR, never in the findings table. A correct pattern that resembles a broken one (a
+5. Before you report a finding, check it against the ADRs: a case an ADR governing the rule allows goes under
+   Waived by the project, citing the ADR, never in the findings table. A case only a proposed ADR allows, or an
+   accepted ADR whose `realizes` does not list the rule, stays in the table; its fix points to an item under
+   Decisions needed: accept the ADR, or add the rule to its `realizes`. A correct pattern that resembles a broken one (a
    domain service that reads several aggregates and changes none) is not a finding. Check the contract of a
    pattern, never its form: returning `Result` or throwing, a base class or a convention, are the project's
    choices (its tailoring), and only a choice applied inconsistently within a module is a finding.
@@ -41,12 +45,15 @@ independent of whoever wrote it: judge the files, not anyone's account of them. 
 
 When the caller says `audit`, you describe and do not judge: no findings, no severities, no advice. Steps 1–3
 above, then for each tactical pattern of `<skill>/references/patterns/` (and aggregate, entity, value object,
-repository, domain event, read side) record the local choice, the canonical implementation as `path:line`
-(the most complete one), its signature (declaration lines only, at most 5) and the other places it appears.
+repository, domain event, read side) record its ID (the card's file name without `.md`; entities go under
+`aggregate`), the local choice, the canonical implementation as `path:line` (the most complete one), its
+signature (declaration lines only, at most 5) and the other places it appears.
 A pattern with several forms goes under Variants, each form with `path:line`, as a fact. Fill
 `<skill>/assets/audit-report.md` exactly, with the commit the caller gave, the proposed tailoring diff (values,
-Pattern choices, Evidence) and the proposed wiring diffs. Done when every pattern the code implements has a row
-with a `path:line` and a signature, every absent pattern is under Not present, and nothing in the report is a
+Pattern choices), one proposed pattern reference file per row (`<skill>/assets/pattern-reference.md`, in the
+folder `pattern_refs` names, default `docs/patterns`; for a file that exists, a diff of its own fields only) and
+the proposed wiring diffs. Done when every pattern the code implements has a row
+with its ID, a `path:line`, a signature and a proposed reference file, every absent pattern is under Not present, and nothing in the report is a
 judgement.
 
 ## Report
@@ -70,5 +77,6 @@ and decisions in the tailoring's language, or the language of the request.
 - DDD-T1 to DDD-T14 were applied across the scope;
 - DDD-S1 to DDD-S6 were applied to the module boundaries and to any design document in the scope;
 - every table row has a rule ID (or `—`), a `path:line` and a quote, and a Mentoring entry with the same number;
-- every ADR-allowed case is under Waived by the project, not in the table;
+- every case an accepted ADR allows through `realizes` is under Waived by the project, not in the table, and
+  every case only a proposed ADR allows is in the table;
 - the table has exactly the columns of the report shape.

@@ -4,12 +4,13 @@
 
 ## Patterns
 
-{One row per tactical pattern the code implements, in the order of the skill's pattern contracts. Describe the
-local choice; never judge it.}
+{One row per tactical pattern the code implements, in the order of the skill's pattern contracts. ID is the
+file name of the pattern's card, without `.md` (entities go under `aggregate`). Describe the local choice; never
+judge it.}
 
-| Pattern | Local choice | Reference | Also in |
-|---|---|---|---|
-| {Aggregate root} | {base class AggregateRoot<TId>, private setters, children through root methods} | {src/Lending/Loan.cs:12} | {2 more modules} |
+| ID | Pattern | Local choice | Reference | Also in |
+|---|---|---|---|---|
+| {aggregate} | {Aggregate root} | {base class AggregateRoot<TId>, private setters, children through root methods} | {src/Lending/Loan.cs:12} | {2 more modules} |
 
 ## Signatures
 
@@ -33,8 +34,25 @@ when every pattern has one form.}
 
 ## Proposed tailoring
 
-{The diff to `.eng-skills/ddd-architect.md`: `ddd-config` values and Pattern choices from the rows above, and
-the Evidence section (pattern, `path:line`, commit). Applied only on the user's yes.}
+{The diff to `.eng-skills/ddd-architect.md`: `ddd-config` values and Pattern choices from the rows above.
+Applied only on the user's yes.}
+
+## Proposed pattern references
+
+{One file per row of Patterns, in the folder `pattern_refs` names (default `docs/patterns`), in the shape of the
+skill's `assets/pattern-reference.md`: `pattern` is the row's ID, `reference` its Reference, `commit` the commit
+above. A file that exists is shown as a diff of these fields only; its other fields stay. Applied only on the
+user's yes.}
+
+```markdown
+docs/patterns/{aggregate}.md
+---
+pattern: {aggregate}
+rules: [{DDD-T1, DDD-T6, DDD-T8, DDD-T9}]
+reference: {src/Lending/Loan.cs:12}
+commit: {short hash}
+---
+```
 
 ## Proposed wiring
 

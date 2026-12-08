@@ -1,5 +1,7 @@
 # Pipeline behaviour
 
+**Applies to**: Handlers behind a dispatcher, and new handlers in code that has none yet.
+
 **Contract**
 - Authorization, validation, logging of rejected outcomes, the transaction and the retry on a concurrency
   conflict run once, in behaviours around every handler (CA-A2). The transaction is the unit of work's (CA-A1).

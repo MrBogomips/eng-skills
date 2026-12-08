@@ -1,5 +1,7 @@
 # Command result
 
+**Applies to**: Commands and their handlers. Not to queries.
+
 **Contract**
 - A command returns at most the identifier it created and its outcome (CA-A3). It never builds a view by
   querying after the change: that is a query, served by the read side (DDD-T12).

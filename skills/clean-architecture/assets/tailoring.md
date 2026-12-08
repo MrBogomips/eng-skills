@@ -17,6 +17,8 @@ modules:
 domain_model: yes
 # Where the project's ADRs live; decisions go to the adr skill.
 adr_dir: docs/adr
+# Folder of the pattern reference files, one per adopted pattern (assets/pattern-reference.md in the skill).
+pattern_refs: docs/patterns
 # Language of the documents this skill writes.
 language: en
 ```
