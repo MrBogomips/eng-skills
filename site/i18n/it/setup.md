@@ -2,7 +2,7 @@
 title: "Installa e configura eng-skills"
 description: "Come installare il plugin eng-skills e configurarlo per un progetto, secondo quanto descritto nel README del repository."
 source: "README.md"
-sourceHash: "sha256:9711cbefd75c225f25686fceea9229732dbdc63f43e673486731952ef874d41f"
+sourceHash: "sha256:845042b74c53ba382935acb9085c0d22babe764ed69347460f2ce198e760aadd"
 ---
 
 ## Installazione
@@ -34,7 +34,7 @@ Python 3 per gli script inclusi (solo libreria standard).
 
 ## Configurazione
 
-`adr`, `cicd-pipelines` e `ddd-architect` tengono le loro impostazioni in `.eng-skills/<skill>.md` nella
+`adr`, `api-design`, `cicd-pipelines` e `ddd-architect` tengono le loro impostazioni in `.eng-skills/<skill>.md` nella
 radice del progetto, creato quando lo skill progetta o scrive per la prima volta, mai da una review.
 `technical-writing` e `docs-impact` leggono una sezione facoltativa `## Documentation` nel `CLAUDE.md` o
 `AGENTS.md` del progetto: per le chiavi vedi i loro README.
