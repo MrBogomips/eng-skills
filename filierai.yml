@@ -3,9 +3,9 @@
 #
 # Every skill declares C1, and C2 when it has a rule catalogue. Where a declared capability is not yet met
 # in full, known_deviations says what is missing and the change that will close it.
-contract: "0.2"
-principles: "0.2"
-taxonomy: "0.4"
+contract: "0.3"
+principles: "0.3"
+taxonomy: "0.5"
 skills:
   adr:
     capabilities: [C1, C2]
@@ -63,7 +63,7 @@ known_deviations:
     closed_by: a tailoring file in .eng-skills/, with a migration from that section
   - skill: adr
     capability: C2
-    reason: where each rule applies, its variants and how it is verified are in the rule text, not in fields of their own; the catalogue orders its columns differently from the other two
+    reason: where each criterion applies, its variants and how it is verified are in the criterion text, not in fields of their own; the catalogue orders its columns differently from the other two
     closed_by: separate scope, variant and verification fields, and the same column order in every catalogue
   - skill: ddd-architect
     capability: C2
