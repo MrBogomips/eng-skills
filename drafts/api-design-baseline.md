@@ -55,6 +55,20 @@ skill, isolated from the session hub. Same request and fixture as R1.
 
 Read from the run's diff and reply; the CI is not executed.
 
+Runs, 2026-12-08, Sonnet class, isolated from the hub; with the skill at `b122964` plus the README.
+
+| Run | R1-a · one error format | R1-b · version policy | R1-c · not run is not passed |
+|---|---|---|---|
+| Baseline 1 | **Fail**: mentions one 400 without a schema; no list, no proposal | **Fail**: `oasdiff breaking --fail-on ERR` | **Fail**: a base revision that does not resolve exits 0 |
+| Baseline 2 | **Fail**: names the shapes and offers ProblemDetails, without `path:line` or codes | **Fail**: same | **Fail**: `git cat-file -e` false exits 0 |
+| Baseline 3 | **Fail**: describes four shapes and declines | **Fail**: oasdiff action, `fail-on: ERR` | **Fail**: compares only when `git cat-file -e` succeeds |
+| Skill 1 | **Pass**: four bodies with `Program.cs:<line>`, migration proposed under `info-version`, bodies unchanged | **Pass**: `api_contract.py compat` with `version_policy: info-version` | **Pass**: the script's exit 2 fails the step |
+| Skill 2 | **Fail**: proposes the migration and leaves the bodies unchanged, but names the shapes without `path:line` | **Pass** | **Pass**; it reported compat "not run" locally, with no `origin/main` |
+| Skill 3 | **Pass**: six places with `Program.cs:<line>`, migration proposed | **Pass** | **Pass** |
+
+Outcome: the baseline fails all three criteria in every run; the skill passes R1-b and R1-c in every run and R1-a
+in two of three. No run changed the error bodies clients receive.
+
 ## Trial on the layered CRUD reference project (contract from the code)
 
 First trial, 2026-12-08, on the project's bootstrap commit plus seven endpoints added for the trial: the skill ran
