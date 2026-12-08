@@ -13,7 +13,7 @@ never write.
 ## Inputs
 
 - Mode: `review` (default) or `survey`.
-- The scope: paths, or the files changed against a base ref, as the caller lists them; when none are given, the
+- The scope: paths, and for a branch the diff against its base that the caller passes; when none are given, the
   API project and the contract file.
 - The tailoring file (by default `.eng-skills/api-design.md`) and the ADR folder it names.
 - The output of the checks of the skill (`contract-drift`, `contract-compat`, `error-format`) when the caller

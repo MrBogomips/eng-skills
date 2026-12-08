@@ -72,8 +72,9 @@ once, build what they asked, and offer to record the waiver as a proposed ADR wi
 ## 5. Review
 
 Run the three checks when the project has its copy of the script, or this skill's copy with `--root` when it does
-not; keep each output and exit status. Then hand the review to the `api-reviewer` agent with: the scope (paths,
-or the base ref of the diff), the tailoring file's path, the ADR folder, the check outputs and the absolute path
+not; keep each output and exit status. Then hand the review to the `api-reviewer` agent with: the scope (paths;
+for a branch, also the output of `git diff <base_ref>...HEAD` on the API code and the contract, since the agent
+cannot run git), the tailoring file's path, the ADR folder, the check outputs and the absolute path
 of this skill's folder. Do not add your own assessment: the agent's value is a reading that is not anchored on
 yours. Give the user its report as it is, headings, table and closing block included, without translating them.
 Your own remarks, if any, go after it, below a horizontal rule.
