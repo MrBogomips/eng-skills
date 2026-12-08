@@ -1,0 +1,62 @@
+---
+summary: Keeps a REST service's OpenAPI contract as a committed file generated from the code, checked in CI for drift, breaking changes and error format, and reviews or surveys the API in a fixed report.
+---
+
+# api-design
+
+Keeps a REST service's contract as one committed OpenAPI file, generated from the code, and guards it in CI:
+the file matches the code, a breaking change needs a new version, and every error body follows one format with
+listed codes. It reviews an API against rules with fixed severities, and surveys an existing one without
+judging it.
+
+## Why
+
+Without the skill, a capable model sets up the contract and its CI checks well, but leaves error bodies in
+several shapes, fails a breaking change even when the version changes, and passes a comparison that could not
+run. Asked to review an API, it finds the real problems, but each review has its own sections and scale, with no
+rule IDs and no list a script can read, so two reviews cannot be compared. Asked what an API exposes, it answers
+without `path:line`, without the commit it read and without saying what it did not read. The skill fixes those
+choices, and hands reviews and surveys to an agent that reads the code in a context of its own.
+
+## Usage
+
+Ask in your own words; Claude Code picks the skill:
+
+```text
+set up an API contract for this service, and make CI fail when a change breaks clients
+review the API of this service before we release it
+what operations does this API expose, and how are errors and versioning handled?
+```
+
+On first use it creates the project's tailoring file and offers a line for `AGENTS.md`. Reviews and surveys
+run in the `api-reviewer` agent, independent of whoever wrote the code.
+
+## Inputs and outputs
+
+- **Tailoring file**: `.eng-skills/api-design.md`: contract path, regenerate command, integration branch,
+  version policy, error format, pagination, idempotency. The checks read it too; waivers live in ADRs.
+- **Checks**, run in the project's CI from its own copy of `api_contract.py`: `contract-drift`,
+  `contract-compat` and `error-format`. Each exits 0 passed, 1 failed or 2 not run.
+- **Review report**: findings with severity, rule ID, `path:line` and fix, check outcomes, mentoring, strengths,
+  waivers, decisions needed, coverage, and a YAML findings block.
+- **Survey report**: one row per operation the code exposes, every way it builds an error body, no findings.
+- **Pattern references**: one file per adopted pattern in `pattern_refs`, with the code reference and its commit.
+- **ADRs**: decisions and waivers, offered to the `adr` skill as proposed.
+
+## Requirements
+
+- A model of Sonnet class or above.
+- In the project: Python 3.10 or later for the checks, and `oasdiff` for `contract-compat`, pinned by the
+  project in its CI.
+- Pattern shapes are given for ASP.NET Core on .NET 10; other stacks follow the contracts of the patterns.
+
+## Limitations
+
+- Only contracts generated from the code: a hand-written contract the code is checked against is not supported
+  yet, and with it the skill applies the rules by reading and runs no check.
+- Sets up, checks and reviews the contract; designing or changing individual endpoints is not covered yet.
+- REST with OpenAPI only, in JSON: no YAML contracts, gRPC, GraphQL or message contracts.
+- Not for gateways and API products, application-layer design (`clean-architecture`) or API reference prose
+  (`technical-writing`).
+- Reviews and surveys change nothing in the project; the drift check rebuilds the contract and puts it back.
+- The drift check assumes the build writes the same bytes for the same code; the skill verifies it at setup.

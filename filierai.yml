@@ -40,6 +40,12 @@ skills:
       - code.cross-cutting
       - integration.idempotency
       - integration.external-systems
+  api-design:
+    capabilities: [C1, C2, C3, C4, C5, C7]
+    rule_prefixes: [API-C, API-S]
+    nodes:
+      - integration.api-style
+      - integration.contracts
   cicd-pipelines:
     capabilities: [C1]
     rule_prefixes: []
