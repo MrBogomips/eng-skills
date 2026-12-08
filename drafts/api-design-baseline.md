@@ -91,3 +91,18 @@ missing, choose and say so", then R2.
 
 Fixed after the first R3 runs: `inventory` takes `--contract` when there is no tailoring yet; the survey step says
 the survey is always the agent's, runs no check and is given as it is.
+
+## Trigger tests
+
+2026-12-08 · Sonnet class · `claude -p --plugin-dir .`, one fresh session per request, isolated from the session
+hub, three turns, the ticketing fixture as working folder · description without the change-the-API mode.
+
+- Should trigger, 10 of 10: set up an OpenAPI contract with CI on breaking changes; a CI check that the committed
+  swagger.json matches the code; review the REST API before 2.0; which endpoints and what errors; will this branch
+  break the clients; consumers generate their client from a spec in the repo; one error format with codes guarded
+  in CI; audit contract, versioning, errors, pagination; publish the contract for the mobile team; does the
+  document still describe the code.
+- Near misses, 0 of 10 triggered it: add a GET endpoint (brainstorming); a CI job for unit tests (cicd-pipelines);
+  reference docs for an endpoint (technical-writing); SOLID review of the application layer (clean-architecture);
+  a gRPC contract (brainstorming); an ADR for PostgreSQL (adr); speed up the pipeline (cicd-pipelines); an API
+  gateway (none); a Kafka schema (none); fix a null reference (systematic-debugging).
