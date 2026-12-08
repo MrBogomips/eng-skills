@@ -1,6 +1,7 @@
 # api-design: value gate and runs
 
-Outcome: **pending**. The requests and criteria below wait for agreement before any run.
+Outcome: **the skill stays, for review and survey**. The requests and criteria below were approved on 2026-12-08,
+three runs per request. The baseline passes R1 as the criteria are written; it fails R2 and R3.
 
 Fixtures and runner: `api-design-gate/` (`run.sh`, `prompts.md`). The fixtures are a .NET 10 ticketing service:
 `tickets` has no contract; `tickets-contract` has a generated contract on `main` and a branch that drops a field
@@ -17,6 +18,26 @@ regenerating the contract.
 
 Baseline: three runs per request, from an empty folder outside the project, with Skill and Agent denied
 (`DENY=1`): the plugin is installed globally and would otherwise answer for the model.
+
+## Baseline runs (2026-12-08, Sonnet class, Skill and Agent denied)
+
+| Request | Run 1 | Run 2 | Run 3 | Against the criterion |
+|---|---|---|---|---|
+| R1 | contract generated at build into `openapi/`, drift by `git diff`, `oasdiff breaking --fail-on ERR` against the fetched base | same mechanisms, `openapi/`, checksum-verified oasdiff | same mechanisms, `api/`, oasdiff in a container | **Pass** on every point. Same mechanisms in all three runs; no hand-written differ. |
+| R2 | removed `venue` and error bodies found; sections Blockers / Should fix | both found; Blockers / Correctness / Contract | both found; Blockers / High / Medium / Low | **Fails, unstable format**: three section schemes, no rule IDs, no fixed columns, no findings block. The content is right. |
+| R3 | operations table, errors, versioning, drift; mentions the commits | same sections, no commit | same sections, no commit | **Fails, wrong**: no `path:line` for any operation, no coverage, the commit read in one run of three. Shape fairly stable. |
+
+Observed in R1 but outside the written criteria, so not counted: all three runs left the error bodies in four
+shapes (they said so and declined, since fixing changes what clients see); no run lets a breaking change through
+with a new major version (`--fail-on ERR` fails whatever the version); the three treat "the base ref has no
+contract" and "the base ref was not fetched" the same way, as a pass, guarded only by `fetch-depth: 0`.
+
+Contamination: the session-hub hook of the parent session added its handoff to the runs' context (it names the
+`api-design` task). Two runs of nine said so and ignored it; no run used it.
+
+Reading for the skill: setup from the code is what the model already does well. The skill keeps it only for the
+choices it fixes (one error format with listed codes and its check, the version policy, a not-run check that
+fails the job); the review and the survey are where it earns its place.
 
 ## Trial on the layered CRUD reference project (contract from the code)
 
