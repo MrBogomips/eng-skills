@@ -2,7 +2,7 @@
 title: "Skill ddd-architect: architetture domain-driven"
 description: "Progetta architetture domain-driven, dai bounded context agli aggregati, e rivede il codice con un catalogo di regole DDD in report confrontabili."
 source: "skills/ddd-architect/README.md"
-sourceHash: "sha256:7ac0dcd7da3e60fb6a3b217e99efb4462eeb6ab43392cc96db0d8b86475ea707"
+sourceHash: "sha256:48b87e5189904a11681bb0fda2738879628e991e04066531d36f8d52ef91d70b"
 ---
 
 Progetta architetture domain-driven, dai bounded context di un sistema agli aggregati di un modulo, e rivede
@@ -47,16 +47,12 @@ ADR proposto.
   alla context map, agli aggregati e alle decisioni da registrare.
 - **Report di review**: una tabella con severità, ID della regola, `path:line` e correzione, una nota di
   mentoring per ogni rilievo (perché conta, il passo successivo, il pattern), i punti di forza da conservare, i
-  casi che un ADR accettato del progetto ammette in deroga (elencati nel suo `realizes`; un ADR proposto non
-  deroga nulla), le decisioni necessarie e ciò che la review ha letto.
+  casi che un ADR accettato ammette in deroga con `realizes`, le decisioni necessarie e ciò che la review ha letto.
 - **Report di audit**: come il codice realizza ogni pattern tattico, descritto e non giudicato, con
-  l'identificativo del pattern, il commit, un riferimento `path:line` e la firma; propone le scelte di pattern
-  del tailoring, un rimando in `AGENTS.md` e un file di riferimento per ogni pattern, applicati solo con il tuo sì.
-- **File di riferimento dei pattern**: un file Markdown per ogni pattern adottato in `docs/patterns` (la chiave
-  `pattern_refs` del tailoring), con un'intestazione che riporta identificativo del pattern, regole, `path:line`
-  e commit; altri strumenti possono aggiungere campi propri, che lo skill conserva. Lo skill segue il
-  riferimento quando scrive codice nuovo e avvisa se il file citato è cambiato dopo quel commit. Un tailoring
-  con la vecchia sezione `Evidence` riceve una proposta di migrazione verso questi file.
+  l'identificativo del pattern, il commit, un riferimento `path:line` e la firma; propone scelte di pattern, un
+  rimando in `AGENTS.md` e i file di riferimento dei pattern, applicati solo con il tuo sì.
+- **File di riferimento dei pattern**: uno per ogni pattern adottato in `docs/patterns`, con regole,
+  `path:line` e commit. Il codice nuovo li segue; lo skill avvisa se un file citato è cambiato.
 - **ADR**: le decisioni che un design o una review prende, offerte come proposte allo skill `adr`.
 
 ## Requisiti

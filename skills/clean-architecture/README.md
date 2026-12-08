@@ -39,14 +39,12 @@ review runs both.
   gives: stack, layout, modules, whether the code has a domain model, and the forms the project chose for its
   pipeline, unit of work and ports. Waivers live in ADRs, not here.
 - **Review report**: a findings table with severity, rule ID, `path:line` and fix; a mentoring note per
-  finding (why it matters here, the next step); the strengths to keep; the cases an accepted project ADR waives (listed in its
-  `realizes`; a proposed ADR waives nothing); the decisions needed; what was read.
+  finding (why it matters here, the next step); the strengths to keep; the cases an accepted ADR waives through `realizes`; the decisions needed; what was read.
 - **Implementation**: the code, and a closing *House patterns met* table: each anti-pattern met, what the new
   code did instead, and the improvement suggested for the existing code.
-- **Pattern reference files**: one Markdown file per adopted pattern in `docs/patterns` (the tailoring's
-  `pattern_refs`), with pattern ID, rules, `path:line` and commit. The skill follows the reference in new code,
-  proposes a file when it meets a good one, and warns when the referenced file changed since its commit.
-- **ADRs**: decisions and waivers, written with the `adr` skill as proposed, with the waived rule in `realizes`.
+- **Pattern reference files**: one per adopted pattern in `docs/patterns`, with its `path:line` and commit.
+  New code follows them; the skill warns when a referenced file changed.
+- **ADRs**: decisions and waivers, written with the `adr` skill as proposed.
 
 ## Requirements
 

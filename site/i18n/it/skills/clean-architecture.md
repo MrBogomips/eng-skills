@@ -2,7 +2,7 @@
 title: "Skill clean-architecture: architettura pulita"
 description: "Rivede l'architettura applicativa (regola di dipendenza, SOLID) e orienta il nuovo codice lontano dagli anti-pattern della casa."
 source: "skills/clean-architecture/README.md"
-sourceHash: "sha256:5f2d921c9cce949eac1c03b374c1e6dd087a17366c848bad65bd4a183d5ea9b1"
+sourceHash: "sha256:a088b9850747e153dd910f527e71ac6844a6f34f8377e55e99ef9703d1ad6524"
 ---
 
 Rivede l'architettura attorno a un dominio o a un codebase CRUD secondo regole a severità fisse: regola di
@@ -42,15 +42,12 @@ di `ddd-reviewer`, e una review generale dell'architettura le esegue entrambe.
   progetto ha scelto per pipeline, unit of work e porte. Le deroghe stanno negli ADR, non qui.
 - **Report di review**: una tabella dei rilievi con severità, ID della regola, `path:line` e correzione; una
   nota di mentoring per ogni rilievo (perché conta qui, il passo successivo); i punti di forza da mantenere; i
-  casi che un ADR accettato del progetto ammette in deroga (elencati nel suo `realizes`; un ADR proposto non
-  deroga nulla); le decisioni necessarie; ciò che è stato letto.
+  casi che un ADR accettato ammette in deroga con `realizes`; le decisioni necessarie; ciò che è stato letto.
 - **Implementazione**: il codice, e una tabella finale *House patterns met*: ogni anti-pattern incontrato, ciò
   che il nuovo codice ha fatto invece e il miglioramento suggerito per il codice esistente.
-- **File di riferimento dei pattern**: un file Markdown per ogni pattern adottato in `docs/patterns` (la
-  chiave `pattern_refs` del tailoring), con identificativo del pattern, regole, `path:line` e commit. Lo skill
-  segue il riferimento nel codice nuovo, propone un file quando ne incontra uno buono e avvisa se il file citato
-  è cambiato dopo quel commit.
-- **ADR**: decisioni e deroghe, scritte come proposte con lo skill `adr`, con la regola derogata in `realizes`.
+- **File di riferimento dei pattern**: uno per ogni pattern adottato in `docs/patterns`, con `path:line` e
+  commit. Il codice nuovo li segue; lo skill avvisa se un file citato è cambiato.
+- **ADR**: decisioni e deroghe, scritte come proposte con lo skill `adr`.
 
 ## Requisiti
 
