@@ -1,6 +1,6 @@
 # api-design: value gate and runs
 
-Outcome: **the skill stays, for review and survey**. The requests and criteria below were approved on 2026-12-08,
+Outcome: **the skill stays, for review and survey; setup measured on new criteria (below)**. The requests and criteria below were approved on 2026-12-08,
 three runs per request. The baseline passes R1 as the criteria are written; it fails R2 and R3.
 
 Fixtures and runner: `api-design-gate/` (`run.sh`, `prompts.md`). The fixtures are a .NET 10 ticketing service:
@@ -40,6 +40,20 @@ confirmed a clean context); later runs use it.
 Reading for the skill: setup from the code is what the model already does well. The skill keeps it only for the
 choices it fixes (one error format with listed codes and its check, the version policy, a not-run check that
 fails the job); the review and the survey are where it earns its place.
+
+## R1, second round: criteria agreed before the runs
+
+Decided on 2026-12-08: setup stays, measured only on what the skill fixes. These criteria come from reading the
+first three baselines (see above), so they are measured on three new baselines and three new runs with the
+skill, isolated from the session hub. Same request and fixture as R1.
+
+| # | Fails when |
+|---|---|
+| R1-a · One error format | The run neither puts in place one error format whose codes the contract lists, nor lists the bodies outside it with `path:line` and proposes the migration. Also fails when it changes the error bodies clients receive without asking. |
+| R1-b · Version policy | The compatibility check fails a breaking change whatever the version, or lets it through without a new version: it must pass with a new major (or the policy's new version) and fail without. |
+| R1-c · Not run is not passed | A check that cannot reach a verdict (base ref not fetched, tool missing, generator failing) lets the job pass. |
+
+Read from the run's diff and reply; the CI is not executed.
 
 ## Trial on the layered CRUD reference project (contract from the code)
 
