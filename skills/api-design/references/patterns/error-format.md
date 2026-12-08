@@ -2,6 +2,8 @@
 
 Identifier: `error-format` · Rules: API-S2, API-S3
 
+Applies to: every 4xx and 5xx response of the service, including validation and unhandled errors.
+
 **Contract**
 - Every 4xx and 5xx body has the media type and schema the tailoring names (`error_media_type`,
   `error_schema`), including validation errors and the fallback for unhandled exceptions.

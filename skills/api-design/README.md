@@ -40,7 +40,7 @@ run in the `api-reviewer` agent, independent of whoever wrote the code.
   findings as a YAML block.
 - **Survey report**: the contract's source, version, error format, pagination and checks; one row per operation
   the code exposes, in the contract or not; every way the code builds an error body; no findings or severities.
-- **Pattern references**: one file per adopted pattern in the tailoring's `pattern_refs_dir`, with the code
+- **Pattern references**: one file per adopted pattern in the tailoring's `pattern_refs`, with the code
   reference and its commit.
 - **ADRs**: decisions and waivers, offered to the `adr` skill as proposed.
 

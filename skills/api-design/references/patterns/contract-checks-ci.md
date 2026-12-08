@@ -2,6 +2,8 @@
 
 Identifier: `contract-checks-ci` · Rules: API-C1, API-C2, API-S2, API-S3
 
+Applies to: the CI pipeline of every repository that holds a contract file.
+
 **Contract**
 - The checks of [../checks.md](../checks.md) run on every pull request that can change the contract, from the
   project's own copy of `api_contract.py`, with no plugin installed.

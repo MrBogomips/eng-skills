@@ -29,7 +29,7 @@ max_page_size: 100
 # Idempotency of retried creations: key (an Idempotency-Key header) or none.
 idempotency: none
 # Folder of the code references of the patterns the project adopted, one file per pattern.
-pattern_refs_dir: docs/patterns
+pattern_refs: docs/patterns
 # Where the project's ADRs live; decisions go to the adr skill.
 adr_dir: docs/adr
 # Language of the documents this skill writes.

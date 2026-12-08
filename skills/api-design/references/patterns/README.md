@@ -5,8 +5,9 @@ the **minimal shape** in .NET (signatures and configuration only), and the **loc
 recorded in its tailoring. A design follows the contract; a review checks the contract, never the form. Rules
 without a file here are ones the model applies unaided: the catalogue line is enough.
 
-The project's own code reference for each pattern it adopted is a file in the tailoring's `pattern_refs_dir`,
-named after the pattern's identifier below.
+The project's own code reference for each pattern it adopted is a file in the tailoring's `pattern_refs`,
+named after the pattern's identifier below, with the front matter of
+[../../assets/pattern-reference.md](../../assets/pattern-reference.md). Each card opens with where the pattern applies.
 
 | Pattern | File | Rules |
 |---|---|---|

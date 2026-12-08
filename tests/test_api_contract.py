@@ -34,7 +34,7 @@ error_code_field: code
 pagination: page
 max_page_size: 100
 idempotency: none
-pattern_refs_dir: docs/patterns
+pattern_refs: docs/patterns
 adr_dir: docs/adr
 language: en
 ```

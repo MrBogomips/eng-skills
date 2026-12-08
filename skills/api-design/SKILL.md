@@ -35,7 +35,7 @@ say so, apply the rules by reading, and run no check.
 Read [references/rules.md](references/rules.md), [references/checks.md](references/checks.md) and the project's
 ADRs (`adr_dir`). An accepted ADR with `realizes` on a rule governs it where its scope says. For each pattern the
 work touches, read its card through [references/patterns/README.md](references/patterns/README.md), and the
-project's reference for it in `pattern_refs_dir` when there is one: cite that reference, and say so when the
+project's reference for it in `pattern_refs` when there is one: cite that reference, and say so when the
 referenced file changed since the commit it records (`git log <commit>.. -- <path>`).
 
 ## 3. Set up the contract
@@ -50,8 +50,9 @@ When the project has no committed contract, or no checks:
 3. Run `generate` twice and compare: the two files must be equal, or the drift check will fail on every pull
    request. Then run the three checks from the project root. Fix what fails and run them again; a check that does
    not run is fixed too, or its reason is reported to the user.
-4. Write the project's references, one file per adopted pattern in `pattern_refs_dir`, with the front matter of
-   the contract: `pattern`, `rules`, `reference` (`path:line`), `commit`, `variant`.
+4. Propose the project's references, one file per adopted pattern in `pattern_refs`, from
+   [assets/pattern-reference.md](assets/pattern-reference.md): `pattern`, `rules`, `reference` (`path:line`),
+   `commit`, `variant`.
 
 Show the CI and `AGENTS.md` changes as diffs; apply them on the user's yes.
 

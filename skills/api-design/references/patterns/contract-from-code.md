@@ -2,6 +2,8 @@
 
 Identifier: `contract-from-code` · Rules: API-C1, API-S1
 
+Applies to: services whose contract is generated from the code (`contract_source: code`). Not a hand-written contract.
+
 **Contract**
 - The build writes the OpenAPI document to the tailoring's `contract_path`, and the file is committed. A change
   to an endpoint and the regenerated contract land in the same commit.
