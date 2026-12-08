@@ -9,7 +9,7 @@ style: rest
 # Where the contract comes from: code (generated from the code at build time, committed) or file (written
 # by hand, the code checked against it; not supported by this version of the skill).
 contract_source: code
-# The versioned contract file, relative to the project root. Consumers generate types and mocks from it.
+# The versioned contract file (JSON), relative to the project root. Consumers generate types and mocks from it.
 contract_path: contract/openapi.json
 # One command, from the project root, that rewrites contract_path from the code.
 generate: dotnet build src/{Api} --configuration Release --no-incremental

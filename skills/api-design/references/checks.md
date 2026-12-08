@@ -24,17 +24,16 @@ run, so a missing tool or ref is never mistaken for a pass.
 
 | Check | What it does | Not run when |
 |---|---|---|
-| `contract-drift` | Runs the tailoring's `generate` command and fails when `contract_path` then differs from the committed file, or is missing. | `contract_source` is not `code`; the generate command fails. |
+| `contract-drift` | Runs the tailoring's `generate` command and fails when `contract_path` then differs from the committed file, or is missing. With `--restore` it puts the file back as it was (reviews change nothing). | `contract_source` is not `code`; the generate command fails; no `git`, or not a work tree. |
 | `contract-compat` | Compares `contract_path` with its version on `base_ref`, with `oasdiff breaking`, and fails on a breaking change the `version_policy` does not allow. Passes when `base_ref` has no contract yet. | `oasdiff` or `git` is not on the path; `base_ref` does not resolve (shallow clone). |
 | `error-format` | Fails when a `4xx`, `5xx` or `default` response of the contract has no body in `error_media_type`, or when `error_schema` does not list its codes as an enum of `error_code_field`. | There is no contract file. |
 
 ## Requirements in the project
 
 - Python 3.10 or later, standard library only.
-- `oasdiff` for `contract-compat`, pinned by the project: in GitHub Actions, install a fixed release in the job
-  (for example `go install github.com/oasdiff/oasdiff@v1.42.0`, or its release binary). It reads OpenAPI 3.0
-  and 3.1, resolves references, and classifies several hundred kinds of change; the script only reads its JSON
-  and applies the version policy.
+- `oasdiff` for `contract-compat`, pinned by the project to one release. The script only reads its JSON
+  output and applies the version policy.
+- A contract in JSON: this version does not read YAML.
 - A checkout with the base branch: `fetch-depth: 0`, or a fetch of `base_ref` before the check.
 
 The survey runs `python3 <skill>/scripts/api_contract.py inventory` from the skill's own folder: it is not a

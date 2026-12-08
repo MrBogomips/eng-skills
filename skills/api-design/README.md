@@ -1,17 +1,22 @@
 ---
-summary: Keeps a REST service's OpenAPI contract as a committed file generated from the code, with checks in CI for drift, breaking changes and the error format, and reviews or surveys the API in a fixed report.
+summary: Keeps a REST service's OpenAPI contract as a committed file generated from the code, checked in CI for drift, breaking changes and error format, and reviews or surveys the API in a fixed report.
 ---
 
 # api-design
 
-Keeps the contract of a REST service as one committed OpenAPI file, generated from the code, and guards it in
-CI: the file must match what the code exposes, a breaking change against the integration branch needs a new
-version, and every error body follows one format with codes listed in the contract. It reviews an API against
-rules with fixed severities, and surveys what an existing API exposes without judging it.
+Keeps a REST service's contract as one committed OpenAPI file, generated from the code, and guards it in CI:
+the file matches the code, a breaking change needs a new version, and every error body follows one format with
+listed codes. It reviews an API against rules with fixed severities, and surveys an existing one without
+judging it.
 
 ## Why
 
-{Filled from the gate runs in `drafts/api-design-baseline.md`.}
+Without the skill, a capable model sets up the contract and its CI checks well, but leaves error bodies in
+several shapes, fails a breaking change even when the version changes, and passes a comparison that could not
+run. Asked to review an API, it finds the real problems, but each review has its own sections and scale, with no
+rule IDs and no list a script can read, so two reviews cannot be compared. Asked what an API exposes, it answers
+without `path:line`, without the commit it read and without saying what it did not read. The skill fixes those
+choices, and hands reviews and surveys to an agent that reads the code in a context of its own.
 
 ## Usage
 
@@ -28,20 +33,14 @@ run in the `api-reviewer` agent, independent of whoever wrote the code.
 
 ## Inputs and outputs
 
-- **Tailoring file**: `.eng-skills/api-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  where the contract lives (`contract_path`, the file consumers generate their types and mocks from), the
-  command that regenerates it, the integration branch, the version policy, the error format, pagination and
-  idempotency. Its `api-config` block is read by the checks too. Waivers live in ADRs, not here.
+- **Tailoring file**: `.eng-skills/api-design.md`: contract path, regenerate command, integration branch,
+  version policy, error format, pagination, idempotency. The checks read it too; waivers live in ADRs.
 - **Checks**, run in the project's CI from its own copy of `api_contract.py`: `contract-drift`,
-  `contract-compat` and `error-format`. Each exits 0 passed, 1 failed or 2 not run, and ends with a findings
-  block a script can read.
-- **Review report**: a findings table with severity, rule ID, `path:line` and fix; the check outcomes; a
-  mentoring note per finding; strengths; waivers by accepted ADRs; decisions needed; coverage; and the same
-  findings as a YAML block.
-- **Survey report**: the contract's source, version, error format, pagination and checks; one row per operation
-  the code exposes, in the contract or not; every way the code builds an error body; no findings or severities.
-- **Pattern references**: one file per adopted pattern in the tailoring's `pattern_refs`, with the code
-  reference and its commit.
+  `contract-compat` and `error-format`. Each exits 0 passed, 1 failed or 2 not run.
+- **Review report**: findings with severity, rule ID, `path:line` and fix, check outcomes, mentoring, strengths,
+  waivers, decisions needed, coverage, and a YAML findings block.
+- **Survey report**: one row per operation the code exposes, every way it builds an error body, no findings.
+- **Pattern references**: one file per adopted pattern in `pattern_refs`, with the code reference and its commit.
 - **ADRs**: decisions and waivers, offered to the `adr` skill as proposed.
 
 ## Requirements
@@ -55,7 +54,8 @@ run in the `api-reviewer` agent, independent of whoever wrote the code.
 
 - Only contracts generated from the code: a hand-written contract the code is checked against is not supported
   yet, and with it the skill applies the rules by reading and runs no check.
-- REST with OpenAPI only: no gRPC, GraphQL or message contracts.
+- REST with OpenAPI only, in JSON: no YAML contracts, gRPC, GraphQL or message contracts.
 - Not for gateways and API products, application-layer design (`clean-architecture`) or API reference prose
   (`technical-writing`).
+- Reviews and surveys change nothing in the project; the drift check rebuilds the contract and puts it back.
 - The drift check assumes the build writes the same bytes for the same code; the skill verifies it at setup.

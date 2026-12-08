@@ -11,21 +11,17 @@ Applies to: the CI pipeline of every repository that holds a contract file.
   silent pass.
 - The comparison runs against the integration branch the pull request targets, fetched in the job.
 
-**Minimal shape: GitHub Actions**
+**Minimal shape**
 
-    contract:
-      runs-on: ubuntu-latest
-      steps:
-        - uses: actions/checkout@<pinned sha>
-          with: { fetch-depth: 0 }
-        - uses: actions/setup-dotnet@<pinned sha>
-          with: { global-json-file: global.json }
-        - uses: actions/setup-go@<pinned sha>
-          with: { go-version: stable }
-        - run: go install github.com/oasdiff/oasdiff@v1.42.0
-        - run: python3 .eng-skills/api-design/api_contract.py drift
-        - run: python3 .eng-skills/api-design/api_contract.py --base "origin/${{ github.base_ref || 'main' }}" compat
-        - run: python3 .eng-skills/api-design/api_contract.py errors
+The job around them (checkout with the full history, the SDK, `oasdiff` pinned to one release) is routine; the
+three steps are not:
+
+    python3 .eng-skills/api-design/api_contract.py drift
+    python3 .eng-skills/api-design/api_contract.py --base "origin/${{ github.base_ref || 'main' }}" compat
+    python3 .eng-skills/api-design/api_contract.py errors
+
+With the tailoring at another path, each command gets `--config <path>`. Run all three even when one fails, so
+the job reports every outcome.
 
 **Local choices**
 - Its own job, or steps in the build job that already restores and builds the API.

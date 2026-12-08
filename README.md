@@ -25,6 +25,7 @@ wrote them.
 - [`docs-impact`](skills/docs-impact/README.md): which documentation sections a branch's code changes affect.
 - [`adr`](skills/adr/README.md): architecture decision records, their archive and a generated index.
 - [`cicd-pipelines`](skills/cicd-pipelines/README.md): CI/CD pipelines designed or optimized for pull request feedback time and billed minutes, measured on the repository's own runs when it has history.
+- [`api-design`](skills/api-design/README.md): a service's HTTP API and its OpenAPI contract generated from the code, guarded in CI against drift, breaking changes and error bodies outside the one format, and reviewed in a fixed report.
 - [`ddd-architect`](skills/ddd-architect/README.md): domain-driven design, from bounded contexts to aggregates, and reviews against a DDD rule catalogue.
 - [`clean-architecture`](skills/clean-architecture/README.md): application architecture reviews (dependency rule, application layer, SOLID) and new code steered away from the house anti-patterns.
 
@@ -33,6 +34,7 @@ wrote them.
 - `documentation-writer`: takes a scoped documentation pass in its own context.
 - `documentation-reviewer`: reviews written or changed documentation independently, read-only.
 - `adr-reviewer`: reviews a whole ADR register independently, read-only, in a fixed report.
+- `api-reviewer`: reviews or surveys a service's HTTP API and its contract independently, read-only, in a fixed report.
 - `ddd-reviewer`: reviews a codebase or module against DDD rules independently, read-only, in a fixed report.
 - `clean-architecture-reviewer`: reviews a codebase or module against clean architecture and SOLID rules independently, read-only, in a fixed report with mentoring notes.
 
@@ -65,8 +67,8 @@ Python 3 for the bundled scripts (standard library only).
 
 ## Configuration
 
-`adr`, `cicd-pipelines` and `ddd-architect` keep their settings in `.eng-skills/<skill>.md` at the project
-root, created when the skill first designs or writes, never by a review. `technical-writing` and
+`adr`, `api-design`, `cicd-pipelines` and `ddd-architect` keep their settings in `.eng-skills/<skill>.md` at
+the project root, created when the skill first designs or writes, never by a review. `technical-writing` and
 `docs-impact` read an optional `## Documentation` section in the project's `CLAUDE.md` or `AGENTS.md`: see
 their READMEs for the keys.
 

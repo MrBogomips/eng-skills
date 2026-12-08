@@ -13,6 +13,8 @@ never write.
 ## Inputs
 
 - Mode: `review` (default) or `survey`.
+- The commit read (short hash) and today's date, for the header line: you cannot run git. When the caller gives
+  neither, write `not given` in their place.
 - The scope: paths, and for a branch the diff against its base that the caller passes; when none are given, the
   API project and the contract file.
 - The tailoring file (by default `.eng-skills/api-design.md`) and the ADR folder it names.
@@ -37,7 +39,8 @@ never write.
    scope read the endpoint definitions in full, sample the handlers, and record both under Coverage.
 4. **Survey mode.** Fill the survey shape: one row per operation the code exposes, whether or not the contract
    has it; every way the code builds an error body, with a count and its places; what is not present. Facts with
-   `path:line` only: no findings, no severities, no advice. Then stop.
+   `path:line` only: no findings, no severities, no advice; the one proposal is the Proposed tailoring section.
+   Then stop.
 5. **Review mode.** Apply every rule of the catalogue across the scope. A defect that repeats is one finding
    listing its places. For rules a check answers, take the check's findings as they are (`source: check`) and
    add only what the check cannot see, such as a body the code builds outside the format the contract declares.

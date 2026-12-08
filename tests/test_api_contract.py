@@ -296,6 +296,25 @@ class DriftTest(ProjectCase):
         code, out = self.run_main("drift")
         self.assertEqual(code, 1, out)
 
+    def test_restore_puts_back_the_file_as_it_was(self):
+        before = (self.root / "contract" / "openapi.json").read_bytes()
+        self.write_generator(contract(seats=False))
+        code, out = self.run_main("--restore", "drift")
+        self.assertEqual(code, 1, out)
+        self.assertEqual((self.root / "contract" / "openapi.json").read_bytes(), before)
+
+    def test_without_git_is_not_run(self):
+        self.write_generator(contract())
+        code, out = self.run_main("drift", env={"PATH": "/nonexistent"})
+        self.assertEqual(code, 2, out)
+        self.assertIn("git", out)
+
+    def test_outside_a_work_tree_is_not_run(self):
+        self.write_generator(contract())
+        shutil.rmtree(self.root / ".git")
+        code, out = self.run_main("drift")
+        self.assertEqual(code, 2, out)
+
     def test_file_source_is_not_supported_yet(self):
         text = TAILORING.replace("contract_source: code", "contract_source: file")
         (self.root / ".eng-skills" / "api-design.md").write_text(text, encoding="utf-8")
@@ -353,6 +372,12 @@ class InventoryTest(ProjectCase):
         code, out = self.run_main("inventory")
         self.assertEqual(code, 2)
         self.assertIn("--contract", out)
+
+    def test_unreadable_contract_is_not_run(self):
+        (self.root / "contract" / "openapi.json").write_text("openapi: 3.1.0\n", encoding="utf-8")
+        code, out = self.run_main("inventory")
+        self.assertEqual(code, 2, out)
+        self.assertIn("JSON", out)
 
     def test_config_prints_json(self):
         code, out = self.run_main("config")

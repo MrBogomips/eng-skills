@@ -2,7 +2,8 @@
 
 {YYYY-MM-DD} · Commit: {short hash} · Scope: {paths} · Decisions read: {ADR IDs, or none} · Tailoring: {path, or none}
 
-{Describe; never judge. No findings, no severities, no advice in this report.}
+{Describe; never judge. No findings, no severities, no advice in this report; the one proposal is Proposed
+tailoring.}
 
 ## Contract
 
