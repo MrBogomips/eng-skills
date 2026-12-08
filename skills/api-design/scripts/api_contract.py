@@ -10,6 +10,7 @@ Usage, from the project root:
     python3 api_contract.py [--root DIR] [--config FILE] [--base REF] compat   # no breaking change against base_ref
     python3 api_contract.py [--root DIR] [--config FILE] errors      # error responses in the one format
     python3 api_contract.py [--root DIR] [--config FILE] inventory   # operations, errors, version
+    python3 api_contract.py [--root DIR] --contract FILE inventory   # the same, with no tailoring yet
 
 Exit codes: 0 passed, 1 failed, 2 not run (the check could not reach a verdict: missing tool, ref,
 tailoring or a generator that did not finish). Each check ends with a YAML block of its findings.
@@ -340,6 +341,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", default=".", help="project root")
     parser.add_argument("--config", default=DEFAULT_CONFIG, help="tailoring file, relative to the root")
     parser.add_argument("--base", help="ref to compare with, instead of the tailoring's base_ref")
+    parser.add_argument("--contract", help="contract file, relative to the root; lets inventory run with no tailoring")
     parser.add_argument("command", choices=["config", *COMMANDS])
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
@@ -352,7 +354,11 @@ def main(argv: list[str] | None = None) -> int:
         cfg_error = f"{args.config}: {exc}"
     else:
         cfg_error = None
+    if cfg_error and args.command == "inventory" and args.contract:
+        return inventory(root, {"contract_path": args.contract})
     if cfg_error:
+        if args.command == "inventory":
+            cfg_error += " (pass --contract FILE to list a contract with no tailoring)"
         if args.command == "config":
             print(cfg_error)
             return NOT_RUN

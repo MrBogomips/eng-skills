@@ -77,16 +77,23 @@ not; keep each output and exit status. Then hand the review to the `api-reviewer
 for a branch, also the output of `git diff <base_ref>...HEAD` on the API code and the contract, since the agent
 cannot run git), the tailoring file's path, the ADR folder, the check outputs and the absolute path
 of this skill's folder. Do not add your own assessment: the agent's value is a reading that is not anchored on
-yours. Give the user its report as it is, headings, table and closing block included, without translating them.
+yours. Give the user its report as it is, in the reply (a file, if the user wants one, comes in addition), headings,
+table and closing block included, without translating them.
 Your own remarks, if any, go after it, below a horizontal rule.
 
 ## 6. Survey
 
-When the user asks what an API exposes, or before tailoring an existing service, run
-`python3 <this skill's folder>/scripts/api_contract.py --root <project> inventory` when a contract exists, then hand
-the survey to `api-reviewer` with mode `survey`, the inventory output and the same inputs as a review. The report
-describes; it has no findings and no severities. Whatever it proposes to write (the tailoring) is applied only on
-the user's yes.
+When the user asks what an API exposes, or before tailoring an existing service, the survey is the
+`api-reviewer` agent's, in mode `survey`: never write it yourself, also when there is no tailoring yet.
+
+1. When a contract file exists, run `python3 <this skill's folder>/scripts/api_contract.py --root <project>
+   inventory`; with no tailoring yet, add `--contract <its path>`. With no contract, skip this step.
+2. Run no check: a survey changes nothing, and `contract-drift` rewrites the contract file.
+3. Hand the survey to `api-reviewer` with mode `survey`, the inventory output and the same inputs as a review.
+   Wait for its report, then give it to the user as it is, as in a review: no summary in its place.
+
+The report describes; it has no findings and no severities. Whatever it proposes to write (the tailoring) is
+applied only on the user's yes.
 
 ## 7. Decisions
 

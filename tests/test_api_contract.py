@@ -342,6 +342,18 @@ class InventoryTest(ProjectCase):
         self.assertIn("deprecated", out)
         self.assertEqual(out.count("\n| "), 1 + 4)  # header + four operations; separator starts with |-
 
+    def test_runs_without_tailoring_on_a_given_contract(self):
+        (self.root / ".eng-skills" / "api-design.md").unlink()
+        code, out = self.run_main("--contract", "contract/openapi.json", "inventory")
+        self.assertEqual(code, 0, out)
+        self.assertIn("| GET | /v1/events/{id} | GetEvent |", out)
+
+    def test_without_tailoring_or_contract_option_is_not_run(self):
+        (self.root / ".eng-skills" / "api-design.md").unlink()
+        code, out = self.run_main("inventory")
+        self.assertEqual(code, 2)
+        self.assertIn("--contract", out)
+
     def test_config_prints_json(self):
         code, out = self.run_main("config")
         self.assertEqual(code, 0)
