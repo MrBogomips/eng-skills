@@ -140,6 +140,31 @@ di dominio.
 Negative accettate: gli handler di Memberships dipendono dal driver PostgreSQL.
 X
 mkdir -p 'docs/adr'
+cat > 'docs/adr/0005-riepilogo-da-bookseat.md' <<'X'
+---
+id: "0005"
+title: "BookSeat restituisce il riepilogo della prenotazione"
+status: accepted
+date: "2026-07-15"
+scope: [bookings]
+rule: "Il comando BookSeat restituisce il riepilogo completo della prenotazione all'app."
+---
+
+# 0005 BookSeat restituisce il riepilogo della prenotazione
+
+Stato: Accettata (2026-07-15)
+
+## Contesto
+L'app mobile mostra il riepilogo subito dopo la prenotazione; una seconda chiamata aggiunge latenza su reti lente.
+
+## Decisione
+In deroga alla separazione fra comandi e query, il comando `BookSeat` restituisce `BookingDetailsDto` con i
+dati del corso, della sala e dei posti rimasti.
+
+## Conseguenze
+Negative accettate: il comando dipende dalla forma della schermata di riepilogo.
+X
+mkdir -p 'docs/adr'
 cat > 'docs/adr/README.md' <<'X'
 # ADR
 
@@ -149,6 +174,7 @@ cat > 'docs/adr/README.md' <<'X'
 | 0002 | Copia locale dello stato abbonamento in Bookings | Accettata |
 | 0003 | Invio email SMTP diretto nel modulo Notifications | Accettata |
 | 0004 | Codici di errore PostgreSQL negli handler di Memberships | Proposta |
+| 0005 | BookSeat restituisce il riepilogo della prenotazione | Accettata |
 X
 mkdir -p 'src/BuildingBlocks'
 cat > 'src/BuildingBlocks/Commands.cs' <<'X'
