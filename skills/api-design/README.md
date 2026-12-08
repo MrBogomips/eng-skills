@@ -54,6 +54,7 @@ run in the `api-reviewer` agent, independent of whoever wrote the code.
 
 - Only contracts generated from the code: a hand-written contract the code is checked against is not supported
   yet, and with it the skill applies the rules by reading and runs no check.
+- Sets up, checks and reviews the contract; designing or changing individual endpoints is not covered yet.
 - REST with OpenAPI only, in JSON: no YAML contracts, gRPC, GraphQL or message contracts.
 - Not for gateways and API products, application-layer design (`clean-architecture`) or API reference prose
   (`technical-writing`).
