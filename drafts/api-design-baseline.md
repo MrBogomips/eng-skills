@@ -33,7 +33,9 @@ with a new major version (`--fail-on ERR` fails whatever the version); the three
 contract" and "the base ref was not fetched" the same way, as a pass, guarded only by `fetch-depth: 0`.
 
 Contamination: the session-hub hook of the parent session added its handoff to the runs' context (it names the
-`api-design` task). Two runs of nine said so and ignored it; no run used it.
+`api-design` task). Two runs of nine said so and ignored it; no run used it. It cannot have made a run fail, only pass: the R2
+and R3 failures stand. `run.sh` now unsets the hub's variables and disables its plugin for each run (a probe run
+confirmed a clean context); later runs use it.
 
 Reading for the skill: setup from the code is what the model already does well. The skill keeps it only for the
 choices it fixes (one error format with listed codes and its check, the version policy, a not-run check that
