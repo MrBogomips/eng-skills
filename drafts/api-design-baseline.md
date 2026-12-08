@@ -41,21 +41,26 @@ fails the job); the review and the survey are where it earns its place.
 
 ## Trial on the layered CRUD reference project (contract from the code)
 
-2026-12-08 · Sonnet class · with the skill (`--plugin-dir`), on a local clone of the reference project at its
-bootstrap commit plus seven instrument and maintenance endpoints added for the trial (the project had only a
-health endpoint). Request: R1, with "where something is missing, choose and say so".
+First trial, 2026-12-08, on the project's bootstrap commit plus seven endpoints added for the trial: the skill ran
+end to end; an incremental build did not rewrite a deleted contract, so `generate` now uses `--no-incremental`.
 
-- The skill ran end to end: tailoring created, build-time generation into `contract/openapi.json`, every error
-  body moved to one `ApiError` with listed codes, pagination capped at 100, the script copied to
-  `.eng-skills/api-design/`, a `contract` CI job with the three checks and a pinned `oasdiff`, pattern
-  references in `docs/patterns/`, an `AGENTS.md` section.
-- Two builds wrote identical bytes. Drift and error-format passed; compat, tried with an operation removed, failed
-  with "API removed without deprecation", then passed once reverted.
-- It listed the behaviour changes the setup makes for existing clients (error bodies, a 404 that was an empty
-  list, paging of a list) and the decisions worth an ADR.
-- Fixed in the skill after the trial: an incremental build did not rewrite a deleted contract, so the template's
-  `generate` command now uses `--no-incremental`.
-- Not done in the trial: the `api-reviewer` review, and the CI job on a real pull request.
+Second trial, 2026-12-08 · Sonnet class · with the skill (`--plugin-dir`), on a local clone of the complete
+reference project (`729b13b`, three resources, fifteen operations). Requests: R1 with "where something is
+missing, choose and say so", then R2.
+
+- Setup: tailoring created, contract generated at build into `contract/openapi.json` (two builds, same bytes),
+  six error codes listed in the contract and added to every problem body (the format was already
+  `application/problem+json`; adding `code` changes no existing field), a documented 500 on every operation, the
+  script copied, a `contract` CI job with the three checks and a pinned `oasdiff`, three pattern references,
+  an `AGENTS.md` section, three new tests. Its `./check.sh` passes (67 tests).
+- Checks rerun by hand: drift and error-format pass; compat passes against the base and fails with
+  "API path removed without deprecation" when a path is removed from the contract.
+- It left `GET /sites` unpaged and said so (paging it changes the response).
+- Review (`api-reviewer`): fixed shape, three findings with `path:line` (unpaged `GET /sites` as API-S4;
+  request schemas looser than the `[Required]` validation, outside the catalogue; PascalCase query parameters),
+  checks table with the compat pass marked vacuous (no contract on the base yet), two decisions needed, coverage,
+  findings block.
+- Still to do on a real pull request: the CI job itself. The diff goes to the reference project's own session.
 
 ## Runs with the skill
 
