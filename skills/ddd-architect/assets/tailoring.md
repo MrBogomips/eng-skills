@@ -1,17 +1,12 @@
-# Tailoring: ddd-architect
-
-How this project applies domain-driven design. Read by the `ddd-architect` skill and the `ddd-reviewer`
-agent. Edit the values, keep the keys.
-
-```ddd-config
+---
 # Stack reference to apply (references/stacks/<stack>.md in the skill); none when the skill has no reference.
 stack: dotnet
 # Topology variant: modular-monolith (vertical slices, one module per context) or layered-services
 # (one service per context, layered, one aggregate per root).
 topology: modular-monolith
-# Source folder per bounded context, as module: path.
+# Source folder per bounded context, one `name: path` line each.
 modules:
-  - {Context}: src/Modules/{Context}
+  '{Context}': 'src/Modules/{Context}'
 # Aggregate ids: strongly-typed (DDD-T11) or primitive.
 ids: strongly-typed
 # Status with behaviour: enumeration (DDD-T14) or enum.
@@ -26,7 +21,13 @@ adr_dir: docs/adr
 pattern_refs: docs/patterns
 # Language of the documents this skill writes.
 language: en
-```
+---
+
+# Tailoring: ddd-architect
+
+How this project applies domain-driven design. Read by the `ddd-architect` skill and the `ddd-reviewer`
+agent from the keys of the front matter above. Written by the `ddd-architect` skill: edit the values, keep
+the keys.
 
 ## Pattern choices
 

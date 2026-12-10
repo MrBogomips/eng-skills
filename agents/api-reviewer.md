@@ -32,6 +32,8 @@ never write.
 
 1. Read the tailoring. Without one, infer the contract path, the error format and the pagination from the code,
    and write "inferred" for Tailoring in the header line.
+   Its values are the keys of its YAML front matter. A file in the earlier form, with a fenced block of keys in
+   its body, is read as it is: say in the header that the skill will migrate it. Never write the file.
 2. Read the ADRs in force. An accepted ADR whose `realizes` lists a rule governs that rule where its scope says;
    a proposed ADR waives nothing.
 3. Read the contract file and every endpoint definition in the scope: route mappings, controllers, the

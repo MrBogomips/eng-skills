@@ -129,8 +129,8 @@ class ScaffoldTest(unittest.TestCase):
 
     def test_c4_records_policy_and_visibility(self):
         text = (scaffold("c4-security-policy", self.tmp.name) / ".eng-skills/cicd-pipelines.md").read_text()
-        self.assertIn("Security policy: report", text)
-        self.assertIn("Visibility: public", text)
+        self.assertIn("security_policy: report", text)
+        self.assertIn("visibility: public", text)
 
     def test_cross_area_scripts_pass(self):
         repo = scaffold("c1-optimize-monorepo", self.tmp.name)

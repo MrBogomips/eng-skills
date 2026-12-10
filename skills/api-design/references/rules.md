@@ -9,7 +9,7 @@ Severity: **high** breaks a consumer at runtime; **medium** lets a later change 
 guess; **low** costs clarity for those who read or generate from the contract.
 
 Fields: *Applies to* says where the rule applies and where it does not; *Variants* names the tailoring keys
-(`api-config` block) and the values that switch it (`—`: none); *Verified by* names the executable check of
+(front matter of the tailoring file) and the values that switch it (`—`: none); *Verified by* names the executable check of
 [checks.md](checks.md), or `review` with the criterion the reviewer applies.
 
 ## Contract and versions (`API-C`)

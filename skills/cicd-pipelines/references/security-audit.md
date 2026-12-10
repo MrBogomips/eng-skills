@@ -1,7 +1,7 @@
 # Security audit of the pipeline
 
 The audit covers the workflows, not the application code. What happens to each finding depends on the project's
-`Security policy` (see [configuration.md](configuration.md)).
+`security_policy` (see [configuration.md](configuration.md)).
 
 ## Policy levels
 

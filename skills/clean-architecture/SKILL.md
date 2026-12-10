@@ -29,6 +29,12 @@ name architecture; the line keeps the skill in reach for them in every session. 
 tailoring, offer to create it the same way: show the inferred values and ask about the uncertain ones; if the
 user declines, the review runs on inferred values and says so.
 
+The values are the keys of the file's YAML front matter; keep the keys you do not know, and the Pattern choices and
+notes in the body. A file in the earlier form, with the values in a fenced `ca-config` block, is rewritten with those
+keys in the front matter, every value and comment kept and the body left as it is, and the user is told; `modules`
+becomes a mapping, one `name: path` line each, and `domain_model` is quoted (`'yes'`, `'no'`). A review never
+rewrites it: it reads the earlier form and says the skill will migrate it.
+
 The tailoring chooses forms; it never waives a rule. A waiver is a decision, so it lives in an ADR.
 
 Pattern references live in the folder `pattern_refs` names (default `docs/patterns`): one file per adopted

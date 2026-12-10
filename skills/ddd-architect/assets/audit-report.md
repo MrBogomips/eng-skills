@@ -34,7 +34,7 @@ when every pattern has one form.}
 
 ## Proposed tailoring
 
-{The diff to `.eng-skills/ddd-architect.md`: `ddd-config` values and Pattern choices from the rows above.
+{The diff to `.eng-skills/ddd-architect.md`: front matter keys and Pattern choices from the rows above.
 Applied only on the user's yes.}
 
 ## Proposed pattern references

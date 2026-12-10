@@ -18,7 +18,12 @@ project's root.
 
 ## 1. Tailoring
 
-Read `.eng-skills/api-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. A review or a
+Read `.eng-skills/api-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
+keys of its YAML front matter; keep the keys you do not know. A file in the earlier form, with the values in a
+fenced `api-config` block, is rewritten by `python3 "${CLAUDE_SKILL_DIR}/scripts/api_contract.py" --config <path>
+migrate`, which keeps every key, value and comment: run it first, outside a review or a survey, and tell the user;
+a project copy of the script older than this skill's reads only the earlier form, so copy the new one over it
+(section 3, step 3). A review or a
 survey changes nothing in the project: when there is no tailoring, fill a draft from the template in a temporary
 folder outside it, pass that draft's absolute path with `--config`, and offer it to the user at the end. For a
 setup with no tailoring, create it from [assets/tailoring.md](assets/tailoring.md), filling what the repository

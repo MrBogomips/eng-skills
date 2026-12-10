@@ -62,22 +62,20 @@ Quotes go to Redis.
 """
 
 CONFIG_FRONTMATTER = """\
-# Tailoring: adr
-
-```adr-config
+---
 adr_dir: docs/adr
 archive_dir: docs/adr/archive
 index_file: README.md
 status_field: status
 rule_field: rule
 scope_field: scope
-```
+---
+
+# Tailoring: adr
 """
 
 CONFIG_BULLETS = """\
-# Tailoring: adr
-
-```adr-config
+---
 adr_dir: docs/adr
 archive_dir: docs/adr/archive
 index_file: README.md
@@ -85,7 +83,9 @@ status_field: Stato
 superseded_pattern: (?i)superat
 rule_field: none
 labels: ADR|Titolo|Stato|Regola|Ambito
-```
+---
+
+# Tailoring: adr
 """
 
 
@@ -129,12 +129,12 @@ Logs alone do not show cross-service latency.
 """
 
 CONFIG_SECTION = """\
-```adr-config
+---
 adr_dir: docs/adr
 status_field: Status
 rule_field: none
 template: docs/adr/0000-template.md
-```
+---
 """
 
 
@@ -146,7 +146,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(cfg["labels"], ["ADR", "Titolo", "Stato", "Regola", "Ambito"])
 
     def test_defaults_fill_missing_keys(self):
-        cfg = adr_index.parse_config("```adr-config\nadr_dir: decisions\n```\n")
+        cfg = adr_index.parse_config("---\nadr_dir: decisions\n---\n")
         self.assertEqual(cfg["archive_dir"], "decisions/archive")
         self.assertEqual(cfg["index_file"], "README.md")
 
@@ -210,7 +210,7 @@ class RobustnessTest(unittest.TestCase):
         self.assertTrue(repo.path("docs/adr/README.md").exists())
 
     def test_bad_regex_exits_2(self):
-        repo = self.make("```adr-config\nfile_pattern: ([\n```\n", {})
+        repo = self.make("---\nfile_pattern: '(['\n---\n", {})
         code, out = repo.run("check")
         self.assertEqual(code, 2)
         self.assertIn("adr.md", out)
