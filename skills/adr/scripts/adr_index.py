@@ -519,4 +519,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from trace_event import traced
+    sys.exit(traced("adr", __file__, main))

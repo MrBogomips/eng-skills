@@ -67,10 +67,16 @@ Python 3 for the bundled scripts (standard library only).
 
 ## Configuration
 
-`adr`, `api-design`, `cicd-pipelines` and `ddd-architect` keep their settings in `.eng-skills/<skill>.md` at
-the project root, created when the skill first designs or writes, never by a review. `technical-writing` and
+`adr`, `api-design`, `cicd-pipelines`, `ddd-architect` and `clean-architecture` keep their settings in
+`.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by a review.
+The settings are the keys of the file's YAML front matter; a file from an earlier version, with the settings in
+the body, is rewritten in this form the next time the skill runs, with every value kept. `technical-writing` and
 `docs-impact` read an optional `## Documentation` section in the project's `CLAUDE.md` or `AGENTS.md`: see
 their READMEs for the keys.
+
+When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the bundled scripts append one line
+per run to `eng-skills.jsonl` in it: the skill, the script, the start time, the duration and the outcome, nothing
+from the project. Without the variable they write nothing.
 
 ## Development
 

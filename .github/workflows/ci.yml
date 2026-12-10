@@ -1,8 +1,9 @@
 name: CI
 
 # Checks the plugin itself: the unit tests of the bundled scripts, the plugin manifest and components, and the
-# conformance of filierai.yml and PRINCIPLES.md with the shared interface contract. Every change runs every job: the repository is
-# one plugin and each job takes a few minutes at most, so no change detector would pay for itself.
+# conformance of filierai.yml, PRINCIPLES.md and the execution traces with the shared interface contract. Every
+# change runs every job: the repository is one plugin and each job takes a few minutes at most, so no change
+# detector would pay for itself.
 #
 # Public repository: pull requests from forks run here with a read-only token and no secrets. The workflow uses
 # `pull_request`, never `pull_request_target`, and checks out no code other than the pull request's own and the
@@ -67,6 +68,24 @@ jobs:
         uses: MrBogomips/filierai-hub@be6c08a50c93c91f446d491203cdae710f46906a # v0.3.0
         with:
           mode: plugin
+
+      # C9: every traced script writes one event where HARNESS_TRACE_DIR points; the hub checks their format.
+      - name: Run the traced scripts with a trace folder
+        env:
+          HARNESS_TRACE_DIR: ${{ github.workspace }}/.traces
+        run: |
+          for script in skills/adr/scripts/adr_index.py skills/api-design/scripts/api_contract.py \
+            skills/cicd-pipelines/scripts/ci_metrics.py skills/docs-impact/scripts/docs_impact.py \
+            skills/technical-writing/scripts/scan_leaks.py skills/technical-writing/scripts/check_fidelity.py; do
+            python3 "$script" --help > /dev/null
+          done
+          test "$(wc -l < .traces/eng-skills.jsonl)" -eq 6
+
+      - name: Format of the execution traces
+        uses: MrBogomips/filierai-hub@be6c08a50c93c91f446d491203cdae710f46906a # v0.3.0
+        with:
+          mode: traces
+          traces-path: .traces
 
   # The one check to require in branch rules: it fails when any job above failed or was cancelled.
   ci-ok:

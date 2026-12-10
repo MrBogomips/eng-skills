@@ -85,4 +85,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from trace_event import traced
+
+    # Exit 1 means no gh, no authentication or no runs: the measure could not run.
+    sys.exit(traced("cicd-pipelines", __file__, main, outcome=lambda code: "ok" if code in (0, None) else "not_run"))

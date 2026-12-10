@@ -2,7 +2,7 @@
 title: "Installa e configura eng-skills"
 description: "Come installare il plugin eng-skills e configurarlo per un progetto, secondo quanto descritto nel README del repository."
 source: "README.md"
-sourceHash: "sha256:845042b74c53ba382935acb9085c0d22babe764ed69347460f2ce198e760aadd"
+sourceHash: "sha256:92cfa9b4f0fd091f371bb38fb90895cb41defd49e6d4cd885a583527e398102c"
 ---
 
 ## Installazione
@@ -34,9 +34,15 @@ Python 3 per gli script inclusi (solo libreria standard).
 
 ## Configurazione
 
-`adr`, `api-design`, `cicd-pipelines` e `ddd-architect` tengono le loro impostazioni in `.eng-skills/<skill>.md` nella
-radice del progetto, creato quando lo skill progetta o scrive per la prima volta, mai da una review.
-`technical-writing` e `docs-impact` leggono una sezione facoltativa `## Documentation` nel `CLAUDE.md` o
+`adr`, `api-design`, `cicd-pipelines`, `ddd-architect` e `clean-architecture` tengono le loro impostazioni in
+`.eng-skills/<skill>.md` nella radice del progetto, creato quando lo skill progetta o scrive per la prima volta, mai
+da una review. Le impostazioni sono le chiavi del front matter YAML del file; un file di una versione precedente,
+con le impostazioni nel corpo, viene riscritto in questa forma alla prossima esecuzione dello skill, con tutti i
+valori. `technical-writing` e `docs-impact` leggono una sezione facoltativa `## Documentation` nel `CLAUDE.md` o
 `AGENTS.md` del progetto: per le chiavi vedi i loro README.
+
+Quando la variabile d'ambiente `HARNESS_TRACE_DIR` indica una cartella con percorso assoluto, gli script inclusi
+aggiungono una riga per esecuzione a `eng-skills.jsonl` in quella cartella: lo skill, lo script, l'ora di inizio, la
+durata e l'esito, nulla del progetto. Senza la variabile non scrivono nulla.
 
 Questa pagina riporta le sezioni di installazione e configurazione del [README](https://github.com/MrBogomips/eng-skills#readme) del repository.
