@@ -14,6 +14,8 @@ Severity: **high** breaks consistency or correctness at runtime; **medium** lets
 Fields: *Applies to* says where the rule applies and where it does not; *Variants* names the tailoring key and
 the values that switch it (`—`: none); *Verified by* says how it is checked: `review` is the reviewer's reading,
 with the criterion when the rule text does not already give it; `architecture tests` when the project has them.
+Architecture tests are code, not the model's reading (EFF-4): they run with the unit tests, selected by the same
+change scope (EFF-1), and in full on the integration branch.
 
 ## Dependency rule
 
@@ -22,7 +24,7 @@ with the criterion when the rule text does not already give it; `architecture te
 | CA-D1 | medium | The domain depends on nothing outside itself: no persistence attributes or types, no web or infrastructure types in domain classes. | Domain classes. With `domain_model: no`, the classes that hold the business rules. | — | architecture tests, or review |
 | CA-D2 | medium | The application layer depends on abstractions only: no database driver error codes, ORM exceptions or concrete clients; infrastructure translates them into outcomes the application owns. | Handlers, application services, consumers. Not to infrastructure adapters. | — | review: driver or ORM types in application code. |
 | CA-D3 | medium | An external system is reached through a port the application owns, implemented by an adapter in infrastructure. | Calls to systems outside the process: mail, payment, storage, other services. Not to the module's own database. | — | review |
-| CA-D4 | low | Layer dependencies inside a module are checked by architecture tests, not only the edges between modules. | Projects with more than one layer per module. | — | review: the architecture tests cover layers. |
+| CA-D4 | low | Layer dependencies inside a module are checked by architecture tests, not only the edges between modules. Realizes EFF-4. | Projects with more than one layer per module. | — | review: the architecture tests cover layers. |
 
 ## Application layer
 

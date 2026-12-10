@@ -42,6 +42,10 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/docs_impact.py" --repo . [--base main] [opt
 
 What the report contains, and GitHub Pages detection: [references/github-pages.md](references/github-pages.md).
 
+The scan is sized to the change: the script reads the diff against `--base` and does the matching (EFF-1, EFF-4),
+and your judgment in step 3 covers only what it reports. Sections the diff does not reach are not checked here: the
+fuller check is the same scan with `--base` at the previous release, before a release. Say which base you used.
+
 ## 3. Add the judgment the scanner cannot
 
 Read the report, then `git diff <base>...HEAD` and the sections the report names. Append a `## Assessment`

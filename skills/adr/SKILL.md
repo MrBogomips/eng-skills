@@ -115,7 +115,8 @@ Check the draft against the quality criteria and propose the changes, criterion 
 
 ## 5. Reviewing the whole register
 
-Run `adr_index.py check` when the tailoring file exists. Check the wiring too: the `AGENTS.md` section and
+Run `adr_index.py check` when the tailoring file exists. It is a script, not the model reading every ADR (EFF-4),
+and it reads the whole register: it is cheap enough that it is never reduced to the changed ADRs. Check the wiring too: the `AGENTS.md` section and
 the pointers in project skills and agents still name the indexes and areas in force; propose the fixes as
 diffs. Then hand the review to the `adr-reviewer` agent
 with the register path, the tailoring file's path when there is one, and the check's output. The agent

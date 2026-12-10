@@ -9,8 +9,9 @@ Severity: **high** breaks a consumer at runtime; **medium** lets a later change 
 guess; **low** costs clarity for those who read or generate from the contract.
 
 Fields: *Applies to* says where the rule applies and where it does not; *Variants* names the tailoring keys
-(front matter of the tailoring file) and the values that switch it (`—`: none); *Verified by* names the executable check of
-[checks.md](checks.md), or `review` with the criterion the reviewer applies.
+(front matter of the tailoring file) and the values that switch it (`—`: none); *Verified by* names the executable
+check of [checks.md](checks.md), or `review` with the criterion the reviewer applies. A rule that realizes one of
+the shared efficiency patterns for verifications cites it by ID (`EFF-1` to `EFF-6`).
 
 ## Contract and versions (`API-C`)
 
@@ -20,6 +21,7 @@ Fields: *Applies to* says where the rule applies and where it does not; *Variant
 | API-C2 | high | A breaking change of the contract is a new version under the version policy, caught by comparison with the integration branch before the merge. | Every change to the contract file. | `version_policy`: `info-version`, `url-path`; `base_ref`: free | check `contract-compat` |
 | API-C3 | medium | Consumers generate their types and mocks from the contract file at its declared path; no hand-written copy of the API types lives beside it. | Repositories and consumers that call the API from typed code. Not a consumer the project does not own. | — | review: a client type, DTO copy or mock written by hand for an operation of the contract |
 | API-C4 | low | An operation, parameter or field is marked `deprecated` in the contract for at least one release before it is removed. | Removals from a published contract. Not changes still unreleased on the branch. | `version_policy`: `info-version`, `url-path` | review: a removal in the diff whose element was not deprecated in the base contract |
+| API-C5 | medium | The contract checks run on every pull request whose diff can change the contract: the sources the generator reads (the API project and what it references), the contract file, the tailoring, the checks' script and the pipeline file; a path the selection does not know, or a diff that cannot be computed, runs them. Every push to the integration branch runs them in full. Realizes EFF-1. | Pipelines that select jobs by changed paths. Not a pipeline that runs the checks on every change. | — | review: a path filter or change detector that leaves out one of those inputs, skips the checks on an unknown path or a failed diff, or skips them on the integration branch |
 
 ## Style (`API-S`)
 
