@@ -36,8 +36,9 @@ question. Write only keys whose value is known; leave the others out, never a `{
 meaning: [references/configuration.md](references/configuration.md).
 
 The keys live in the file's YAML front matter; keep the keys you do not know. A file in the earlier form (one
-`- Key: value` bullet per key in the body) is rewritten into the front matter, every value and note kept, as
-configuration.md says, and the user is told.
+`- Key: value` bullet per key in the body) is rewritten into the front matter when the skill writes the pipeline,
+every value and note kept, as configuration.md says, and the user is told. A review that changes no workflow reads
+the earlier form as it is and offers the migration at the end.
 
 - **`security_policy`** (`enforce` | `report` | `ignore`): if none is recorded, it is part of that question, with
   the offer to record the answer. With no answer, use `report` and say so, without writing it to the file.

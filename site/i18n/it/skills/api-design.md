@@ -2,7 +2,7 @@
 title: "Skill api-design: contratti OpenAPI"
 description: "Tiene il contratto OpenAPI di un servizio REST come file generato dal codice e controllato in CI, e rivede o analizza l'API in report fissi."
 source: "skills/api-design/README.md"
-sourceHash: "sha256:ef8bdf881a7961d6841609024bef066e3b2639a7f9559e41c175362073590bb8"
+sourceHash: "sha256:22b087d3c1c74dacd032acd4acac52aafc0c5620ec9d55e89230ee8e2c110cc6"
 ---
 
 Tiene il contratto di un servizio REST in un unico file OpenAPI versionato, generato dal codice, e lo
@@ -37,9 +37,13 @@ girano nell'agente `api-reviewer`, indipendente da chi ha scritto il codice.
 
 - **File di tailoring**: `.eng-skills/api-design.md`: percorso del contratto, comando di rigenerazione, branch
   di integrazione, politica di versione, formato degli errori, paginazione, idempotenza. Lo leggono anche i
-  controlli; le deroghe stanno negli ADR.
+  controlli; le deroghe stanno negli ADR. I valori sono le chiavi del suo front matter YAML; un file di una
+  versione precedente viene riscritto in questa forma, con tutti i valori, da `api_contract.py migrate`, e la copia
+  dello script nel progetto viene sostituita con quella nuova.
 - **Controlli**, eseguiti nella CI del progetto da una sua copia di `api_contract.py`: `contract-drift`,
   `contract-compat` e `error-format`. Ognuno esce con 0 se passa, 1 se fallisce, 2 se non è stato eseguito.
+  Girano su ogni pull request le cui modifiche possono toccare il contratto, e su ogni push sul branch di
+  integrazione.
 - **Report di review**: rilievi con severità, ID della regola, `path:line` e correzione, esiti dei controlli,
   mentoring, punti di forza, deroghe, decisioni necessarie, copertura e un blocco YAML dei rilievi.
 - **Report di survey**: una riga per ogni operazione che il codice espone, ogni modo in cui costruisce un corpo

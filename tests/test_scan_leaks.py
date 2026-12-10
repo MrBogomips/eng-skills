@@ -15,6 +15,8 @@ sys.path.insert(0, str(SCRIPTS))
 
 import scan_leaks  # noqa: E402
 
+os.environ.pop("HARNESS_TRACE_DIR", None)  # scripts run by these tests record no trace
+
 
 def scan(name, source, **kwargs):
     """Scan an in-memory file and return (line, match, rule) tuples."""

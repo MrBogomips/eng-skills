@@ -10,7 +10,8 @@ Follows version 0.4 of the shared plugin interface contract (principles 0.5, tax
 
 - Tailoring files keep their values in the YAML front matter. The `adr`, `api-design`, `ddd-architect`,
   `clean-architecture` and `cicd-pipelines` skills rewrite a file of the earlier form (a fenced block, or one
-  bullet per key for `cicd-pipelines`) the next time they run, keeping every value, and say so.
+  bullet per key for `cicd-pipelines`) the next time they write, keeping every value, and say so; a review only
+  offers the migration.
   `adr_index.py` and `api_contract.py` read only the front matter and have a `migrate` command; a project that
   keeps a copy of `api_contract.py` replaces it with the new one after migrating.
 - `cicd-pipelines` keys are now `security_policy`, `cost_context`, `required_checks`, `platforms` and

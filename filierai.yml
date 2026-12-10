@@ -78,7 +78,8 @@ known_deviations:
     closed_by: an event for the skill's run, written by a script the skill calls when it ends
   - skill: api-design
     capability: C9
-    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
+    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event;
+      the project's own copy of api_contract.py, which runs in the project's CI, records nothing
     closed_by: an event for the skill's run, written by a script the skill calls when it ends
   - skill: cicd-pipelines
     capability: C9

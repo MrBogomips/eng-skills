@@ -40,6 +40,8 @@ ask for a design that breaks a rule, the skill builds it and records the waiver 
 - **Tailoring file**: `.eng-skills/ddd-architect.md`, or the path the project's `AGENTS.md` / `CLAUDE.md`
   gives, created on first use from what the repository shows: stack, topology, modules and pattern choices.
   Before a review without one, the skill offers to create it.
+  The values are the keys of its YAML front matter; a file from an earlier version is rewritten into that form,
+  with every value kept, the next time the skill writes.
 - **Strategic design**: one document with fixed sections, from subdomains and bounded contexts to the
   context map, the aggregates and the decisions to record.
 - **Review report**: a table with severity, rule ID, `path:line` and fix, a mentoring note per finding (why it

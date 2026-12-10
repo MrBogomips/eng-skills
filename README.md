@@ -70,7 +70,8 @@ Python 3 for the bundled scripts (standard library only).
 `adr`, `api-design`, `cicd-pipelines`, `ddd-architect` and `clean-architecture` keep their settings in
 `.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by a review.
 The settings are the keys of the file's YAML front matter; a file from an earlier version, with the settings in
-the body, is rewritten in this form the next time the skill runs, with every value kept. `technical-writing` and
+the body, is rewritten in this form the next time the skill writes, with every value kept; a review only offers
+it. `technical-writing` and
 `docs-impact` read an optional `## Documentation` section in the project's `CLAUDE.md` or `AGENTS.md`: see
 their READMEs for the keys.
 

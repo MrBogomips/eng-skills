@@ -1,6 +1,7 @@
 """Regression tests for the final whole-branch review of docs-impact."""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,8 @@ from diff_terms import Term  # noqa: E402
 from doc_sections import Section  # noqa: E402
 from impact import match, undocumented  # noqa: E402
 from pages import PagesSite, page_url  # noqa: E402
+
+os.environ.pop("HARNESS_TRACE_DIR", None)  # scripts run by these tests record no trace
 
 CLI = SCRIPTS / "docs_impact.py"
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]

@@ -14,8 +14,9 @@ chose.
 Pipelines get slow and costly in ways a quick rewrite does not catch: a path filter that runs nothing for a
 folder nobody listed, caches saved from every pull request, gains claimed without a measure. This skill
 measures the real runs first, scopes jobs to the changed paths only when the repository needs it and fails
-open on unknown paths, writes caches only from the integration branch, and says when the pipeline is worth
-looking at again.
+open on unknown paths, writes caches only from the integration branch, sets how deep the verification goes on each
+branch (always the fullest before a promotion to production), has the scheduled run verify only what changed since
+its last success, and says when the pipeline is worth looking at again.
 
 ## Usage
 
@@ -36,7 +37,9 @@ wrote, and each open choice is marked as an assumption.
 
 - **Tailoring file**: `.eng-skills/cicd-pipelines.md`, or the path the project's `AGENTS.md` / `CLAUDE.md`
   gives, created on first use: security policy (`enforce`, `report` or `ignore`; `report` when you do not
-  choose), cost context, required checks, platforms. Only known values are written.
+  choose), cost context, required checks, platforms, and the role of each branch with how deep its verification
+  goes. Only known values are written, as keys of the file's YAML front matter; a file from an earlier version is
+  rewritten into that form, with every value kept, the next time the skill writes.
 - **Run metrics**: the bundled `ci_metrics.py` script reads the repository's recent runs (50 by default)
   through `gh` and reports job durations, queue time, minutes estimated from job durations, duplicate runs,
   and jobs skipped on a pull request that failed after merge. The "before" report goes into the proposal

@@ -22,8 +22,10 @@ target project's root, where the script runs. `adr_index.py` below stands for
 Read the project's tailoring file: `.eng-skills/adr.md`, or the path its `AGENTS.md` / `CLAUDE.md` gives;
 that path is the `--config` of every script call. The values are the keys of the file's YAML front matter;
 keep the keys you do not know. A file in the earlier form, with the values in a fenced `adr-config` block, is
-rewritten by `adr_index.py migrate`, which keeps every key, value and comment: run it before anything else, and
-tell the user the file was migrated. If there is none, create `.eng-skills/adr.md` from
+rewritten by `adr_index.py migrate`, which keeps every key, value and comment. When the skill writes (an ADR, the
+index, the register's setup), run it on the file first and tell the user; a review leaves the file as it is:
+migrate a copy in a temporary folder, pass that copy with `--config`, and offer the migration at the end. If there
+is none, create `.eng-skills/adr.md` from
 [assets/tailoring.md](assets/tailoring.md), filling every value the repository shows:
 
 - `adr_dir`: the folder that already holds ADRs (`docs/adr`, `docs/decisions`, `adr/`…); `archive_dir`

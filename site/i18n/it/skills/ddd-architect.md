@@ -2,7 +2,7 @@
 title: "Skill ddd-architect: architetture domain-driven"
 description: "Progetta architetture domain-driven, dai bounded context agli aggregati, e rivede il codice con un catalogo di regole DDD in report confrontabili."
 source: "skills/ddd-architect/README.md"
-sourceHash: "sha256:48b87e5189904a11681bb0fda2738879628e991e04066531d36f8d52ef91d70b"
+sourceHash: "sha256:053196299aef6d2d2bd2c95e676bdfdb630cc5fe021b6493912bbeae70e57dc7"
 ---
 
 Progetta architetture domain-driven, dai bounded context di un sistema agli aggregati di un modulo, e rivede
@@ -43,6 +43,8 @@ ADR proposto.
 - **File di tailoring**: `.eng-skills/ddd-architect.md`, o il percorso indicato dall'`AGENTS.md` /
   `CLAUDE.md` del progetto, creato al primo uso da ciò che il repository mostra: stack, topologia, moduli e
   scelte di pattern. Prima di una review senza tailoring, lo skill propone di crearlo.
+  I valori sono le chiavi del suo front matter YAML; un file di una versione precedente viene riscritto in questa
+  forma, con tutti i valori, la prossima volta che lo skill scrive.
 - **Design strategico**: un unico documento con sezioni fisse, dai sottodomini e dai bounded context fino
   alla context map, agli aggregati e alle decisioni da registrare.
 - **Report di review**: una tabella con severità, ID della regola, `path:line` e correzione, una nota di

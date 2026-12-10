@@ -1,11 +1,14 @@
 """End-to-end tests for skills/docs-impact/scripts/docs_impact.py."""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+os.environ.pop("HARNESS_TRACE_DIR", None)  # scripts run by these tests record no trace
 
 CLI = Path(__file__).resolve().parents[1] / "skills" / "docs-impact" / "scripts" / "docs_impact.py"
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]

@@ -22,8 +22,9 @@ the skill does not know are kept as they are.
 
 ### The earlier form
 
-Before version 0.12.0 the file held one bullet per key in its body. On first read, the skill rewrites such a file
-with the keys in the front matter, keeps every value and the notes, and tells the user:
+Before version 0.12.0 the file held one bullet per key in its body. When the skill writes the pipeline, it rewrites
+such a file with the keys in the front matter, keeps every value and the notes, and tells the user; a review reads
+it as it is and offers the migration:
 
 | Bullet | Key | Conversion |
 |---|---|---|

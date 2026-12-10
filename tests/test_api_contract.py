@@ -18,6 +18,8 @@ sys.path.insert(0, str(SCRIPTS))
 
 import api_contract  # noqa: E402
 
+os.environ.pop("HARNESS_TRACE_DIR", None)  # scripts run by these tests record no trace
+
 TAILORING = """\
 ---
 style: rest

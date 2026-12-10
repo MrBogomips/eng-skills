@@ -18,6 +18,8 @@ from ci_support import (  # noqa: E402
     FIXTURES, SCRIPTS, install_fake_gh, load, path_with, read_calls,
 )
 
+os.environ.pop("HARNESS_TRACE_DIR", None)  # scripts run by these tests record no trace
+
 metrics = load("metrics")
 gh_source = load("gh_source")
 ci_metrics = load("ci_metrics")

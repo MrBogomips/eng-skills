@@ -29,9 +29,10 @@ it the same way: show the inferred values and ask about the uncertain ones; if t
 runs on inferred values and says so. The reviewer never writes the file.
 
 The values are the keys of the file's YAML front matter; keep the keys you do not know, and the Pattern choices and
-notes in the body. A file in the earlier form, with the values in a fenced `ddd-config` block, is rewritten with
-those keys in the front matter, every value and comment kept and the body left as it is, and the user is told;
-`modules` becomes a mapping, one `name: path` line each.
+notes in the body. A file in the earlier form, with the values in a fenced `ddd-config` block, is rewritten when the
+skill designs or writes: those keys go to the front matter, every value and comment kept and the body left as it
+is, and the user is told; `modules` becomes a mapping, one `name: path` line each. A review or an audit leaves the
+file as it is, reads the earlier form, and offers the migration at the end.
 
 Pattern references live in the folder `pattern_refs` names (default `docs/patterns`): one file per adopted
 pattern, in the shape of [assets/pattern-reference.md](assets/pattern-reference.md). Before a review or a design,

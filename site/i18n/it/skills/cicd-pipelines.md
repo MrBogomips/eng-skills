@@ -2,7 +2,7 @@
 title: "Skill cicd-pipelines: pipeline CI/CD"
 description: "Progetta e ottimizza pipeline CI/CD, GitHub Actions per prima, per un feedback più rapido sulle pull request e meno minuti fatturati."
 source: "skills/cicd-pipelines/README.md"
-sourceHash: "sha256:d2c653cd72b0841b61dfe36dc644ad834077a1fa2ba7074e7c3b4bcfe798f1cb"
+sourceHash: "sha256:71cc584607e3b7968e6e6d62f22c03013f73befceca2da19c4db168488e9daa5"
 ---
 
 Progetta una nuova pipeline CI/CD od ottimizza una esistente, GitHub Actions per prima, puntando al tempo di
@@ -16,7 +16,9 @@ Le pipeline diventano lente e costose in modi che una riscrittura veloce non cog
 che non esegue nulla per una cartella che nessuno ha elencato, cache salvate da ogni pull request, guadagni
 dichiarati senza una misura. Lo skill misura prima le esecuzioni reali, limita i job ai percorsi modificati
 solo quando il repository ne ha bisogno ed esegue tutto sui percorsi sconosciuti, scrive le cache solo dal
-branch di integrazione e dice quando conviene riguardare la pipeline.
+branch di integrazione, stabilisce quanto è profonda la verifica su ogni branch (sempre la più completa prima di
+una promozione in produzione), fa verificare alla corsa programmata solo ciò che è cambiato dal suo ultimo successo
+e dice quando conviene riguardare la pipeline.
 
 ## Uso
 
@@ -37,8 +39,10 @@ proposta insieme ai workflow scritti, e ogni scelta aperta è segnata come ipote
 
 - **File di tailoring**: `.eng-skills/cicd-pipelines.md`, o il percorso indicato dall'`AGENTS.md` /
   `CLAUDE.md` del progetto, creato al primo uso: policy di sicurezza (`enforce`, `report` o `ignore`;
-  `report` se non scegli), contesto dei costi, check richiesti, piattaforme. Vengono scritti solo i valori
-  noti.
+  `report` se non scegli), contesto dei costi, check richiesti, piattaforme, e il ruolo di ogni branch con la
+  profondità della sua verifica. Vengono scritti solo i valori noti, come chiavi del front matter YAML del file;
+  un file di una versione precedente viene riscritto in questa forma, con tutti i valori, la prossima volta che
+  lo skill scrive.
 - **Metriche delle esecuzioni**: lo script incluso `ci_metrics.py` legge le esecuzioni recenti del
   repository (50 se non indicato altro) tramite `gh` e riporta le durate dei job, il tempo in coda, i minuti
   stimati dalle durate dei job, le esecuzioni duplicate e i job saltati in una pull request che sono falliti
