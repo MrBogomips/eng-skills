@@ -4,9 +4,9 @@
 # Every skill declares C1, C2 when it has a rule catalogue, and C3 when it has pattern cards and per-pattern code
 # references. Where a declared capability is not yet met in full, known_deviations says what is missing and the
 # change that will close it.
-contract: "0.3"
-principles: "0.3"
-taxonomy: "0.5"
+contract: "0.4"
+principles: "0.5"
+taxonomy: "0.6"
 skills:
   adr:
     capabilities: [C1, C2]
@@ -25,9 +25,9 @@ skills:
       - tactical.entities-values
       - tactical.domain-events
       - tactical.domain-services
-      - tactical.persistence
+      - persistence.data-access
       - tactical.read-side
-      - tactical.concurrency
+      - persistence.concurrency
       - testing.architecture
   clean-architecture:
     capabilities: [C1, C2, C3]

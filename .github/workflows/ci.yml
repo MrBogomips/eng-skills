@@ -64,7 +64,7 @@ jobs:
       # PRINCIPLES.md against its source, and the plugin working on its own. Exit 0 passes, with the checks
       # it could not run reported as not run; 1 fails.
       - name: Conformance with the interface contract
-        uses: MrBogomips/filierai-hub@4061813e84d3de23f5e19bd0c027489df97ab50a # v0.2.0
+        uses: MrBogomips/filierai-hub@be6c08a50c93c91f446d491203cdae710f46906a # v0.3.0
         with:
           mode: plugin
 
