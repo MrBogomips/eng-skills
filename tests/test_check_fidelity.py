@@ -12,6 +12,9 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "skills" / "technical-writing" /
 sys.path.insert(0, str(SCRIPTS))
 
 import check_fidelity  # noqa: E402
+import os
+
+os.environ.pop("HARNESS_TRACE_DIR", None)  # scripts run by these tests record no trace
 
 
 def items(text, kind=None):

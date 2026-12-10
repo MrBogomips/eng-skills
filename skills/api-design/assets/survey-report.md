@@ -42,7 +42,7 @@ pagination, idempotency keys, contract checks.}
 
 ## Proposed tailoring
 
-{The `api-config` values the rows above support, as a diff to `.eng-skills/api-design.md`. Applied only on the
+{The front matter keys the rows above support, as a diff to `.eng-skills/api-design.md`. Applied only on the
 user's yes.}
 
 ## Coverage

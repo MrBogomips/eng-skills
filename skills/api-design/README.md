@@ -34,9 +34,12 @@ run in the `api-reviewer` agent, independent of whoever wrote the code.
 ## Inputs and outputs
 
 - **Tailoring file**: `.eng-skills/api-design.md`: contract path, regenerate command, integration branch,
-  version policy, error format, pagination, idempotency. The checks read it too; waivers live in ADRs.
+  version policy, error format, pagination, idempotency. The checks read it too; waivers live in ADRs. The
+  values are the keys of its YAML front matter; a file from an earlier version is rewritten into that form, with
+  every value kept, by `api_contract.py migrate`, and the project's copy of the script is replaced with the new one.
 - **Checks**, run in the project's CI from its own copy of `api_contract.py`: `contract-drift`,
-  `contract-compat` and `error-format`. Each exits 0 passed, 1 failed or 2 not run.
+  `contract-compat` and `error-format`. Each exits 0 passed, 1 failed or 2 not run. They run on every pull
+  request whose changes can reach the contract, and on every push to the integration branch.
 - **Review report**: findings with severity, rule ID, `path:line` and fix, check outcomes, mentoring, strengths,
   waivers, decisions needed, coverage, and a YAML findings block.
 - **Survey report**: one row per operation the code exposes, every way it builds an error body, no findings.

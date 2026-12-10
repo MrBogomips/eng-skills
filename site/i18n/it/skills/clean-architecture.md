@@ -2,7 +2,7 @@
 title: "Skill clean-architecture: architettura pulita"
 description: "Rivede l'architettura applicativa (regola di dipendenza, SOLID) e orienta il nuovo codice lontano dagli anti-pattern della casa."
 source: "skills/clean-architecture/README.md"
-sourceHash: "sha256:a088b9850747e153dd910f527e71ac6844a6f34f8377e55e99ef9703d1ad6524"
+sourceHash: "sha256:34e117ad51929bba87454bda0a17c219922c73855092a19baec9dd8edcc7f504"
 ---
 
 Rivede l'architettura attorno a un dominio o a un codebase CRUD secondo regole a severità fisse: regola di
@@ -40,6 +40,8 @@ di `ddd-reviewer`, e una review generale dell'architettura le esegue entrambe.
 - **File di tailoring**: `.eng-skills/clean-architecture.md`, o il percorso indicato dall'`AGENTS.md` /
   `CLAUDE.md` del progetto: stack, struttura, moduli, se il codice ha un modello di dominio e le forme che il
   progetto ha scelto per pipeline, unit of work e porte. Le deroghe stanno negli ADR, non qui.
+  I valori sono le chiavi del suo front matter YAML; un file di una versione precedente viene riscritto in questa
+  forma, con tutti i valori, la prossima volta che lo skill scrive.
 - **Report di review**: una tabella dei rilievi con severità, ID della regola, `path:line` e correzione; una
   nota di mentoring per ogni rilievo (perché conta qui, il passo successivo); i punti di forza da mantenere; i
   casi che un ADR accettato ammette in deroga con `realizes`; le decisioni necessarie; ciò che è stato letto.

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Checks and inventory of a project's OpenAPI contract, driven by its api-design tailoring.
 
-The tailoring file (`.eng-skills/api-design.md` by default) holds a fenced `api-config` block of
-`key: value` lines. The project keeps a copy of this script and runs it in CI, with no plugin installed.
+The tailoring file (`.eng-skills/api-design.md` by default) holds the values in its YAML front
+matter, one `key: value` line each. The project keeps a copy of this script and runs it in CI, with no plugin installed.
 
 Usage, from the project root:
     python3 api_contract.py [--root DIR] [--config FILE] config      # the tailoring values, as JSON
+    python3 api_contract.py [--root DIR] [--config FILE] migrate     # earlier ```api-config block to front matter
     python3 api_contract.py [--root DIR] [--config FILE] [--restore] drift   # contract file = what the code exposes
     python3 api_contract.py [--root DIR] [--config FILE] [--base REF] compat   # no breaking change against base_ref
     python3 api_contract.py [--root DIR] [--config FILE] errors      # error responses in the one format
@@ -28,6 +29,7 @@ import tempfile
 from pathlib import Path
 
 DEFAULT_CONFIG = ".eng-skills/api-design.md"
+CONFIG_BLOCK = "api-config"  # the earlier form of the tailoring, which migrate converts
 PASSED, FAILED, NOT_RUN = 0, 1, 2
 REQUIRED = ("contract_source", "contract_path", "base_ref", "version_policy", "error_media_type")
 CHOICES = {
@@ -40,26 +42,125 @@ OASDIFF_ERR = 3
 
 
 class ConfigError(Exception):
-    """The tailoring file has no `api-config` block or an invalid value."""
+    """The tailoring file has no front matter or an invalid value."""
 
 
 class NotRun(Exception):
     """The check could not reach a verdict."""
 
 
-def parse_config(text: str) -> dict:
-    match = re.search(r"```api-config\n(.*?)```", text, re.S)
+# --- tailoring file: YAML front matter ------------------------------------------------------------
+# The same code is in adr_index.py and api_contract.py: each script stays a single file a project can copy.
+
+_PLAIN = re.compile(r"[A-Za-z0-9_./][A-Za-z0-9_./ +-]*")
+_RESERVED = {"true", "false", "yes", "no", "on", "off", "null", "~"}
+
+
+def split_front_matter(text: str) -> tuple[str | None, str]:
+    """(front matter, body); front matter is None when the file does not start with one."""
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].rstrip("\r\n") != "---":
+        return None, text
+    for number in range(1, len(lines)):
+        if lines[number].rstrip("\r\n") == "---":
+            return "".join(lines[1:number]), "".join(lines[number + 1:])
+    return None, text
+
+
+def _unquote(value: str) -> str:
+    if value.startswith("'"):
+        end = value.rfind("'")
+        return value[1:end].replace("''", "'") if end > 0 else value
+    if value.startswith('"'):
+        end = value.rfind('"')
+        inner = value[1:end] if end > 0 else value[1:]
+        return re.sub(r'\\(["\\])', r"\1", inner)
+    return re.sub(r"\s+#.*$", "", value).strip()
+
+
+def parse_front_matter(front: str) -> dict:
+    """Top-level `key: value` pairs of a front matter, values as strings; nested lines are skipped."""
+    values = {}
+    for raw in front.splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#") or raw[0] in " \t-":
+            continue
+        key, sep, value = raw.partition(":")
+        if not sep or not re.fullmatch(r"[A-Za-z0-9_-]+", key.strip()):
+            raise ConfigError(f"not a key: value line in the front matter: {raw!r}")
+        values[key.strip()] = _unquote(value.strip())
+    return values
+
+
+def yaml_scalar(value: str) -> str:
+    """The value as a YAML scalar that reads back as the same string."""
+    if _PLAIN.fullmatch(value) and value.lower() not in _RESERVED and not value.endswith(" "):
+        return value
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _fenced_block(text: str, name: str) -> re.Match | None:
+    return re.search(r"```" + re.escape(name) + r"\n(.*?)```\n?", text, re.S)
+
+
+def read_tailoring(text: str, block: str) -> dict:
+    """The keys of a tailoring file's front matter. The earlier fenced-block form is refused."""
+    front, _ = split_front_matter(text)
+    if front is not None:
+        return parse_front_matter(front)
+    if _fenced_block(text, block):
+        raise ConfigError(f"tailoring file in the earlier form (```{block} block): run the migrate command")
+    raise ConfigError("no YAML front matter in the tailoring file")
+
+
+def migrate_tailoring(text: str, block: str) -> str | None:
+    """The file rewritten with its fenced block as front matter, every key, value and comment kept.
+    None when there is nothing to migrate (already front matter, or no block)."""
+    if split_front_matter(text)[0] is not None:
+        return None
+    match = _fenced_block(text, block)
     if not match:
-        raise ConfigError("no ```api-config block in the tailoring file")
-    cfg = {}
+        return None
+    front = []
     for raw in match.group(1).splitlines():
-        line = re.sub(r"\s+#.*$", "", raw).strip()
+        line = raw.strip()
         if not line or line.startswith("#"):
+            front.append(line)
             continue
         key, sep, value = line.partition(":")
         if not sep:
             raise ConfigError(f"not a key: value line: {raw!r}")
-        cfg[key.strip()] = value.strip()
+        comment = re.search(r"\s+(#.*)$", value)
+        value = value[:comment.start()] if comment else value
+        entry = f"{key.strip()}: {yaml_scalar(value.strip())}"
+        front.append(f"{entry}  {comment.group(1)}" if comment else entry)
+    body = (text[:match.start()] + text[match.end():]).lstrip("\n")
+    body = re.sub(r"\n{3,}", "\n\n", body)
+    return "---\n" + "\n".join(front).strip("\n") + "\n---\n\n" + body
+
+
+def run_migrate(config: Path, block: str) -> int:
+    """The migrate command: rewrite a tailoring file of the earlier form in place."""
+    try:
+        text = config.read_text(encoding="utf-8")
+        new = migrate_tailoring(text, block)
+        if new is not None:
+            with open(config, "w", encoding="utf-8", newline="") as out:
+                out.write(new)
+    except FileNotFoundError:
+        print(f"tailoring file not found: {config}")
+        return 2
+    except (ConfigError, OSError, UnicodeDecodeError) as error:
+        print(f"{config}: {error}")
+        return 2
+    if new is None:
+        print(f"{config}: nothing to migrate (already in front matter form, or no ```{block} block)")
+    else:
+        print(f"{config}: ```{block} block moved to the YAML front matter, every key and value kept")
+    return 0
+
+
+def parse_config(text: str) -> dict:
+    cfg = read_tailoring(text, CONFIG_BLOCK)
     missing = [k for k in REQUIRED if not cfg.get(k)]
     if missing:
         raise ConfigError(f"missing keys: {', '.join(missing)}")
@@ -373,10 +474,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--restore", action="store_true",
                         help="drift: put the contract file back as it was (for reviews, which change nothing)")
     parser.add_argument("--contract", help="contract file, relative to the root; lets inventory run with no tailoring")
-    parser.add_argument("command", choices=["config", *COMMANDS])
+    parser.add_argument("command", choices=["config", "migrate", *COMMANDS])
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
     config = root / args.config
+    if args.command == "migrate":
+        return run_migrate(config, CONFIG_BLOCK)
     try:
         cfg = parse_config(config.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -405,4 +508,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        from trace_event import traced
+    except ImportError:  # the project's own copy runs alone, untraced
+        sys.exit(main())
+    sys.exit(traced("api-design", __file__, main))

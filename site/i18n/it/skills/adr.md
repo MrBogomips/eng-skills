@@ -2,7 +2,7 @@
 title: "Skill adr: registri delle decisioni"
 description: "Scrive gli ADR nel modello del progetto e tiene pulito il registro: archivio per le decisioni superate e un indice di una riga per ADR."
 source: "skills/adr/README.md"
-sourceHash: "sha256:43a8b5fb849263598e183cb5ce5d6a0fa4c831807a07ebcee4ac786a1494ebe8"
+sourceHash: "sha256:a50ba0ed93f30a4c1cf2d94c9fafecfb2e358638fe650683b8926f883c3c11be"
 ---
 
 Scrive gli ADR (architecture decision record) nel modello del progetto, o in una struttura fissa quando il
@@ -41,7 +41,9 @@ solo quando il suo successore è accettato.
   esistenti (`NNNN-titolo.md` in un registro nuovo). Gli ADR non più in vigore vanno in `docs/adr/archive/`.
 - **File di tailoring**: `.eng-skills/adr.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md` del
   progetto, creato la prima volta che lo skill scrive un ADR, da ciò che il registro mostra: cartelle,
-  modello, lingua, nomi dei campi, diciture degli stati, etichette dell'indice. Una review non lo crea mai.
+  modello, lingua, nomi dei campi, diciture degli stati, etichette dell'indice. Una review non lo crea mai. I
+  valori sono le chiavi del suo front matter YAML; un file di una versione precedente viene riscritto in questa
+  forma, con tutti i valori, da `adr_index.py migrate` la prossima volta che lo skill scrive.
 - **Indice**: un blocco generato nel file indice del registro (`README.md` se non indicato altro), una riga
   per ADR con la sua frase-regola; l'archivio ha il proprio e, in un monorepo, ogni area ha il suo
   `index-<area>.md`. Lo script lo lancia lo skill.

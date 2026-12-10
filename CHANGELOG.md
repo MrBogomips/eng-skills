@@ -1,0 +1,30 @@
+# Changelog
+
+Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
+
+## 0.12.0 - 2026-12-10
+
+Follows version 0.4 of the shared plugin interface contract (principles 0.5, taxonomy 0.6).
+
+### Changed
+
+- Tailoring files keep their values in the YAML front matter. The `adr`, `api-design`, `ddd-architect`,
+  `clean-architecture` and `cicd-pipelines` skills rewrite a file of the earlier form (a fenced block, or one
+  bullet per key for `cicd-pipelines`) the next time they write, keeping every value, and say so; a review only
+  offers the migration.
+  `adr_index.py` and `api_contract.py` read only the front matter and have a `migrate` command; a project that
+  keeps a copy of `api_contract.py` replaces it with the new one after migrating.
+- `cicd-pipelines` keys are now `security_policy`, `cost_context`, `required_checks`, `platforms` and
+  `visibility`.
+- `ddd-architect` declares the taxonomy nodes `persistence.data-access` and `persistence.concurrency` in place of
+  the retired `tactical.persistence` and `tactical.concurrency`.
+
+### Added
+
+- Execution traces: with `HARNESS_TRACE_DIR` set to an absolute folder, the bundled scripts append one line per
+  run to `eng-skills.jsonl` there (skill, script, start, duration, outcome). Without it they write nothing.
+- `cicd-pipelines`: verification depth by branch role (`branches` key), and a scheduled run that verifies what
+  changed since its last successful run.
+- `api-design`: rule API-C5, the contract checks selected by changed paths, with the full run on the integration
+  branch.
+- Every skill that runs or plans checks says how it sizes them to the change and where the fuller check runs.

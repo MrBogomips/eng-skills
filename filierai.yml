@@ -1,15 +1,15 @@
 # Which parts of the shared plugin interface contract each skill of this plugin meets. Read by tools that
 # consume the plugin's outputs; the plugin itself never reads it and works without it.
 #
-# Every skill declares C1, C2 when it has a rule catalogue, and C3 when it has pattern cards and per-pattern code
-# references. Where a declared capability is not yet met in full, known_deviations says what is missing and the
-# change that will close it.
-contract: "0.3"
-principles: "0.3"
-taxonomy: "0.5"
+# Every skill declares C1, C2 when it has a rule catalogue, C3 when it has pattern cards and per-pattern code
+# references, and C9 when it has scripts, which record their runs where HARNESS_TRACE_DIR points. Where a declared
+# capability is not yet met in full, known_deviations says what is missing and the change that will close it.
+contract: "0.4"
+principles: "0.5"
+taxonomy: "0.6"
 skills:
   adr:
-    capabilities: [C1, C2]
+    capabilities: [C1, C2, C9]
     rule_prefixes: [ADR-Q, ADR-R]
     nodes: []
   ddd-architect:
@@ -25,9 +25,9 @@ skills:
       - tactical.entities-values
       - tactical.domain-events
       - tactical.domain-services
-      - tactical.persistence
+      - persistence.data-access
       - tactical.read-side
-      - tactical.concurrency
+      - persistence.concurrency
       - testing.architecture
   clean-architecture:
     capabilities: [C1, C2, C3]
@@ -41,21 +41,21 @@ skills:
       - integration.idempotency
       - integration.external-systems
   api-design:
-    capabilities: [C1, C2, C3, C4, C5, C7]
+    capabilities: [C1, C2, C3, C4, C5, C7, C9]
     rule_prefixes: [API-C, API-S]
     nodes:
       - integration.api-style
       - integration.contracts
   cicd-pipelines:
-    capabilities: [C1]
+    capabilities: [C1, C9]
     rule_prefixes: []
     nodes: [platform.pipeline]
   technical-writing:
-    capabilities: [C1]
+    capabilities: [C1, C9]
     rule_prefixes: []
     nodes: []
   docs-impact:
-    capabilities: [C1]
+    capabilities: [C1, C9]
     rule_prefixes: []
     nodes: []
 decisions_register: adr
@@ -72,3 +72,24 @@ known_deviations:
     capability: C2
     reason: where each criterion applies, its variants and how it is verified are in the criterion text, not in fields of their own; the catalogue orders its columns differently from the other two
     closed_by: separate scope, variant and verification fields, and the same column order in every catalogue
+  - skill: adr
+    capability: C9
+    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
+    closed_by: an event for the skill's run, written by a script the skill calls when it ends
+  - skill: api-design
+    capability: C9
+    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event;
+      the project's own copy of api_contract.py, which runs in the project's CI, records nothing
+    closed_by: an event for the skill's run, written by a script the skill calls when it ends
+  - skill: cicd-pipelines
+    capability: C9
+    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
+    closed_by: an event for the skill's run, written by a script the skill calls when it ends
+  - skill: technical-writing
+    capability: C9
+    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
+    closed_by: an event for the skill's run, written by a script the skill calls when it ends
+  - skill: docs-impact
+    capability: C9
+    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
+    closed_by: an event for the skill's run, written by a script the skill calls when it ends

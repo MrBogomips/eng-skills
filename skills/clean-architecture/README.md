@@ -38,6 +38,8 @@ review runs both.
 - **Tailoring file**: `.eng-skills/clean-architecture.md`, or the path the project's `AGENTS.md` / `CLAUDE.md`
   gives: stack, layout, modules, whether the code has a domain model, and the forms the project chose for its
   pipeline, unit of work and ports. Waivers live in ADRs, not here.
+  The values are the keys of its YAML front matter; a file from an earlier version is rewritten into that form,
+  with every value kept, the next time the skill writes.
 - **Review report**: a findings table with severity, rule ID, `path:line` and fix; a mentoring note per
   finding (why it matters here, the next step); the strengths to keep; the cases an accepted ADR waives through `realizes`; the decisions needed; what was read.
 - **Implementation**: the code, and a closing *House patterns met* table: each anti-pattern met, what the new

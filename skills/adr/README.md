@@ -40,7 +40,9 @@ archive only once its successor is accepted.
   (`NNNN-title.md` in a new register). ADRs out of force move to `docs/adr/archive/`.
 - **Tailoring file**: `.eng-skills/adr.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives,
   created the first time the skill writes an ADR, from what the register shows: folders, template,
-  language, field names, status wording, index labels. A review never creates it.
+  language, field names, status wording, index labels. A review never creates it. The values are the keys of
+  its YAML front matter; a file from an earlier version is rewritten into that form, with every value kept, by
+  `adr_index.py migrate` the next time the skill writes.
 - **Index**: a generated block in the register's index file (`README.md` by default), one row per ADR
   with its rule sentence; the archive has its own, and in a monorepo each area gets `index-<area>.md`. The
   skill runs the script itself.

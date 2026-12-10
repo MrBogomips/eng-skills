@@ -381,10 +381,12 @@ done
 chmod +x tools/tests/*.sh ops/tests/*.sh
 # --- library-lending tree: end ---
 w .eng-skills/cicd-pipelines.md <<'X'
-# cicd-pipelines
+---
+security_policy: report
+visibility: public
+---
 
-- Security policy: report
-- Visibility: public
+# cicd-pipelines
 X
 w .github/workflows/ci.yml <<'X'
 name: ci

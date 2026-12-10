@@ -18,16 +18,26 @@ project's root.
 
 ## 1. Tailoring
 
-Read `.eng-skills/api-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. A review or a
-survey changes nothing in the project: when there is no tailoring, fill a draft from the template in a temporary
-folder outside it, pass that draft's absolute path with `--config`, and offer it to the user at the end. For a
-setup with no tailoring, create it from [assets/tailoring.md](assets/tailoring.md), filling what the repository
+Read `.eng-skills/api-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
+keys of its YAML front matter; keep the keys you do not know. A file in the earlier form, with the values in a
+fenced `api-config` block, is rewritten by `python3 "${CLAUDE_SKILL_DIR}/scripts/api_contract.py" --config <path>
+migrate`, which keeps every key, value and comment; tell the user. In a setup, migrate the file itself and copy
+the script over the project's copy (section 3, step 3), which reads only the form it was written for; in a review
+or a survey, migrate a copy in a temporary folder, pass it with `--config`, and offer the migration at the end.
+
+A review or a survey changes nothing in the project: when there is no tailoring, fill a draft from the template in
+a temporary folder outside it, pass that draft's absolute path with `--config`, and offer it to the user at the
+end. For a setup with no tailoring, create it from [assets/tailoring.md](assets/tailoring.md), filling what the repository
 shows (where the API project is, the error bodies it already returns, its paging parameters, the integration
 branch), ask the user only for what the code does not show, and tell them the file was created. Propose, as a
 diff the user accepts or not, one line for the project's `AGENTS.md` (or `CLAUDE.md`): "Use the `api-design`
 skill when the API contract or its checks change, and for API reviews."
 
 The tailoring chooses variants; it never waives a rule. A waiver is a decision, so it lives in an ADR.
+
+The checks are sized to the change (API-C5, EFF-1): a pull request runs them when its diff can change the contract,
+and the integration branch runs them on every push, so a selection that misses a path is caught there. The drift
+and compatibility checks are scripts, not model work (EFF-4).
 
 `contract_source: file` (a hand-written contract the code is checked against) is not supported by this version:
 say so, apply the rules by reading, and run no check.

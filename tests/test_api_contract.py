@@ -18,10 +18,10 @@ sys.path.insert(0, str(SCRIPTS))
 
 import api_contract  # noqa: E402
 
-TAILORING = """\
-# Tailoring: api-design
+os.environ.pop("HARNESS_TRACE_DIR", None)  # scripts run by these tests record no trace
 
-```api-config
+TAILORING = """\
+---
 style: rest
 contract_source: code
 contract_path: contract/openapi.json
@@ -37,7 +37,9 @@ idempotency: none
 pattern_refs: docs/patterns
 adr_dir: docs/adr
 language: en
-```
+---
+
+# Tailoring: api-design
 """
 
 

@@ -161,7 +161,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/scan_leaks.py" --git-diff main --whole 'doc
 ```
 
 It must report nothing, or only matches you can justify (`--allow '<regex>'` for a standard name it mistakes for
-an ID). Then reread every user text as a first-time reader. The scan is hygiene, not a security boundary: git
+an ID). The scan is sized to the change (EFF-1, EFF-4): the files you touched, plus the published set `--whole`
+names. A scan of every published file is the fuller check; where the project's CI runs it, say so, and otherwise
+recommend it before a release. Then reread every user text as a first-time reader. The scan is hygiene, not a security boundary: git
 history and source maps still carry whatever the source carries.
 
 Close your reply with these lines:

@@ -11,7 +11,8 @@ Severity: **high** breaks consistency or correctness at runtime; **medium** lets
 Fields: *Applies to* says where the rule applies and where it does not; *Variants* names the tailoring key and
 the values that switch it (`—`: none); *Verified by* says how it is checked: `review` is the reviewer's reading,
 with the criterion when the rule text does not already give it; `architecture tests` when the project has them
-(pattern `architecture-tests`).
+(pattern `architecture-tests`). Architecture tests are code, not the model's reading (EFF-4): they run with the
+unit tests, selected by the same change scope (EFF-1), and in full on the integration branch.
 
 ## Strategic
 

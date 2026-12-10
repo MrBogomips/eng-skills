@@ -486,4 +486,5 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from trace_event import traced
+    sys.exit(traced("technical-writing", __file__, main))

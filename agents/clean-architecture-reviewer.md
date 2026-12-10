@@ -26,6 +26,8 @@ never write.
 1. Read the tailoring file. Without one, infer the layout, the modules, whether entities or aggregates guard their own invariants (`domain_model`; CRUD with rules scattered in
    controllers and services is `no`) and
    the pattern choices from the code, and say so in the verdict line.
+   Its values are the keys of its YAML front matter. A file in the earlier form, with a fenced block of keys in
+   its body, is read as it is: say in the header that the skill will migrate it. Never write the file.
 2. Read every ADR. An ADR governs a rule when its `status` is accepted and its `realizes` lists the rule: note
    each such rule, whether the ADR adopts, specialises or waives it, and where it applies (its `scope` and text).
    A proposed ADR governs nothing yet, whatever it says.

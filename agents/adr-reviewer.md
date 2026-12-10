@@ -23,6 +23,8 @@ whoever wrote the ADRs: judge the files, not anyone's account of them. You read;
 
 1. Read the tailoring file. Without one, infer the register folder, the archive and the field names from the
    files, and say so in the report.
+   Its values are the keys of its YAML front matter. A file in the earlier form, with a fenced block of keys in
+   its body, is read as it is: say in the header that the skill will migrate it. Never write the file.
 2. Read every ADR of the active register in full, the index, the archive index, and the project's own template
    when there is one.
 3. Apply every single-ADR criterion (ADR-Q1 to ADR-Q9) to every ADR, then the register criteria (ADR-R1 to

@@ -1,9 +1,4 @@
-# Tailoring: api-design
-
-How this project designs and guards its API contract. Read by the `api-design` skill, the `api-reviewer` agent
-and the project's copy of `api_contract.py` (the `api-config` block). Edit the values, keep the keys.
-
-```api-config
+---
 # API style. This version of the skill supports rest (OpenAPI).
 style: rest
 # Where the contract comes from: code (generated from the code at build time, committed) or file (written
@@ -12,7 +7,7 @@ contract_source: code
 # The versioned contract file (JSON), relative to the project root. Consumers generate types and mocks from it.
 contract_path: contract/openapi.json
 # One command, from the project root, that rewrites contract_path from the code.
-generate: dotnet build src/{Api} --configuration Release --no-incremental
+generate: 'dotnet build src/{Api} --configuration Release --no-incremental'
 # Integration branch the contract is compared with (in CI, fetch it first).
 base_ref: origin/main
 # info-version: a breaking change needs a new major in info.version. url-path: a breaking change needs a new
@@ -34,7 +29,13 @@ pattern_refs: docs/patterns
 adr_dir: docs/adr
 # Language of the documents this skill writes.
 language: en
-```
+---
+
+# Tailoring: api-design
+
+How this project designs and guards its API contract. Read by the `api-design` skill, the `api-reviewer` agent
+and the project's copy of `api_contract.py` (the keys of the front matter above). Written by the `api-design`
+skill: edit the values, keep the keys. Nothing below the front matter is read by a script.
 
 ## Notes
 
