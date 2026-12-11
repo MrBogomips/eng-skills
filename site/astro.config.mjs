@@ -8,6 +8,7 @@ import { defineSiteConfig } from "@mrbogomips/theme";
 const REPO_URL = "https://github.com/MrBogomips/eng-skills";
 
 export default defineSiteConfig("eng-skills", {
+  zoomImages: true,
   valueProposition: {
     en: "engineering skills for Claude Code",
     it: "skill di ingegneria per Claude Code",
