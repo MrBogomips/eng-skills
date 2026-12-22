@@ -28,6 +28,7 @@ class Operation:
     permission: str             # a name, public, signed-in, none or unknown; "a + b" needs both, "a | b" either
     problem: str = ""           # why the declaration does not count, empty when it does
     fix: str = ""
+    through: str = ""           # where it is made public, when that is not on the operation itself
 
 
 @dataclass
@@ -84,7 +85,7 @@ def settle(identifier: str, where: str, declarations: list[Declaration], undecla
             return Operation(identifier, where, PUBLIC)
         return Operation(identifier, where, PUBLIC, f"public only through {far_public[0].where}, which covers other "
                          "operations too: the next one added there is public without saying it",
-                         "mark this operation itself as public, or declare its permission")
+                         "mark this operation itself as public, or declare its permission", far_public[0].where)
     if any(d.kind == UNKNOWN for d in asked):
         bad = next(d for d in asked if d.kind == UNKNOWN)
         return Operation(identifier, where, UNKNOWN, f"permission not resolved: {bad.value or bad.where}",

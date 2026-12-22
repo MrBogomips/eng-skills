@@ -280,9 +280,11 @@ def survey(root: Path, tail: Tailoring, label: str) -> str:
     out += ["## Coverage", ""] + [f"- {line}" for line in coverage(readings)] + [""]
     out += ["## Operations", "", "| # | Operation | Where | Who may call | Roles |", "|---|---|---|---|---|"]
     meaning = {PUBLIC: "anyone", SIGNED_IN: "any signed-in user", NONE: "nothing declared", UNKNOWN: "not resolved"}
-    rows = rows_of(readings, grants)
+    rows, through = rows_of(readings, grants), {o.id: o.through for r in readings for o in r.operations if o.through}
     for n, row in enumerate(rows, start=1):
-        out.append(f"| {n} | {cell(row['id'])} | `{row['where']}` | {cell(meaning.get(row['permission'], row['permission']))} | "
+        who = cell(meaning.get(row["permission"], row["permission"]))
+        who += f", through `{through[row['id']]}`" if row["id"] in through else ""
+        out.append(f"| {n} | {cell(row['id'])} | `{row['where']}` | {who} | "
                    f"{cell(_shown(row['roles'])) if 'roles' in row else '—'} |")
     used = {name for row in rows for name in names(row["permission"])}
     out += ["", "## Permissions", "", "| Permission | Roles | Operations | Refusal tests |", "|---|---|---|---|"]
@@ -324,11 +326,18 @@ def _optional_tailoring(root: Path, label: str) -> tuple[Tailoring, str]:
     return Tailoring(label, {}, {}), "none, defaults"
 
 
-def _config(tail: Tailoring) -> str:
-    chosen = {"protocol": tail.choice("protocol", PROTOCOLS), "identity_provider": tail.choice("identity_provider", PROVIDERS),
-              "permission_model": tail.choice("permission_model", MODELS), "data_rules_layer": tail.choice("data_rules_layer", LAYERS),
-              "service_calls": tail.choice("service_calls", CALLERS)}
-    return json.dumps({**tail.values, **chosen}, indent=2, ensure_ascii=False) + "\n"
+def _config(root: Path, tail: Tailoring) -> str:
+    """Every value, after the same validation the checks make. A choice nobody made yet is null, and is listed."""
+    options = {"protocol": PROTOCOLS, "identity_provider": PROVIDERS, "permission_model": MODELS,
+               "data_rules_layer": LAYERS, "service_calls": CALLERS}
+    chosen = {key: tail.choice(key, values) if tail.values.get(key) is not None else None for key, values in options.items()}
+    for key in ("source_dirs", "test_dirs", "permission_markers", "refusal_assertions"):
+        tail.items(key)
+    grants_of([], tail)
+    common.apply_exceptions(root, tail, [], list(RULES))
+    out = json.dumps({**tail.values, **chosen}, indent=2, ensure_ascii=False) + "\n"
+    missing = [key for key, value in chosen.items() if value is None]
+    return out + (f"not chosen yet: {', '.join(missing)}\n" if missing else "")
 
 
 def _check(name: str, root: Path, label: str) -> int:
@@ -358,7 +367,7 @@ def run(args: argparse.Namespace) -> int:
         return _check(args.name, root, args.tailoring)
     try:
         if args.command == "config":
-            sys.stdout.write(_config(common.load_tailoring(root, args.tailoring)))
+            sys.stdout.write(_config(root, common.load_tailoring(root, args.tailoring)))
         elif args.command == "survey":
             sys.stdout.write(survey(root, *_optional_tailoring(root, args.tailoring)))
         else:

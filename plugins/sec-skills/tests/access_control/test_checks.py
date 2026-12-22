@@ -138,6 +138,20 @@ class CheckTest(ProjectTest):
         self.assertEqual(code, 2)
         self.assertIn("protocol is magic", err)
 
+    def test_config_refuses_what_a_check_would_refuse(self):
+        for more in ("source_dirs: src\n", "roles:\n  - {role: x}\n", "exceptions:\n  - {rule: SEC-A1, subject: x}\n"):
+            with self.subTest(more=more):
+                self.tailor(more)
+                self.assertEqual(self.run_script("config")[0], 2)
+
+    def test_config_lists_the_choices_nobody_made(self):
+        self.tailor()
+        path = self.root / ".sec-skills/access-control.md"
+        path.write_text(path.read_text().replace("protocol: oidc", "protocol: null"))
+        code, out, _ = self.run_script("config")
+        self.assertEqual(code, 0)
+        self.assertIn("not chosen yet: protocol", out)
+
 
 class ReportTest(ProjectTest):
     def test_every_report_opens_with_what_it_does_not_cover_and_never_says_all_is_well(self):
@@ -157,7 +171,17 @@ class ReportTest(ProjectTest):
         code, out, _ = self.run_script("survey")
         self.assertEqual(code, 0)
         self.assertIn("nothing declared", out)
+        self.assertIn("no fallback policy in the code", out)
         self.assertNotRegex(out, r"\bhigh\b|\bmedium\b|Correction")
+
+    def test_a_survey_says_what_makes_an_operation_public_when_it_is_not_the_operation(self):
+        self.write("src/Program.cs", APP + '''var g = app.MapGroup("/g").AllowAnonymous();
+g.MapGet("/far", () => 1);
+app.MapGet("/own", () => 1).AllowAnonymous();
+''')
+        _, out, _ = self.run_script("survey")
+        self.assertRegex(out, r"GET /g/far \|[^|]*\| anyone, through `src/Program.cs:\d+` \|")
+        self.assertRegex(out, r"GET /own \|[^|]*\| anyone \|")
 
 
 class FixtureTest(ProjectTest):

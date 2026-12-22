@@ -379,9 +379,11 @@ class JavaReader:
                     path = join_route(prefix, route) if resolved else f"/(route not resolved: {mapping.raw()[:60]})"
                     chain = self._from_chain(name, path) if resolved else []
                     operation = settle(f"{name} {path}", source.at(method.start), self._merge(declared, chain),
-                                       f"@{off} has no effect: the project does not switch it on" if off else "")
-                    if off and operation.problem and operation.permission in (SIGNED_IN, PUBLIC):
-                        operation.problem += f"; @{off} on it has no effect, the project does not switch it on"
+                                       "declares nothing that works" if off else "")
+                    if off:         # also when a rule of the chain covers it: the reader of the code believes the annotation
+                        ignored = f"@{off} has no effect, the project does not switch it on"
+                        operation.problem = f"{operation.problem}; {ignored}" if operation.problem else ignored
+                        operation.fix = "switch the annotation on, or replace it"
                     self.reading.operations.append(operation)
 
     @staticmethod

@@ -66,6 +66,13 @@ class OrderController {
         self.assertEqual(self.spring(body % '@Secured("ROLE_A")', switch="@EnableMethodSecurity(securedEnabled = true)"),
                          {"GET /a": ("roles:A", OK)})
 
+    def test_an_annotation_without_effect_is_said_whatever_the_chain_does(self):
+        body = '@RestController class A { @GetMapping("/a") @PreAuthorize("hasAuthority(\'a\')") String a() { return ""; } }'
+        for rule, permission in (('.requestMatchers("/a").permitAll()', "public"), (".anyRequest().denyAll()", "nobody"),
+                                 ('.requestMatchers("/a").hasAuthority("b")', "b")):
+            with self.subTest(rule=rule):
+                self.assertEqual(self.spring(body, rule, switch=""), {"GET /a": (permission, FINDING)})
+
     def test_a_public_pattern_is_a_finding_and_an_exact_path_is_not(self):
         body = '''@RestController class A { @GetMapping("/open") String a() { return ""; }
             @GetMapping("/docs/{id}") String b() { return ""; } @PostMapping("/docs/{id}") String c() { return ""; } }'''

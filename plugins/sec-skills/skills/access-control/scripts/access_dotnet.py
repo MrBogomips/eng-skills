@@ -400,6 +400,8 @@ class DotnetReader:
         if re.search(r"\bFallbackPolicy\s*=|\bSetFallbackPolicy\s*\(", code):
             self.reading.notes.append("a fallback policy covers operations without a declaration at run time; they are "
                                       "reported all the same, because the permission they need is not named")
+        elif self.reading.operations:
+            self.reading.notes.append("no fallback policy in the code: nothing there refuses a call to an operation with nothing declared")
         if re.search(r"\bIAuthorizationPolicyProvider\b|\bDefaultAuthorizationPolicyProvider\b", code):
             self.reading.named_in_code = False
             self.reading.notes.append("the project builds policies at run time: names are not compared with the registered ones")

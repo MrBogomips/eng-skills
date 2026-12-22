@@ -200,7 +200,7 @@ def _decision(folder: Path, identifier: str) -> dict | None:
 
 
 def apply_exceptions(root: Path, tail: Tailoring, findings: list[Finding], rules: list[str]) -> list[Finding]:
-    """Mark the findings an accepted decision waives. An exception that waives nothing is a finding of its own rule.
+    """Mark the findings an accepted decision waives. An exception whose decision does not hold is a finding of its rule.
 
     The tailoring only points: `exceptions` names the rule, the subject and the decision. What waives is the
     decision file, when its status is accepted and its `realizes` lists the rule.
