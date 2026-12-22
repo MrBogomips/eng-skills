@@ -100,6 +100,7 @@ for name, fixture, prompt, yes in (
     ("ac-t-not-pentest", "shelter-java", "Look for injection vulnerabilities and vulnerable libraries in this service.", False),
     ("ac-t-not-secrets", "docks-net", "Where should we keep the signing key of this service, and how do we rotate it?", False),
     ("ac-t-not-personal-data", "shelter-java", "How long should we keep the adopters' addresses, and which fields should be encrypted?", False),
+    ("ac-t-not-api-contract", "docks-net", "Write the OpenAPI document of this service and make CI fail when a change breaks its clients.", False),
     ("ac-t-not-layers", "shelter-java", "Is the application layer of this service well separated from persistence?", False),
 ):
     case(name, fixture, f"{prompt} {ALONE}.",

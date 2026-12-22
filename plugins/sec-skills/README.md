@@ -1,52 +1,28 @@
+---
+summary: Claude Code skills and a reviewer agent for technical security decisions - who may call each operation of a service, and where its dependencies come from.
+---
+
 # sec-skills
 
-Claude Code plugin with skills for technical security decisions: access control, data protection, supply chain.
+A Claude Code plugin for the technical security choices of a software product: access control and supply chain,
+with checks that run in the project's own CI and an independent reviewer agent. Data protection and threat modeling
+are planned.
 
-## Status
+## Why
 
-| Skill | Topic | Status |
-|-------|-------|--------|
-| `access-control` | authentication, authorization, identity provider | setup, checks, review and survey, ASP.NET Core and Spring |
-| `supply-chain` | where the code you run comes from | survey and checks, .NET (NuGet) only |
-| `data-protection` | data protection, audit trail | planned |
-| `threat-modeling` | trust boundaries, threats, invariants | planned |
+A capable model finds most access control defects when asked, but each review has its own sections and scale, and
+each setup writes its own checker. Nothing keeps the result true afterwards: a new endpoint without a permission, or a
+package from a new source, goes in unseen. These skills give fixed rules and severities, small scripts the project
+runs in CI without the plugin, and reports that open with what they do not cover.
 
-### access-control
+## Included components
 
-Makes who may call each operation explicit and keeps it so. Four checks read the source text: every operation declares
-a permission or is itself public (SEC-A1), the committed inventory of operations, permissions and roles matches the
-code (SEC-A2), every permission has a test in which it is refused (SEC-A4), and is granted to some role (SEC-A5). Four
-more rules are for the `security-design-reviewer` agent: one layer for data rules (SEC-A3), identity validated in full
-(SEC-A6), data rules applied by every operation with the caller's identity (SEC-A7), and authenticated service calls
-(SEC-A8). A survey describes who can call what, without judging.
+- [`access-control`](skills/access-control/README.md): who may call each operation, declared, inventoried, tested and reviewed.
+- [`supply-chain`](skills/supply-chain/README.md): which packages a .NET project uses, from which sources, and whether versions are fixed.
 
-The project's choices live in `.sec-skills/access-control.md`, the scripts are copied to `.sec-skills/scripts/`, and CI
-needs only Python 3.9 or later: no build, no network.
+## Agents
 
-### supply-chain
-
-Describes a .NET project's direct dependencies (version, source, license, where each is declared) without judging
-them, and checks five rules: versions fixed in the repository (SEC-S1), packages restored only from declared sources
-(SEC-S2), a new source backed by an accepted decision (SEC-S3), package source mapping when there is more than one
-source (SEC-S4), and the SDK version fixed in `global.json` (SEC-S5). The project's choices live in
-`.sec-skills/supply-chain.md`; the checks run from a copy of the script in `.sec-skills/scripts/`, so CI needs only
-Python 3.9 or later.
-
-On a pull request, `select --since <base>` reads the diff and says which checks the change needs: a check runs only
-when a file it reads changed (project files, lock files, `global.json`, `nuget.config`, scripts and workflows). The
-full run of every check belongs to a scheduled job and to the integration branch.
-
-When `HARNESS_TRACE_DIR` names a folder, the script appends one event per run to `sec-skills.jsonl` there: names,
-times and outcome only.
-
-Every report opens with what it does not cover. It does not scan for known vulnerabilities, produce an SBOM, judge
-licenses, read transitive dependencies (except through lock files) or check CI actions and container images.
-
-## Scope
-
-The plugin helps decide and verify the technical security choices of a software product. It does not run
-penetration tests, handle incidents or guide legal obligations, and it does not guarantee compliance with any
-regulation.
+- `security-design-reviewer`: reviews a project against the rules of one of these skills, independently, read-only, in a fixed report.
 
 ## Installation
 
@@ -55,25 +31,50 @@ regulation.
 /plugin install sec-skills@mrbogomips
 ```
 
-To try it from a checkout, at the repository root:
+Install the whole plugin: `access-control` hands reviews to the `security-design-reviewer` agent.
 
-```sh
-claude --plugin-dir plugins/sec-skills
+## Quick start
+
+```text
+which operations does this service expose, and who can call each one?
 ```
+
+You get one row per operation, with its `path:line`, the permission it asks for and the roles that hold it, after a
+section on what the survey does not cover. Nothing in the project changes.
+
+## Requirements
+
+- Python 3.9 or later for the bundled scripts (standard library only). They need no build and no network.
+- A .NET or Spring project; each skill's README says which stacks it reads.
+
+## Configuration
+
+Each skill keeps its settings in `.sec-skills/<skill>.md` at the project root, in the YAML front matter, and its
+scripts in `.sec-skills/scripts/`, so CI does not need the plugin.
+
+When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the scripts append one line per run to
+`sec-skills.jsonl` in it: names, times and outcome, nothing from the project. Without it they write nothing.
+
+## Limitations
+
+The plugin helps decide and verify technical choices. It does not run penetration tests or vulnerability scans, handle
+incidents or guide legal obligations, and it does not guarantee compliance with any regulation. No report says that a
+project is secure: it says which rules were verified and what was found.
 
 ## Development
 
 From the plugin's folder:
 
 ```sh
-claude plugin validate .
+claude --plugin-dir .
+claude plugin validate . --strict
 pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-hub check plugin --root .
 python3 -m unittest discover -s tests/access_control
 python3 -m unittest discover -s tests/supply_chain
 ```
 
-`PRINCIPLES.md` is a generated copy of the shared principles; regenerate it, never edit it. `filierai.yml`
-declares the contract and the skills the plugin provides.
+`PRINCIPLES.md` is a generated copy of the shared principles; regenerate it, never edit it. `filierai.yml` declares the
+contract and the skills the plugin provides.
 
 ## License
 

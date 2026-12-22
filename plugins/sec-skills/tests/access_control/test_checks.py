@@ -115,6 +115,14 @@ class CheckTest(ProjectTest):
                      "roles:\n  - {role: auditor, permissions: [special]}\n")
         self.assertEqual(self.findings("role-map"), (0, []))
 
+    def test_role_map_is_not_run_when_roles_do_not_grant(self):
+        self.project(READ)
+        path = self.root / ".sec-skills/access-control.md"
+        path.write_text(path.read_text().replace("permission_model: role-based", "permission_model: attribute-based"))
+        code, out, _ = self.run_script("check", "role-map")
+        self.assertEqual(code, 2)
+        self.assertIn("not run: permission_model is attribute-based", out)
+
     # -- not run is never clean
 
     def test_not_run(self):
@@ -139,7 +147,8 @@ class CheckTest(ProjectTest):
         self.assertIn("protocol is magic", err)
 
     def test_config_refuses_what_a_check_would_refuse(self):
-        for more in ("source_dirs: src\n", "roles:\n  - {role: x}\n", "exceptions:\n  - {rule: SEC-A1, subject: x}\n"):
+        for more in ("source_dirs: src\n", "roles:\n  - {role: x}\n", "exceptions:\n  - {rule: SEC-A1, subject: x}\n",
+                     "data_rules:\n  - {name: own shop}\n"):
             with self.subTest(more=more):
                 self.tailor(more)
                 self.assertEqual(self.run_script("config")[0], 2)

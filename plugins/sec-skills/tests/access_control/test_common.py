@@ -93,7 +93,7 @@ class ReleaseTest(unittest.TestCase):
     def test_a_copy_of_another_release_stops_the_script(self):
         with self.assertRaises(SystemExit) as stop:
             sec_common.require_version("9.9.9")
-        self.assertIn("not run", str(stop.exception))
+        self.assertEqual(stop.exception.code, 2)
 
 
 class TraceTest(ProjectTest):

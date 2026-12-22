@@ -6,8 +6,9 @@ root: this file adds what holds only here.
 
 - `tests/<skill>/`: unit tests of a skill's scripts, one folder per skill, run in CI on Python 3.9, the oldest they
   support, and 3.13.
-- `skills/*/scripts/sec_common.py` and `sec_source.py`: shared by the skills, one identical copy in each because a
-  project copies the scripts of the skills it uses into one folder. Change every copy; a unit test compares them.
+- `skills/*/scripts/sec_common.py` and `sec_source.py`: written to be shared, one identical copy in each skill
+  that uses them, because a project copies the scripts of its skills into one folder. Today only `access-control` uses
+  them; `supply-chain` still has its own reader. Change every copy; a unit test compares them.
 - `evals/fixtures/`: whole small projects, used by the unit tests and by the eval cases.
 
 ```sh

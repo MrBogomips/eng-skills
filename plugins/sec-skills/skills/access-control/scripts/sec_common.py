@@ -12,6 +12,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,8 +35,9 @@ class NotRun(Exception):
 def require_version(expected: str) -> None:
     """Stop when this copy comes from another release than the script that imports it."""
     if SCRIPT_VERSION != expected:
-        raise SystemExit(f"not run: scripts of different releases in one folder ({expected} and {SCRIPT_VERSION}); "
-                         "copy again the scripts of every sec-skills skill the project uses")
+        print(f"not run: scripts of different releases in one folder ({expected} and {SCRIPT_VERSION}); "
+              "copy again the scripts of every sec-skills skill the project uses", file=sys.stderr)
+        raise SystemExit(EXIT_NOT_RUN)
 
 
 # ---------------------------------------------------------------------------- tailoring

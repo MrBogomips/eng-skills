@@ -57,6 +57,7 @@ NOT_COVERED = [
     "whether a permission is the right one for its operation, or a role should hold it: people decide that",
     "data rules (which records a caller may see or change), token validation and calls between services: SEC-A3, "
     "SEC-A6, SEC-A7 and SEC-A8 are for the reviewer",
+    "whether the refusal tests run and what they prove: their source is read, they are not executed",
     "operations configured outside the code or added by libraries, gateways and proxies; message consumers and jobs",
     "vulnerabilities in the code: this is not a penetration test nor a vulnerability scan",
 ]
@@ -166,7 +167,7 @@ def inventory_text(root: Path, rows: list[dict]) -> str:
     return "\n".join(lines + ["---", "", "# Access inventory", "",
                               "Generated from the code: do not edit. Rewrite it with "
                               "`python3 .sec-skills/scripts/access_control.py inventory --write` and read the difference: "
-                              "each changed line is a change of who may do what.", ""])
+                              "a changed permission or role is a change of who may do what.", ""])
 
 
 def _differences(old: list[dict], new: list[dict], label: str, lines: dict) -> list[Finding]:
@@ -240,6 +241,8 @@ def check_refusals(readings, tail, _root) -> list[Finding]:
 
 
 def check_roles(readings, tail, _root) -> list[Finding]:
+    if tail.text("permission_model") not in (None, "role-based"):
+        raise NotRun(f"permission_model is {tail.text('permission_model')}: roles do not say who holds a permission")
     grants, out, seen = grants_of(readings, tail), [], set()
     for reading in readings:
         for operation in reading.operations:
@@ -333,6 +336,9 @@ def _config(root: Path, tail: Tailoring) -> str:
     chosen = {key: tail.choice(key, values) if tail.values.get(key) is not None else None for key, values in options.items()}
     for key in ("source_dirs", "test_dirs", "permission_markers", "refusal_assertions"):
         tail.items(key)
+    for index, rule in enumerate(tail.items("data_rules")):
+        if not isinstance(rule, dict) or not rule.get("name") or not rule.get("resource"):
+            raise NotRun(f"{tail.at(('data_rules', index))}: a data rule needs `name` and `resource`")
     grants_of([], tail)
     common.apply_exceptions(root, tail, [], list(RULES))
     out = json.dumps({**tail.values, **chosen}, indent=2, ensure_ascii=False) + "\n"

@@ -26,7 +26,8 @@ so that it runs in CI without the plugin. Python 3.9 or later; no build, no netw
 | 2 | `not run: <reason>` | no tailoring, no supported stack, no operation found, a value or a file it cannot use |
 
 Every report opens with what it does not cover, lists the rules it verifies and those it leaves to others, and ends
-with a block a script can read. A finding waived by an accepted decision is under "Project exceptions", carries the
+with a block a script can read. `role-map` is `not run` when `permission_model` is not `role-based`: leave it out of CI
+there. A finding waived by an accepted decision is under "Project exceptions", carries the
 decision in `waived_by` and does not fail the check.
 
 ## What the checks read
@@ -35,8 +36,8 @@ decision in `waived_by` and does not fail the check.
   their base classes, hubs and the other `Map…` calls, `[Authorize]` and `[AllowAnonymous]`, policies and their roles.
 - **Spring:** annotated controllers with their interfaces, `@PreAuthorize`, `@Secured`, `@RolesAllowed`, `@PermitAll`,
   annotations of the project built on them, and the rules of one filter chain. An annotation the project does not
-  switch on has no effect, and is reported.
-- **Tests:** the tag of SEC-A4, on xUnit (`[Trait("refuses", "orders.cancel")]`), NUnit
+  switch on has no effect, and is a finding.
+- **Tests:** source text only, never a run. The tag of SEC-A4, on xUnit (`[Trait("refuses", "orders.cancel")]`), NUnit
   (`[Property("refuses", "orders.cancel")]`), MSTest (`[TestProperty("refuses", "orders.cancel")]`) and JUnit
   (`@Tag("refuses:orders.cancel")`).
 
@@ -44,6 +45,26 @@ A permission the script sees and cannot resolve, and an exposure it recognizes a
 routes, generated interfaces), are findings of `declared-permissions`, never silence. What it cannot recognize is
 under "Not covered": a test that walks the framework's own list of endpoints sees that part, and is worth having
 beside these checks.
+
+## Permissions in the inventory
+
+| Written | Meaning |
+|---------|---------|
+| `orders.cancel` | one permission |
+| `roles:admin,cashier` | any of these roles, named on the operation |
+| `a + b`, `a \| b` | both; either |
+| `public` | no identity asked |
+| `signed-in` | any identity, no permission named |
+| `nobody` | every call is refused |
+| `none`, `unknown` | nothing declared; declared and not resolved |
+
+`where` and `generated_from` follow every edit and are not compared.
+
+## Decisions an exception can name
+
+A Markdown file under `decisions_dir` with a front matter that holds `id` (as `exceptions` writes it), `status:
+accepted` and `realizes`, a list that contains the rule. An ADR has them; a file written by hand counts the same, once a
+person has accepted it.
 
 ## Two services in one repository
 
