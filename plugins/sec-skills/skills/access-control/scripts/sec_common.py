@@ -23,8 +23,9 @@ PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.2.1"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 EXIT_CLEAN, EXIT_FINDINGS, EXIT_NOT_RUN = 0, 1, 2
 SEVERITIES = ("high", "medium", "low")
-SKIPPED_DIRS = {".git", "bin", "obj", "node_modules", ".venv", "venv", "__pycache__", "packages", ".sec-skills",
-                "target", "build", ".gradle", ".idea", ".vs", "dist"}
+TOOL_DIRS = {"node_modules", "__pycache__", "venv"}
+OUTPUT_DIRS = {"bin": (".csproj",), "obj": (".csproj",), "target": ("pom.xml",), "build": ("build.gradle", "build.gradle.kts"),
+               "out": ("build.gradle", "build.gradle.kts")}     # build output only beside the file of the build that writes it
 NO_FINDINGS = "no findings on the rules verified"
 
 
@@ -48,16 +49,26 @@ def _scalar(raw: str):
         return None
     if raw in ("true", "false"):
         return raw == "true"
+    if len(raw) >= 2 and raw[0] == raw[-1] == '"' and "\\" in raw:
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return raw[1:-1]
     if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "'\"":
         return raw[1:-1]
     return raw
 
 
 def _split_flow(body: str) -> list[str]:
-    parts, depth, quote, cur = [], 0, None, ""
+    parts, depth, quote, cur, escaped = [], 0, None, "", False
     for ch in body:
         if quote:
-            quote = None if ch == quote else quote
+            if escaped:
+                escaped = False
+            elif ch == "\\" and quote == '"':
+                escaped = True
+            elif ch == quote:
+                quote = None
         elif ch in "'\"":
             quote = ch
         elif ch in "[{":
@@ -91,10 +102,15 @@ def _value(raw: str):
 
 
 def _strip_comment(line: str) -> str:
-    quote = None
+    quote, escaped = None, False
     for i, ch in enumerate(line):
         if quote:
-            quote = None if ch == quote else quote
+            if escaped:
+                escaped = False
+            elif ch == "\\" and quote == '"':
+                escaped = True
+            elif ch == quote:
+                quote = None
         elif ch in "'\"" and (i == 0 or line[i - 1] in " \t[{,:"):
             quote = ch
         elif ch == "#" and (i == 0 or line[i - 1].isspace()):
@@ -238,10 +254,20 @@ def apply_exceptions(root: Path, tail: Tailoring, findings: list[Finding], rules
 
 # ---------------------------------------------------------------------------- reading the project
 
+def _skipped(folder: Path, siblings: list) -> bool:
+    """Tool folders, hidden ones, build output and other checkouts of the repository (worktrees)."""
+    name, git = folder.name, folder / ".git"
+    if name.startswith(".") or name in TOOL_DIRS or git.is_dir():
+        return True
+    if git.is_file() and "/worktrees/" in read_source(git).replace("\\", "/"):
+        return True
+    return any(s.endswith(OUTPUT_DIRS[name]) for s in siblings) if name in OUTPUT_DIRS else False
+
+
 def walk(root: Path, suffixes: tuple) -> Iterator[tuple[str, Path]]:
     """Files with one of the suffixes, as (path relative to the root, path), in a stable order. Links are not followed."""
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in SKIPPED_DIRS)
+        dirnames[:] = sorted(d for d in dirnames if not _skipped(Path(dirpath) / d, filenames))
         for name in sorted(filenames):
             path = Path(dirpath) / name
             if name.endswith(suffixes) and not path.is_symlink():

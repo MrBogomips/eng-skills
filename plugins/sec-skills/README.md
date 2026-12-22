@@ -11,8 +11,8 @@ are planned.
 ## Why
 
 A capable model finds most access control defects when asked, but each review has its own sections and scale, and
-each setup writes its own checker. Nothing keeps the result true afterwards: a new endpoint without a permission, or a
-package from a new source, goes in unseen. These skills give fixed rules and severities, small scripts the project
+each setup writes its own checker. What still goes in unseen is a permission nobody tests, a change in who holds one,
+or a package from a new source. These skills give fixed rules and severities, small scripts the project
 runs in CI without the plugin, and reports that open with what they do not cover.
 
 ## Included components
@@ -45,7 +45,7 @@ section on what the survey does not cover. Nothing in the project changes.
 ## Requirements
 
 - Python 3.9 or later for the bundled scripts (standard library only). They need no build and no network.
-- A .NET or Spring project; each skill's README says which stacks it reads.
+- A .NET project, or a Spring project in Java; each skill's README says which stacks it reads.
 
 ## Configuration
 
@@ -53,7 +53,7 @@ Each skill keeps its settings in `.sec-skills/<skill>.md` at the project root, i
 scripts in `.sec-skills/scripts/`, so CI does not need the plugin.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the scripts append one line per run to
-`sec-skills.jsonl` in it: names, times and outcome, nothing from the project. Without it they write nothing.
+`sec-skills.jsonl` in it: names, times and outcome, nothing from the project. Without it they write no trace.
 
 ## Limitations
 

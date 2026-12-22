@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -26,7 +27,8 @@ from pathlib import Path
 import sec_common as common
 from access_dotnet import DotnetReader
 from access_java import DENIED, JavaReader
-from access_model import NONE, PUBLIC, SIGNED_IN, UNKNOWN, Reading, names
+from access_model import NONE, PUBLIC, SIGNED_IN, UNKNOWN, UNREAD_FIX, Operation, Reading, names
+from access_units import units
 from sec_common import Finding, NotRun, Tailoring, cell, yaml_text
 from sec_source import Source
 
@@ -58,7 +60,7 @@ NOT_COVERED = [
     "data rules (which records a caller may see or change), token validation and calls between services: SEC-A3, "
     "SEC-A6, SEC-A7 and SEC-A8 are for the reviewer",
     "whether the refusal tests run and what they prove: their source is read, they are not executed",
-    "operations configured outside the code or added by libraries, gateways and proxies; message consumers and jobs",
+    "operations configured outside the code or added by libraries, gateways and proxies; linked files; message consumers and jobs",
     "vulnerabilities in the code: this is not a penetration test nor a vulnerability scan",
 ]
 OTHER_STACKS = {"package.json": "Node.js", "pyproject.toml": "Python", "requirements.txt": "Python", "go.mod": "Go",
@@ -69,12 +71,23 @@ TEST_FOLDER = re.compile(r"(^|/)(tests?|[\w.-]*Tests?)/")
 # ---------------------------------------------------------------------------- reading
 
 def _under(rel: str, folders: list) -> bool:
-    return any(rel == f.strip("/") or rel.startswith(f.strip("/") + "/") for f in folders)
+    return any(f == "." or rel == f or rel.startswith(f + "/") for f in folders)
+
+
+def _folders(root: Path, tail: Tailoring, key: str) -> list[str]:
+    """The folders a key lists, in one spelling. One that does not exist would leave code unread without a word."""
+    out = []
+    for index, value in enumerate(tail.items(key)):
+        folder = posixpath.normpath(str(value).replace("\\", "/"))
+        if folder.startswith(("/", "..")) or not (root / folder).is_dir():
+            raise NotRun(f"{tail.at((key, index))}: {key} lists {value}, which is not a folder of the project")
+        out.append(folder)
+    return out
 
 
 def sources_of(root: Path, tail: Tailoring) -> tuple[list[Source], list[Source]]:
     """(production sources, test sources), C# and Java."""
-    dirs, test_dirs = tail.items("source_dirs"), tail.items("test_dirs")
+    dirs, test_dirs = _folders(root, tail, "source_dirs"), _folders(root, tail, "test_dirs")
     sources, tests = [], []
     for rel, path in common.walk(root, (".cs", ".java")):
         is_test = _under(rel, test_dirs) if test_dirs else bool(TEST_FOLDER.search(rel))
@@ -85,26 +98,67 @@ def sources_of(root: Path, tail: Tailoring) -> tuple[list[Source], list[Source]]
 
 
 def read_project(root: Path, tail: Tailoring) -> tuple[list[Reading], list[str]]:
-    """The readings of the stacks found, and what the reports must say was not read."""
+    """The readings of the services found, and what the reports must say was not read."""
     sources, tests = sources_of(root, tail)
     settings = ([str(m) for m in tail.items("permission_markers")], tail.text("refusal_tag") or DEFAULT_TAG,
                 [str(a) for a in tail.items("refusal_assertions")])
     readings = []
     for reader, suffix, sign in ((DotnetReader, ".cs", r"Microsoft\.AspNetCore|\bWebApplication\b|\bIEndpointRouteBuilder\b"),
                                  (JavaReader, ".java", r"org\.springframework\.(web|security|boot)")):
-        own = [s for s in sources if s.rel.endswith(suffix)]
-        if any(re.search(sign, s.text) for s in own):
-            readings.append(reader(own, [t for t in tests if t.rel.endswith(suffix)], *settings).read())
+        own_tests = [t for t in tests if t.rel.endswith(suffix)]
+        for label, own in units(root, [s for s in sources if s.rel.endswith(suffix)], suffix):
+            if any(re.search(sign, s.text) for s in own):
+                readings.append(reader(own, own_tests, *settings).read())
+                readings[-1].stack += f" ({label})" if label else ""
+                readings[-1].operations += [Operation(f"{s.rel} (not read in full)", s.at(s.lost), UNKNOWN, "a comment, a string or "
+                                                      "a bracket is not closed here: what follows was not read", UNREAD_FIX)
+                                            for s in own if s.lost is not None]
+    readings += _kotlin(root)
     others = sorted({f"{name}: `{rel}`" for rel, path in common.walk(root, tuple(OTHER_STACKS))
                      for name in [OTHER_STACKS.get(path.name)] if name})
+    _merge_tests(readings)
     _tell_apart(readings)
     return readings, [f"operations written in a stack this version does not read, {o}" for o in others]
 
 
+def _kotlin(root: Path) -> list[Reading]:
+    """Spring operations written in Kotlin: seen, not read."""
+    reading = Reading("Spring in Kotlin")
+    for rel, path in common.walk(root, (".kt",)):
+        text = common.read_source(path)
+        match = re.search(r"@(?:\w+Mapping|RestController|Controller)\b", text)
+        if match and "org.springframework" in text and not TEST_FOLDER.search(rel):
+            reading.operations.append(Operation(f"{rel} (not read)", f"{rel}:{text.count(chr(10), 0, match.start()) + 1}", UNKNOWN,
+                                                "operations written in Kotlin: this version does not read them", UNREAD_FIX))
+    return [reading] if reading.operations else []
+
+
+def _merge_tests(readings: list[Reading]) -> None:
+    """Every service reads all the tests: keep one of each, the reading that resolved its permission."""
+    merged: dict = {}
+    for test in (t for r in readings for t in r.tests):
+        known = merged.get(test.where)
+        if known is None or (known.permission is None and test.permission is not None) or \
+                (known.permission == test.permission and test.asserts_refusal):
+            merged[test.where] = test
+    for index, reading in enumerate(readings):
+        reading.tests = list(merged.values()) if index == 0 else []
+
+
 def _tell_apart(readings: list[Reading]) -> None:
     """One identifier per operation: a route exposed twice gets its file, then its order in the file."""
-    for reading in readings:                # an extension called by several services is read once for each
-        reading.operations = list({(o.id, o.where, o.permission, o.problem): o for o in reading.operations}.values())
+    known = set()
+    for reading in readings:                # what several services share is read once for each: keep one when they agree
+        kept = []
+        for operation in reading.operations:
+            roles = roles_for(operation.permission, {n: r for n, (r, _) in reading.grants.items()}) if names(operation.permission) else None
+            key = (operation.id, operation.where, operation.permission, operation.problem, tuple(roles or ()))
+            if key not in known:
+                known.add(key)
+                kept.append(operation)
+        reading.operations = kept
+        if not kept:
+            reading.notes = []
     operations = [o for r in readings for o in r.operations]
     for name in (lambda o, n: f"{o.id} [{o.where.rpartition(':')[0]}]", lambda o, n: f"{o.id} #{n}"):
         groups: dict[str, list] = {}
@@ -116,10 +170,11 @@ def _tell_apart(readings: list[Reading]) -> None:
 
 
 def grants_of(readings: list[Reading], tail: Tailoring) -> dict[str, list | None]:
-    """Permission to the roles that hold it: read from the code, completed by the tailoring's `roles`."""
+    """Permission to the roles that hold it: read from the code, completed by the tailoring's `roles`. What an operation
+    asks is looked up in its own service; over several services the roles add up."""
     out: dict[str, list | None] = {}
-    for reading in readings:
-        out.update({name: roles for name, (roles, _) in reading.grants.items()})
+    for name, (roles, _) in (item for r in readings for item in r.grants.items()):
+        out[name] = sorted({*(out.get(name) or []), *roles}) if roles is not None else out.get(name)
     for index, entry in enumerate(tail.items("roles")):
         if not isinstance(entry, dict) or not entry.get("role") or not isinstance(entry.get("permissions"), list):
             raise NotRun(f"{tail.at(('roles', index))}: a role needs `role` and a list of `permissions`")
@@ -136,25 +191,43 @@ def roles_for(permission: str, grants: dict) -> list | None:
             return name[6:].split(",")
         return [] if name == DENIED else grants.get(name)
 
-    result = ["*"]
-    for part in permission.split(" + "):
-        options = [one(p) for p in part.split(" | ")]
+    either = split_expression(permission, " | ")
+    if len(either) > 1:
+        options = [roles_for(p, grants) for p in either]
+        return None if None in options else ["*"] if ["*"] in options else sorted({r for o in options for r in o})
+    both = split_expression(permission, " + ")
+    if len(both) > 1:
+        options = [roles_for(p, grants) for p in both]
         if None in options:
             return None
-        held = sorted({r for o in options for r in o})
-        result = held if result == ["*"] else (result if held == ["*"] else sorted(set(result) & set(held)))
-    return result
+        narrowed = [set(o) for o in options if o != ["*"]]
+        return sorted(set.intersection(*narrowed)) if narrowed else ["*"]
+    if permission.startswith("(") and permission.endswith(")"):
+        return roles_for(permission[1:-1], grants)
+    return one(permission)
+
+
+def split_expression(text: str, operator: str) -> list[str]:
+    parts, depth, begin = [], 0, 0
+    for i, ch in enumerate(text):
+        depth += (ch == "(") - (ch == ")")
+        if depth == 0 and text.startswith(operator, i):
+            parts.append(text[begin:i])
+            begin = i + len(operator)
+    return parts + [text[begin:]]
 
 
 # ---------------------------------------------------------------------------- inventory
 
-def rows_of(readings: list[Reading], grants: dict) -> list[dict]:
+def rows_of(readings: list[Reading], tail: Tailoring) -> list[dict]:
     rows = []
-    for operation in (o for r in readings for o in r.operations):
-        row = {"id": operation.id, "where": operation.where, "permission": operation.permission}
-        if names(operation.permission):
-            row["roles"] = roles_for(operation.permission, grants)
-        rows.append(row)
+    for reading in readings:
+        grants = grants_of([reading], tail)
+        for operation in reading.operations:
+            row = {"id": operation.id, "where": operation.where, "permission": operation.permission}
+            if names(operation.permission):
+                row["roles"] = roles_for(operation.permission, grants)
+            rows.append(row)
     return rows
 
 
@@ -203,7 +276,7 @@ def check_inventory(readings, tail, root) -> list[Finding]:
     label = tail.text("inventory")
     if not label:
         raise NotRun(f"{tail.at('inventory')}: inventory is not set")
-    rows = rows_of(readings, grants_of(readings, tail))
+    rows = rows_of(readings, tail)
     if not (root / label).is_file():
         return [Finding("SEC-A2", tail.at("inventory"), f"{label} does not exist", "run `inventory --write` and commit it")]
     values, lines = common.read_front_matter(root / label)
@@ -243,8 +316,9 @@ def check_refusals(readings, tail, _root) -> list[Finding]:
 def check_roles(readings, tail, _root) -> list[Finding]:
     if tail.text("permission_model") not in (None, "role-based"):
         raise NotRun(f"permission_model is {tail.text('permission_model')}: roles do not say who holds a permission")
-    grants, out, seen = grants_of(readings, tail), [], set()
+    out = []
     for reading in readings:
+        grants, seen = grants_of([reading], tail), set()
         for operation in reading.operations:
             for name in names(operation.permission):
                 if name in seen or name == DENIED or name.startswith("roles:"):
@@ -283,7 +357,7 @@ def survey(root: Path, tail: Tailoring, label: str) -> str:
     out += ["## Coverage", ""] + [f"- {line}" for line in coverage(readings)] + [""]
     out += ["## Operations", "", "| # | Operation | Where | Who may call | Roles |", "|---|---|---|---|---|"]
     meaning = {PUBLIC: "anyone", SIGNED_IN: "any signed-in user", NONE: "nothing declared", UNKNOWN: "not resolved"}
-    rows, through = rows_of(readings, grants), {o.id: o.through for r in readings for o in r.operations if o.through}
+    rows, through = rows_of(readings, tail), {o.id: o.through for r in readings for o in r.operations if o.through}
     for n, row in enumerate(rows, start=1):
         who = cell(meaning.get(row["permission"], row["permission"]))
         who += f", through `{through[row['id']]}`" if row["id"] in through else ""
@@ -334,7 +408,9 @@ def _config(root: Path, tail: Tailoring) -> str:
     options = {"protocol": PROTOCOLS, "identity_provider": PROVIDERS, "permission_model": MODELS,
                "data_rules_layer": LAYERS, "service_calls": CALLERS}
     chosen = {key: tail.choice(key, values) if tail.values.get(key) is not None else None for key, values in options.items()}
-    for key in ("source_dirs", "test_dirs", "permission_markers", "refusal_assertions"):
+    for key in ("source_dirs", "test_dirs"):
+        _folders(root, tail, key)
+    for key in ("permission_markers", "refusal_assertions"):
         tail.items(key)
     for index, rule in enumerate(tail.items("data_rules")):
         if not isinstance(rule, dict) or not rule.get("name") or not rule.get("resource"):
@@ -381,7 +457,7 @@ def run(args: argparse.Namespace) -> int:
             readings, _ = read_project(root, tail)
             if not readings:
                 raise NotRun("no ASP.NET Core or Spring code found")
-            text = inventory_text(root, rows_of(readings, grants_of(readings, tail)))
+            text = inventory_text(root, rows_of(readings, tail))
             if not args.write:
                 sys.stdout.write(text)
                 return common.EXIT_CLEAN

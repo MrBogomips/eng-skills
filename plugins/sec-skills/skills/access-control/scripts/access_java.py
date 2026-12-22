@@ -7,8 +7,9 @@ from dataclasses import dataclass, field
 
 from access_model import (PERMISSION, PUBLIC, ROLES, SIGNED_IN, UNKNOWN, UNREAD_FIX, Declaration, Operation, Reading,
                           RefusalTest, roles_value, settle)
-from access_dotnet import join_route, tag_value
-from sec_source import (IDENTIFIER, Constants, Mark, Source, TypeDecl, close_of, marks_before, methods, split_top, types)
+from access_dotnet import _calls_after, join_route, tag_value
+from sec_source import (IDENTIFIER, Constants, Mark, Source, TypeDecl, TypeIndex, close_of, enclosing, marks_before, methods,
+                        split_top, types)
 
 MAPPINGS = {"GetMapping": "GET", "PostMapping": "POST", "PutMapping": "PUT", "DeleteMapping": "DELETE",
             "PatchMapping": "PATCH", "RequestMapping": None}
@@ -43,18 +44,19 @@ class Rule:
 class Chain:
     where: str
     rules: list = field(default_factory=list)
+    covers: list | None = field(default_factory=lambda: ["/**"])       # its securityMatcher; None: not resolved
 
 
 def spel(expression: str, markers: set) -> tuple[str, str]:
     """(kind, value) of a method security expression; unknown when any part of it is not understood."""
-    parts = _split_words(expression.strip(), (" or ", "||"))
+    parts = _split_words(expression.strip(), r"\s+or\s+|(?<=\))or\s+|\s*\|\|\s*")
     if len(parts) > 1:
         return _combine([spel(p, markers) for p in parts], " | ")
-    parts = _split_words(expression.strip(), (" and ", "&&"))
+    parts = _split_words(expression.strip(), r"\s+and\s+|(?<=\))and\s+|\s*&&\s*")
     if len(parts) > 1:
         return _combine([spel(p, markers) for p in parts], " + ")
     text = expression.strip()
-    if text.startswith("(") and text.endswith(")"):
+    if text.startswith("(") and _closes_last(text, 0):
         return spel(text[1:-1], markers)
     if text in ("permitAll", "permitAll()"):
         return PUBLIC, ""
@@ -63,7 +65,7 @@ def spel(expression: str, markers: set) -> tuple[str, str]:
     if text in ("isAuthenticated()", "isFullyAuthenticated()"):
         return SIGNED_IN, ""
     call = re.fullmatch(r"@?(?:\w+\.)?(\w+)\((.*)\)", text, re.DOTALL)
-    if not call:
+    if not call or not _closes_last(text, call.start(2) - 1):
         return UNKNOWN, text
     quoted = r"""'([^']*)'|"([^"]*)\""""
     literals = [one or two for one, two in re.findall(quoted, call.group(2))]
@@ -84,16 +86,25 @@ def authorities(values: list[str]) -> tuple[str, str]:
     return PERMISSION, " | ".join(values)
 
 
-def _split_words(text: str, words: tuple) -> list[str]:
-    parts, depth, begin, i = [], 0, 0, 0
-    while i < len(text):
-        depth += (text[i] == "(") - (text[i] == ")")
-        word = next((w for w in words if depth == 0 and text.startswith(w, i)), None)
+def _unquoted(text: str) -> str:
+    """The expression with the content of its strings blanked, offsets kept."""
+    return re.sub(r"""'[^']*'|"[^"]*\"""", lambda m: "'" + " " * (len(m.group(0)) - 2) + "'", text)
+
+
+def _closes_last(text: str, start: int) -> bool:
+    return close_of(_unquoted(text), start) == len(text) - 1
+
+
+def _split_words(text: str, words: str) -> list[str]:
+    plain, parts, depth, begin, i = _unquoted(text), [], 0, 0, 0
+    pattern = re.compile(words, re.IGNORECASE)
+    while i < len(plain):
+        word = pattern.match(plain, i) if depth == 0 else None
         if word:
             parts.append(text[begin:i])
-            i += len(word)
-            begin = i
+            i = begin = word.end()
         else:
+            depth += (plain[i] == "(") - (plain[i] == ")")
             i += 1
     return parts + [text[begin:]]
 
@@ -109,7 +120,7 @@ def _combine(parts: list[tuple[str, str]], joiner: str) -> tuple[str, str]:
         return PUBLIC, ""
     if UNKNOWN in kinds:
         return UNKNOWN, " or ".join(v for k, v in parts if k == UNKNOWN)
-    return (SIGNED_IN, "") if SIGNED_IN in kinds else (PERMISSION, " | ".join(v for _, v in parts))
+    return (SIGNED_IN, "") if SIGNED_IN in kinds else (PERMISSION, " | ".join(f"({v})" if " + " in v else v for _, v in parts))
 
 
 def matches(pattern: str, path: str) -> bool:
@@ -136,9 +147,10 @@ class JavaReader:
         self.sources, self.tests, self.markers, self.tag = sources, tests, set(markers), tag
         self.refused = "|".join([REFUSED] + [re.escape(a) for a in assertions])
         self.types = [d for s in sources for d in types(s)]
-        self.by_name: dict[str, list[TypeDecl]] = {}
-        for decl in self.types:
-            self.by_name.setdefault(decl.name, []).append(decl)
+        self.index = TypeIndex(self.types)
+        self.seen: set = set()          # the types whose mappings were read, by identity
+        self.stereotypes = {"RestController", "Controller"} | self._annotations({"RestController", "Controller"})
+        self.shortcuts = self._annotations(set(MAPPINGS))
         self.constants = Constants(sources, self.types)
         self.reading = Reading("Spring", files=len(sources), test_files=len(tests))
         self.enabled = self._enabled()
@@ -146,16 +158,28 @@ class JavaReader:
 
     def read(self) -> Reading:
         self.chains = [c for s in self.sources for c in self._chains(s)]
+        self.ignored = [r for s in self.sources for r in self._ignored(s)]
         if len(self.chains) > 1:
             self.reading.notes.append("more than one filter chain (" + ", ".join(c.where for c in self.chains) + "): which "
                                       "one covers an operation is not read, so only declarations on the operation count")
         for decl in self.types:
             names = {m.name for m in marks_before(decl.source, decl.start)}
-            if names & {"RestController", "Controller"} and decl.kind != "@interface":
+            if names & self.stereotypes and decl.kind != "@interface":
                 self._controller(decl)
+        self._not_attributed()
         self._unread()
         self._tests()
         return self.reading
+
+    def _annotations(self, wanted: set) -> set:
+        """Annotations of the project built on the wanted ones, at any distance."""
+        out: set = set()
+        while True:
+            found = {d.name for d in self.types if d.kind == "@interface"
+                     and {m.name for m in marks_before(d.source, d.start)} & (wanted | out)}
+            if found <= out:
+                return out
+            out |= found
 
     # ---------------------------------------------------------------- method security
 
@@ -256,17 +280,38 @@ class JavaReader:
                 begin = match.end() + rule.end() - 1
                 close = close_of(source.code, begin)
                 asked = re.compile(r"\s*\.\s*(\w+)\s*\(").match(source.code, close + 1)
-                if asked and asked.group(1) in RULES:
-                    chain.rules.append(self._rule(source, rule.group(1), (begin + 1, close), asked, owner.name if owner else ""))
+                chain.rules.append(self._rule(source, rule.group(1), (begin + 1, close), asked, owner.name if owner else ""))
         return list(out.values())
 
-    @staticmethod
-    def _chain_of(source: Source, index: int, chains: dict) -> Chain:
+    def _chain_of(self, source: Source, index: int, chains: dict) -> Chain:
         """The chain of the method that builds it: rules added in several calls of one method are one chain."""
-        beans = [m.start() for m in re.finditer(r"\bSecurity(?:Web)?FilterChain\s+\w+\s*\(|\bvoid\s+configure\s*\(", source.code[:index])]
-        return chains.setdefault(beans[-1] if beans else index, Chain(source.at(index)))
+        beans = [m for m in re.finditer(r"\bSecurity(?:Web)?FilterChain\s+\w+\s*\(|\bvoid\s+configure\s*\(", source.code[:index])]
+        key = beans[-1].start() if beans else index
+        if key not in chains:
+            chains[key] = Chain(source.at(index))
+            begin = source.code.find("{", key) if beans else max(source.code.rfind(";", 0, index), 0)
+            end = close_of(source.code, begin) if beans else source.code.find(";", index)
+            for match in re.finditer(r"\.\s*(securityMatchers?|antMatcher|mvcMatcher|regexMatcher)\s*\(", source.code[begin:end]):
+                before = source.code[:begin + match.start()].rstrip()
+                if match.group(1) != "securityMatcher" and before.endswith("AntPathRequestMatcher"):
+                    continue
+                args = (begin + match.end(), close_of(source.code, begin + match.end() - 1))
+                found = [self._patterns(source, a, b, "") for a, b in split_top(source.code, *args)]
+                simple = match.group(1) in ("securityMatcher", "antMatcher", "mvcMatcher")
+                chains[key].covers = [p for f in found for p in f] if simple and found and None not in found else None
+        return chains[key]
 
-    def _rule(self, source: Source, matcher: str, args: tuple[int, int], asked: re.Match, owner: str) -> Rule:
+    def _ignored(self, source: Source) -> list[Rule]:
+        """Paths taken away from every filter chain: anyone reaches them."""
+        out = []
+        for match in re.finditer(r"\bignoring\s*\(\s*\)", source.code):
+            for call in _calls_after(source.code, match.end() - 1):
+                rule = self._rule(source, call.name, call.args, None, "")
+                rule.declaration = Declaration(PUBLIC, "", rule.declaration.where, inherited=not rule.exact)
+                out.append(rule)
+        return out
+
+    def _rule(self, source: Source, matcher: str, args: tuple[int, int], asked: re.Match | None, owner: str) -> Rule:
         where = source.at(args[0])
         verb, patterns = None, []
         for a, b in split_top(source.code, *args):
@@ -284,8 +329,8 @@ class JavaReader:
             patterns += values
         if matcher in ("anyRequest", "anyExchange") or (patterns == [] and verb):
             patterns = ["/**"]
-        rule = asked.group(1)
-        span = (asked.end(), close_of(source.code, asked.end() - 1))
+        rule = asked.group(1) if asked else "nothing this reader knows"
+        span = (asked.end(), close_of(source.code, asked.end() - 1)) if asked else (args[1], args[1])
         values = [self.constants.evaluate(source, a, b, owner) for a, b in split_top(source.code, *span)]
         if rule == "permitAll":
             kind, value = PUBLIC, ""
@@ -317,9 +362,24 @@ class JavaReader:
         return inner if len(inner) == 1 and None not in inner else None
 
     def _from_chain(self, verb: str, path: str) -> list[Declaration]:
-        if len(self.chains) != 1:
-            return []
-        for rule in self.chains[0].rules:
+        if verb != "ANY":
+            return self._first(verb, path)
+        answers = {v: self._first(v, path) for v in ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")}
+        if all(a == answers["GET"] for a in answers.values()):
+            return answers["GET"]
+        return [Declaration(UNKNOWN, "the operation takes any method, and the filter chain treats methods differently",
+                            next(d.where for a in answers.values() for d in a), True)]
+
+    def _first(self, verb: str, path: str) -> list[Declaration]:
+        """What the first rule that matches asks: the ignored paths, then the chain."""
+        rules = list(self.ignored)
+        if len(self.chains) == 1:
+            chain = self.chains[0]
+            if chain.covers is None:
+                rules.append(Rule(None, None, Declaration(UNKNOWN, "", chain.where, True)))
+            elif any(matches(p, path) for p in chain.covers):
+                rules += chain.rules
+        for rule in rules:
             if rule.verb and rule.verb != verb:
                 continue
             if rule.patterns is None:
@@ -337,12 +397,17 @@ class JavaReader:
         shared, shared_off = self._declared(marks, inherited=True)
         done = set()
         for part in lineage:
+            self.seen.add(id(part))
             for method in methods(part):
                 mappings = [m for m in method.marks if m.name in MAPPINGS]
-                if not mappings or method.name in done:
+                self.reading.operations += [
+                    Operation(f"{m.name} on {decl.name}.{method.name} (not read)", method.source.at(method.start), UNKNOWN,
+                              f"@{m.name} is a mapping of the project that this version does not read", UNREAD_FIX)
+                    for m in method.marks if m.name in self.shortcuts]
+                if not mappings or method.signature in done:
                     continue
-                done.add(method.name)
-                own = next((m for m in methods(decl) if m.name == method.name), method)
+                done.add(method.signature)
+                own = next((m for m in methods(decl) if m.signature == method.signature), method)
                 found, off = self._declared(own.marks, inherited=False)
                 if own is not method and not found:
                     found, off = self._declared(method.marks, inherited=False)
@@ -351,7 +416,22 @@ class JavaReader:
         for name in missing:
             self.reading.operations.append(Operation(
                 f"{decl.name} through {name} (not read)", decl.source.at(decl.start), UNKNOWN,
-                f"{name} is not in the sources read: operations it maps are not listed", UNREAD_FIX))
+                f"{name} is not in the sources read, or is the name of several types: operations it maps are not listed", UNREAD_FIX))
+
+    def _not_attributed(self) -> None:
+        """Every mapping annotation in the sources belongs to an operation that was read, or is a finding."""
+        for source in self.sources:
+            decls = [d for d in self.types if d.source is source]
+            read = {m.start for d in decls for m in marks_before(source, d.start)}
+            read |= {m.start for d in decls if id(d) in self.seen for method in methods(d) for m in method.marks}
+            for match in re.finditer(rf"@\s*(?:\w+\.)*({'|'.join(MAPPINGS)})\b", source.code):
+                decl = enclosing(decls, source, match.start())
+                if match.start() in read or not decl or decl.kind in ("interface", "@interface") \
+                        or (decl.abstract and id(decl) not in self.seen):
+                    continue
+                self.reading.operations.append(Operation(
+                    f"{match.group(1)} in {decl.name} (not read)", source.at(match.start()), UNKNOWN,
+                    "a mapping this reader could not attribute to an operation", UNREAD_FIX))
 
     def _lineage(self, decl: TypeDecl) -> tuple[list[TypeDecl], list[str]]:
         """The class with its interfaces and base classes in the project, and the names of API types not found there."""
@@ -362,9 +442,11 @@ class JavaReader:
                 continue
             out.append(current)
             for base in current.bases:
-                known = self.by_name.get(base, [])
-                queue += known[:1]
-                if not known and re.search(r"(Api|Operations|Resource|Controller|Endpoints?)$", base):
+                known = self.index.resolve(base, current.source, current.scope)
+                queue += (known or [])[:1]
+                if known is None:
+                    missing.append(base)
+                elif not known and re.search(r"(Api|Operations|Resource|Controller|Endpoints?)$", base):
                     missing.append(base)
         return out, missing
 
@@ -416,6 +498,8 @@ class JavaReader:
                         body = method.source.code[method.body[0]:method.body[1]]
                         everyone = self.reading.grants.get(value, (None,))[0] == ["*"]
                         pattern = f"{self.refused}|{REFUSED_SIGNED_OUT}" if everyone else self.refused
-                        skipped = any(m.name in ("Disabled", "Ignore") for m in method.marks)
+                        around = [m for d in decls if d.source is decl.source and d.start <= decl.start and method.start <= d.body[1]
+                                  for m in marks_before(d.source, d.start)]
+                        skipped = any(m.name in ("Disabled", "Ignore") for m in method.marks + around)
                         self.reading.tests.append(RefusalTest(value, method.source.at(method.start),
                                                               bool(re.search(pattern, body)), skipped))

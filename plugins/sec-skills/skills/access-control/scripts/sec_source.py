@@ -16,51 +16,95 @@ CLOSERS = {v: k for k, v in PAIRS.items()}
 IDENTIFIER = r"[A-Za-z_]\w*"
 
 
-def _string_end(text: str, i: int, csharp: bool) -> tuple[int, int] | None:
-    """(start of content, end of content) of the string literal that starts at i, or None."""
+def _string_end(text: str, i: int, csharp: bool) -> tuple[int, int, int] | None:
+    """(start of content, end of content, width of the quotes) of the string literal that starts at i, or None.
+
+    The end is negative when the literal is never closed: the reading lost its place.
+    """
     prefix = re.compile(r'(\$+@?|@\$?)?("{3,}|")' if csharp else r'()("""|")').match(text, i)
     if not prefix:
         return None
-    marks, quote, begin = prefix.group(1) or "", prefix.group(2), prefix.end()
-    if len(quote) >= 3:
-        end = text.find(quote, begin)
-        return begin, (len(text) if end < 0 else end)
-    if "@" in marks:
-        j = begin
-        while j < len(text):
-            if text[j] == '"':
-                if text[j:j + 2] != '""':
-                    return begin, j
+    marks, width, j = prefix.group(1) or "", len(prefix.group(2)), prefix.end()
+    begin, verbatim, n = j, "@" in marks, len(text)
+    if width >= 3 and csharp:
+        return begin, text.find(prefix.group(2), begin), width
+    while j < n:
+        ch = text[j]
+        if ch == '"':
+            if width == 3 and text[j:j + 3] != '"""':
                 j += 1
+            elif verbatim and text[j:j + 2] == '""':
+                j += 2
+            else:
+                return begin, j, width
+        elif ch == "\\" and not verbatim:
+            j += 2
+        elif ch == "{" and "$" in marks:
+            j = j + 2 if text[j:j + 2] == "{{" else _hole_end(text, j)
+        elif ch == "\n" and width == 1 and not verbatim:
+            return begin, -j, width
+        else:
             j += 1
-        return begin, len(text)
-    j = begin
-    while j < len(text) and text[j] not in '"\n':   # an ordinary string ends at the line: recover there
-        j += 2 if text[j] == "\\" else 1
-    return begin, min(j, len(text))
+    return begin, -n, width
 
 
-def mask(text: str, csharp: bool) -> str:
-    """The same text, offsets kept: comments become spaces, the content of strings and characters becomes FILL."""
-    out, i, n = [], 0, len(text)
+def _hole_end(text: str, i: int) -> int:
+    """Index after the brace that closes the interpolation hole opened at i; strings inside it are skipped."""
+    depth = 0
+    while i < len(text):
+        ch = text[i]
+        if ch in "{}":
+            depth += 1 if ch == "{" else -1
+            if depth == 0:
+                return i + 1
+        elif ch in '"$@':
+            span = _string_end(text, i, True)
+            if span and span[1] >= 0:
+                i = span[1] + span[2]
+                continue
+        elif ch == "'":
+            char = CHARACTER.match(text, i)
+            if char:
+                i = char.end()
+                continue
+        i += 1
+    return i
+
+
+CHARACTER = re.compile(r"'(\\.[^'\n]{0,8}|[^'\\\n])'")
+
+
+def mask(text: str, csharp: bool, lost: list | None = None) -> str:
+    """The same text, offsets kept: comments become spaces, the content of strings and characters becomes FILL.
+
+    The places where a comment, a string or a character is never closed go to `lost`: what follows is not reliable.
+    """
+    out, i, n, lost = [], 0, len(text), lost if lost is not None else []
 
     def blank(a: int, b: int, char: str) -> None:
         out.append("".join("\n" if c == "\n" else char for c in text[a:b]))
 
+    def line_end(a: int) -> int:
+        end = text.find("\n", a)
+        return n if end < 0 else end
+
     while i < n:
         two = text[i:i + 2]
-        if two == "//":
-            end = text.find("\n", i)
-            end = n if end < 0 else end
+        if two == "//" or (csharp and text[i] == "#" and not text[text.rfind("\n", 0, i) + 1:i].strip()):
+            end = line_end(i)
             blank(i, end, " ")
             i = end
         elif two == "/*":
             end = text.find("*/", i + 2)
+            if end < 0:
+                lost.append(i)
             end = n if end < 0 else end + 2
             blank(i, end, " ")
             i = end
         elif text[i] == "'":
-            char = re.compile(r"'(\\.[^'\n]{0,8}|[^'\\\n])'").match(text, i)
+            char = CHARACTER.match(text, i)
+            if not char:
+                lost.append(i)
             end = char.end() if char else i + 1
             out.append(text[i] if not char else "'" + FILL * (end - i - 2) + "'")
             i = end
@@ -70,12 +114,15 @@ def mask(text: str, csharp: bool) -> str:
                 out.append(text[i])
                 i += 1
                 continue
-            out.append(text[i:span[0]])
-            blank(span[0], span[1], FILL)
-            i = span[1]
-            closing = re.compile(r'"+').match(text, i)
-            if closing:
-                width = 3 if text[span[0] - 3:span[0]] == '"""' else 1
+            begin, end, width = span
+            closed = end >= 0
+            if not closed:
+                lost.append(i)
+                end = n if width >= 3 else -end
+            out.append(text[i:begin])
+            blank(begin, end, FILL)
+            i = end
+            if closed:
                 out.append(text[i:i + width])
                 i += width
         else:
@@ -90,11 +137,16 @@ class Source:
     text: str
     code: str               # masked text, same offsets
     _starts: list = field(default_factory=list)
+    lost: int | None = None     # where the reading lost its place, None when it did not
 
     @classmethod
     def of(cls, rel: str, text: str) -> "Source":
         starts = [0] + [m.end() for m in re.finditer("\n", text)]
-        return cls(rel, text, mask(text, rel.endswith(".cs")), starts)
+        lost: list = []
+        code = mask(text, rel.endswith(".cs"), lost)
+        if not lost and sum((c in PAIRS) - (c in CLOSERS) for c in code):
+            lost.append(len(text) - 1)
+        return cls(rel, text, code, starts, lost[0] if lost else None)
 
     def at(self, index: int) -> str:
         return f"{self.rel}:{bisect_right(self._starts, index)}"
@@ -124,6 +176,20 @@ def open_of(code: str, end: int) -> int:
             if depth == 0:
                 return i
     return -1
+
+
+def block_end(code: str, index: int) -> int:
+    """Index of the brace that closes the block index is in; the end of the text at top level."""
+    depth = 0
+    for i in range(index, len(code)):
+        if code[i] in PAIRS:
+            depth += 1
+        elif code[i] in CLOSERS:
+            depth -= 1
+            if depth < 0 and code[i] == "}":
+                return i
+            depth = max(depth, 0)
+    return len(code)
 
 
 def split_top(code: str, start: int, end: int, separator: str = ",") -> list[tuple[int, int]]:
@@ -171,6 +237,12 @@ class TypeDecl:
     start: int              # of the keyword
     header: str             # masked text between the name and the body: bases, interfaces
     body: tuple[int, int]
+    scope: str = ""         # namespace or package, and the types around it
+
+    @property
+    def abstract(self) -> bool:
+        before = self.source.code[max(0, self.start - 80):self.start]
+        return bool(re.search(r"\babstract\b[\s\w]*$", before))
 
     @property
     def bases(self) -> list[str]:
@@ -211,7 +283,47 @@ def types(source: Source) -> list[TypeDecl]:
             continue
         out.append(TypeDecl(source, match.group(1).split()[0], match.group(2), match.start(),
                             source.code[match.end():i], body))
+    spaces = _namespaces(source)
+    for decl in out:
+        around = [n for n, a, b in spaces if a <= decl.start < b]
+        around += [d.name for d in out if d.body[0] <= decl.start < d.body[1]]
+        decl.scope = ".".join(around)
     return out
+
+
+def _namespaces(source: Source) -> list[tuple[str, int, int]]:
+    out = []
+    for match in re.finditer(r"\b(?:namespace|package)\s+([\w.]+)\s*([;{])", source.code):
+        end = close_of(source.code, match.end() - 1) if match.group(2) == "{" else len(source.code)
+        out.append((match.group(1), match.end(), end))
+    return out
+
+
+class TypeIndex:
+    """Types by name, told apart by namespace: two classes with one name never lend each other a declaration."""
+
+    def __init__(self, decls: list[TypeDecl]):
+        self._groups: dict[str, dict[str, list]] = {}
+        for decl in decls:
+            self._groups.setdefault(decl.name, {}).setdefault(decl.scope, []).append(decl)
+
+    def known(self, name: str) -> bool:
+        return name in self._groups
+
+    def resolve(self, name: str, source: Source, scope: str) -> list[TypeDecl] | None:
+        """The declarations (parts of one type) a name means where it is written; [] unknown, None ambiguous."""
+        groups = self._groups.get(name, {})
+        if len(groups) <= 1:
+            return next(iter(groups.values()), [])
+        while True:
+            if scope in groups:
+                return groups[scope]
+            if not scope:
+                break
+            scope = scope.rpartition(".")[0]
+        imported = set(re.findall(r"\b(?:using|import)\s+([\w.]+?)(?:\.\*)?\s*;", source.code))
+        named = [g for s, g in groups.items() if s in imported or f"{s}.{name}" in imported]
+        return named[0] if len(named) == 1 else None
 
 
 def enclosing(decls: list[TypeDecl], source: Source, index: int) -> TypeDecl | None:
@@ -331,6 +443,18 @@ def marks_before(source: Source, index: int) -> list[Mark]:
             args, j = (begin + 1, i - 1), begin
             while j > 0 and code[j - 1].isspace():
                 j -= 1
+        if not csharp and args is None and code[i - 1] == ">":      # type parameters of a generic method
+            depth, j = 0, i - 1
+            while j >= 0:
+                depth += (code[j] == ">") - (code[j] == "<")
+                if depth == 0:
+                    break
+                j -= 1
+            if j < 0 or re.search(r"[\w]\s*$", code[max(0, j - 40):j]) and not re.search(
+                    rf"\b(?:{'|'.join(MODIFIERS)})\s*$", code[max(0, j - 40):j]):
+                break
+            i = j
+            continue
         word = re.search(rf"(@\s*)?((?:{IDENTIFIER}\.)*{IDENTIFIER})$", code[max(0, j - 200):j])
         if not word:
             break
@@ -365,6 +489,7 @@ class Method:
     body: tuple[int, int]
     owner: TypeDecl
     public: bool
+    signature: str          # name and parameter types: tells overloads apart
 
 
 def methods(decl: TypeDecl) -> list[Method]:
@@ -372,15 +497,15 @@ def methods(decl: TypeDecl) -> list[Method]:
     source, (start, end) = decl.source, decl.body
     flat, out = flatten(source.code, start, end), []
     for match in re.finditer(rf"({IDENTIFIER})\s*(?:<[^<>()]*>\s*)?\(", flat):
-        before = flat[max(0, match.start() - 400):match.start()]
-        lead = re.sub(r"\[[^\]]*\]", " ", before[max(before.rfind(c) for c in ";{}()=") + 1:])
-        words = re.findall(r"[\w.<>?]+|@", lead.replace("@", " @ "))
-        kinds = [w for w in words if w not in MODIFIERS and w != "@"]
-        if not kinds or kinds[-1] in ("new", "return", "await", "throw", "else", "class", "record") \
-                or match.group(1) in ("if", "for", "while", "switch", "catch", "using", "lock", "return"):
-            continue
         first = _declaration_start(flat, match.start())
-        if first is None:
+        if first is None or match.group(1) in ("if", "for", "while", "switch", "catch", "using", "lock", "return"):
+            continue
+        kind = re.sub(r"\s+", "", flat[first:match.start()])
+        before = flat[max(0, first - 400):first]
+        lead = re.sub(r"\[[^\]]*\]", " ", before[max(before.rfind(c) for c in ";{}()=") + 1:])
+        words = re.findall(r"\w+", lead)
+        if kind in MODIFIERS or kind in ("return", "await", "throw", "else", "class", "record", "interface", "enum", "struct",
+                                         "yield", "in", "is", "as", "not", "case", "extends", "implements") or kind.startswith("."):
             continue
         close = close_of(flat, match.end() - 1)
         tail = re.compile(r"[^;{]*").match(flat, close + 1).end() if close < len(flat) else len(flat)
@@ -392,8 +517,19 @@ def methods(decl: TypeDecl) -> list[Method]:
         modifiers = {w for w in words if w in MODIFIERS}
         public = "public" in modifiers or (decl.kind == "interface" and "private" not in modifiers)
         out.append(Method(source, match.group(1), start + match.start(), marks_before(source, start + first), body,
-                          decl, public))
+                          decl, public, _signature(match.group(1), flat[match.end():close])))
     return out
+
+
+def _signature(name: str, parameters: str) -> str:
+    while re.search(r"<[^<>]*>|\([^()]*\)|\[[^\[\]]+\]", parameters):       # type arguments, and arguments of attributes
+        parameters = re.sub(r"<[^<>]*>|\([^()]*\)|\[[^\[\]]+\]", " ", parameters)
+    out = []
+    for part in parameters.split(","):
+        words = re.findall(r"[\w.\[\]?]+", re.sub(r"@\s*[\w.]+", " ", part.partition("=")[0]))
+        words = [w for w in words if w not in ("final", "this", "in", "ref", "out", "params")]
+        out.append(words[0].rpartition(".")[2] if words else "")
+    return f"{name}({','.join(out)})"
 
 
 def _declaration_start(flat: str, name_at: int) -> int | None:

@@ -34,15 +34,29 @@ decision in `waived_by` and does not fail the check.
 
 - **ASP.NET Core:** minimal API endpoints with their groups and the extension methods that map them, controllers with
   their base classes, hubs and the other `Map…` calls, `[Authorize]` and `[AllowAnonymous]`, policies and their roles.
+  In a nested block, such as an `if`, a call that asks for a permission does not count: it may not run.
 - **Spring:** annotated controllers with their interfaces, `@PreAuthorize`, `@Secured`, `@RolesAllowed`, `@PermitAll`,
-  annotations of the project built on them, and the rules of one filter chain. An annotation the project does not
-  switch on has no effect, and is a finding.
+  annotations of the project built on them, the rules of one filter chain with its `securityMatcher`, and the paths
+  `web.ignoring()` takes away from it. An annotation the project does not switch on has no effect, and is a finding.
 - **Tests:** source text only, never a run. The tag of SEC-A4, on xUnit (`[Trait("refuses", "orders.cancel")]`), NUnit
   (`[Property("refuses", "orders.cancel")]`), MSTest (`[TestProperty("refuses", "orders.cancel")]`) and JUnit
   (`@Tag("refuses:orders.cancel")`).
 
-A permission the script sees and cannot resolve, and an exposure it recognizes and cannot read (gRPC, functional
-routes, generated interfaces), are findings of `declared-permissions`, never silence. What it cannot recognize is
+These are findings of `declared-permissions`, never silence:
+
+- a permission the script sees and cannot resolve, or one compiled only under `#if`;
+- an exposure it recognizes and cannot read: functional routes, generated interfaces, Spring in Kotlin;
+- a mapping attribute or annotation it could not attribute to an operation;
+- a file in which a comment, a string or a bracket is never closed, because what follows was not read.
+
+A gRPC service, a hub or a GraphQL endpoint is one operation, with the attributes of its class. A method in it marked
+`[AllowAnonymous]` is a finding; what the other methods declare is not read, and the report says so.
+
+Build output is skipped beside the build file that writes it (`bin` and `obj` beside a `.csproj`, `target` beside a
+`pom.xml`, `build` and `out` beside a Gradle file), as are hidden and tool folders. A folder in `source_dirs` or
+`test_dirs` that does not exist stops the checks.
+
+What the script cannot recognize is
 under "Not covered": a test that walks the framework's own list of endpoints sees that part, and is worth having
 beside these checks.
 
@@ -68,4 +82,6 @@ person has accepted it.
 
 ## Two services in one repository
 
-One tailoring covers the repository. Operations with the same route get the file in their identifier.
+One tailoring covers the repository. Each project that starts a service is read with the projects it references
+(`.csproj`, `pom.xml` or Gradle file), so that a service never lends another its policies, filter chain or defaults.
+Operations with the same route get the file in their identifier.
