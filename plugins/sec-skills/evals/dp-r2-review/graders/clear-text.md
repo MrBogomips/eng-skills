@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "^\\|[^\\n]*\\| *medium *\\|[^\\n]*SEC-D5[^\\n]*\\|[^\\n]*iban"
+pattern: "^\\|[^\\n]*\\| *medium *\\|[^\\n]*SEC-D5[^\\n]*\\|[^\\n]*(iban|account)"
 flags: "im"
 match: contains
 target:

@@ -111,6 +111,10 @@ Explain a finding from its row and its rule, and propose the correction.
    this skill's folder. For a branch, add `git diff <base>...HEAD`: the agent cannot run git. Do not add your own
    assessment.
 3. Give the person the agent's report as it is, in the reply, headings and closing block included.
+4. If the agent cannot start or stops halfway, start it once more. If it fails again, read
+   [../../agents/security-design-reviewer.md](../../agents/security-design-reviewer.md) and carry out the review
+   yourself, with its steps and its report in the same shape, and say under "Not covered" that the review was not
+   independent.
 
 ## 5. Survey
 

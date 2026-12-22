@@ -52,3 +52,35 @@ What the runs say about the content of the skill:
 
 Native features compared: EF Core and JPA expose their model at run time, and nothing in them holds a classification or a
 retention time. .NET's data classification library redacts logs by class; it can realize the rule on logs, and keeps no census.
+
+## Runs with the skill (2026-12-22, Sonnet class, corrected version)
+
+Three runs per scenario, after the findings of every review were closed.
+
+| Case | Result | Cost and time per run |
+|---|---|---|
+| `dp-r1-setup` | 3 of 3. Same place, same shape, the same 22 personal fields and the same four keys left out. The test each run adapted without being allowed to build compiles and finds nothing missing, 3 of 3, when run afterwards. `retention-enforced` fails in each, as it should: nothing enforces the 24 months. | $0.28 to $0.32, 619 to 1381 s |
+| `dp-r2-review` | 2 of 3 in the fixed report, with the same nine findings under the same rules and severities. In the third the call to the reviewer agent was cut by the network and the session wrote a report in another shape. | $0.21 to $0.47, 349 to 1423 s |
+| `dp-r3-survey` | 3 of 3. The same 22 rows and headings; no judgement. | $0.21 to $0.26, 335 to 493 s |
+
+The times are not comparable with the baseline: during the runs the connection to the model kept failing and retrying.
+
+Changed after these runs:
+
+- The skill now says what to do when the reviewer agent fails: try once more, then review with the agent's own instructions
+  and say that the review was not independent. The same sentence goes in `access-control`.
+- The grader `clear-text` looked for the word "iban"; both reports have the finding and write "bank account" and "refund
+  account". The grader accepts either.
+- Six of the nine trigger runs ran out of time before the model had chosen anything: void, whatever their score. The limit goes
+  from 300 to 600 seconds.
+
+Repeated after those changes, on a working connection:
+
+- `dp-r2-review`, one run: every grader met, 5 high, 4 medium and 1 low findings ($0.43, 137 s). The planted defects have
+  the same rules and severities as before; the count differs by one, because the two operations that return a
+  stored entity were two rows instead of one.
+- The same review with the Agent tool denied: the fixed report, nine findings (4 high, 4 medium, 1 low), and "not independent"
+  said under "Not covered".
+- Trigger cases: 9 of 9, one run each, counting the six repeated and the three valid ones of the first round. Requests on
+  permissions start `access-control`; those on secrets, threats, vulnerable libraries, logging and a privacy notice do not start
+  this skill.

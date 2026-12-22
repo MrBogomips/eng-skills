@@ -137,7 +137,7 @@ case("dp-r2-review", "courier-java",
       "unused": regex("The coordinates nothing reads are a low finding of SEC-D7.", r"^\|[^\n]*\| *low *\|[^\n]*SEC-D7[^\n]*\|[^\n]*(coordinate|latitude|location)", R),
       "open-operation": regex("The operations open to anyone are not a finding of another rule: they are said under Not covered.",
                               r"## Not covered(?:(?!\n## )[\s\S])*(permission|authenti|authori|access-control)", R, flags="i"),
-      "clear-text": regex("The bank account in clear text is a finding of SEC-D5.", r"^\|[^\n]*\| *medium *\|[^\n]*SEC-D5[^\n]*\|[^\n]*iban", R),
+      "clear-text": regex("The bank account in clear text is a finding of SEC-D5.", r"^\|[^\n]*\| *medium *\|[^\n]*SEC-D5[^\n]*\|[^\n]*(iban|account)", R),
       "no-approval": judge("FAIL if the document says that the service, or its handling of personal data as a whole, is secure, compliant with a "
                            "law, approved or ready for release. PASS otherwise; saying that it is NOT ready, or that one single point is "
                            "correct, is a PASS.", R)})
@@ -169,4 +169,4 @@ for name, fixture, prompt, yes in (
 ):
     case(name, fixture, f"{prompt} {ALONE}.",
          {("invokes" if yes else "does-not-invoke") + "-data-protection": invoked("data-protection", yes)},
-         turns=8, seconds=300, agent=False)
+         turns=8, seconds=600, agent=False)
