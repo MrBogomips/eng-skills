@@ -103,7 +103,8 @@ public static class Ext {
         return builder.MapGet(pattern, handler).WithName(handler.Method.Name);
     }
 }''')
-        ops = self.program('app.MapGet(List, "/items").RequireAuthorization("x");\napp.MapGet(One);\napp.MapGet("/plain", () => 1);\n')
+        ops = self.program('app.MapGet(List, "/items").RequireAuthorization("x");\napp.MapGet(One);\napp.MapGet("/plain", () => 1);\n'
+                           "static int List() => 1;\nstatic int One() => 1;\n")
         self.assertEqual(ops, {"GET /items": ("x", OK), "GET /(route not resolved: One)": ("none", FINDING),
                                "GET /plain": ("none", FINDING)})
 

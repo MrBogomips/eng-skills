@@ -490,6 +490,15 @@ class Method:
     owner: TypeDecl
     public: bool
     signature: str          # name and parameter types: tells overloads apart
+    override: bool = False
+
+    def replaces(self, other: "Method") -> bool:
+        """Whether this method takes the place of one of a base type; type parameters there may have become real types."""
+        if self.signature == other.signature:
+            return True
+        generic = "<" in other.owner.header.split(":")[0].split("extends")[0]
+        return generic and self.override and self.name == other.name and self.signature.count(",") == other.signature.count(",") \
+            and self.signature.endswith("()") == other.signature.endswith("()")
 
 
 def methods(decl: TypeDecl) -> list[Method]:
@@ -516,8 +525,10 @@ def methods(decl: TypeDecl) -> list[Method]:
             body = (start + close, end if stop < 0 else stop)
         modifiers = {w for w in words if w in MODIFIERS}
         public = "public" in modifiers or (decl.kind == "interface" and "private" not in modifiers)
-        out.append(Method(source, match.group(1), start + match.start(), marks_before(source, start + first), body,
-                          decl, public, _signature(match.group(1), flat[match.end():close])))
+        marks = marks_before(source, start + first)
+        out.append(Method(source, match.group(1), start + match.start(), marks, body, decl, public,
+                          _signature(match.group(1), flat[match.end():close]),
+                          "override" in words or any(m.name == "Override" for m in marks)))
     return out
 
 

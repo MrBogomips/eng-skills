@@ -3,21 +3,22 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from access_model import (PERMISSION, PUBLIC, ROLES, SIGNED_IN, UNKNOWN, Declaration, Operation, Reading, RefusalTest,
                           UNREAD_FIX, roles_value, settle)
 from sec_source import (IDENTIFIER, Constants, Mark, Source, TypeDecl, TypeIndex, attributes_in, block_end, close_of,
-                        enclosing, marks_before, methods, open_of, split_top, trim, types)
+                        CLOSERS, PAIRS, enclosing, flatten, marks_before, methods, open_of, split_top, trim, types)
 
 HTTP = {"HttpGet": "GET", "HttpPost": "POST", "HttpPut": "PUT", "HttpDelete": "DELETE", "HttpPatch": "PATCH",
         "HttpHead": "HEAD", "HttpOptions": "OPTIONS"}
 MAP_VERBS = {"MapGet": "GET", "MapPost": "POST", "MapPut": "PUT", "MapDelete": "DELETE", "MapPatch": "PATCH"}
 CONTROLLER_MAPS = {"MapControllers", "MapControllerRoute", "MapDefaultControllerRoute", "MapAreaControllerRoute"}
-NOT_ENDPOINTS = {"MapGroup", "MapWhen", "MapFrom", "MapPath"}
+NOT_ENDPOINTS = {"MapGroup", "MapWhen", "MapFrom", "MapPath", "MapStaticAssets", "MapFallbackToFile"}
+NOT_ACTIONS = {"OnActionExecuting", "OnActionExecuted", "OnActionExecutionAsync", "Dispose", "DisposeAsync"}
 KNOWN_MAPS = {"MapMethods", "MapHub", "MapGrpcService", "MapRazorPages", "MapRazorComponents", "MapBlazorHub",
               "MapHealthChecks", "MapOpenApi", "MapSwagger", "MapIdentityApi", "MapReverseProxy", "MapGraphQL",
-              "MapMcp", "MapFallback", "MapFallbackToFile", "MapFallbackToPage", "MapFallbackToController"}
+              "MapMcp", "MapFallback", "MapFallbackToPage", "MapFallbackToController"}
 BUILDER_TYPES = r"(?:WebApplication|IEndpointRouteBuilder|RouteGroupBuilder|IVersionedEndpointRouteBuilder)"
 MANY = {"MapGrpcService": "methods", "MapGraphQL": "resolvers", "MapHub": "methods", "MapRazorPages": "pages",
         "MapRazorComponents": "pages", "MapReverseProxy": "routes", "MapIdentityApi": "endpoints", "MapMcp": "tools"}
@@ -39,7 +40,7 @@ class Context:
     """Where an endpoint is mapped: its route prefix and the declarations its group applies."""
     prefix: str = ""
     declarations: list = field(default_factory=list)
-    returned: list = field(default_factory=list)    # asked by a caller on the group its extension method returns
+    returned: list = field(default_factory=list)    # asked by a caller on what its extension method returns
 
 
 def _calls_after(code: str, index: int) -> list[Call]:
@@ -93,13 +94,15 @@ class DotnetReader:
         self.reading = Reading("ASP.NET Core", files=len(sources), test_files=len(tests))
 
     def read(self) -> Reading:
-        self.anonymous = {"AllowAnonymous"} | self._anonymous_attributes() | self._anonymous_conventions()
+        self.anonymous = {"AllowAnonymous"} | self._anonymous_attributes()
+        self.asking = self._asking_attributes()
+        self.shortcuts = self._shortcuts()
         self._policies()
-        controllers = Context()
+        controllers = {"attribute": [], "routes": []}
         for source in self.sources:
             for match in re.finditer(rf"\.\s*(Map(?:[A-Z]\w*)?)\s*(<[^()]*?>)?\s*\(", source.code):
                 self._map_call(source, match, controllers)
-        self._controllers(controllers)
+        self._controllers(controllers["attribute"], self._conventional(controllers["routes"]))
         self._not_attributed()
         self._conditional()
         self._notes()
@@ -117,9 +120,31 @@ class DotnetReader:
                 return {n[:-9] if n.endswith("Attribute") else n for n in out}
             out |= found
 
-    def _anonymous_conventions(self) -> set:
-        """Extension methods of the project that open the endpoint they are called on."""
-        out = set()
+    def _asking_attributes(self) -> dict:
+        """Attributes of the project that derive from Authorize: name to what their own code sets, or None."""
+        out: dict = {}
+        for decl in self.types:
+            if "AuthorizeAttribute" not in decl.bases:
+                continue
+            code, start = decl.source.code, decl.body[0]
+            found = [(m.group(1), m.end()) for m in re.compile(r"\b(Policy|Roles)\s*=(?!=)\s*").finditer(code, start, decl.body[1])]
+            found += [("Policy", m.end()) for m in re.compile(r"\bbase\s*\(\s*").finditer(code, start, decl.body[1])]
+            found = [(kind, a) for kind, a in found if code[a] not in ")"]
+            value = None
+            if len(found) == 1:
+                kind, a = found[0]
+                end = min(i for i in (code.find(";", a), code.find(")", a), code.find("}", a)) if i >= 0)
+                text = self.constants.evaluate(decl.source, *trim(code, a, end), decl.name)
+                value = (PERMISSION, text) if text and kind == "Policy" else \
+                    (ROLES, roles_value([r.strip() for r in text.split(",")])) if text else None
+            elif not found:
+                value = (SIGNED_IN, "")
+            out[decl.name[:-9] if decl.name.endswith("Attribute") else decl.name] = value
+        return out
+
+    def _shortcuts(self) -> dict:
+        """Extension methods of the project that declare access on the endpoint they are called on: name to the calls."""
+        out: dict = {}
         for source in self.sources:
             for match in re.finditer(rf"\b({IDENTIFIER})\s*(?:<[^()]*?>)?\s*\(\s*this\b", source.code):
                 close = close_of(source.code, source.code.index("(", match.start()))
@@ -127,8 +152,14 @@ class DotnetReader:
                 arrow = source.code.find("=>", close)
                 body = source.code[close:source.code.find(";", arrow)] if 0 <= arrow and (end < 0 or arrow < end) else \
                     source.code[close:close_of(source.code, end)] if end >= 0 else ""
-                if re.search(r"\bAllowAnonymous", body) and not re.search(r"\.\s*Map[A-Z]", body):
-                    out.add(match.group(1))
+                if re.search(r"\.\s*Map[A-Z]", body):
+                    continue
+                flat = flatten(source.code, close + 1 if end < 0 or 0 <= arrow < end else end + 1, close + len(body))
+                for call in re.finditer(r"\.\s*(AllowAnonymous|RequireAuthorization|WithMetadata)\s*\(", body):
+                    dot = close + call.start()
+                    args = (close + call.end(), close_of(source.code, close + call.end() - 1))
+                    sure = call.group(0) in flat or call.group(1) == "AllowAnonymous"
+                    out.setdefault(match.group(1), []).append((source, Call(call.group(1), dot, args), sure))
         return out
 
     def _metadata(self, spans: list, source: Source, where: str, inherited: bool) -> list[Declaration]:
@@ -145,9 +176,19 @@ class DotnetReader:
             return self._metadata(spans, source, where, inherited)
         if mark_name in self.anonymous:
             return [Declaration(PUBLIC, "", where, inherited)]
+        if mark_name in self.markers and spans:
+            return [self._named(source, a, b, where, inherited, marker=True) for _, a, b in spans]
+        if mark_name in self.shortcuts:
+            out = []
+            for home, call, sure in self.shortcuts[mark_name]:
+                found = self._from_calls(home, [call], inherited)
+                out += [replace(d, where=where) if sure else Declaration(UNKNOWN, mark_name, where, inherited) for d in found]
+            return out
+        if mark_name in self.asking:
+            kind, value = self.asking[mark_name] or (UNKNOWN, mark_name)
+            return [Declaration(kind, value, where, inherited)]
         if mark_name in self.markers:
-            return [self._named(source, a, b, where, inherited, marker=True) for _, a, b in spans] or \
-                   [Declaration(UNKNOWN, f"{mark_name} without a permission", where, inherited)]
+            return [Declaration(PERMISSION, mark_name, where, inherited)]      # without an argument it names itself
         if mark_name not in ("Authorize", "RequireAuthorization"):
             return []
         out = []
@@ -183,12 +224,12 @@ class DotnetReader:
 
     # ---------------------------------------------------------------- endpoints
 
-    def _map_call(self, source: Source, match: re.Match, controllers: Context) -> None:
+    def _map_call(self, source: Source, match: re.Match, controllers: dict) -> None:
         name, code = match.group(1), source.code
         if name in NOT_ENDPOINTS or (name == "Map" and match.group(2)):
             return
         args = (match.end(), close_of(code, match.end() - 1))
-        spans = split_top(code, *args)
+        spans = _in_order(code, split_top(code, *args))
         base, before, begin = _receiver(code, match.start())
         if any(name in MAP_VERBS and n == name for n, _, _, _ in self._enclosing_extensions(source, begin)):
             return              # the project's own version of a verb: its callers are the operations
@@ -202,17 +243,37 @@ class DotnetReader:
         own = self._from_calls(source, after, inherited=False)
         for context in self._contexts(source, base, before, begin, frozenset()):
             if name in CONTROLLER_MAPS:
-                controllers.declarations += context.declarations + self._from_calls(source, after, inherited=True)
+                asked = context.declarations + self._from_calls(source, after, inherited=True)
+                if name == "MapControllers":
+                    controllers["attribute"] += asked
+                else:
+                    controllers["routes"].append(asked)
                 continue
             handler = self._handler_marks(source, spans) if name not in MANY else self._type_marks(source, begin, match.group(2))
             identifier = self._identifier(source, name, spans, context.prefix)
             self.reading.operations.append(settle(identifier, source.at(match.start(1)),
-                                                  context.declarations + own + handler))
+                                                  context.declarations + own + handler + self._on_result(source, begin, context)))
             if name in MANY:
                 self.reading.operations += self._open_members(source, begin, match.group(2), identifier)
                 note = f"{name} is one row, read from the line that maps it: what its {MANY[name]} declare is not read"
                 if note not in self.reading.notes:
                     self.reading.notes.append(note)
+
+    @staticmethod
+    def _on_result(source: Source, begin: int, context: Context) -> list[Declaration]:
+        """What a caller asks on the endpoint itself, when the method that maps it returns it."""
+        before = source.code[max(0, begin - 200):begin].rstrip()
+        assigned = re.search(rf"({IDENTIFIER})\s*=$", before)
+        returned = before.endswith("=>") or re.search(r"\breturn$", before) or (
+            assigned and re.search(rf"\breturn\s+{assigned.group(1)}\s*;", source.code[begin:block_end(source.code, begin)]))
+        return [replace(d, inherited=False) for d in context.returned] if returned else []
+
+    def _conventional(self, routes: list) -> list[Declaration]:
+        """What conventional routes ask of the actions they reach; with several that differ, any of them may answer."""
+        if not routes or all([(d.kind, d.value) for d in r] == [(d.kind, d.value) for d in routes[0]] for r in routes):
+            return routes[0] if routes else []
+        where = next(d.where for r in routes for d in r)
+        return [Declaration(UNKNOWN, "conventional routes that ask for different permissions", where, True)]
 
     def _mapped_type(self, source: Source, index: int, argument: str | None) -> list[TypeDecl]:
         """The class named as type argument of a mapping, with its base classes."""
@@ -261,18 +322,47 @@ class DotnetReader:
             close = close_of(source.code, i)
             marks += attributes_in(source, i, close)
             i = trim(source.code, close + 1, b)[0]
-        chain = re.fullmatch(rf"(?:({IDENTIFIER})\s*\.\s*)?({IDENTIFIER})", source.code[a:b])
-        if chain:
-            if chain.group(1):
-                owners = self.index.resolve(chain.group(1), source, self._scope(source, a))
-            else:
-                inside = enclosing(self.types, source, a)
-                owners = self.index.resolve(inside.name, source, inside.scope) if inside else []
-            if owners is None:
+        if re.fullmatch(rf"(?:{IDENTIFIER}\s*\.\s*)*{IDENTIFIER}", source.code[a:b]):
+            found = self._handler(source, a, re.findall(IDENTIFIER, source.code[a:b]))
+            if found is None:
                 return self._from_marks(marks, inherited=False) + [
-                    Declaration(UNKNOWN, f"{chain.group(1)} is the name of several classes", source.at(a))]
-            marks += [m for d in owners for method in methods(d) if method.name == chain.group(2) for m in method.marks]
+                    Declaration(UNKNOWN, f"the handler {source.code[a:b]} was not found in the sources", source.at(a))]
+            marks += [m for method in found for m in method.marks]
         return self._from_marks(marks, inherited=False)
+
+    def _handler(self, source: Source, at: int, words: list[str]) -> list | None:
+        """The methods a method group names; [] when it is a variable that holds a lambda, None when it is not found."""
+        name, owner = words[-1], words[-2] if len(words) > 1 else None
+        code = source.code
+        if owner in (None, "this"):
+            for scope in self._blocks(source, at):          # local functions, nearest block first
+                found = [m for m in methods(scope) if m.name == name]
+                if found:
+                    return found
+            if re.search(rf"\b{name}\s*=(?![=>])", code):
+                return []
+            inside = enclosing(self.types, source, at)
+            owners = self.index.resolve(inside.name, source, inside.scope) if inside else []
+        else:
+            typed = re.findall(rf"\b([A-Z]\w*)\??\s+{owner}\s*[=,;)]|\b{owner}\s*=\s*new\s+([\w.]+)", code[:at])
+            named = [w for w in (typed[-1] if typed else ()) if w and w != "var"]
+            owners = self.index.resolve(named[-1].rpartition(".")[2] if named else owner, source, self._scope(source, at))
+        lineage = [d for first in (owners or [])[:1] for d in self._lineage(first)[0]]
+        return [m for d in lineage for m in methods(d) if m.name == name] or None
+
+    def _blocks(self, source: Source, at: int) -> list[TypeDecl]:
+        """The blocks around an index, nearest first, then the whole file."""
+        out, depth = [], 0
+        for i in range(at - 1, -1, -1):
+            if source.code[i] in CLOSERS:
+                depth += 1
+            elif source.code[i] in PAIRS:
+                depth -= 1
+                if depth < 0:
+                    depth = 0
+                    if source.code[i] == "{":
+                        out.append(TypeDecl(source, "class", "", i, "", (i + 1, close_of(source.code, i))))
+        return out + [TypeDecl(source, "class", "", 0, "", (0, len(source.code)))]
 
     def _extensions_of_verb(self, source: Source, spans: list) -> bool:
         """Whether the handler comes first, as in the versions of MapGet and the like some projects write."""
@@ -325,6 +415,11 @@ class DotnetReader:
             return True
         if not base:
             return False
+        if re.search(rf"\bUseEndpoints\s*\(\s*\(?\s*{base}\s*\)?\s*=>", source.code[:begin]):
+            return True
+        assigned = re.findall(rf"\b{base}\s*=(?![=>])\s*(?:await\s+)?({IDENTIFIER})\s*\.", source.code[:begin])
+        if assigned and re.search(rf"\b{assigned[-1]}\s*=\s*WebApplication\b", source.code[:begin]):
+            return True         # built by methods of the project
         return bool(re.search(rf"{BUILDER_TYPES}\s+{base}\b|\b{base}\s*=[^;]*(?:\.\s*Build\s*\(\s*\)|\bMapGroup\s*\(|\bWebApplication\s*\.)",
                               source.code[:begin]))
 
@@ -337,10 +432,59 @@ class DotnetReader:
                 route = self.constants.evaluate(source, *spans[0], self._owner(source, call.start)) if spans else ""
                 contexts = [Context(join_route(c.prefix, route if route is not None else "(group not resolved)"),
                                     list(c.declarations), list(c.returned)) for c in contexts]
+            elif self._helper(call.name):
+                home, inner, assigned = self._helper(call.name)
+                if call.name in seen:
+                    continue
+                more = self._contexts(home, "", inner, 0, seen | {call.name})
+                contexts = [Context(join_route(c.prefix, m.prefix), c.declarations + m.declarations + assigned, list(c.returned))
+                            for c in contexts for m in more]
             else:
                 more = self._from_calls(source, [call], inherited=True)
                 contexts = [Context(c.prefix, c.declarations + more, list(c.returned)) for c in contexts]
         return contexts
+
+    def _helper(self, name: str) -> tuple | None:
+        """An extension of the project that returns a group: (source, calls on its parameter, declarations made later)."""
+        for source, parameter, (start, end) in self._extensions(name) if name[:1].isupper() else []:
+            code = source.code
+            back = re.compile(rf"\breturn\s+({IDENTIFIER})\s*;").search(code, start, end)
+            written = re.compile(rf"\b{back.group(1)}\s*=(?![=>])\s*").search(code, start, end) if back else None
+            plain = re.compile(r"\breturn\s+").search(code, start, end)
+            begin = written.end() if written else plain.end() if plain else start
+            chain = _chain_end(code, begin, end)
+            if chain and chain[0] == parameter and any(c.name == "MapGroup" for c in chain[1]) \
+                    and not any(c.name in MAP_VERBS for c in chain[1]):
+                later = self._later_calls(source, back.group(1), begin) if written else []
+                return source, chain[1], self._from_calls(source, later, inherited=True)
+        return None
+
+    def _callers(self, name: str, source: Source, position: int, extension: bool, owner: str) -> list[tuple]:
+        """Places that pass a builder to a method: (source, base, calls on it, start, calls on the result)."""
+        out = []
+        for other in self.sources:
+            code = other.code
+            for match in re.finditer(rf"(?<!\w){name}\s*(?:<[^()]*?>)?\s*\(", code):
+                before = code[:match.start()].rstrip()
+                close = close_of(code, match.end() - 1)
+                result = _calls_after(code, close)
+                spans = split_top(code, match.end(), close)
+                qualifier = re.search(rf"({IDENTIFIER})\s*\??\.$", before)
+                if extension and before.endswith(".") and not (qualifier and qualifier.group(1) == owner):
+                    base, calls, start = _receiver(code, len(before) - 1)
+                    out.append((other, base, calls, start, result))
+                    continue
+                if len(spans) <= position or re.match(rf"(?:this\s+)?[\w.]*{BUILDER_TYPES}\??\s+\w", code[spans[position][0]:]):
+                    continue        # the declaration itself
+                if qualifier:
+                    if qualifier.group(1) != owner and self.index.known(qualifier.group(1)):
+                        continue
+                elif before.endswith(".") or other is not source:
+                    continue
+                chain = _chain_end(code, *spans[position])
+                if chain:
+                    out.append((other, *chain, result))
+        return out
 
     def _base_contexts(self, source: Source, base: str, begin: int, seen: frozenset) -> list[Context]:
         key = (source.rel, base, begin)
@@ -349,13 +493,17 @@ class DotnetReader:
         seen = seen | {key}
         assignments = list(re.finditer(rf"\b{base}\s*=(?![=>])\s*(?:await\s+)?", source.code[:begin]))
         parameter = [(s, p, body, name) for name, s, p, body in self._enclosing_extensions(source, begin)]
-        written = max((m.end() for m in re.finditer(rf"{BUILDER_TYPES}\s+{base}\s*[,)]", source.code[:begin])), default=-1)
+        taken = [t for t in self._takers(source, begin) if t[1] == base]
+        written = max((m.end() for m in re.finditer(rf"{BUILDER_TYPES}\??\s+{base}\s*[,)=]", source.code[:begin])), default=-1)
         if assignments and assignments[-1].start() > written:
             start = assignments[-1].end()
             stop = source.code.find(";", start)
             dots = _chain_end(source.code, start, len(source.code) if stop < 0 else stop)
             if dots:
                 inner_base, calls, inner_begin = dots
+                last = calls[-1].args[1] + 1 if calls else inner_begin + len(inner_base)
+                if re.match(r"\s*(?:\?(?!\.)|is\b|switch\b)", source.code[last:]):
+                    return [Context("", [Declaration(UNKNOWN, f"{base} depends on a condition", source.at(start), True)])]
                 later = self._later_calls(source, base, start)
                 contexts = self._contexts(source, inner_base, calls + later, inner_begin, seen)
                 if parameter and re.search(rf"\breturn\s+{base}\s*[;.]", source.code[slice(*parameter[-1][2])]):
@@ -363,16 +511,32 @@ class DotnetReader:
                 return contexts
             return [Context()]
         own = self._from_calls(source, self._later_calls(source, base, self._body(source, written)), inherited=True) if written >= 0 else []
-        if parameter and parameter[-1][1] == base:
-            name = parameter[-1][3]
-            found = []
-            for other in self.sources:
-                for match in re.finditer(rf"\.\s*{name}\s*(?:<[^()]*?>)?\s*\(", other.code):
-                    b, calls, start = _receiver(other.code, match.start())
-                    asked = self._from_calls(other, _calls_after(other.code, close_of(other.code, match.end() - 1)), True)
-                    found += [Context(c.prefix, c.declarations + own, asked) for c in self._contexts(other, b, calls, start, seen)]
+        if taken:
+            name, _, position, extension = taken[-1]
+            decl, found = enclosing(self.types, source, begin), []
+            for other, b, calls, start, result in self._callers(name, source, position, extension, decl.name if decl else ""):
+                asked = self._from_calls(other, result, True)
+                found += [Context(c.prefix, c.declarations + own, asked) for c in self._contexts(other, b, calls, start, seen)]
             return found or [Context("", own)]
         return [Context("", own)]
+
+    def _takers(self, source: Source, index: int) -> list[tuple[str, str, int, bool]]:
+        """Methods around an index that take a builder: (name, parameter, its position, whether it is an extension)."""
+        out = []
+        for match in re.finditer(rf"[(,]\s*(this\s+)?[\w.]*{BUILDER_TYPES}\??\s+({IDENTIFIER})\s*(?=[,)=])", source.code[:index]):
+            opening = match.start()
+            while opening >= 0 and source.code[opening] != "(":
+                opening = open_of(source.code, opening) - 1 if source.code[opening] in CLOSERS else opening - 1
+            name = re.search(rf"({IDENTIFIER})\s*(?:<[^()]*?>)?\s*$", source.code[max(0, opening - 200):opening])
+            close = close_of(source.code, opening)
+            body = re.compile(r"[^;{=]*(\{|=>)").match(source.code, close + 1)
+            if not name or not body:
+                continue
+            end = close_of(source.code, body.end() - 1) if body.group(1) == "{" else source.code.find(";", body.end())
+            if body.end() <= index <= (end if end >= 0 else len(source.code)):
+                position = len(split_top(source.code, opening + 1, match.start() + (match.start() == opening)))
+                out.append((name.group(1), match.group(2), position, bool(match.group(1))))
+        return out
 
     def _enclosing_extensions(self, source: Source, index: int) -> list[tuple]:
         out = []
@@ -418,7 +582,7 @@ class DotnetReader:
                 out, unclear = out + [d for d in more if d not in out], unclear + also
         return out, unclear
 
-    def _controllers(self, context: Context) -> None:
+    def _controllers(self, attribute: list[Declaration], conventional: list[Declaration]) -> None:
         done = set()
         for decl in self.types:
             if (decl.scope, decl.name) in done or not self._is_controller(decl):
@@ -427,15 +591,19 @@ class DotnetReader:
             lineage, unclear = self._lineage(decl)
             self.seen |= {id(d) for d in lineage}
             marks = [m for d in lineage for m in marks_before(d.source, d.start)]
-            shared = context.declarations + self._from_marks(marks, inherited=True)
-            route = next((self._route(m) for m in marks if m.name == "Route"), None)
+            shared = attribute + self._from_marks(marks, inherited=True)
+            nearest = next((d for d in lineage if any(m.name == "Route" for m in marks_before(d.source, d.start))), None)
+            routes = [self._route(m) for m in marks_before(nearest.source, nearest.start) if m.name == "Route"] if nearest else [None]
             shared += [Declaration(UNKNOWN, f"{b} is the name of several classes", decl.source.at(decl.start)) for b in unclear]
-            seen: set = set()
-            for part in lineage:
-                for method in methods(part):
-                    if method.public and method.signature not in seen:      # an override replaces the action of the base
-                        self._action(decl, method, route, shared)
-                    seen.add(method.signature)
+            found = [m for part in lineage for m in methods(part)]
+            for index, method in enumerate(found):
+                if not method.public or any(m.owner is not method.owner and m.replaces(method) for m in found[:index]):
+                    continue        # an override replaces the action of the base
+                over = [m for m in found[index + 1:] if method.override and method.replaces(m)]
+                own = any(m.name in HTTP or m.name in ("Route", "AcceptVerbs") for m in method.marks)
+                marks = [m for o in over for m in o.marks if not (own and (m.name in HTTP or m.name in ("Route", "AcceptVerbs")))]
+                for route in routes:    # attributes of the base action are inherited, its route when there is no other
+                    self._action(decl, replace(method, marks=method.marks + marks), route, shared, conventional)
 
     def _conditional(self) -> None:
         """A permission compiled only under a symbol may not be in the build that runs."""
@@ -468,14 +636,16 @@ class DotnetReader:
         spans = [s for s in mark.spans() if s[0] in (None, "template")]
         return self.constants.evaluate(mark.source, spans[0][1], spans[0][2], self._owner(mark.source, mark.start)) if spans else None
 
-    def _action(self, decl: TypeDecl, method, route: str | None, shared: list[Declaration]) -> None:
+    def _action(self, decl: TypeDecl, method, route: str | None, shared: list[Declaration], conventional: list[Declaration]) -> None:
         names = {m.name for m in method.marks}
         flat = method.source.code[max(0, method.start - 200):method.start]
-        if "NonAction" in names or re.search(r"\bstatic\b[^;{}]*$", flat):
+        if "NonAction" in names or (not verbs_of(method) and method.name in NOT_ACTIONS) or re.search(r"\bstatic\b[^;{}]*$", flat):
             return
         verbs = [(HTTP[m.name], self._route(m)) for m in method.marks if m.name in HTTP]
         own_route = next((self._route(m) for m in method.marks if m.name == "Route"), None)
         declared = shared + self._from_marks(method.marks, inherited=False)
+        if route is None and own_route is None and all(t is None for _, t in verbs):
+            declared = conventional + declared
         controller = decl.name[:-10] if decl.name.endswith("Controller") else decl.name
         for verb, template in verbs or [("ANY", None)]:
             template = template if template is not None else own_route
@@ -573,6 +743,18 @@ def tag_value(mark: Mark, constants: Constants, owner: str, tag: str):
     if len(values) == 1 and values[0] is None and re.match(rf'\s*"{re.escape(tag)}:', mark.raw()):
         return None
     return False
+
+
+def verbs_of(method) -> list[Mark]:
+    return [m for m in method.marks if m.name in HTTP or m.name in ("Route", "AcceptVerbs")]
+
+
+def _in_order(code: str, spans: list) -> list:
+    """Arguments without their names, the route first and the handler last when they are named."""
+    named = [(re.compile(rf"({IDENTIFIER})\s*:(?!:)\s*").match(code, a, b), a, b) for a, b in spans]
+    order = {"pattern": -1, "prefix": -1, "handler": 1, "requestDelegate": 1}
+    ranked = sorted(named, key=lambda n: order.get(n[0].group(1), 0) if n[0] else 0)
+    return [(m.end() if m else a, b) for m, a, b in ranked]
 
 
 def calls_around(code: str, index: int) -> list[str]:

@@ -88,13 +88,27 @@ def _folders(root: Path, tail: Tailoring, key: str) -> list[str]:
 def sources_of(root: Path, tail: Tailoring) -> tuple[list[Source], list[Source]]:
     """(production sources, test sources), C# and Java."""
     dirs, test_dirs = _folders(root, tail, "source_dirs"), _folders(root, tail, "test_dirs")
+    projects = {posixpath.dirname(rel) for rel, _ in common.walk(root, (".csproj",))}
     sources, tests = [], []
     for rel, path in common.walk(root, (".cs", ".java")):
-        is_test = _under(rel, test_dirs) if test_dirs else bool(TEST_FOLDER.search(rel))
+        text = common.read_source(path)
+        is_test = _under(rel, test_dirs) if test_dirs else _is_test(rel, text, projects)
         if not is_test and dirs and not _under(rel, dirs):
             continue
-        (tests if is_test else sources).append(Source.of(rel, common.read_source(path)))
+        (tests if is_test else sources).append(Source.of(rel, text))
     return sources, tests
+
+
+def _is_test(rel: str, text: str, projects: set) -> bool:
+    """A folder named like tests holds tests, unless it is inside the production code of a project."""
+    if not TEST_FOLDER.search(rel) or "src/main/" in rel:
+        return False
+    owner = posixpath.dirname(rel)
+    while owner and owner not in projects:
+        owner = posixpath.dirname(owner)
+    if not rel.endswith(".cs") or owner not in projects or TEST_FOLDER.search(owner + "/"):
+        return True
+    return bool(re.search(r"\[\s*(?:Fact|Theory|Test|TestCase|TestMethod|TestFixture|TestClass)\b", text))
 
 
 def read_project(root: Path, tail: Tailoring) -> tuple[list[Reading], list[str]]:

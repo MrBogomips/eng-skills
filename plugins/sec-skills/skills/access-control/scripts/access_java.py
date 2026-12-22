@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from access_model import (PERMISSION, PUBLIC, ROLES, SIGNED_IN, UNKNOWN, UNREAD_FIX, Declaration, Operation, Reading,
                           RefusalTest, roles_value, settle)
-from access_dotnet import _calls_after, join_route, tag_value
+from access_dotnet import _calls_after, tag_value
 from sec_source import (IDENTIFIER, Constants, Mark, Source, TypeDecl, TypeIndex, close_of, enclosing, marks_before, methods,
                         split_top, types)
 
@@ -28,6 +28,11 @@ UNREAD = {
     "MessageMapping": "message operations",
     "QueryMapping": "GraphQL operations",
     "MutationMapping": "GraphQL operations",
+    "HttpExchange": "operations declared with @HttpExchange",
+    "WebServlet": "servlets",
+    "Endpoint": "management endpoints of the project",
+    "ApplicationPath": "JAX-RS operations",
+    "Path": "JAX-RS operations",
 }
 
 
@@ -123,9 +128,16 @@ def _combine(parts: list[tuple[str, str]], joiner: str) -> tuple[str, str]:
     return (SIGNED_IN, "") if SIGNED_IN in kinds else (PERMISSION, " | ".join(f"({v})" if " + " in v else v for _, v in parts))
 
 
+def join_route(prefix: str, route: str) -> str:
+    """Spring tells `/reports` from `/reports/`: a slash written at the end stays."""
+    parts = [p for p in (prefix.strip("/"), route.strip("/")) if p]
+    last = route or prefix
+    return "/" + "/".join(parts) + ("/" if parts and last.endswith("/") else "")
+
+
 def matches(pattern: str, path: str) -> bool:
     """Whether a path pattern of the filter chain covers an operation's route."""
-    wanted, given = pattern.strip("/").split("/"), path.strip("/").split("/")
+    wanted, given = pattern.lstrip("/").split("/"), path.lstrip("/").split("/")
 
     def walk(i: int, j: int) -> bool:
         if i == len(wanted):
@@ -157,6 +169,9 @@ class JavaReader:
         self.composed = self._composed()
 
     def read(self) -> Reading:
+        self.prefixed = any(re.search(r"\baddPathPrefix\s*\(", s.code) for s in self.sources)
+        if self.prefixed:
+            self.reading.notes.append("the configuration adds a prefix to routes (addPathPrefix): they are listed without it")
         self.chains = [c for s in self.sources for c in self._chains(s)]
         self.ignored = [r for s in self.sources for r in self._ignored(s)]
         if len(self.chains) > 1:
@@ -217,7 +232,7 @@ class JavaReader:
                 values = [self.constants.evaluate(mark.source, a, b, self._owner(mark)) or self._member(mark, a, b)
                           for _, a, b in mark.spans()]
                 out += [Declaration(PERMISSION, v, where, inherited) if v else Declaration(UNKNOWN, mark.raw(), where, inherited)
-                        for v in values] or [Declaration(UNKNOWN, mark.name, where, inherited)]
+                        for v in values] or [Declaration(PERMISSION, mark.name, where, inherited)]
             elif real.name in SECURITY:
                 if real.name not in self.enabled:
                     off = real.name
@@ -275,13 +290,26 @@ class JavaReader:
             chain = self._chain_of(source, match.start(), out)
             owner = max((d for d in self.types if d.source is source and d.body[0] <= match.start() < d.body[1]),
                         key=lambda d: d.body[0], default=None)
+            found = self._handed_over(source, match.end(), end)
             for rule in re.finditer(r"\.\s*(requestMatchers|antMatchers|mvcMatchers|pathMatchers|securityMatchers|regexMatchers|"
                                     r"anyRequest|anyExchange)\s*\(", source.code[match.end():end]):
                 begin = match.end() + rule.end() - 1
                 close = close_of(source.code, begin)
                 asked = re.compile(r"\s*\.\s*(\w+)\s*\(").match(source.code, close + 1)
-                chain.rules.append(self._rule(source, rule.group(1), (begin + 1, close), asked, owner.name if owner else ""))
+                found.append((begin, self._rule(source, rule.group(1), (begin + 1, close), asked, owner.name if owner else "")))
+            chain.rules += [r for _, r in sorted(found, key=lambda f: f[0])]
         return list(out.values())
+
+    @staticmethod
+    def _handed_over(source: Source, start: int, end: int) -> list[tuple[int, Rule]]:
+        """Places where the rules are written elsewhere, by a method that receives the registry: any rule may be there."""
+        code = source.code
+        lambda_ = re.compile(rf"\s*\(?\s*({IDENTIFIER})\s*\)?\s*->").match(code, start, end)
+        if lambda_:
+            places = [m.start(1) for m in re.compile(rf"[(,]\s*({lambda_.group(1)})\s*(?=[,)])").finditer(code, lambda_.end(), end)]
+        else:
+            places = [start] if re.compile(r"\s*(?!Customizer\b)[\w.]+(?:::\w+)?\s*$").match(code, start, end) else []
+        return [(p, Rule(None, None, Declaration(UNKNOWN, "", source.at(p), True))) for p in places]
 
     def _chain_of(self, source: Source, index: int, chains: dict) -> Chain:
         """The chain of the method that builds it: rules added in several calls of one method are one chain."""
@@ -362,6 +390,12 @@ class JavaReader:
         return inner if len(inner) == 1 and None not in inner else None
 
     def _from_chain(self, verb: str, path: str) -> list[Declaration]:
+        if "${" in path or self.prefixed:
+            rules = self.ignored + [r for c in self.chains for r in c.rules]
+            asked = {(r.declaration.kind, r.declaration.value) for r in rules}
+            if len(asked) > 1 and len(self.chains) == 1:
+                return [Declaration(UNKNOWN, "part of the route is known only from the configuration, and the filter chain "
+                                    "treats routes differently", rules[0].declaration.where, True)]
         if verb != "ANY":
             return self._first(verb, path)
         answers = {v: self._first(v, path) for v in ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")}
@@ -385,7 +419,8 @@ class JavaReader:
             if rule.patterns is None:
                 return [Declaration(UNKNOWN, f"matcher at {rule.declaration.where}", rule.declaration.where, True)]
             if any(matches(p, path) for p in rule.patterns):
-                return [rule.declaration]
+                own = rule.patterns == [path] and "*" not in path       # the route of the operation, as it is written there
+                return [replace(rule.declaration, inherited=False) if own else rule.declaration]
         return []
 
     # ---------------------------------------------------------------- controllers
@@ -394,8 +429,7 @@ class JavaReader:
         lineage, missing = self._lineage(decl)
         marks = [m for d in lineage for m in marks_before(d.source, d.start)]
         prefixes = next((self._strings(m, ("value", "path")) for m in marks if m.name == "RequestMapping"), None) or [""]
-        shared, shared_off = self._declared(marks, inherited=True)
-        done = set()
+        done: list = []
         for part in lineage:
             self.seen.add(id(part))
             for method in methods(part):
@@ -404,10 +438,11 @@ class JavaReader:
                     Operation(f"{m.name} on {decl.name}.{method.name} (not read)", method.source.at(method.start), UNKNOWN,
                               f"@{m.name} is a mapping of the project that this version does not read", UNREAD_FIX)
                     for m in method.marks if m.name in self.shortcuts]
-                if not mappings or method.signature in done:
+                if not mappings or any(d.replaces(method) for d in done):
                     continue
-                done.add(method.signature)
-                own = next((m for m in methods(decl) if m.signature == method.signature), method)
+                own = next((m for p in lineage for m in methods(p) if m.replaces(method)), method)
+                done.append(own)
+                shared, shared_off = self._of_class(own.owner)
                 found, off = self._declared(own.marks, inherited=False)
                 if own is not method and not found:
                     found, off = self._declared(method.marks, inherited=False)
@@ -417,6 +452,16 @@ class JavaReader:
             self.reading.operations.append(Operation(
                 f"{decl.name} through {name} (not read)", decl.source.at(decl.start), UNKNOWN,
                 f"{name} is not in the sources read, or is the name of several types: operations it maps are not listed", UNREAD_FIX))
+
+    def _of_class(self, decl: TypeDecl) -> tuple[list[Declaration], str]:
+        """What the class that declares a method asks, or else the nearest of its bases: they do not add up."""
+        ignored = ""
+        for part in self._lineage(decl)[0]:
+            found, off = self._declared(marks_before(part.source, part.start), inherited=True)
+            if found:
+                return found, ""
+            ignored = ignored or off
+        return [], ignored
 
     def _not_attributed(self) -> None:
         """Every mapping annotation in the sources belongs to an operation that was read, or is a finding."""
@@ -473,8 +518,8 @@ class JavaReader:
         """Both must let a request through: a public rule of one never widens what the other asks."""
         chain_asks = [d for d in chain if d.kind != PUBLIC]
         method_asks = [d for d in method if d.kind != PUBLIC]
-        if method_asks:
-            return method_asks + [d for d in chain_asks if d.kind != SIGNED_IN]
+        if method_asks:         # a rule not resolved can only narrow what the method already asks
+            return method_asks + [d for d in chain_asks if d.kind not in (SIGNED_IN, UNKNOWN)]
         return chain_asks if method and chain_asks else (method or chain)
 
     # ---------------------------------------------------------------- what is not read, tests
@@ -483,9 +528,15 @@ class JavaReader:
         for source in self.sources:
             for word, what in UNREAD.items():
                 match = re.search(rf"(?:@{word}\b|\b{word}\s*<)", source.code)
+                if word == "HttpExchange" and match and not re.search(r"@(?:Rest)?Controller\b", "".join(s.code for s in self.sources
+                                                                      if re.search(rf"\bimplements\b[^{{]*\b{self._first_type(source)}\b", s.code))):
+                    continue        # a client: nothing here exposes it
                 if match:
                     self.reading.operations.append(Operation(f"{what} in {source.rel} (not read)", source.at(match.start()),
                                                              UNKNOWN, f"{what}: this version does not read them", UNREAD_FIX))
+
+    def _first_type(self, source: Source) -> str:
+        return next((d.name for d in self.types if d.source is source), "")
 
     def _tests(self) -> None:
         decls = [d for s in self.tests for d in types(s)]

@@ -34,7 +34,8 @@ decision in `waived_by` and does not fail the check.
 
 - **ASP.NET Core:** minimal API endpoints with their groups and the extension methods that map them, controllers with
   their base classes, hubs and the other `Map…` calls, `[Authorize]` and `[AllowAnonymous]`, policies and their roles.
-  In a nested block, such as an `if`, a call that asks for a permission does not count: it may not run.
+  In a nested block, such as an `if`, a call that asks for a permission does not count: it may not run. What a
+  conventional route asks holds only for actions without a route attribute. Static files are not operations.
 - **Spring:** annotated controllers with their interfaces, `@PreAuthorize`, `@Secured`, `@RolesAllowed`, `@PermitAll`,
   annotations of the project built on them, the rules of one filter chain with its `securityMatcher`, and the paths
   `web.ignoring()` takes away from it. An annotation the project does not switch on has no effect, and is a finding.
@@ -45,7 +46,9 @@ decision in `waived_by` and does not fail the check.
 These are findings of `declared-permissions`, never silence:
 
 - a permission the script sees and cannot resolve, or one compiled only under `#if`;
-- an exposure it recognizes and cannot read: functional routes, generated interfaces, Spring in Kotlin;
+- a handler it cannot find, because its attributes may open the endpoint;
+- a route known only from the configuration, or filter chain rules written by another method, when the rules differ;
+- an exposure it recognizes and cannot read: functional routes, generated interfaces, JAX-RS, servlets, Spring in Kotlin;
 - a mapping attribute or annotation it could not attribute to an operation;
 - a file in which a comment, a string or a bracket is never closed, because what follows was not read.
 
