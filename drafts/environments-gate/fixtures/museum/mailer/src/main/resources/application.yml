@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: mailer
+  rabbitmq:
+    addresses: ${BROKER_URI}
+  mail:
+    host: ${SMTP_HOST}
+    username: ${SMTP_USER}
+    password: ${SMTP_PASSWORD}

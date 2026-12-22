@@ -1,0 +1,13 @@
+services:
+  api:
+    build: ../src/Tickets.Api
+    image: museum/tickets-api:latest
+    env_file: ${ENVIRONMENT}.env
+    ports: ["80:8080"]
+  mailer:
+    build: ../mailer
+    image: museum/mailer:latest
+    env_file: ${ENVIRONMENT}.env
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports: ["5672:5672", "15672:15672"]
