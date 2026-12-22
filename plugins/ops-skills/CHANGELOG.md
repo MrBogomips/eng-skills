@@ -13,11 +13,17 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   tailoring in `.ops-skills/observability.md`. `log-source` reads C# and Java; `log-trail` and `objectives`
   work with any language.
 
+### environments
+
+- New skill: environments, configuration and secrets, hosting, infrastructure as code, deployment units, broker and
+  gateway, with the monthly cost as a criterion. Rules `OPS-E1` to `OPS-E10`, two executable checks (`settings`,
+  `choices`), a survey, and tailoring in `.ops-skills/environments.md`. `settings` reads C# and Java.
+
 ### Reviewer and traces
 
-- `delivery-reviewer` also reviews logs, correlation, metrics and objectives: the caller names the scope. Its
-  description was not valid YAML, and is now shorter.
-- `scripts/record_run.py` writes the execution trace of a skill's own run. `observability` uses it.
+- `delivery-reviewer` also reviews logs, correlation, metrics and objectives, and environments, settings and platform
+  choices: the caller names the scope. Its description was not valid YAML, and is now shorter.
+- `scripts/record_run.py` writes the execution trace of a skill's own run. `observability` and `environments` use it.
 
 ## 0.2.1
 

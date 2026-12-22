@@ -13,6 +13,11 @@ skills:
     capabilities: [C1, C2, C3, C4, C5, C7, C9]
     rule_prefixes: [OPS-O]
     nodes: [operations.logging, operations.metrics-tracing, operations.observability-stack]
+  environments:
+    capabilities: [C1, C2, C4, C5, C7, C9]
+    rule_prefixes: [OPS-E]
+    nodes: [platform.environments, platform.configuration, platform.hosting, platform.iac,
+            architecture.deployment-units, integration.broker, integration.gateway]
 decisions_register: adr
 known_deviations:
   - skill: delivery
