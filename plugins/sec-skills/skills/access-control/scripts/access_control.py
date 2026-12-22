@@ -483,7 +483,7 @@ def run(args: argparse.Namespace) -> int:
             common.write_text(target, text)
             print(f"written: {tail.text('inventory')}")
     except NotRun as exc:
-        print(f"not run: {exc}", file=sys.stderr)
+        print(f"not run: {common.one_line(exc)}", file=sys.stderr)
         return common.EXIT_NOT_RUN
     return common.EXIT_CLEAN
 

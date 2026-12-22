@@ -6,6 +6,10 @@ skills:
     capabilities: [C1, C2, C3, C4, C5, C7, C9]
     rule_prefixes: [SEC-A]
     nodes: [security.authentication, security.authorization, security.identity-provider]
+  data-protection:
+    capabilities: [C1, C2, C4, C5, C7, C9]
+    rule_prefixes: [SEC-D]
+    nodes: [security.data-protection, security.audit]
   supply-chain:
     capabilities: [C1, C2, C4, C7, C9]
     rule_prefixes: [SEC-S]

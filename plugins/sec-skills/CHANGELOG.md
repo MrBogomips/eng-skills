@@ -5,6 +5,9 @@
 - New skill `access-control`: a permission declared on every operation, a generated inventory of operations,
   permissions and roles, a refusal test per permission, one layer for data rules. Eight rules (SEC-A1 to SEC-A8), four
   checks and a survey, on ASP.NET Core and Spring sources.
+- New skill `data-protection`: a census of the stored fields with class, purpose and retention, a test that compares it
+  with the Entity Framework Core or JPA model, retention times tied to the code that enforces them. Seven rules (SEC-D1
+  to SEC-D7), three checks and a survey.
 - New agent `security-design-reviewer`: a read-only review against the catalog of the skill it is given.
 - Follows contract 0.5 and taxonomy 0.7 of `filierai-hub` 0.4.0; `PRINCIPLES.md` regenerated.
 
