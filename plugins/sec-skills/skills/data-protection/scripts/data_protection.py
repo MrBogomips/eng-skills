@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 
 import sec_common as common
-from sec_common import Finding, NotRun, Tailoring
+from sec_common import Finding, NotRun, Tailoring, inside, named, paths, word
 
 common.require_version("0.4.0")
 
@@ -62,36 +62,6 @@ NOT_COVERED = [
 
 
 # ---------------------------------------------------------------------------- tailoring and census
-
-def word(value, where: str, key: str) -> str | None:
-    """A name written as one value: a list or a map in its place is not something to compare."""
-    if isinstance(value, (list, dict, bool)):
-        raise NotRun(f"{where}: {key} holds one name or text, not a list, a map or true and false")
-    return None if value is None else str(value).strip()
-
-
-def named(tail: Tailoring, key: str, name: str, needs: tuple = ()) -> dict:
-    """The entries of a list of maps, by name, each with where it is written."""
-    out = {}
-    for index, entry in enumerate(tail.items(key)):
-        where = tail.at((key, index))
-        if not isinstance(entry, dict) or not all(entry.get(k) for k in (name, *needs)):
-            raise NotRun(f"{where}: an entry of {key} needs {', '.join((name, *needs))}")
-        label = word(entry[name], where, name)
-        if label in out:
-            raise NotRun(f"{where}: {label} is written twice in {key}")
-        out[label] = (entry, where)
-    return out
-
-
-def inside(root: Path, label: str) -> bool:
-    """Whether a path names an existing file of the project."""
-    try:
-        path = (root / label).resolve()
-        return root in path.parents and path.is_file()
-    except (OSError, ValueError):       # not something a path can be
-        return False
-
 
 def load_census(root: Path, tail: Tailoring) -> Tailoring:
     label = tail.text("census")
@@ -213,11 +183,6 @@ def check_retention(root: Path, tail: Tailoring) -> list[Finding]:
                 for path in files["tested_by"] if (root / path).resolve() in {(root / p).resolve() for p in files["enforced_by"]}
                 and inside(root, path)]
     return out
-
-
-def paths(entry: dict, key: str) -> list[str]:
-    value = entry.get(key)
-    return [str(p) for p in value] if isinstance(value, list) else [str(value)] if value else []
 
 
 def check_complete(root: Path, tail: Tailoring) -> list[Finding]:

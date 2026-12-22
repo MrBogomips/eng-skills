@@ -8,7 +8,11 @@
 - New skill `data-protection`: a census of the stored fields with class, purpose and retention, a test that compares it
   with the Entity Framework Core or JPA model, retention times tied to the code that enforces them. Seven rules (SEC-D1
   to SEC-D7), three checks and a survey.
-- New agent `security-design-reviewer`: a read-only review against the catalog of the skill it is given.
+- New skill `threat-modeling`: one file with boundaries, threats, invariants, accepted risks and the findings reviewers
+  report or leave out; text an agent reads counts as outside data. Four rules (SEC-T1 to SEC-T4), two checks, of which
+  one fails when a way in appears or changes, and a survey.
+- New agent `security-design-reviewer`: a read-only review against the catalog of the skill it is given. It reads the
+  project's threat model first, when there is one.
 - Follows contract 0.5 and taxonomy 0.7 of `filierai-hub` 0.4.0; `PRINCIPLES.md` regenerated.
 
 ## 0.2.1

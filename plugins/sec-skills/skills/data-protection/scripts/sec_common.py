@@ -218,6 +218,41 @@ def load_tailoring(root: Path, label: str) -> Tailoring:
     return Tailoring(label, values, lines)
 
 
+def word(value, where: str, key: str) -> str | None:
+    """A name written as one value: a list or a map in its place is not something to compare."""
+    if isinstance(value, (list, dict, bool)):
+        raise NotRun(f"{where}: {key} holds one name or text, not a list, a map or true and false")
+    return None if value is None else str(value).strip()
+
+
+def named(tail: Tailoring, key: str, name: str, needs: tuple = ()) -> dict:
+    """The entries of a list of maps, by name, each with where it is written."""
+    out = {}
+    for index, entry in enumerate(tail.items(key)):
+        where = tail.at((key, index))
+        if not isinstance(entry, dict) or not all(entry.get(k) for k in (name, *needs)):
+            raise NotRun(f"{where}: an entry of {key} needs {', '.join((name, *needs))}")
+        label = word(entry[name], where, name)
+        if label in out:
+            raise NotRun(f"{where}: {label} is written twice in {key}")
+        out[label] = (entry, where)
+    return out
+
+
+def paths(entry: dict, key: str) -> list[str]:
+    value = entry.get(key)
+    return [str(p) for p in value] if isinstance(value, list) else [str(value)] if value else []
+
+
+def inside(root: Path, label: str) -> bool:
+    """Whether a path names an existing file of the project."""
+    try:
+        path = (root / label).resolve()
+        return root in path.parents and path.is_file()
+    except (OSError, ValueError):       # not something a path can be
+        return False
+
+
 # ---------------------------------------------------------------------------- findings and exceptions
 
 @dataclass(frozen=True)
@@ -245,6 +280,18 @@ def _decision(folder: Path, identifier: str) -> dict | None:
     return found[0][1] if found else None
 
 
+def decision_problem(root: Path, folder: str, identifier: str, rule: str) -> str | None:
+    """Why a decision waives nothing for a rule, or None when a person accepted it and it lists the rule."""
+    decision = _decision(root / folder, identifier)
+    if decision is None:
+        return f"decision {identifier} not found in {folder}"
+    if str(decision.get("status")).lower() != "accepted":
+        return f"decision {identifier} is {decision.get('status')}, not accepted"
+    if not isinstance(decision.get("realizes"), list):
+        return f"realizes of decision {identifier} is not a list (write realizes: [{rule}])"
+    return None if rule in decision["realizes"] else f"decision {identifier} does not list {rule} in realizes"
+
+
 def apply_exceptions(root: Path, tail: Tailoring, findings: list[Finding], rules: list[str]) -> list[Finding]:
     """Mark the findings an accepted decision waives. An exception whose decision does not hold is a finding of its rule.
 
@@ -263,16 +310,7 @@ def apply_exceptions(root: Path, tail: Tailoring, findings: list[Finding], rules
     if not folder or not (root / folder).is_dir():
         raise NotRun(f"{tail.at('decisions_dir')}: exceptions are listed but decisions_dir is not a folder")
     for index, entry in wanted:
-        decision = _decision(root / folder, str(entry["decision"]))
-        problem = None
-        if decision is None:
-            problem = f"decision {entry['decision']} not found in {folder}"
-        elif str(decision.get("status")).lower() != "accepted":
-            problem = f"decision {entry['decision']} is {decision.get('status')}, not accepted"
-        elif not isinstance(decision.get("realizes"), list):
-            problem = f"realizes of decision {entry['decision']} is not a list (write realizes: [{entry['rule']}])"
-        elif entry["rule"] not in decision["realizes"]:
-            problem = f"decision {entry['decision']} does not list {entry['rule']} in realizes"
+        problem = decision_problem(root, folder, str(entry["decision"]), entry["rule"])
         if problem:
             out.append(Finding(entry["rule"], tail.at(("exceptions", index)), f"exception without effect: {problem}",
                                "have a person accept the decision, or fix what the rule asks and drop the exception"))

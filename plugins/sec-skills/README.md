@@ -1,17 +1,18 @@
 ---
-summary: Claude Code skills and a reviewer agent for technical security decisions - who may call each operation of a service, which personal data it keeps, and where its dependencies come from.
+summary: Claude Code skills and a reviewer agent for technical security decisions - who may call each operation, which personal data is kept, what could go wrong, and where dependencies come from.
 ---
 
 # sec-skills
 
-A Claude Code plugin for the technical security choices of a software product: access control, data protection and
-supply chain, with checks that run in the project's own CI and an independent reviewer agent.
+A Claude Code plugin for the technical security choices of a software product: access control, data protection,
+threat modeling and supply chain, with checks that run in the project's own CI and an independent reviewer agent.
 
 ## Why
 
 A capable model finds most access control and personal data defects when asked, but each review has its own sections and
 scale, and each setup writes its own checker. What still goes in unseen is a permission nobody tests, a change in who
-holds one, a field about people nobody classified, or a package from a new source. These skills give fixed rules and
+holds one, a field about people nobody classified, a new way in the threat model
+never heard of, or a package from a new source. These skills give fixed rules and
 severities, small scripts the project runs in CI without the plugin, and reports that open with what they do not cover.
 
 ## Included components
@@ -20,13 +21,15 @@ severities, small scripts the project runs in CI without the plugin, and reports
   reviewed.
 - [`data-protection`](skills/data-protection/README.md): which personal data is stored, how sensitive it is, how long it
   stays and where it goes.
+- [`threat-modeling`](skills/threat-modeling/README.md): where outside data gets in, what could go wrong, what stops it
+  and which risks were accepted, in one file reviewers read.
 - [`supply-chain`](skills/supply-chain/README.md): which packages a .NET project uses, from which sources, and whether
   versions are fixed.
 
 ## Agents
 
-- `security-design-reviewer`: reviews a project against the rules of `access-control` or `data-protection`,
-  independently, read-only, in a fixed report.
+- `security-design-reviewer`: reviews a project against the rules of `access-control`, `data-protection` or
+  `threat-modeling`, independently, read-only, in a fixed report.
 
 ## Installation
 
@@ -35,7 +38,8 @@ severities, small scripts the project runs in CI without the plugin, and reports
 /plugin install sec-skills@mrbogomips
 ```
 
-Install the whole plugin: `access-control` and `data-protection` hand reviews to the `security-design-reviewer` agent.
+Install the whole plugin: every skill but `supply-chain` hands its reviews to the `security-design-reviewer`
+agent.
 
 ## Quick start
 
@@ -76,6 +80,7 @@ claude plugin validate . --strict
 pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-hub check plugin --root .
 python3 -m unittest discover -s tests/access_control
 python3 -m unittest discover -s tests/data_protection
+python3 -m unittest discover -s tests/threat_modeling
 python3 -m unittest discover -s tests/supply_chain
 ```
 
