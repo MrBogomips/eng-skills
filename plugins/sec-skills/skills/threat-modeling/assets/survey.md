@@ -16,22 +16,22 @@
 
 ## What comes in
 
-| # | Source | What it brings | Who can write it | What the code verifies | Where |
+| # | Way in | What it brings | Who can write it | What the code verifies | Where |
 |---|---|---|---|---|---|
-| 1 | <request, webhook, queue, feed, reply of a service or of a model, page an agent opens> | <fields or text> | <who, as far as the code shows> | <the check and what it proves, or "nothing"> | `<path:line>` |
+| 1 | <request, webhook, queue, feed, reply of a service or of a language model, page an agent opens> | <fields or text> | <who, as far as the code shows> | <the check and what it proves, or "nothing"> | `<path:line>` |
 
 ## What is done with it
 
-| # | Source | Goes to | Effect | Where |
+| # | Way in | Goes to | Effect | Where |
 |---|---|---|---|---|
-| 1 | <number of the row above> | <store, reply, log, model, other service> | <what changes or leaves> | `<path:line>` |
+| 1 | <number of the row above> | <store, reply, log, language model, other service> | <what changes or leaves> | `<path:line>` |
 
 ## What an agent can do
 
-| # | Action | Arguments the model chooses | What the code checks on them | Where |
+| # | Action | Arguments the language model chooses | What the code checks on them | Where |
 |---|---|---|---|---|
 | 1 | <tool> | <arguments> | <the check, or "nothing"; a limit written only in the prompt is quoted as such> | `<path:line>` |
 
 ```yaml
-survey: {commit: "<sha>", sources: <n>, agent_actions: <n>}
+survey: {commit: "<sha>", ways_in: <n>, agent_actions: <n>}
 ```

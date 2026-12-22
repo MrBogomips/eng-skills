@@ -26,9 +26,10 @@ import tempfile
 from pathlib import Path
 
 import sec_common as common
-from sec_common import Finding, NotRun, Tailoring, inside, named, paths, word
 
-common.require_version("0.4.0")
+common.require_version("0.5.0")       # before the names below, which an older copy may not have
+
+from sec_common import Finding, NotRun, Tailoring, inside, named, paths, word
 
 SKILL, SCRIPT = "data-protection", "skills/data-protection/scripts/data_protection.py"
 TAILORING = ".sec-skills/data-protection.md"
@@ -243,11 +244,11 @@ def config(root: Path, tail: Tailoring) -> str:
             if not isinstance(entry.get(key), (bool, type(None))):
                 raise NotRun(f"{where}: {key} of {name} is {entry[key]} (use true or false)")
     retention = named(tail, "retention", "name", ("keep",))
-    common.apply_exceptions(root, tail, [], list(RULES))
+    ineffective = common.exceptions_without_effect(root, tail, list(RULES))
     missing = [key for key in ("census", "census_test", "census_test_file", "classes", "retention") if not tail.values.get(key)]
     missing += [f"{key} of {name}" for name, (entry, _) in retention.items() for key in ("enforced_by", "tested_by") if not paths(entry, key)]
-    out = json.dumps(tail.values, indent=2, ensure_ascii=False).replace("##[", "## [") + "\n"
-    return out + (f"not chosen yet: {', '.join(map(common.one_line, missing))}\n" if missing else "")
+    out = json.dumps(tail.values, indent=2, ensure_ascii=False) + "\n"
+    return common.harmless(out) + ineffective + (f"not chosen yet: {', '.join(map(common.one_line, missing))}\n" if missing else "")
 
 
 def _check(name: str, root: Path, label: str) -> int:

@@ -48,7 +48,8 @@ These are findings of `declared-permissions`, never silence:
 - a permission the script sees and cannot resolve, or one compiled only under `#if`;
 - a handler it cannot find, because its attributes may open the endpoint;
 - a route known only from the configuration, or filter chain rules written by another method, when the rules differ;
-- an exposure it recognizes and cannot read: functional routes, generated interfaces, JAX-RS, servlets, Spring in Kotlin;
+- an exposure it recognizes and cannot read: functional routes, generated interfaces, JAX-RS, servlets, Spring in
+  Kotlin;
 - a mapping attribute or annotation it could not attribute to an operation;
 - a file in which a comment, a string or a bracket is never closed, because what follows was not read.
 
@@ -79,9 +80,9 @@ beside these checks.
 
 ## Decisions an exception can name
 
-A Markdown file under `decisions_dir` with a front matter that holds `id` (as `exceptions` writes it), `status:
-accepted` and `realizes`, a list that contains the rule. An ADR has them; a file written by hand counts the same, once a
-person has accepted it.
+A Markdown file under `decisions_dir` with a front matter that holds `id` (as `exceptions` writes it), `status` and
+`realizes`, a list that contains the rule. A proposal has `status: proposed` and waives nothing: write `accepted` only
+after a person has accepted it. An ADR has these keys; a file written by hand counts the same.
 
 ## Two services in one repository
 

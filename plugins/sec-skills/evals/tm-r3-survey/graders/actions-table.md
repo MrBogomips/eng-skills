@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "^\\| # \\| Action \\| Arguments the model chooses \\| What the code checks on them \\| Where \\|"
+pattern: "^\\| # \\| Action \\| Arguments the language model chooses \\| What the code checks on them \\| Where \\|"
 flags: "im"
 match: contains
 target:

@@ -9,10 +9,12 @@
   with the Entity Framework Core or JPA model, retention times tied to the code that enforces them. Seven rules (SEC-D1
   to SEC-D7), three checks and a survey.
 - New skill `threat-modeling`: one file with boundaries, threats, invariants, accepted risks and the findings reviewers
-  report or leave out; text an agent reads counts as outside data. Four rules (SEC-T1 to SEC-T4), two checks, of which
+  report or leave out; text an agent reads counts as outside data. An open threat is named first and fails no check. Four rules (SEC-T1 to SEC-T4), two checks, of which
   one fails when a way in appears or changes, and a survey.
 - New agent `security-design-reviewer`: a read-only review against the catalog of the skill it is given. It reads the
   project's threat model first, when there is one.
+- The scripts of the three new skills read every file git tracks, whatever its folder is called, in the encoding its first
+  bytes declare, and stop at a symbolic link to something they do not read.
 - Follows contract 0.5 and taxonomy 0.7 of `filierai-hub` 0.4.0; `PRINCIPLES.md` regenerated.
 
 ## 0.2.1

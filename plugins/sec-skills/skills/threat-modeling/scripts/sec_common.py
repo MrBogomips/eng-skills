@@ -7,6 +7,7 @@ copy of another release. Standard library only, Python 3.9 or later.
 
 from __future__ import annotations
 
+import codecs
 import datetime as dt
 import json
 import os
@@ -18,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterator
 
-SCRIPT_VERSION = "0.4.0"
+SCRIPT_VERSION = "0.5.0"
 PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.2.1"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 EXIT_CLEAN, EXIT_FINDINGS, EXIT_NOT_RUN = 0, 1, 2
@@ -100,7 +101,10 @@ def _key_and_value(part: str) -> tuple[str, str]:
     match = re.match(r"""\s*(?:"([^"]*)"|'([^']*)'|([^:]*)):(.*)$""", part, re.DOTALL)
     if not match:
         raise ValueError(f"no key in {part.strip()!r}: put a value with a comma between double quotes")
-    return next(g for g in match.groups()[:3] if g is not None).strip(), match.group(4)
+    key = next(g for g in match.groups()[:3] if g is not None).strip()
+    if match.group(3) is not None and not re.fullmatch(r"[\w.-]+", key):
+        raise ValueError(f"{key!r} is not a key: put a value with a comma between double quotes")
+    return key, match.group(4)
 
 
 def _value(raw: str):
@@ -138,18 +142,18 @@ def _strip_comment(line: str) -> str:
 def read_front_matter(path: Path) -> tuple[dict, dict]:
     """Read the YAML subset the skills write: scalars, flow lists and maps, and one-line list items.
 
-    Returns (values, line of each top-level key and of each list item). A line outside the subset stops the reading,
-    except nested content of a key no script reads.
+    Returns (values, line of each top-level key and of each list item). A line outside the subset stops the reading;
+    under a key, it stops only the script that reads that key. Only a line feed ends a line, as in what a person sees.
     """
     try:
-        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        lines = path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n").split("\n")
     except (OSError, UnicodeDecodeError) as exc:
         raise NotRun(f"{path}: not readable ({exc})") from exc
-    if not lines or lines[0].strip() != "---":
+    if lines[0].rstrip() != "---":
         raise NotRun(f"{path}: no front matter")
-    values, where, current, inline = {}, {}, None, ""
+    values, where, current, inline, last = {}, {}, None, "", None
     for number, raw in enumerate(lines[1:], start=2):
-        if raw.strip() == "---":
+        if raw.rstrip() == "---":
             return values, where
         line = _strip_comment(raw)
         if not line.strip():
@@ -162,7 +166,12 @@ def read_front_matter(path: Path) -> tuple[dict, dict]:
             where[(current, len(values[current]) - 1)] = number
             continue
         if line.startswith((" ", "\t")):
-            continue  # nested content of a key the scripts do not read
+            reason = Unreadable(f"{path}:{number}: line not understood: {raw.strip()}")
+            if current:
+                values[current].append(reason)
+            elif last:
+                values[last] = reason
+            continue
         match = re.match(r"^([A-Za-z_][\w-]*):(.*)$", line)
         if not match:
             raise NotRun(f"{path}:{number}: line not understood: {raw.strip()}")
@@ -171,7 +180,7 @@ def read_front_matter(path: Path) -> tuple[dict, dict]:
             raise NotRun(f"{path}:{number}: key {key} written twice")
         where[key] = number
         values[key], current = (_read(rest, path, number), None) if rest.strip() else ([], key)
-        inline = key if rest.strip() else ""
+        inline, last = key if rest.strip() else "", key
     raise NotRun(f"{path}: front matter not closed")
 
 
@@ -182,7 +191,8 @@ class Tailoring:
     lines: dict
 
     def at(self, key) -> str:
-        return f"{self.label}:{self.lines.get(key, 1)}"
+        line = self.lines.get(key) or (self.lines.get(key[0]) if isinstance(key, tuple) else None)
+        return f"{self.label}:{line or 1}"
 
     def text(self, key: str) -> str | None:
         value = self._read(key)
@@ -265,7 +275,8 @@ class Finding:
     waived_by: str | None = None
 
 
-def _decision(folder: Path, identifier: str) -> dict | None:
+def find_decision(folder: Path, identifier: str) -> dict | None:
+    """The front matter of the decision with this id, in the folder or below it."""
     found = []
     for path in sorted(folder.glob("**/*.md")):
         try:
@@ -282,7 +293,7 @@ def _decision(folder: Path, identifier: str) -> dict | None:
 
 def decision_problem(root: Path, folder: str, identifier: str, rule: str) -> str | None:
     """Why a decision waives nothing for a rule, or None when a person accepted it and it lists the rule."""
-    decision = _decision(root / folder, identifier)
+    decision = find_decision(root / folder, identifier)
     if decision is None:
         return f"decision {identifier} not found in {folder}"
     if str(decision.get("status")).lower() != "accepted":
@@ -320,6 +331,14 @@ def apply_exceptions(root: Path, tail: Tailoring, findings: list[Finding], rules
     return out
 
 
+def exceptions_without_effect(root: Path, tail: Tailoring, rules: list[str]) -> str:
+    """For `config`: the exceptions that waive nothing, one per line. A rule the skill does not have stops it."""
+    for index, entry in enumerate(tail.items("exceptions")):
+        if isinstance(entry, dict) and entry.get("rule") not in rules:
+            raise NotRun(f"{tail.at(('exceptions', index))}: {entry.get('rule')} is not a rule of this skill (use {', '.join(rules)})")
+    return "".join(f"{one_line(f.where)}: {one_line(f.text)}\n" for f in apply_exceptions(root, tail, [], rules))
+
+
 # ---------------------------------------------------------------------------- reading the project
 
 def _skipped(folder: Path, siblings: list) -> bool:
@@ -332,18 +351,69 @@ def _skipped(folder: Path, siblings: list) -> bool:
     return any(s.endswith(OUTPUT_DIRS[name]) for s in siblings) if name in OUTPUT_DIRS else False
 
 
-def walk(root: Path, suffixes: tuple) -> Iterator[tuple[str, Path]]:
-    """Files with one of the suffixes, as (path relative to the root, path), in a stable order. Links are not followed."""
+def git_files(root: Path) -> list[str] | None:
+    """Every file git tracks or would add, relative to the root. None when git cannot say, or knows nothing here."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                             capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    names = {n for n in os.fsdecode(out).split("\0") if n and not n.endswith("/")}     # a slash ends another checkout
+    return sorted(n for n in names if (root / n).is_symlink() or (root / n).is_file()) or None
+
+
+def _found_by_walking(root: Path) -> list[str]:
+    out = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if not _skipped(Path(dirpath) / d, filenames))
-        for name in sorted(filenames):
-            path = Path(dirpath) / name
-            if name.endswith(suffixes) and not path.is_symlink():
-                yield path.relative_to(root).as_posix(), path
+        dirnames.sort()
+        links = [d for d in dirnames if (Path(dirpath) / d).is_symlink()]
+        dirnames[:] = [d for d in dirnames if d not in links and not _skipped(Path(dirpath) / d, filenames)]
+        out += [(Path(dirpath) / name).relative_to(root).as_posix() for name in filenames + links]
+    return sorted(out)
+
+
+def project_files(root: Path) -> list[str]:
+    """The files of the project, links included. In a git checkout no folder is skipped for its name: a build reads it all."""
+    return git_files(root) or _found_by_walking(root)
+
+
+def walk(root: Path, suffixes: tuple) -> Iterator[tuple[str, Path]]:
+    """Files with one of the suffixes, as (path relative to the root, path), in a stable order, hidden folders left out.
+
+    A link is not followed. It stops the reading when what it leads to is not read on its own: a build would follow it.
+    """
+    listed = project_files(root)
+    names = [n for n in listed if not any(part.startswith(".") for part in n.split("/")[:-1])]
+    read = {n for n in names if n.endswith(suffixes) and not (root / n).is_symlink()}
+    for name in names:
+        path = root / name
+        if not path.is_symlink():
+            if name in read:
+                yield name, path
+            continue
+        target = path.resolve()
+        inside_root = root.resolve() in target.parents
+        label = target.relative_to(root.resolve()).as_posix() if inside_root else ""
+        if target.is_dir():
+            hidden = any(part.startswith(".") for part in label.split("/"))
+            unread = not inside_root or hidden
+        else:
+            unread = name.endswith(suffixes) and label not in read
+        if unread:
+            raise NotRun(f"{name} is a symbolic link to something this check does not read: put the file itself in the project")
+
+
+ENCODINGS = ((codecs.BOM_UTF8, "utf-8-sig"), (codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"),
+             (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16"))
 
 
 def read_source(path: Path) -> str:
-    return path.read_text(encoding="utf-8-sig", errors="replace")
+    """The text of a file as a compiler reads it: in the encoding its first bytes declare, UTF-8 otherwise."""
+    data = path.read_bytes()
+    encoding = next((name for mark, name in ENCODINGS if data.startswith(mark)), None)
+    if encoding is None:
+        data, encoding = data.replace(b"\0", b""), "utf-8"       # UTF-16 without a mark, read well enough to find words
+    return data.decode(encoding, errors="replace").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def git_state(root: Path) -> str:
@@ -362,7 +432,12 @@ def git_state(root: Path) -> str:
 
 def one_line(text) -> str:
     """Text of the project on one line of a report, so that it cannot write lines of its own."""
-    return re.sub(r"[\x00-\x1f\x7f\x85\u2028\u2029]+", " ", str(text)).replace("##[", "## [")
+    return harmless(re.sub(r"[\x00-\x1f\x7f\x85\u2028\u2029]+", " ", str(text))).encode("utf-8", "replace").decode("utf-8")
+
+
+def harmless(text: str) -> str:
+    """Without the forms a CI server obeys when it finds them anywhere in a line of the log: ##[...] and ##vso[...]."""
+    return re.sub(r"##(?=[\w.]*\[)", "# # ", text)
 
 
 def cell(text) -> str:
@@ -376,7 +451,7 @@ def write_text(path: Path, text: str) -> None:
 
 
 def yaml_text(value) -> str:
-    return "null" if value is None else json.dumps(value, ensure_ascii=False).replace("##[", "## [")
+    return "null" if value is None else harmless(json.dumps(value))
 
 
 def header(title: str, root: Path, tailoring: str, script: str) -> list[str]:

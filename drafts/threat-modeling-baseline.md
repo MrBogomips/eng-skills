@@ -49,3 +49,7 @@ What the runs say about the content of the skill:
   check, on fewer files: those where outside data enters, found by marks in the source, and those the model names.
 - Two runs warn that the file lists open weaknesses: the skill asks who can read the repository.
 - No run says which findings a reviewer should leave out: the model gets a place for it.
+
+Native features compared before writing: a security review of the pending change, as coding agents offer it, looks for
+defects in a diff and keeps no list of ways in, threats or accepted risks; a scanner finds known patterns and does not know
+what the product promises. Both work better with the file this skill keeps. No official skill covers it.

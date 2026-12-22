@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "^\\s*- \\{id: \\\"?T\\d+\\\"?, [^\\n]*status: controlled, invariants: \\[\\\"?I\\d+"
+pattern: "^\\s*- \\{id: \\\"?T\\d+\\\"?, (?=[^\\n]*(webhook|signature|signed|forge|fake|mail))[^\\n]*status: controlled, invariants: \\[\\\"?I\\d+"
 flags: "im"
 match: contains
 target:
