@@ -32,7 +32,10 @@ and resilience arrive in later releases.
 
 ## Installation
 
-Install it as a Claude Code plugin from this repository.
+```text
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install ops-skills@mrbogomips
+```
 
 ## Conformance
 
@@ -46,10 +49,10 @@ When the environment variable `HARNESS_TRACE_DIR` names a folder, the bundled sc
 `ops-skills.jsonl` in it: the script, its start, duration and outcome, and nothing from the project. Without the
 variable they write nothing.
 
-To run the checks locally:
+To run the checks locally, from the plugin's folder:
 
 ```sh
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.1 filierai-hub check plugin --root .
 ```
 
 ## License

@@ -3,6 +3,12 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.2.1
+
+- The plugin lives in `plugins/ui-skills/` of the `MrBogomips/eng-skills` repository, with its history. The skills are
+  unchanged.
+- `PRINCIPLES.md` regenerated from `filierai-hub` 0.3.1; the principles are unchanged.
+
 ## 0.2.0
 
 Follows suite contract 0.4, principles 0.5 and taxonomy 0.6 (filierai-hub 0.3.0).

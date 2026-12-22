@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- The plugin lives in `plugins/sec-skills/` of the `MrBogomips/eng-skills` repository, with its history. The skills are
+  unchanged.
+- `PRINCIPLES.md` regenerated from `filierai-hub` 0.3.1; the principles are unchanged.
+
 ## 0.2.0
 
 - Follows contract 0.4, principles 0.5 and taxonomy 0.6 of `filierai-hub` 0.3.0; `PRINCIPLES.md` regenerated.

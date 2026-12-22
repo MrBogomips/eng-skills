@@ -4,13 +4,32 @@ This file provides guidance to coding agents working in this repository. `CLAUDE
 
 ## Project
 
-`eng-skills` is a Claude Code **plugin** that bundles skills for engineering work, such as
-`technical-writing`, `ddd-architect` and `togaf-architect`. The product is skill content (Markdown
-instructions plus any bundled references and scripts), not an application: there is no build step.
+This repository hosts four Claude Code **plugins**, each in its own folder of `plugins/`, installed and released on
+its own:
+
+- `eng-skills`: engineering work, such as technical writing, architecture decisions, domain-driven design and APIs.
+- `ui-skills`: the frontend flow, with a trial project in `trial/`.
+- `sec-skills`: technical security decisions.
+- `ops-skills`: platform and operations work.
+
+The product is skill content (Markdown instructions plus any bundled references and scripts), not an application:
+there is no build step. A plugin's own `AGENTS.md`, when it has one, adds what holds only in its folder.
+
+## Repository layout
+
+- `plugins/<plugin>/`: one plugin, complete: an installation copies this folder alone, so nothing in it may depend on
+  a file outside it.
+- `site/`: the documentation site, one section per plugin. See `site/README.md`.
+- `drafts/`: working documents, see below.
+- `.github/workflows/ci.yml`: the checks of the plugins. A change to one plugin runs that plugin's jobs; a change to a
+  shared file, or to a path nobody declared, runs them all, and so does every push to `main`.
+  `.github/scripts/changes.py` decides, with its tests beside it. `ci-ok` is the check to require.
+- `.github/scripts/write-traces.sh`: the traced scripts CI runs for each plugin. A new plugin adds its own there, and
+  its test job in `ci.yml` and in the `needs` of `ci-ok`.
 
 ## Plugin layout
 
-Follows the standard Claude Code plugin structure:
+Each plugin follows the standard Claude Code structure:
 
 - `.claude-plugin/plugin.json`: plugin manifest (name, version, description). The version here is the
   plugin's release version.
@@ -27,12 +46,21 @@ Follows the standard Claude Code plugin structure:
   well (`sonnet`, `opus`), and `effort` when the task needs a given level.
 - `tests/`: unit tests for bundled scripts (standard-library `unittest`).
 - `evals/`: eval cases for `claude plugin eval` (default location).
+- `filierai.yml`: the plugin's declaration of the shared interface contract: contract, principles and taxonomy
+  versions, skills and their capabilities. Add or change a skill and its declaration in the same pull request.
+- `PRINCIPLES.md`: generated copy of the shared principles, one per plugin because each is installed alone. Never edit
+  it by hand: regenerate it from the `filierai-hub` tag pinned in `ci.yml`.
 
 Skills and agents are generic: no project names, client names or project-specific identifiers.
 
+The repository is public and in English: no client names, local paths, internal decision identifiers or working notes
+in files, commits or pull requests, and no attribution to AI tools or models. A plugin works on its own: it neither
+depends on nor names a tool that consumes its output; from that family, only `filierai-hub` and `filierai.yml` may be
+named.
+
 Skills are methodological: they carry a method, and each project tailors it. The tailoring lives in one
-file per skill, `.eng-skills/<skill-name>.md` at the target project's root, committed with the project.
-The skill reads only its own file, creates it from a template in its `assets/` on first use and asks the
+file per skill, `.<plugin>/<skill-name>.md` (such as `.eng-skills/adr.md`) at the target project's root,
+committed with the project. The skill reads only its own file, creates it from a template in its `assets/` on first use and asks the
 user for the values it cannot find. A project can move the folder with one line in its `AGENTS.md`. Other
 project facts (where documents live, editorial rules) still come from the project's `CLAUDE.md` /
 `AGENTS.md`. Skills written before this rule (`technical-writing`, `docs-impact`) read their settings from
@@ -40,20 +68,30 @@ the project's instruction file until they are aligned.
 
 ## Commands
 
+From the plugin's folder, `plugins/<plugin>/`:
+
 ```sh
-claude plugin validate .                 # validate the manifest and every skill/agent/command
+claude plugin validate . --strict        # validate the manifest and every skill/agent/command
 claude --plugin-dir .                    # start a session with this plugin loaded from the working tree
 claude plugin details <plugin-name>      # component inventory and projected token cost
 claude plugin eval .                     # run the eval suite (with a no-plugin baseline arm)
 claude plugin eval . --case '<glob>'     # run a single eval case or a subset
-claude plugin tag .                      # create the {name}--v{version} release tag
-python3 -m unittest discover tests       # unit tests for bundled scripts
+python3 -m unittest discover tests       # unit tests for bundled scripts (each plugin's AGENTS.md says if it differs)
 python3 -m unittest tests.test_scan_leaks.GoTest.test_package_doc_comment   # a single test
 python3 -m coverage run -m unittest discover tests && python3 -m coverage report
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.1 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.1 filierai-hub generate principles --out PRINCIPLES.md
 ```
 
-Run evals with `--no-publish` (reports stay local). The cases write files and use the scanner, so they need
-`--scaffold --allow-tools Bash Write Edit`:
+From the repository root:
+
+```sh
+python3 -m unittest discover .github/scripts   # tests of the CI change detector
+claude plugin tag plugins/<plugin>             # create the {name}--v{version} release tag, on main after the merge
+```
+
+Run evals from the plugin's folder with `--no-publish` (reports stay local). The cases write files and use the
+scanner, so they need `--scaffold --allow-tools Bash Write Edit`:
 
 ```sh
 claude plugin eval . --scaffold --allow-tools Bash Write Edit --no-publish --trust-plugin --runs 1
@@ -109,7 +147,8 @@ discipline skills.
 
 - `drafts/` (committed): plans, decision logs and design notes for skills under development. Working material,
   never authoritative for users.
-- `skills/`, `agents/`, `README.md` (authoritative): the shipped content and its public description.
+- `plugins/<plugin>/` (authoritative): the shipped content and its public description. `README.md` at the root
+  presents the repository.
 - Anything else AI-generated stays in the session scratchpad.
 
 ## Git / PR Working Policy

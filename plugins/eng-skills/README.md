@@ -82,7 +82,7 @@ from the project. Without the variable they write nothing.
 ## Development
 
 ```sh
-claude --plugin-dir .                  # try the plugin from this checkout
+claude --plugin-dir plugins/eng-skills   # try the plugin from a checkout, at the repository root
 ```
 
 ## License

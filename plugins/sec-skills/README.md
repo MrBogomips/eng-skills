@@ -37,17 +37,24 @@ regulation.
 
 ## Installation
 
-Add the repository as a Claude Code plugin source and install `sec-skills`. To try it from a working tree:
+```text
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install sec-skills@mrbogomips
+```
+
+To try it from a checkout, at the repository root:
 
 ```sh
-claude --plugin-dir .
+claude --plugin-dir plugins/sec-skills
 ```
 
 ## Development
 
+From the plugin's folder:
+
 ```sh
 claude plugin validate .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.1 filierai-hub check plugin --root .
 python3 -m unittest discover -s tests/supply_chain
 ```
 

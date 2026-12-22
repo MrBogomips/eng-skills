@@ -2,6 +2,20 @@
 
 Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
 
+## 0.13.0 - 2026-12-22
+
+### Changed
+
+- The plugin lives in `plugins/eng-skills/` of its repository, which now also hosts `ui-skills`, `sec-skills` and
+  `ops-skills`. An installation from the marketplace needs nothing; one that points at the repository itself has to
+  name the folder.
+- `PRINCIPLES.md` regenerated from version 0.3.1 of the shared hub; the principles are unchanged.
+
+### Deprecated
+
+- `cicd-pipelines` moves to the `delivery` skill of `ops-skills`. It stays in 0.13 and 0.14, with a notice, and is
+  then removed.
+
 ## 0.12.0 - 2026-12-10
 
 Follows version 0.4 of the shared plugin interface contract (principles 0.5, taxonomy 0.6).

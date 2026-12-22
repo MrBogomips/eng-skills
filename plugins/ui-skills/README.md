@@ -18,6 +18,13 @@ components, views that know about data, incomplete state matrices, assertions th
 Each skill keeps the project's choices in `.ui-skills/<skill>.md`, created at first use, in the file's YAML front
 matter. Rule catalogs, pattern cards and the list of checks are under `skills/<skill>/references/`.
 
+## Installation
+
+```text
+/plugin marketplace add MrBogomips/claude-plugins
+/plugin install ui-skills@mrbogomips
+```
+
 ## Checks
 
 The check scripts are in `skills/ui-check/scripts/`: Node.js, copied into the project's `.ui-skills/scripts/`.
@@ -58,7 +65,7 @@ Defenses keep a change from turning its own checks green:
   JavaScript in `src/tokens/`, with a light and a dark theme;
 - the tailoring files and the copied check scripts in `.ui-skills/`.
 
-Requirements: Node.js 22.12 or later and pnpm.
+Requirements: Node.js 22.12 or later and pnpm. From the plugin's folder:
 
 ```sh
 pnpm --dir trial install --frozen-lockfile

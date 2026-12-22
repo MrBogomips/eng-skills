@@ -2,6 +2,12 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
+## 0.2.1
+
+- The plugin lives in `plugins/ops-skills/` of the `MrBogomips/eng-skills` repository, with its history. The skills are
+  unchanged.
+- `PRINCIPLES.md` regenerated from `filierai-hub` 0.3.1; the principles are unchanged.
+
 ## 0.2.0
 
 Interface contract 0.4 (principles 0.5, taxonomy 0.6), checked against `filierai-hub` v0.3.0.
