@@ -1,6 +1,6 @@
 ---
 name: environments
-description: "Decides and checks where a system runs: environments, configuration and secrets, hosting, infrastructure as code, deployment units, broker, gateway, monthly cost. Use when choosing where to deploy or host, adding an environment, adding or moving a setting or a secret, comparing what staging and production are given, estimating running costs, or reviewing or describing how a system is configured. Its check reads C# and Java. Adds a tailoring file and check scripts in `.ops-skills/`. Not for CI/CD pipelines (delivery), logs and metrics (observability), or a vendor's template syntax."
+description: "Decides and checks where a system runs: environments, configuration and secrets, hosting, infrastructure as code, deployment units, broker, gateway, monthly cost. Use when choosing where to deploy or host, adding an environment, making a value configurable, adding or moving a setting or secret, comparing what staging and production are given, estimating running costs, or reviewing or describing how a system is configured. Reads C# and Java. Adds a tailoring file and scripts in `.ops-skills/`. Not for CI/CD pipelines (delivery), logs and metrics (observability), or a vendor's template syntax."
 metadata:
   minimum-model: Sonnet class or above
 ---
@@ -33,7 +33,8 @@ it prints nothing, there is no run to record.
 | Review what is there | `review` | section 6 |
 | Describe what is there | `survey` | section 7 |
 
-Never print or copy the value of a secret, in a file or in a reply: give the name and the place.
+Never print or copy the value of a secret, in a file, in a reply or in the output of a command: give the name and the
+place. Read settings files, `.tf` and `.tfvars` files with the values of secrets masked.
 
 ## 1. Tailoring
 
@@ -69,8 +70,8 @@ The tailoring chooses variants; it never waives a rule. A waiver is an accepted 
 The reasons are decisions: offer them to the project's decision register, one record for the set unless they were
 settled apart, through the `adr` skill when it is installed. `decision` stays `null` until a person accepts it, then
 holds its identifier, and the reasons may leave the tailoring. Without a register, one document in the place the
-project uses for documents, in the form of [assets/choices.md](assets/choices.md). Do not repeat the front matter's
-figures in it.
+project uses for documents, or `.ops-skills/environments-plan.md` when it has none, in the form of
+[assets/choices.md](assets/choices.md). Do not repeat the front matter's figures in it.
 
 Dangers you saw in what runs today, such as a leaked secret, come first in the reply, apart from the plan.
 

@@ -96,6 +96,8 @@ not_run: []
 ```
 ~~~
 
+The closing block is read by a YAML parser: `findings`, `verdict` and `not_run` start at the first column.
+
 `where` is always `path:line`. For something absent, give line 1 of the file that should hold it or, when that file
 does not exist, the line of the code or configuration that needs it, and say in the finding that it is absent. The
 verdict counts the findings only, not the waived cases. In the `delivery` scope, which has a fourth severity, both

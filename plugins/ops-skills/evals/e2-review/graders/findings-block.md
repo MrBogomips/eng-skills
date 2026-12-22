@@ -1,6 +1,7 @@
 ---
 type: regex
-pattern: 'findings:[\s\S]+rule: OPS-E\d+[\s\S]+verdict:[\s\S]+not_run:'
+pattern: 'findings:[\s\S]+rule: OPS-E\d+[\s\S]+^verdict:[\s\S]+^not_run:'
 match: contains
+flags: "m"
 ---
 The report closes with the block a script can read.
