@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 SCRIPT_VERSION = "0.3.0"
-PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.2.0"
+PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.2.1"
 SKILL_NAME, SCRIPT_PATH = "supply-chain", "skills/supply-chain/scripts/supply_chain.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 DEFAULT_TAILORING = ".sec-skills/supply-chain.md"

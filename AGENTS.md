@@ -32,7 +32,8 @@ there is no build step. A plugin's own `AGENTS.md`, when it has one, adds what h
 Each plugin follows the standard Claude Code structure:
 
 - `.claude-plugin/plugin.json`: plugin manifest (name, version, description). The version here is the
-  plugin's release version.
+  plugin's release version. The scripts that write traces repeat it in a constant, and unit tests keep the two
+  equal: raise both together.
 - `skills/<skill-name>/SKILL.md`: one directory per skill. The YAML frontmatter `name` must match the
   directory name; `description` is what triggers the skill, so it states *when* to use it, not just
   what it does. A skill that needs more than the least capable model declares it under
