@@ -1,9 +1,13 @@
 ---
 title: "Skill cicd-pipelines: pipeline CI/CD"
 description: "Progetta e ottimizza pipeline CI/CD, GitHub Actions per prima, per un feedback più rapido sulle pull request e meno minuti fatturati."
-source: "skills/cicd-pipelines/README.md"
-sourceHash: "sha256:71cc584607e3b7968e6e6d62f22c03013f73befceca2da19c4db168488e9daa5"
+source: "plugins/eng-skills/skills/cicd-pipelines/README.md"
+sourceHash: "sha256:5ae099e5453fcab8061e009c51ca6710f6746b4c742be1ee4e4dbfe5a9f9f1e0"
 ---
+
+**Questa skill si sposta** in `delivery`, nel plugin [`ops-skills`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/README.md).
+Resta qui per due versioni minori, 0.13 e 0.14, poi viene tolta. La nuova si installa con
+`/plugin install ops-skills@mrbogomips`; il suo script `migrate_tailoring.py` sposta il file di tailoring del progetto.
 
 Progetta una nuova pipeline CI/CD od ottimizza una esistente, GitHub Actions per prima, puntando al tempo di
 feedback sulle pull request e poi ai minuti fatturati. Ottieni una proposta di design con i suoi

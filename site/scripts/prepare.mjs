@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Writes the site pages that come from elsewhere in the repository, before every build, so the site keeps
 // no second copy of them (all are ignored by git):
-// - src/content/docs/setup.md, from the install, usage and configuration sections of README.md;
-// - one page per skill (skills/<name>/) and per agent (agents/<name>.md), under skills/ and agents/. The
-//   source of each, in order of preference: the skill's own README.md; a hand-written page in pages/
-//   (pages/<kind>/<name>.mdx, with its Italian twin under pages/it/); a short page from the front matter.
-// Pages from README.md, a skill's README or the front matter are translated by committed files under
+// - src/content/docs/setup.md, from the install, usage and configuration sections of the README of eng-skills;
+// - one page per skill and per agent of every plugin under plugins/: at skills/<name> and agents/<name> for
+//   eng-skills, whose addresses predate the other plugins, and at <plugin>/skills/<name> and
+//   <plugin>/agents/<name> for the others. The source of each, in order of preference: the skill's own
+//   README.md; a hand-written page in pages/ (pages/<page>.mdx, with its Italian twin under pages/it/); a short
+//   page from the front matter.
+// Pages from a plugin's README, a skill's README or the front matter are translated by committed files under
 // i18n/<lang>/ (see scripts/i18n.mjs): a translation is used while the English text it was made from is
 // unchanged; otherwise, or with none, the Italian site shows the English page as untranslated, and the run
 // warns. A new skill or agent therefore gets its page, and its sidebar entry, with no change to the site.
@@ -14,30 +16,53 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TRANSLATED_LANGS, translate, translationPath } from "./i18n.mjs";
-import { parseFrontmatter, readmePage, setupPage, stubPage, writtenPage } from "./pages.mjs";
+import { MAIN_PLUGIN, MAIN_PLUGIN_DIR, parseFrontmatter, readmePage, setupPage, stubPage, writtenPage } from "./pages.mjs";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LANGS = ["en", "it"];
 const KINDS = { skill: "skills", agent: "agents" };
 
-/** The skills and agents the repository ships: { kind, name, source, readme }. */
-export function components(root) {
-  const list = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []);
-  const skills = list(join(root, "skills"))
-    .filter((d) => d.isDirectory() && existsSync(join(root, "skills", d.name, "SKILL.md")))
-    .map((d) => ({ kind: "skill", name: d.name, dir: `skills/${d.name}`, source: `skills/${d.name}/SKILL.md`, readme: `skills/${d.name}/README.md` }));
-  const agents = list(join(root, "agents"))
-    .filter((f) => f.isFile() && f.name.endsWith(".md") && f.name !== "README.md")
-    .map((f) => ({ kind: "agent", name: f.name.slice(0, -3), dir: "agents", source: `agents/${f.name}` }));
-  return [...skills, ...agents].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+const list = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []);
+
+/** The plugins the repository hosts, eng-skills first: the folders of plugins/ with a manifest. */
+export function plugins(root) {
+  return list(join(root, "plugins"))
+    .filter((d) => d.isDirectory() && existsSync(join(root, "plugins", d.name, ".claude-plugin/plugin.json")))
+    .map((d) => d.name)
+    .sort((a, b) => Number(b === MAIN_PLUGIN) - Number(a === MAIN_PLUGIN) || a.localeCompare(b));
 }
 
-/** First and last commit dates of a file (YYYY-MM-DD); today for a file git does not know yet. */
-function history(repo, path) {
+/** Where the pages of a plugin's components live, under the site's root: "" for eng-skills. */
+export const pagePrefix = (plugin) => (plugin === MAIN_PLUGIN ? "" : `${plugin}/`);
+
+/** The skills and agents the repository ships, plugin by plugin: { plugin, kind, name, page, dir, source, readme }. */
+export function components(root) {
+  return plugins(root).flatMap((plugin) => {
+    const home = `plugins/${plugin}`;
+    const page = (kind, name) => `${pagePrefix(plugin)}${KINDS[kind]}/${name}`;
+    const skills = list(join(root, home, "skills"))
+      .filter((d) => d.isDirectory() && existsSync(join(root, home, "skills", d.name, "SKILL.md")))
+      .map((d) => ({ plugin, kind: "skill", name: d.name, page: page("skill", d.name), dir: `${home}/skills/${d.name}`, source: `${home}/skills/${d.name}/SKILL.md`, readme: `${home}/skills/${d.name}/README.md` }));
+    const agents = list(join(root, home, "agents"))
+      .filter((f) => f.isFile() && f.name.endsWith(".md") && f.name !== "README.md")
+      .map((f) => f.name.slice(0, -3))
+      .map((name) => ({ plugin, kind: "agent", name, page: page("agent", name), dir: `${home}/agents`, source: `${home}/agents/${name}.md` }));
+    return [...skills, ...agents].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+  });
+}
+
+/**
+ * First and last commit dates of a file (YYYY-MM-DD); today for a file git does not know yet. A plugin's history
+ * may come from a repository of its own, where the plugin was the root: `git log --follow` stops at the import,
+ * so the commits of the file's path in that repository are read too.
+ */
+function history(repo, path, { imported = false } = {}) {
   const today = new Date().toISOString().slice(0, 10);
+  const log = (...args) => execFileSync("git", ["log", "--format=%cs", ...args], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean);
   try {
-    const out = execFileSync("git", ["log", "--follow", "--format=%cs", "--", path], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split("\n").filter(Boolean);
-    return out.length ? { published: out.at(-1), updated: out[0] } : { published: today };
+    const before = imported ? log("--full-history", "--no-merges", "--", path.replace(/^plugins\/[^/]+\//, "")) : [];
+    const out = [...log("--follow", "--", path), ...before].sort();
+    return out.length ? { published: out[0], updated: out.at(-1) } : { published: today };
   } catch {
     return { published: today };
   }
@@ -58,30 +83,33 @@ export function plan(site = SITE) {
   const repo = resolve(site, "..");
   const docs = join(site, "src/content/docs");
   const read = (path) => readFileSync(join(repo, path), "utf8");
-  const dated = (path) => history(repo, path);
-  const english = new Map([["setup", { text: setupPage(read("README.md"), dated("README.md")), source: "README.md" }]]);
+  const dated = (path, options) => history(repo, path, options);
+  const setup = `${MAIN_PLUGIN_DIR}/README.md`;
+  const english = new Map([["setup", { text: setupPage(read(setup), dated(setup)), source: setup }]]);
   const pages = new Map([[join(docs, "setup.md"), english.get("setup").text]]);
   const made = [];
   for (const c of components(repo)) {
-    const out = (lang, ext) => join(docs, lang === "en" ? "" : lang, KINDS[c.kind], `${c.name}.${ext}`);
+    const imported = c.plugin !== MAIN_PLUGIN;
+    const label = `${imported ? `${c.plugin} ` : ""}${c.kind} ${c.name}`;
+    const out = (lang, ext) => join(docs, lang === "en" ? "" : lang, `${c.page}.${ext}`);
     const written = writtenSources(relative(repo, site), c);
     if (c.readme && existsSync(join(repo, c.readme))) {
-      const text = readmePage({ name: c.name, kind: c.kind, readme: read(c.readme), dir: c.dir, history: dated(c.readme) });
+      const text = readmePage({ name: c.name, kind: c.kind, readme: read(c.readme), dir: c.dir, history: dated(c.readme, { imported }) });
       pages.set(out("en", "md"), text);
-      english.set(`${KINDS[c.kind]}/${c.name}`, { text, source: c.readme });
+      english.set(c.page, { text, source: c.readme });
       const superseded = written.filter((p) => existsSync(join(repo, p)));
-      made.push(`${c.kind} ${c.name}: README${superseded.length ? ` (no longer used, can be deleted: ${superseded.join(", ")})` : ""}`);
+      made.push(`${label}: README${superseded.length ? ` (no longer used, can be deleted: ${superseded.join(", ")})` : ""}`);
     } else if (existsSync(join(repo, written[0]))) {
       LANGS.forEach((lang, i) => {
         if (existsSync(join(repo, written[i]))) pages.set(out(lang, "mdx"), writtenPage(read(written[i]), { source: written[i], history: dated(written[i]) }));
       });
-      made.push(`${c.kind} ${c.name}: written page`);
+      made.push(`${label}: written page`);
     } else {
       const { data } = parseFrontmatter(read(c.source));
-      const text = stubPage({ name: c.name, kind: c.kind, description: data.description, source: c.source, history: dated(c.source) });
+      const text = stubPage({ name: c.name, kind: c.kind, plugin: c.plugin, description: data.description, source: c.source, history: dated(c.source, { imported }) });
       pages.set(out("en", "md"), text);
-      english.set(`${KINDS[c.kind]}/${c.name}`, { text, source: c.source });
-      made.push(`${c.kind} ${c.name}: front matter`);
+      english.set(c.page, { text, source: c.source });
+      made.push(`${label}: front matter`);
     }
   }
   const translations = [];
@@ -100,7 +128,7 @@ export function plan(site = SITE) {
 
 /** The hand-written pages of a component, English then Italian, as repository paths. */
 export function writtenSources(siteDir, c) {
-  return LANGS.map((lang) => `${siteDir}/pages/${lang === "en" ? "" : `${lang}/`}${KINDS[c.kind]}/${c.name}.mdx`);
+  return LANGS.map((lang) => `${siteDir}/pages/${lang === "en" ? "" : `${lang}/`}${c.page}.mdx`);
 }
 
 /**
@@ -110,7 +138,8 @@ export function writtenSources(siteDir, c) {
 export function prepare(site = SITE) {
   const { pages, made, translations } = plan(site);
   const docs = join(site, "src/content/docs");
-  for (const lang of LANGS) for (const dir of Object.values(KINDS)) rmSync(join(docs, lang === "en" ? "" : lang, dir), { recursive: true, force: true });
+  const generated = [...Object.values(KINDS), ...plugins(resolve(site, "..")).map(pagePrefix).filter(Boolean)];
+  for (const lang of LANGS) for (const dir of generated) rmSync(join(docs, lang === "en" ? "" : lang, dir), { recursive: true, force: true });
   for (const lang of TRANSLATED_LANGS) rmSync(join(docs, lang, "setup.md"), { force: true });
   for (const [path, text] of pages) write(path, text);
   return { made, translations };

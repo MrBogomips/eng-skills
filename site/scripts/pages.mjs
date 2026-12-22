@@ -5,6 +5,9 @@
 
 export const SITE_NAME = "eng-skills";
 export const REPO_URL = "https://github.com/MrBogomips/eng-skills";
+/** The folder of the plugin the home and the setup page present, in a repository that hosts several. */
+export const MAIN_PLUGIN = "eng-skills";
+export const MAIN_PLUGIN_DIR = `plugins/${MAIN_PLUGIN}`;
 const TITLE_SUFFIX = ` · ${SITE_NAME}`;
 const TITLE_MIN = 30;
 const TITLE_MAX = 60;
@@ -241,12 +244,12 @@ export function readmePage({ name, kind, readme, dir, history }) {
 }
 
 /** A component page from its front matter only, for a skill or agent with no README and no written page. */
-export function stubPage({ name, kind, description, source, history }) {
+export function stubPage({ name, kind, plugin = MAIN_PLUGIN, description, source, history }) {
   const summary = plain(description ?? "");
   if (!summary) throw new Error(`${source}: no description in its front matter`);
   const pageDescription =
-    describe(`The ${name} ${kind} of ${SITE_NAME}. ${summary}`) ||
-    `The ${name} ${kind} of ${SITE_NAME}, a Claude Code plugin: what it is for, and where its instructions are.`;
+    describe(`The ${name} ${kind} of ${plugin}. ${summary}`) ||
+    `The ${name} ${kind} of ${plugin}, a Claude Code plugin: what it is for, and where its instructions are.`;
   const body = [
     `The \`${name}\` ${kind} has no page of its own yet. This is how it describes itself, and when Claude Code uses it:`,
     `> ${summary}`,
@@ -263,24 +266,25 @@ export function stubPage({ name, kind, description, source, history }) {
   );
 }
 
-/** The setup page: the README's install, usage and configuration sections, in README order. */
-export function setupPage(readme, history) {
+/** The setup page: the install, usage and configuration sections of the README in `dir`, in README order. */
+export function setupPage(readme, history, dir = MAIN_PLUGIN_DIR) {
+  const url = `${REPO_URL}/blob/main/${urlPath(dir)}/README.md`;
   const { sections } = splitSections(readme);
   const picked = sections.filter((s) => s.heading && SETUP_HEADING.test(s.heading));
-  if (!picked.length) throw new Error("README.md: no Installation, Usage or Configuration section for the setup page");
+  if (!picked.length) throw new Error(`${dir}/README.md: no Installation, Usage or Configuration section for the setup page`);
   const installs = picked.some((s) => INSTALL_HEADING.test(s.heading));
   const description =
     describe(firstParagraph(picked[0].text.replace(/^## .*$/m, ""))) ||
-    `How to ${installs ? "install the eng-skills plugin and configure it" : "configure the eng-skills plugin"} for a project, as the repository README describes it.`;
+    `How to ${installs ? "install the eng-skills plugin and configure it" : "configure the eng-skills plugin"} for a project, as its README describes it.`;
   const body = picked.map((s) => s.text).join("\n\n");
   return (
     frontmatter({
       title: installs ? "Install and configure eng-skills" : "Configure eng-skills",
       description,
-      editUrl: `${REPO_URL}/edit/main/README.md`,
+      editUrl: `${REPO_URL}/edit/main/${urlPath(dir)}/README.md`,
       ...dates(history),
     }) +
-    `\n${absoluteLinks(body, "", new Set(picked.map((s) => githubSlug(s.heading))))}\n\nThis page shows the ${installs ? "installation and configuration sections" : "configuration section"} of the repository's [README](${REPO_URL}#readme).\n`
+    `\n${absoluteLinks(body, dir, new Set(picked.map((s) => githubSlug(s.heading))))}\n\nThis page shows the ${installs ? "installation and configuration sections" : "configuration section"} of the plugin's [README](${url}).\n`
   );
 }
 

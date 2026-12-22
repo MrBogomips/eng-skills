@@ -1,0 +1,12 @@
+.request-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-control-medium-inline);
+  max-inline-size: var(--size-form-inline-max);
+}
+
+.request-form__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-control-medium-inline);
+}

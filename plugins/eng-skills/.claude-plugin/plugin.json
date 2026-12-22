@@ -1,0 +1,9 @@
+{
+  "name": "eng-skills",
+  "version": "0.13.0",
+  "description": "Skills and agents for engineering work: technical writing, documentation impact checks, architecture decision records, CI/CD pipelines, domain-driven design, clean architecture.",
+  "author": {
+    "name": "Giovanni Costagliola"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,60 @@
+// Frozen violations: counts per file and rule that may shrink but never grow.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { NotRunError } from './outcome.mjs'
+
+const fileOf = (where) => where.replace(/:\d+$/, '')
+
+export function countViolations(violations) {
+  const counts = {}
+  for (const v of violations) {
+    const file = fileOf(v.where)
+    counts[file] ??= {}
+    counts[file][v.rule] = (counts[file][v.rule] ?? 0) + 1
+  }
+  return counts
+}
+
+export function readBaseline(root, rel) {
+  const abs = path.join(root, rel)
+  if (!existsSync(abs)) throw new NotRunError(`baseline ${rel} not found: create it with "ratchet --update"`)
+  try {
+    const data = JSON.parse(readFileSync(abs, 'utf8'))
+    if (data.version !== 1 || typeof data.counts !== 'object') throw new Error('expected {"version": 1, "counts": {}}')
+    return data.counts
+  } catch (error) {
+    throw new NotRunError(`baseline ${rel} is not valid: ${error.message}`)
+  }
+}
+
+export function writeBaseline(root, rel, counts) {
+  const abs = path.join(root, rel)
+  mkdirSync(path.dirname(abs), { recursive: true })
+  const sorted = Object.fromEntries(Object.keys(counts).sort().map((f) => [f, counts[f]]))
+  writeFileSync(abs, `${JSON.stringify({ version: 1, counts: sorted }, null, 2)}\n`)
+}
+
+/**
+ * Applies the baseline. Every violation of a file and rule whose count grew is new: all of them are reported,
+ * since lines move and the new one cannot be told from the frozen ones. With a `scope`, only the files in it were
+ * scanned: the frozen counts of the other files are left alone.
+ */
+export function applyBaseline(violations, baseline, scope = null) {
+  const counts = countViolations(violations)
+  const grown = []
+  const shrunk = []
+  for (const [file, rules] of Object.entries(counts)) {
+    for (const [rule, n] of Object.entries(rules)) {
+      const frozen = baseline[file]?.[rule] ?? 0
+      if (n > frozen) grown.push(...violations.filter((v) => fileOf(v.where) === file && v.rule === rule))
+    }
+  }
+  for (const [file, rules] of Object.entries(baseline)) {
+    if (scope && !scope.has(file)) continue
+    for (const [rule, frozen] of Object.entries(rules)) {
+      const n = counts[file]?.[rule] ?? 0
+      if (n < frozen) shrunk.push(`${file} ${rule}: ${frozen} frozen, ${n} left`)
+    }
+  }
+  return { grown, shrunk }
+}

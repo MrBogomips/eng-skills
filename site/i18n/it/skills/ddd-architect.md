@@ -1,7 +1,7 @@
 ---
 title: "Skill ddd-architect: architetture domain-driven"
 description: "Progetta architetture domain-driven, dai bounded context agli aggregati, e rivede il codice con un catalogo di regole DDD in report confrontabili."
-source: "skills/ddd-architect/README.md"
+source: "plugins/eng-skills/skills/ddd-architect/README.md"
 sourceHash: "sha256:053196299aef6d2d2bd2c95e676bdfdb630cc5fe021b6493912bbeae70e57dc7"
 ---
 

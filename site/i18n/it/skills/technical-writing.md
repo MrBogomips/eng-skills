@@ -1,7 +1,7 @@
 ---
 title: "Skill technical-writing: testi tecnici chiari"
 description: "Scrive, rivede e controlla testi tecnici per il pubblico di ciascuno: commenti doc, API, manuali, note di rilascio, senza far trapelare ID di progetto."
-source: "skills/technical-writing/README.md"
+source: "plugins/eng-skills/skills/technical-writing/README.md"
 sourceHash: "sha256:68266c54bb019f293ef8575a0a0e03ab71f7463e4eb72d2362eea283a75d4b94"
 ---
 

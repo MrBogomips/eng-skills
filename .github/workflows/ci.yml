@@ -1,9 +1,8 @@
 name: CI
 
-# Checks the plugin itself: the unit tests of the bundled scripts, the plugin manifest and components, and the
-# conformance of filierai.yml, PRINCIPLES.md and the execution traces with the shared interface contract. Every
-# change runs every job: the repository is one plugin and each job takes a few minutes at most, so no change
-# detector would pay for itself.
+# Checks the plugins under plugins/. A pull request that changes one plugin runs that plugin's jobs; one that
+# changes anything shared, or a path nobody declared, runs every job, and so does every push to main. The choice is
+# made by .github/scripts/changes.py, tested here before it is used. The site has its own workflow, pages.yml.
 #
 # Public repository: pull requests from forks run here with a read-only token and no secrets. The workflow uses
 # `pull_request`, never `pull_request_target`, and checks out no code other than the pull request's own and the
@@ -23,9 +22,88 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  unit:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plugins: ${{ steps.detect.outputs.plugins }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Tests of the change detector
+        run: python3 -m unittest discover .github/scripts
+
+      # BASE and HEAD are empty outside pull requests: every plugin is checked.
+      - name: Plugins to check
+        id: detect
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          plugins=$(python3 .github/scripts/changes.py "$BASE" "$HEAD")
+          test -n "$plugins"
+          echo "plugins=$plugins" | tee -a "$GITHUB_OUTPUT"
+
+  # What every plugin must pass: a valid manifest, conformance of filierai.yml and PRINCIPLES.md with the shared
+  # interface contract, and the format of the execution traces its scripts write.
+  plugin:
+    needs: changes
+    if: needs.changes.outputs.plugins != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.changes.outputs.plugins) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Validate the manifest and every skill, agent and command
+        run: npx --yes @anthropic-ai/claude-code@2.1.337 plugin validate "plugins/${{ matrix.plugin }}" --strict
+
+      # Exit 0 passes, with the checks it could not run reported as not run; 1 fails.
+      - name: Conformance with the interface contract
+        uses: MrBogomips/filierai-hub@6a7932e6e506f33e229de8fec4aa196a86a0c8da # v0.3.1
+        with:
+          mode: plugin
+          root: plugins/${{ matrix.plugin }}
+
+      # The traces of ui-skills come from its fast level, in the ui-fast job.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.plugin != 'ui-skills'
+        with:
+          python-version: '3.13'
+
+      - name: Run the traced scripts with a trace folder
+        if: matrix.plugin != 'ui-skills'
+        env:
+          HARNESS_TRACE_DIR: ${{ github.workspace }}/.traces
+        run: |
+          python3 -m pip install --quiet pyyaml==6.0.3
+          bash .github/scripts/write-traces.sh "${{ matrix.plugin }}"
+
+      - name: Format of the execution traces
+        if: matrix.plugin != 'ui-skills'
+        uses: MrBogomips/filierai-hub@6a7932e6e506f33e229de8fec4aa196a86a0c8da # v0.3.1
+        with:
+          mode: traces
+          traces-path: .traces
+
+  eng-unit:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.plugins), 'eng-skills')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: plugins/eng-skills
     env:
       # Some tests build throwaway git repositories and commit in them.
       GIT_AUTHOR_NAME: ci
@@ -42,58 +120,219 @@ jobs:
       - name: Unit tests of the bundled scripts
         run: python3 -m unittest discover tests
 
-  validate:
+  ops-unit:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.plugins), 'ops-skills')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugins/ops-skills
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - run: python3 -m pip install --quiet pyyaml==6.0.3
+
+      - name: Unit tests of the bundled scripts
+        run: python3 -m unittest discover tests
+
+  sec-unit:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.plugins), 'sec-skills')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python: '3.9', os: ubuntu-24.04} # the oldest Python the script supports
+          - {python: '3.13', os: ubuntu-latest}
+    defaults:
+      run:
+        working-directory: plugins/sec-skills
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Unit tests of the skill scripts
+        run: python -m unittest discover -s tests/supply_chain -v
+
+  # The two check levels ui-skills installs in a project, run on its trial project.
+  ui-fast:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.plugins), 'ui-skills')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: plugins/ui-skills/trial
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: plugins/ui-skills/trial/package.json
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
+          package-manager-cache: false
 
-      - name: Validate the manifest and every skill, agent and command
-        run: npx --yes @anthropic-ai/claude-code@2.1.337 plugin validate . --strict
+      # Caches are written only by runs on main; pull requests and other branches only restore them.
+      - name: Locate the package store
+        id: store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
 
-  conformance:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # The hub's conformance checks: declaration shape, what each declared capability requires,
-      # PRINCIPLES.md against its source, and the plugin working on its own. Exit 0 passes, with the checks
-      # it could not run reported as not run; 1 fails.
-      - name: Conformance with the interface contract
-        uses: MrBogomips/filierai-hub@be6c08a50c93c91f446d491203cdae710f46906a # v0.3.0
+      - name: Restore the package store
+        id: restore-store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          mode: plugin
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ github.job }}-${{ runner.os }}-${{ hashFiles('plugins/ui-skills/trial/pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ github.job }}-${{ runner.os }}-
 
-      # C9: every traced script writes one event where HARNESS_TRACE_DIR points; the hub checks their format.
-      - name: Run the traced scripts with a trace folder
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Save the package store
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore-store.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ github.job }}-${{ runner.os }}-${{ hashFiles('plugins/ui-skills/trial/pnpm-lock.yaml') }}
+
+      - name: Check that the trial runs the plugin's scripts unchanged
+        run: diff -r --exclude=test ../skills/ui-check/scripts .ui-skills/scripts
+
+      - name: Test the plugin's scripts
+        run: node --test '../skills/ui-check/scripts/test/*.test.mjs'
+
+      - name: Install the test browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      # The path of the change is judged against the base. A base without the trial project has nothing to compare
+      # with: adding the whole project is not a feature change, and the other parts still check all of it.
+      - name: Base of the change
         env:
-          HARNESS_TRACE_DIR: ${{ github.workspace }}/.traces
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
         run: |
-          for script in skills/adr/scripts/adr_index.py skills/api-design/scripts/api_contract.py \
-            skills/cicd-pipelines/scripts/ci_metrics.py skills/docs-impact/scripts/docs_impact.py \
-            skills/technical-writing/scripts/scan_leaks.py skills/technical-writing/scripts/check_fidelity.py; do
-            python3 "$script" --help > /dev/null
-          done
-          test "$(wc -l < .traces/eng-skills.jsonl)" -eq 6
+          git rev-parse --verify --quiet "$BASE^{commit}"
+          if [ -z "$(git ls-tree "$BASE" --full-tree --name-only plugins/ui-skills/trial)" ]; then
+            echo "::notice::The trial project is not in $BASE: no change to judge the path of."
+            BASE=HEAD
+          fi
+          echo "UI_CHECK_BASE=$BASE" >> "$GITHUB_ENV"
+
+      - name: Fast level
+        env:
+          # Outside the repository, so that the diff part does not see the traces as changed files.
+          HARNESS_TRACE_DIR: ${{ runner.temp }}/traces
+        run: pnpm run check:fast
+
+      - name: Collect the execution traces
+        run: cp -R "$RUNNER_TEMP/traces" "$GITHUB_WORKSPACE/.traces"
 
       - name: Format of the execution traces
-        uses: MrBogomips/filierai-hub@be6c08a50c93c91f446d491203cdae710f46906a # v0.3.0
+        uses: MrBogomips/filierai-hub@6a7932e6e506f33e229de8fec4aa196a86a0c8da # v0.3.1
         with:
           mode: traces
           traces-path: .traces
 
-  # The one check to require in branch rules: it fails when any job above failed or was cancelled.
+  ui-slow:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.plugins), 'ui-skills')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # References are rendered and compared in the same pinned browser image.
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    permissions:
+      contents: write # pushes candidate visual references to a branch of their own
+    defaults:
+      run:
+        working-directory: plugins/ui-skills/trial
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        working-directory: .
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: plugins/ui-skills/trial/package.json
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # Caches are written only by runs on main; pull requests and other branches only restore them.
+      - name: Locate the package store
+        id: store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the package store
+        id: restore-store
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ github.job }}-${{ runner.os }}-${{ hashFiles('plugins/ui-skills/trial/pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ github.job }}-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Save the package store
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore-store.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ github.job }}-${{ runner.os }}-${{ hashFiles('plugins/ui-skills/trial/pnpm-lock.yaml') }}
+
+      - name: Slow level
+        id: slow
+        run: |
+          set +e
+          pnpm run check:slow
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Push candidate visual references
+        # Only for branches of this repository: a fork's token cannot push.
+        if: >-
+          steps.slow.outputs.status != '0' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          UI_VISUAL_REFERENCES: write
+          SOURCE: ${{ github.head_ref || github.ref_name }}
+          BASE: ${{ github.base_ref || github.event.repository.default_branch }}
+        run: ../scripts/push-visual-references.sh
+
+      - name: Outcome
+        env:
+          STATUS: ${{ steps.slow.outputs.status }}
+        run: exit "$STATUS"
+
+  # The one check to require in branch rules. A job may be skipped only because the detector left its plugin out,
+  # and only when the detector itself succeeded.
   ci-ok:
     if: always()
-    needs: [unit, validate, conformance]
+    needs: [changes, plugin, eng-unit, ops-unit, sec-unit, ui-fast, ui-slow]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: All jobs passed
+      - name: Every selected job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false" ]
+          jq -e '.changes.result == "success"
+            and (del(.changes) | all(.[]; .result == "success" or .result == "skipped"))' <<< "$NEEDS"

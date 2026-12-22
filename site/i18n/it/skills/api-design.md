@@ -1,7 +1,7 @@
 ---
 title: "Skill api-design: contratti OpenAPI"
 description: "Tiene il contratto OpenAPI di un servizio REST come file generato dal codice e controllato in CI, e rivede o analizza l'API in report fissi."
-source: "skills/api-design/README.md"
+source: "plugins/eng-skills/skills/api-design/README.md"
 sourceHash: "sha256:22b087d3c1c74dacd032acd4acac52aafc0c5620ec9d55e89230ee8e2c110cc6"
 ---
 

@@ -1,0 +1,52 @@
+{
+  "name": "trial",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "tokens:build": "tz build",
+    "test:stories": "vitest run --project=storybook",
+    "check": "node .ui-skills/scripts/ui-check.mjs level fast",
+    "check:fast": "node .ui-skills/scripts/ui-check.mjs level fast",
+    "check:changed": "node .ui-skills/scripts/ui-check.mjs level fast --changed",
+    "check:slow": "node .ui-skills/scripts/ui-check.mjs level slow"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@storybook/addon-a11y": "11.0.2",
+    "@storybook/addon-docs": "11.0.2",
+    "@storybook/addon-vitest": "11.0.2",
+    "@storybook/react-vite": "11.0.2",
+    "@terrazzo/cli": "2.11.0",
+    "@terrazzo/plugin-css": "2.11.0",
+    "@terrazzo/plugin-js": "2.11.0",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/browser-playwright": "5.1.2",
+    "oxlint": "1.96.0",
+    "playwright": "1.65.2",
+    "react-docgen": "8.0.4",
+    "storybook": "11.0.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  }
+}

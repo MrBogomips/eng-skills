@@ -2,9 +2,9 @@ name: Pages
 
 # Builds site/ (Astro and Starlight on the MrBogomips site harness), runs the harness's gates and
 # deploys it to GitHub Pages (the repository's Pages source must be "GitHub Actions"). The site writes
-# pages from README.md, the skills' SKILL.md and README.md, the agents and the plugin manifest, so a
-# change to any of them redeploys too. A pull request that touches them runs the same checks and
-# builds the site, but uploads and deploys nothing.
+# pages from the plugins' README.md, SKILL.md files, agents and manifests, so a change to any of
+# them redeploys too. A pull request that touches them runs the same checks and builds the site, but
+# uploads and deploys nothing.
 #
 # The harness packages are private on GitHub Packages: the owner grants this repository the Read
 # role in each package's "Manage Actions access" (tokens, components, seo, theme), and the workflow's
@@ -14,23 +14,23 @@ on:
     branches: [main]
     paths:
       - 'site/**'
-      - 'README.md'
-      - 'DESIGN.md'
-      - 'skills/*/SKILL.md'
-      - 'skills/*/README.md'
-      - 'agents/*.md'
-      - '.claude-plugin/plugin.json'
+      - 'plugins/*/README.md'
+      - 'plugins/*/DESIGN.md'
+      - 'plugins/*/skills/*/SKILL.md'
+      - 'plugins/*/skills/*/README.md'
+      - 'plugins/*/agents/*.md'
+      - 'plugins/*/.claude-plugin/plugin.json'
       - '.github/workflows/pages.yml'
   pull_request:
     branches: [main]
     paths:
       - 'site/**'
-      - 'README.md'
-      - 'DESIGN.md'
-      - 'skills/*/SKILL.md'
-      - 'skills/*/README.md'
-      - 'agents/*.md'
-      - '.claude-plugin/plugin.json'
+      - 'plugins/*/README.md'
+      - 'plugins/*/DESIGN.md'
+      - 'plugins/*/skills/*/SKILL.md'
+      - 'plugins/*/skills/*/README.md'
+      - 'plugins/*/agents/*.md'
+      - 'plugins/*/.claude-plugin/plugin.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
     inputs:

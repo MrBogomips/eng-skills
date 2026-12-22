@@ -1,0 +1,38 @@
+{
+  "color": {
+    "$type": "color",
+    "surface": { "page": { "$value": "{color.palette.gray-900}" } },
+    "text": {
+      "default": { "$value": "{color.palette.gray-50}" },
+      "muted": { "$value": "{color.palette.gray-300}" }
+    },
+    "field": {
+      "background": { "$value": "{color.palette.gray-900}" },
+      "border": { "$value": "{color.palette.gray-300}" }
+    },
+    "feedback": {
+      "danger": { "text": { "$value": "{color.palette.red-300}" } },
+      "success": { "text": { "$value": "{color.palette.green-300}" } },
+      "info": { "text": { "$value": "{color.palette.blue-300}" } }
+    },
+    "action": {
+      "primary": {
+        "background": { "$value": "{color.palette.blue-300}" },
+        "text": { "$value": "{color.palette.gray-900}" }
+      },
+      "secondary": {
+        "background": { "$value": "{color.palette.gray-900}" },
+        "text": { "$value": "{color.palette.gray-50}" },
+        "border": { "$value": "{color.palette.gray-300}" }
+      },
+      "danger": {
+        "background": { "$value": "{color.palette.red-300}" },
+        "text": { "$value": "{color.palette.gray-900}" }
+      },
+      "disabled": {
+        "background": { "$value": "{color.palette.gray-700}" },
+        "text": { "$value": "{color.palette.gray-300}" }
+      }
+    }
+  }
+}

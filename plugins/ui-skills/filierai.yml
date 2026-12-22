@@ -1,0 +1,39 @@
+# Suite declaration: what this plugin implements of the suite contract. Read by tools that consume the
+# plugin's outputs; the plugin itself never reads it and works without it.
+contract: "0.4"      # contract version the plugin follows
+principles: "0.5"    # version of the principles copied in PRINCIPLES.md
+taxonomy: "0.6"      # taxonomy version the skill nodes refer to
+skills:
+  ui-tokens:
+    capabilities: [C1, C2, C7, C9]
+    rule_prefixes: [UI-T]
+    nodes: [frontend.tokens]
+  ui-kit:
+    capabilities: [C1, C2, C3, C7]
+    rule_prefixes: [UI-K]
+    nodes: [frontend.kit]
+  ui-feature:
+    capabilities: [C1, C2, C3, C7]
+    rule_prefixes: [UI-C]
+    nodes: [frontend.composition, frontend.flows]
+  ui-check:
+    capabilities: [C1, C2, C5, C7, C9]
+    rule_prefixes: [UI-A, UI-D]
+    nodes: [frontend.accessibility]
+known_deviations:
+  - skill: ui-kit
+    capability: C3
+    reason: no check flags a code reference whose file changed since its commit
+    closed_by: a references check in the fast level
+  - skill: ui-feature
+    capability: C3
+    reason: the project records no code reference for the feature patterns yet
+    closed_by: reference files for feature patterns, written with the first feature that adopts one
+  - skill: ui-tokens
+    capability: C9
+    reason: its check script writes an event for each run; the run of the skill as a whole writes none
+    closed_by: an event for the skill's own run, written by a script the skill calls when it ends
+  - skill: ui-check
+    capability: C9
+    reason: its scripts write an event for each run; the run of the skill as a whole writes none
+    closed_by: an event for the skill's own run, written by a script the skill calls when it ends

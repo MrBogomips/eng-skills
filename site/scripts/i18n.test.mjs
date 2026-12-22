@@ -109,7 +109,7 @@ function repo(files) {
 }
 
 test("prepare writes fresh translations, falls back on stale and missing ones, and reports each", () => {
-  const root = repo({ "README.md": README, "skills/fresh/SKILL.md": SKILL("fresh"), "skills/stale/SKILL.md": SKILL("stale"), "skills/missing/SKILL.md": SKILL("missing") });
+  const root = repo({ "plugins/eng-skills/.claude-plugin/plugin.json": "{}", "plugins/eng-skills/README.md": README, "plugins/eng-skills/skills/fresh/SKILL.md": SKILL("fresh"), "plugins/eng-skills/skills/stale/SKILL.md": SKILL("stale"), "plugins/eng-skills/skills/missing/SKILL.md": SKILL("missing") });
   const site = join(root, "site");
   const docs = join(site, "src/content/docs");
   try {
@@ -136,7 +136,7 @@ test("prepare writes fresh translations, falls back on stale and missing ones, a
     assert.ok(!existsSync(join(docs, "it/skills/stale.md")), "a stale translation leaves the English fallback");
     assert.ok(!existsSync(join(docs, "it/skills/missing.md")));
 
-    writeFileSync(join(root, "README.md"), README.replace("Keys.", "Keys and values."));
+    writeFileSync(join(root, "plugins/eng-skills/README.md"), README.replace("Keys.", "Keys and values."));
     const again = prepare(site);
     assert.equal(again.translations.find((t) => t.id === "setup").state, "stale");
     assert.ok(!existsSync(join(docs, "it/setup.md")), "a README change removes the Italian setup page instead of failing");

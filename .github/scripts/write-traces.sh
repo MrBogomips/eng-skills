@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Runs the traced scripts of one plugin with a trace folder set, and checks that each run wrote its event. The
+# caller then checks the format of the events with the hub.
+# Usage: HARNESS_TRACE_DIR=<absolute folder> bash .github/scripts/write-traces.sh <plugin>    (at the repository root)
+set -euo pipefail
+
+plugin="${1:?plugin name}"
+traces="${HARNESS_TRACE_DIR:?absolute trace folder}"
+cd "plugins/${plugin}"
+root="$PWD"
+
+expect_events() {
+  local found
+  found="$(wc -l < "${traces}/${plugin}.jsonl")"
+  if [ "${found}" -ne "$1" ]; then
+    echo "::error::${plugin}: ${found} events written, $1 expected"
+    exit 1
+  fi
+}
+
+case "${plugin}" in
+  eng-skills)
+    for script in skills/adr/scripts/adr_index.py skills/api-design/scripts/api_contract.py \
+      skills/cicd-pipelines/scripts/ci_metrics.py skills/docs-impact/scripts/docs_impact.py \
+      skills/technical-writing/scripts/scan_leaks.py skills/technical-writing/scripts/check_fidelity.py; do
+      python3 "${script}" --help > /dev/null
+    done
+    expect_events 6
+    ;;
+  ops-skills)
+    python3 skills/delivery/scripts/ci_metrics.py --repo o/r --input tests/fixtures/cicd/clean > /dev/null
+    # In an empty project these two fail by design; the event is what matters.
+    cd "$(mktemp -d)"
+    python3 "${root}/skills/delivery/scripts/migrate_tailoring.py" || true
+    python3 "${root}/skills/delivery/scripts/delivery_gates.py" map || true
+    expect_events 3
+    ;;
+  sec-skills)
+    script=skills/supply-chain/scripts/supply_chain.py
+    project="$(mktemp -d)"
+    python3 "${script}" survey --root "${project}" > /dev/null
+    status=0
+    python3 "${script}" check toolchain --root "${project}" > /dev/null || status=$?
+    test "${status}" -eq 2 # not run: the project has no toolchain file
+    python3 "${script}" select --since HEAD --root "${project}" > /dev/null
+    expect_events 3
+    ;;
+  *)
+    echo "::error::${plugin}: list its traced scripts in .github/scripts/write-traces.sh"
+    exit 1
+    ;;
+esac

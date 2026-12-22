@@ -1,0 +1,30 @@
+---
+name: ui-feature
+description: Builds or changes a screen of a frontend project - a page, a form, a list - from the kit's components, with its state matrix and page stories. Use for any change to what users see that is not a change to the kit itself: it decides the path (composition, component or new-flow) and writes the matrix before the code. On first use it creates `.ui-skills/ui-feature.md`. Not for designing a new component of the kit (ui-kit).
+---
+
+# ui-feature
+
+Paths below are the settings in the front matter of `.ui-skills/ui-feature.md`. If the file is missing, create it
+from [assets/tailoring.md](assets/tailoring.md), and tell the user. If its settings are in a fenced `yaml settings`
+block in the body, an earlier form, convert it with `node .ui-skills/scripts/ui-check.mjs tailoring --convert`,
+which keeps every value, and tell the user. Keep the keys you do not know.
+
+1. **Path.** `composition` when the kit has every component the screen needs; `component` when the kit must
+   change (then follow ui-kit for that part, in the same change); `new-flow` for a flow nobody has designed yet,
+   sketched first in `prototype_dir`. The `diff` check recomputes the path from the files the change touches.
+2. **State matrix.** Write `matrices_dir/<feature>/states.md` from [assets/states.md](assets/states.md): one row
+   per state the user can see, starting from the matching card in
+   [references/patterns/](references/patterns/README.md), one row per error code the API declares. Leave
+   `approved_by` and `approved_on` empty: show path and matrix to `feature_approver` and stop until they approve.
+3. **Code** in `features_dir/<feature>/`: views take plain props; a container (`container_suffix`) calls the data
+   layer in `data_dir` and passes the data down. Only kit components, no styles that target kit classes.
+4. **Page stories**, one per matrix row, rendering the container with a fake client from the data layer; each
+   `play` asserts what that state shows. Tag the main page story `key-page` to put it under visual regression.
+5. **Checks:** run the fast level on what the change reaches
+   (`node .ui-skills/scripts/ui-check.mjs level fast --changed`) until it passes; CI runs it in full on the pull
+   request. Rules: [references/rules.md](references/rules.md); checks:
+   [references/checks.md](references/checks.md).
+
+A feature change never touches the checks, their configuration, baselines or visual references: those go in a
+change of their own.

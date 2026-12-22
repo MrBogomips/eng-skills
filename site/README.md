@@ -59,12 +59,16 @@ build (`pnpm build`, `pnpm dev`) and writes these pages, all ignored by git:
 
 | Page | Written from |
 | --- | --- |
-| `setup.md` (Install and configure) | The Installation, Usage and Configuration sections of `README.md`, in README order |
+| `setup.md` (Install and configure) | The Installation, Usage and Configuration sections of `plugins/eng-skills/README.md`, in README order |
 | `skills/<name>` | The skill's own `README.md` if it has one; else the hand-written `pages/skills/<name>.mdx`; else a short page from the `description` in its `SKILL.md` |
 | `agents/<name>` | The hand-written `pages/agents/<name>.mdx`; else a short page from the agent's `description` |
+| `<plugin>/skills/<name>`, `<plugin>/agents/<name>` | The same, for the plugins other than `eng-skills`; hand-written pages go to `pages/<plugin>/<kind>/<name>.mdx` |
 
-A new skill or agent therefore gets its page, its sidebar entry and its card on the home page with no change to
-the site. Pages from a README or a description are translated by committed files under `i18n/it/` (see
+The sidebar has one section per plugin of `plugins/`. The pages of `eng-skills` have no plugin in their address,
+which predates the other plugins; the home page and the setup page present that plugin alone.
+
+A new skill or agent therefore gets its page, its sidebar entry and, for `eng-skills`, its card on the home page
+with no change to the site. Pages from a README or a description are translated by committed files under `i18n/it/` (see
 [Translating a generated page](#translating-a-generated-page)); without a translation, or once the English text has
 changed since it was translated, the Italian site shows the English page as untranslated, with Starlight's notice
 and `noindex`, and the build warns without failing. When a skill gains a README, its hand-written pages stop being used:
@@ -72,8 +76,8 @@ and `noindex`, and the build warns without failing. When a skill gains a README,
 failure leaves the last good set in place.
 
 The home page also reads the repository at build time: the install commands are the first code block of the
-README's Installation section, the version comes from `.claude-plugin/plugin.json`, and the links at the bottom
-go to `README.md` and, once the repository has one, to `DESIGN.md`.
+Installation section of `plugins/eng-skills/README.md`, the version comes from that plugin's manifest, and the links
+at the bottom go to its `README.md` and, once it has one, to its `DESIGN.md`.
 
 ## Layout
 
@@ -83,12 +87,12 @@ go to `README.md` and, once the repository has one, to `DESIGN.md`.
 | `src/content/docs/` | The home page (`index.mdx`, `it/index.mdx`) and the 404 page; the generated pages land here too |
 | `pages/` | The hand-written skill and agent pages, English under `pages/<kind>/` and Italian under `pages/it/<kind>/` |
 | `src/components/` | `Catalog` (the skills and agents as cards), `RepoDocs` (README and DESIGN links), `Version` |
-| `src/lib/repo.mjs` | Reading the version, the install commands and the top-level documents |
+| `src/lib/repo.mjs` | Reading the version, the install commands and the documents of `eng-skills` |
 | `src/styles/site.css` | The home page's sections, cards, steps and calls to action, on the harness's tokens |
 | `scripts/pages.mjs` | Pure functions that turn the repository's files into pages |
 | `scripts/prepare.mjs` | Reads the repository and writes the generated pages |
 | `scripts/i18n.mjs` | Translations of the generated pages: freshness, the page made from each, and the `status`, `source` and `stamp` commands |
-| `i18n/it/` | The Italian translations of the generated pages: `setup.md`, `skills/<name>.md`, `agents/<name>.md` |
+| `i18n/it/` | The Italian translations of the generated pages: `setup.md`, `skills/<name>.md`, `agents/<name>.md`, `<plugin>/skills/<name>.md`… |
 
 ## Writing a page
 

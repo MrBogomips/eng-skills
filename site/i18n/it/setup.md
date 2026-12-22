@@ -1,8 +1,8 @@
 ---
 title: "Installa e configura eng-skills"
 description: "Come installare il plugin eng-skills e configurarlo per un progetto, secondo quanto descritto nel README del repository."
-source: "README.md"
-sourceHash: "sha256:4ae1309ce008db3d36a90a2d9163eef5f27abf0a77024f57a2fa2a5f8b6ecd60"
+source: "plugins/eng-skills/README.md"
+sourceHash: "sha256:719d5153c6a04b353d8a467830178dd8ac17e76c9e01457ca4fadf4b5d598892"
 ---
 
 ## Installazione
@@ -16,7 +16,7 @@ Installa il plugin per intero: `adr` affida le review del registro all'agente `a
 affida le review a `ddd-reviewer` e le decisioni a `adr`, `clean-architecture` affida le review a
 `clean-architecture-reviewer` e offre `ddd-reviewer` sul codice con un modello di dominio, e gli agenti di
 documentazione si appoggiano a `technical-writing`. Per provare il plugin da un checkout, vedi
-[Development](https://github.com/MrBogomips/eng-skills#development).
+[Development](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/README.md#development).
 
 ## Avvio rapido
 
@@ -45,4 +45,4 @@ Quando la variabile d'ambiente `HARNESS_TRACE_DIR` indica una cartella con perco
 aggiungono una riga per esecuzione a `eng-skills.jsonl` in quella cartella: lo skill, lo script, l'ora di inizio, la
 durata e l'esito, nulla del progetto. Senza la variabile non scrivono nulla.
 
-Questa pagina riporta le sezioni di installazione e configurazione del [README](https://github.com/MrBogomips/eng-skills#readme) del repository.
+Questa pagina riporta le sezioni di installazione e configurazione del [README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/README.md) del plugin.

@@ -1,7 +1,7 @@
 ---
 title: "Skill adr: registri delle decisioni"
 description: "Scrive gli ADR nel modello del progetto e tiene pulito il registro: archivio per le decisioni superate e un indice di una riga per ADR."
-source: "skills/adr/README.md"
+source: "plugins/eng-skills/skills/adr/README.md"
 sourceHash: "sha256:a50ba0ed93f30a4c1cf2d94c9fafecfb2e358638fe650683b8926f883c3c11be"
 ---
 
