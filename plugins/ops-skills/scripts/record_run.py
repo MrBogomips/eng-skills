@@ -77,7 +77,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--started", default="")
     parser.add_argument("--outcome", default="")
     parser.add_argument("--mode", default="")
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit:  # argparse has already said why
+        return 0
     now = datetime.now(timezone.utc)
     folder = os.environ.get(VARIABLE, "")
     if not folder or not os.path.isabs(folder):

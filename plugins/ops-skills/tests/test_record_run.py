@@ -81,6 +81,9 @@ class RecordRunTest(unittest.TestCase):
                 self.assertIn("no trace written", result.stderr)
                 self.assertFalse(self.traces.exists())
 
+    def test_a_missing_argument_does_not_fail_the_run(self) -> None:
+        self.assertEqual(self.record("end").returncode, 0)
+
     def test_an_unwritable_folder_changes_nothing(self) -> None:
         blocker = Path(self._tmp.name) / "file"
         blocker.write_text("", encoding="utf-8")

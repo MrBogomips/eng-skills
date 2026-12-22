@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -64,7 +65,7 @@ class Call:
     name: str       # the method called
     path: str
     line: int
-    literals: tuple  # the string literals of the arguments
+    literals: tuple  # the string literals of the arguments, as (offset in code, holes, text)
     code: str       # the arguments with the literals blanked
 
     @property
@@ -74,15 +75,21 @@ class Call:
 
 # ---------------------------------------------------------------- reading
 
+def read_text(path) -> str:
+    try:
+        return Path(path).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise NotRun(f"{path}: cannot be read as UTF-8 text ({type(exc).__name__})") from exc
+
+
 def front_matter(path: str) -> dict | None:
     """The YAML front matter of a file, or None when the file has none."""
-    match = re.match(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(\r?\n|\Z)", Path(path).read_text(encoding="utf-8"),
-                     re.DOTALL)
+    match = re.match(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(\r?\n|\Z)", read_text(path), re.DOTALL)
     if not match:
         return None
     try:
         data = yaml.safe_load(match.group(1))
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: a date that does not exist
         raise NotRun(f"{path}: the front matter is not valid YAML ({str(exc).splitlines()[0]})") from exc
     if not isinstance(data, dict):
         raise NotRun(f"{path}: the front matter is not a mapping")
@@ -93,11 +100,16 @@ def tailoring(path: str) -> dict:
     if not os.path.isfile(path):
         raise NotRun(f"no tailoring file at {path}")
     data = front_matter(path) or {}
-    if not all(isinstance(s, dict) and isinstance(s.get("fields") or {}, dict) for s in data.get("services") or []):
-        raise NotRun("tailoring: `services` is a list of mappings, and `fields` of a service is a mapping")
+    services = data.get("services") or []
+    if not isinstance(services, list) or not all(
+            isinstance(s, dict) and isinstance(s.get("fields") or {}, dict) and isinstance(s.get("stack", ""), str)
+            for s in services):
+        raise NotRun("tailoring: `services` is a list of mappings, with a word as `stack` and a mapping as `fields`")
     for key in LISTS:  # a bare word would be read letter by letter
         if not isinstance(data.get(key) or [], list):
             raise NotRun(f"tailoring: `{key}` is a list")
+    if not all(isinstance(c, str) for c in data.get("canaries") or []):  # 0551234567 is another number in YAML
+        raise NotRun("tailoring: every value of `canaries` is written between quotes")
     return data
 
 
@@ -119,32 +131,40 @@ def sensitive_names(data: dict) -> list[list[str]]:
 
 
 def names_sensitive(name: str, sensitive: list[list[str]]) -> bool:
+    """`phone` is in `customerPhone`, and not in `phoneId` or `phoneHash`: the last words say what a value is."""
     have = words(name)
-    return any(have[i:i + len(s)] == s for s in sensitive for i in range(len(have) - len(s) + 1))
+    return any(have[-len(s):] == s for s in sensitive)
 
 
 # ---------------------------------------------------------------- source
 
+LEVEL_NAMES = "(?:Verbose|Trace|Debug|Info(?:rmation)?|Warn(?:ing)?|Error|Fatal)"
 CALLS = {
     "dotnet": re.compile(
         r"(?P<log>\.Log(?:Trace|Debug|Information|Warning|Error|Critical)?|\[LoggerMessage"
-        r"|\b(?:Log|_?[lL]og(?:ger)?)\.(?:Verbose|Trace|Debug|Info(?:rmation)?|Warn(?:ing)?|Error|Fatal)|\bConsole\.Write(?:Line)?)\s*\("
+        r"|\bLoggerMessage\.Define(?:<[^>;]*>)?|\bConsole\.Write(?:Line)?"
+        rf"|(?:\b(?:Log|_?[lL]og(?:ger)?)|\))\s*\.{LEVEL_NAMES})\s*\("
         r"|(?P<context>\.BeginScope|\bLogContext\.PushProperty|\.ForContext)\s*\("
-        r"|(?P<metric>\bKeyValuePair<string,\s*object\??>|\bnew TagList|\.Create(?:Counter|Histogram|UpDownCounter"
-        r"|Gauge|ObservableGauge|ObservableCounter)(?:<\w+>)?)\s*[({]"
+        r"|(?P<metric>\bnew TagList\s*\(\s*\)\s*(?={)|\bnew TagList\s*(?=[({])|\bKeyValuePair<string,\s*object\??>\s*(?=\()"
+        r"|\.(?:Add|Record)\s*(?=\([^;]*\bnew\s*\(\s*\"))[({]"
         r"|(?P<span>\.SetTag|\.AddTag|\.SetBaggage|\.AddBaggage)\s*\("),
     "java": re.compile(
-        r"(?P<log>\b(?:log|logger|LOG|LOGGER)\.(?:trace|debug|info|warn|error)|\bSystem\.(?:out|err)\.print(?:ln|f)?)\s*\("
+        r"(?P<log>\b(?:log|logger|LOG|LOGGER)\.(?:trace|debug|info|warn|error|fatal|log)|\)\s*\.log|\.addArgument"
+        r"|\bSystem\.(?:out|err)\.print(?:ln|f)?)\s*\("
         r"|(?P<context>\bMDC\.put(?:Closeable)?|\.addKeyValue)\s*\("
         r"|(?P<metric>\b(?:meters|meterRegistry|registry|metrics)\.(?:counter|timer|summary|gauge)|\.tags?|\bTags?\.of"
-        r"|\b(?:Counter|Timer|Gauge|DistributionSummary)\.builder|\.lowCardinalityKeyValue)\s*\("
-        r"|(?P<span>\.setAttribute|\.highCardinalityKeyValue)\s*\("),
+        r"|\.lowCardinalityKeyValue)\s*\("
+        r"|(?P<span>\.setAttribute|\.highCardinalityKeyValue|\bAttributes\.of|\bAttributes\.builder\(\)\s*\.put"
+        r"|\bAttributeKey\.\w+Key)\s*\("),
 }
+# Receivers whose `setAttribute` has nothing to do with a span.
+NOT_SPANS = ("request", "req", "session", "model", "servletcontext", "element", "node")
 CLOSING = {"(": ")", "{": "}"}
 
 
-def mask(text: str) -> tuple[str, dict[int, str]]:
-    """Source with comments and string contents blanked, same length; and the literals by the offset of their quote."""
+def mask(text: str) -> tuple[str, dict[int, tuple[int, str]]]:
+    """Source with comments and string contents blanked, same length; and, by the offset of its opening quote, each
+    literal with the number of braces that open a hole in it (0 when it is not interpolated)."""
     out, literals, i = list(text), {}, 0
 
     def blank(start: int, end: int) -> None:
@@ -152,35 +172,35 @@ def mask(text: str) -> tuple[str, dict[int, str]]:
             if text[k] != "\n":
                 out[k] = " "
 
+    def until(marker: str, start: int) -> int:
+        end = text.find(marker, start)
+        return len(text) if end < 0 else end
+
     while i < len(text):
         if text.startswith("//", i):
-            end = text.find("\n", i)
-            end = len(text) if end < 0 else end
+            end = until("\n", i)
             blank(i, end)
             i = end
         elif text.startswith("/*", i):
-            end = text.find("*/", i + 2)
-            end = len(text) if end < 0 else end + 2
+            end = until("*/", i + 2) + 2
             blank(i, end)
             i = end
-        elif text.startswith('"""', i):
-            end = text.find('"""', i + 3)
-            end = len(text) if end < 0 else end
-            literals[i] = text[i + 3:end]
-            blank(i + 1, end + 2)
-            i = end + 3
         elif text[i] == '"':
-            verbatim, end = "@" in text[max(0, i - 2):i], i + 1
-            while end < len(text) and (verbatim or text[end] != "\n"):
-                if text[end] == '"':
-                    if verbatim and text.startswith('""', end):
-                        end += 2
-                        continue
-                    break
-                end += 2 if text[end] == "\\" and not verbatim else 1
-            literals[i] = text[i + 1:end]
-            blank(i + 1, end)
-            i = end + 1
+            prefix = re.search(r"[$@]*\Z", text[max(0, i - 8):i]).group()
+            verbatim, quotes = "@" in prefix, re.compile(r'"+').match(text, i).end() - i
+            if quotes >= 3 and not verbatim:  # raw string or text block: ends at as many quotes
+                end = until('"' * quotes, i + quotes)
+                start, after = i + quotes, end + quotes
+            else:
+                start = end = i + 1
+                while end < len(text) and (verbatim or text[end] != "\n"):
+                    if text[end] == '"' and not (verbatim and text.startswith('""', end)):
+                        break
+                    end += 2 if text[end] in '"\\' and not (verbatim and text[end] == "\\") else 1
+                after = end + 1
+            literals[i] = (prefix.count("$"), text[start:end])
+            blank(i + 1, after - 1)
+            i = max(after, i + 1)
         elif text[i] == "'":
             match = re.compile(r"'(?:\\.[^']*|[^'\\])'").match(text, i)
             if match:
@@ -205,10 +225,13 @@ def calls_of(text: str, stack: str, path: str) -> list[Call]:
     found = []
     for match in CALLS[stack].finditer(masked):
         opening = match.end() - 1
+        receiver = re.search(r"(\w*)\Z", masked[max(0, match.start() - 60):match.start()]).group(1).lower()
+        if match.group(match.lastgroup) == ".setAttribute" and receiver.endswith(NOT_SPANS):
+            continue
         end = closing(masked, opening)
-        found.append(Call(match.lastgroup, match.group(match.lastgroup).strip(".["), path,
+        found.append(Call(match.lastgroup, match.group(match.lastgroup).strip(").[ \n"), path,
                           masked.count("\n", 0, match.start()) + 1,
-                          tuple(v for k, v in sorted(literals.items()) if opening < k < end),
+                          tuple((k - opening - 1, *v) for k, v in sorted(literals.items()) if opening < k < end),
                           masked[opening + 1:end]))
     return found
 
@@ -236,7 +259,7 @@ def service_calls(services: list[dict]) -> tuple[list[Call], list[str]]:
         files = source_files(service)
         if not files:
             raise NotRun(f"service {service['name']}: no {SUFFIXES[service['stack']]} file under {service['path']}")
-        calls = [c for f in files for c in calls_of(f.read_text(encoding="utf-8", errors="replace"), service["stack"],
+        calls = [c for f in files for c in calls_of(f.read_text(encoding="utf-8-sig", errors="replace"), service["stack"],
                                                     f.as_posix())]
         if not any(c.kind == "log" for c in calls):
             notices.append(f"service {service['name']}: no log call recognised, so nothing was verified in it")
@@ -244,26 +267,80 @@ def service_calls(services: list[dict]) -> tuple[list[Call], list[str]]:
     return found, notices
 
 
-def names_in(call: Call, redactors: list[str]) -> list[str]:
-    """The names a call sends out. What goes through a redactor, or `nameof`, does not go out."""
-    code, cleared = call.code, False
-    pattern = re.compile(rf"\b(?:{'|'.join(map(re.escape, ['nameof', *redactors]))})\s*\(")
+def without_redacted(code: str, redactors: list[str]) -> tuple[str, bool]:
+    """The code without what goes through `nameof` or a redactor, called on the value or as its method."""
+    pattern, cleared = re.compile(rf"\b(?:{'|'.join(map(re.escape, ['nameof', *redactors]))})\s*\("), False
     while match := pattern.search(code):
-        code = code[:match.start()] + code[closing(code, match.end() - 1) + 1:]
+        start = match.start()
+        if code[:start].endswith("."):
+            start = re.search(r"[\w.?!]*\Z", code[:start]).start()
+        code = code[:start] + code[closing(code, match.end() - 1) + 1:]
         cleared = True
-    # Words of a message are prose; placeholders, and the keys of a label or a context, are names.
-    keys = [] if cleared else [p for v in call.literals for p in re.findall(r"\{@?(\w+)", v)]
-    if call.kind != "log" and not cleared:
-        keys += [v for v in call.literals if re.fullmatch(r"[\w.\-]+", v)]
-    return re.findall(r"[A-Za-z_]\w*", code) + keys
+    return code, cleared
+
+
+def names_of(code: str) -> list[str]:
+    """Identifiers of an expression. An object asked only for its id, as in `email.getId()`, does not go out."""
+    return [m.group(1) for m in re.finditer(r"([A-Za-z_]\w*)(?:\s*[?!]?\.\s*(\w+))?(?=(.?))", code)
+            if words(m.group(2) or "")[-1:] != ["id"]] + re.findall(r"\.\s*([A-Za-z_]\w*)", code)
+
+
+def holes(text: str, braces: int) -> list[str]:
+    """The expressions of an interpolated string whose holes open with that many braces."""
+    if braces == 1:
+        text = text.replace("{{", "").replace("}}", "")
+    return re.findall(rf"{{{{{braces}}}([^{{}}]+)}}{{{braces}}}", text)
+
+
+def arguments(code: str) -> list[tuple[int, int]]:
+    """Start and end of each argument at the top level of the call."""
+    spans, depth, start = [], 0, 0
+    for i, char in enumerate(code):
+        depth += (char in "([{") - (char in ")]}")
+        if char == "," and depth == 0:
+            spans.append((start, i))
+            start = i + 1
+    return [*spans, (start, len(code))]
+
+
+def is_key(call: Call, offset: int, text: str, position: int) -> bool:
+    """True when a literal names a label, an attribute or a context entry: not a metric's name, nor a value."""
+    after = call.code[offset:].lstrip(' "')
+    before = call.code[:offset].rstrip()
+    if after.startswith("]") or (before.endswith(("{", "new(")) and after.startswith(",")):
+        return True
+    if call.name.endswith(("counter", "timer", "summary", "gauge")):
+        return position % 2 == 1
+    if call.name.endswith((".of", ".tags", "tags")):
+        return position % 2 == 0
+    return position == 0 and not call.name.endswith(("BeginScope", "Add", "Record", "TagList"))
+
+
+def names_in(call: Call, redactors: list[str]) -> list[str]:
+    """The names a call sends out. The words of a message are prose; its placeholders and holes are names."""
+    spans, names = arguments(call.code), []
+    parts = [without_redacted(call.code[a:b], redactors) for a, b in spans]
+    for code, _ in parts:
+        names += names_of(code)
+    for offset, braces, text in call.literals:
+        position = next(i for i, (_, end) in enumerate(spans) if offset <= end)
+        if braces:
+            names += [n for h in holes(text, braces) for n in names_of(without_redacted(h, redactors)[0])]
+        elif call.kind == "log":
+            for i, placeholder in enumerate(re.findall(r"\{[@$]?([A-Za-z_]\w*)", text), position + 1):
+                if i >= len(parts) or not parts[i][1]:
+                    names.append(placeholder)
+        elif is_key(call, offset, text, position):
+            names.append(text)
+    return names
 
 
 def built_message(call: Call) -> bool:
     """True when a value is built into the text of the message instead of being passed as a field."""
     code = call.code
-    if call.name == "LoggerMessage" or call.name.startswith(("Console", "System")):
+    if call.name.startswith(("LoggerMessage", "Console", "System")):
         return False
-    if re.search(r'\$@?"|@\$"', code) or re.search(r"\b[Ss]tring\.[Ff]ormat\s*\(|\.formatted\s*\(", code):
+    if any(braces and holes(text, braces) for _, braces, text in call.literals) or re.search(r"\b[Ss]tring\.[Ff]ormat\s*\(|\.formatted\s*\(", code):
         return True
     return bool(re.search(r'"\s*\+\s*[A-Za-z_(]|[\w)]\s*\+\s*"', code))
 
@@ -276,10 +353,11 @@ def check_source(data: dict) -> tuple[list[Finding], list[str]]:
     calls, notices = service_calls(entries(data, "services", ("name", "path", "stack")))
     if not sensitive:
         notices.append("the tailoring names no `sensitive` field: OPS-O3 was not verified")
-    findings = []
+    findings, reported = [], set()
     for call in calls:
         hits = {" ".join(words(n)): n for n in names_in(call, redactors) if names_sensitive(n, sensitive)}
-        if hits:
+        if hits and (call.where, call.kind) not in reported:  # nested calls are one leak
+            reported.add((call.where, call.kind))
             names = ", ".join(f"`{n}`" for n in hits.values())
             findings.append(Finding("OPS-O3", call.where, f"{names} in {PLACES[call.kind]} ({call.name})"))
         if call.kind == "log" and built_message(call):
@@ -311,11 +389,18 @@ def keys_in(value) -> list[str]:
     return [k for v in value for k in keys_in(v)] if isinstance(value, list) else []
 
 
+def strings_in(value) -> list[str]:
+    """Every key and value, decoded: a formatter may escape `+` and accents in the text of the line."""
+    if isinstance(value, dict):
+        return [str(k) for k in value] + [t for v in value.values() for t in strings_in(v)]
+    return [t for v in value for t in strings_in(v)] if isinstance(value, list) else [str(value)]
+
+
 def read_logs(folder: str, name: str) -> list[tuple[int, str]]:
     path = Path(folder) / f"{name}.log"
     if not path.is_file():
         raise NotRun(f"no captured log {path.as_posix()}")
-    lines = [(n, t) for n, t in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+    lines = [(n, t) for n, t in enumerate(path.read_text(encoding="utf-8-sig", errors="replace").split("\n"), 1)
              if t.strip()]
     if not lines:
         raise NotRun(f"{path.as_posix()} is empty")
@@ -334,13 +419,14 @@ def contract_findings(where: str, lines: list, fields: dict, data: dict) -> tupl
             findings.append(Finding(rule, f"{where}:{number}", text))
 
     for number, text in lines:
-        for i, canary in enumerate(canaries, 1):
-            if canary in text.lower():
-                once(f"canary {i}", "OPS-O3", number, f"the test value `canaries[{i}]` is in the log")
         try:
             record = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):
             record = None
+        written = "\n".join([text, *strings_in(record)]).lower()
+        for i, canary in enumerate(canaries, 1):
+            if canary in written:
+                once(f"canary {i}", "OPS-O3", number, f"the test value `canaries[{i}]` is in the log")
         if not isinstance(record, dict):
             once("text", "OPS-O2", number, "a line that is not a JSON object")
             continue
@@ -353,9 +439,9 @@ def contract_findings(where: str, lines: list, fields: dict, data: dict) -> tupl
                 once("utc", "OPS-O2", number, "the timestamp is not ISO 8601 in UTC")
         for value in values_at(record, fields["level"]) if levels and "level" in fields else []:
             if LEVELS.get(str(value).lower(), str(value).lower()) not in levels:
-                once(f"level {value}", "OPS-O2", number, f"level `{value}` is not one of the declared `levels`")
+                once("level", "OPS-O2", number, "a level that is not one of the declared `levels`")
         for key in keys_in(record):
-            if names_sensitive(key, sensitive):
+            if re.fullmatch(r"[\w-]+", key) and names_sensitive(key, sensitive):
                 once(f"key {key}", "OPS-O3", number, f"the field `{key}` is in the log")
     return findings, records
 
@@ -415,7 +501,13 @@ def check_trail(data: dict, logs: str | None) -> tuple[list[Finding], list[str]]
 # ---------------------------------------------------------------- objectives
 
 def number(value) -> float | None:
-    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    """A finite number, or None."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    try:
+        return float(value) if math.isfinite(value) else None
+    except OverflowError:
+        return None
 
 
 def percent(value: float) -> str:
@@ -447,7 +539,7 @@ def objective_findings(entry: dict, telemetry: str, where: str) -> list[Finding]
         findings.append(Finding("OPS-O8", where, f"objective {name}: a measured target has its date, measured_on"))
     if entry["state"] not in STATES:
         findings.append(Finding("OPS-O8", where, f"objective {name}: state is one of {', '.join(STATES)}"))
-    elif entry["state"] == "live" and telemetry == "none":
+    elif entry["state"] == "live" and telemetry in ("", "none"):
         findings.append(Finding("OPS-O7", where, f"objective {name}: live, but the tailoring declares no telemetry"))
     elif entry["state"] == "live" and not (place_exists(entry.get("emitted_at", "")) and entry.get("emitted_commit")):
         findings.append(Finding("OPS-O7", where, f"objective {name}: a live indicator names the path:line that emits "
@@ -464,9 +556,9 @@ def alert_findings(entry: dict, alerts: list, where: str) -> tuple[list[Finding]
             return [Finding("OPS-O9", where, f"objective {entry['id']}: an alert has id, burn, long_hours, "
                                              "short_minutes and severity page or ticket")], []
         burn, long_hours, short = values
-        if burn <= 0 or not 0 < short < long_hours * 60:
+        if burn <= 0 or not 0 < short < long_hours * 60 or long_hours > float(entry["window_days"]) * 24:
             findings.append(Finding("OPS-O9", where, f"objective {entry['id']}, alert {alert['id']}: the burn is above "
-                                                     "zero and the short window is shorter than the long one"))
+                                                     "zero, and the windows grow from the short one to the objective's"))
             continue
         threshold = burn * budget
         spent = burn * long_hours / (float(entry["window_days"]) * 24) * 100
@@ -492,7 +584,7 @@ def check_objectives(data: dict) -> tuple[list[Finding], list[str]]:
     listed = (content or {}).get("objectives")
     if not isinstance(listed, list) or not listed or not all(isinstance(e, dict) for e in listed):
         return [Finding("OPS-O8", where, "no `objectives` list in the front matter")], []
-    text = Path(path).read_text(encoding="utf-8").splitlines()
+    text = read_text(path).splitlines()
     findings, rows = [], []
     if not content.get("budget_policy"):
         findings.append(Finding("OPS-O8", where, "no `budget_policy`: nothing says what happens when a budget is spent"))
@@ -502,7 +594,7 @@ def check_objectives(data: dict) -> tuple[list[Finding], list[str]]:
     for entry in listed:
         pattern = re.compile(rf"\bid:\s*['\"]?{re.escape(str(entry.get('id')))}\b")
         at = f"{path}:{next((n for n, t in enumerate(text, 1) if pattern.search(t)), 1)}"
-        found = objective_findings(entry, str(data.get("telemetry")), at)
+        found = objective_findings(entry, str(data.get("telemetry") or ""), at)
         alerts = entry.get("alerts") or content.get("alerts") or []
         if not any(f.rule == "OPS-O8" for f in found):
             if not isinstance(alerts, list) or not alerts:

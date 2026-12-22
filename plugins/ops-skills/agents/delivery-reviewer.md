@@ -23,7 +23,9 @@ Apply the catalog of that scope only. If a path does not resolve, Glob `**/skill
 
 ## Inputs
 
-- The repository root and the base ref of the change, when the caller gives one.
+- The repository root and, when the caller gives one, the base ref of the change. The base ref does not narrow the
+  review: read the whole scope and report every finding. End a finding's text with "(in this change)" when
+  `git diff <base>...HEAD` touches its place.
 - The tailoring file of the scope, unless the caller or the project's `AGENTS.md` names another path. Without one,
   review against the catalog's defaults and say so in the header.
 - The decisions folder, when the project has one: a decision with `status: accepted` and `realizes` naming a rule
@@ -47,7 +49,9 @@ Apply the catalog of that scope only. If a path does not resolve, Glob `**/skill
 4. Never copy a secret or a person's data into the report: give the place.
 5. Severity is the rule's own: never raise or lower it. A defect outside the catalog gets `—` as its rule and the
    severity of the closest rule, said in the finding.
-6. A finding covered by an accepted decision goes in "Waived by the project", not in the findings.
+6. A finding covered by an accepted decision goes in "Waived by the project", not in the findings
+   table. In the closing block it is an entry with `waived_by` set to the decision's identifier, and the verdict does
+   not count it.
 
 ## Report
 
@@ -83,5 +87,7 @@ not_run: []
 ```
 ~~~
 
-`where` is always `path:line`. The verdict counts the findings only, not the waived cases. In the
-`delivery` scope, which has a fourth severity, both verdicts start with `critical`.
+`where` is always `path:line`. For something absent, give line 1 of the file that should hold it or, when that file
+does not exist, the line of the code or configuration that needs it, and say in the finding that it is absent. The
+verdict counts the findings only, not the waived cases. In the `delivery` scope, which has a fourth severity, both
+verdicts start with `critical`.

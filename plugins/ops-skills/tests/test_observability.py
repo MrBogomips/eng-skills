@@ -25,6 +25,7 @@ except ImportError:
 
 TAILORING = """\
     ---
+    telemetry: opentelemetry
     log_format: structured
     fields: [timestamp, level, message, trace_id]
     services:
@@ -171,6 +172,69 @@ class SourceTest(Project):
         self.assertEqual(result.returncode, 1)
         self.assertIn("service billing: stack python is not covered", result.stdout)
 
+    def rules(self, dotnet: str = "", java: str = "") -> list[str]:
+        self.dotnet(dotnet or "class Exits;\n")
+        self.java(java or "class Receipts {}\n")
+        result = self.run_check("source")
+        self.assertNotIn("Traceback", result.stderr)
+        return re.findall(r"rule: (OPS-O\d)", result.stdout)
+
+    def test_names_inside_interpolated_strings(self) -> None:
+        for line in ('Console.WriteLine($"Exit {exit.Plate}");', 'activity?.SetTag("dest", $"to:{exit.Car.Plate:X}");',
+                     'Console.WriteLine($$"""{{exit.Plate}}""");', 'logger.LogInformation($@"Exit {exit.Plate}");'):
+            with self.subTest(line=line):
+                self.assertIn("OPS-O3", self.rules(dotnet=line + "\n"))
+        self.assertEqual(self.rules(dotnet='Console.WriteLine($"{{plate}} {exit.Id}");\n'), [])
+
+    def test_a_verbatim_string_does_not_hide_what_follows(self) -> None:
+        self.assertEqual(self.rules(dotnet='var q = @"""Cars"" WHERE id = 1";\nlogger.LogInformation("{A}", plate);\n'
+                                           'var p = @"C:\\";\nlogger.LogInformation("{A}", plate);\n'),
+                         ["OPS-O3", "OPS-O3"])
+
+    def test_other_logging_and_metric_apis(self) -> None:
+        for line in ('Log.ForContext<Gate>().Information("Exit {Plate}", p);',
+                     'LoggerMessage.Define<string>(LogLevel.Information, 1, "Exit {Plate}");',
+                     'exits.Add(1, new("plate", exit.Plate));', 'var t = new TagList() { { "plate", exit.Plate } };',
+                     'var t = new TagList { { "plate", p } };'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), ["OPS-O3"])
+        for line in ('log.atInfo().log("Exit {}", exit.getPlate());', 'log.atInfo().addArgument(exit.getPlate()).log("x");',
+                     'Attributes.of(AttributeKey.stringKey("plate"), exit.getPlate());',
+                     'Attributes.builder().put("plate", p);', 'LOGGER.log(Level.INFO, "Exit {0}", exit.getPlate());',
+                     'log.fatal("Exit {}", plate);', 'span.setAttribute("plate", p);'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(java=line + "\n"), ["OPS-O3"])
+
+    def test_ordinary_code_is_not_a_finding(self) -> None:
+        for line in ('registry.counter("plate.read", "status", "ok");', 'Timer.builder("plate.read");',
+                     'Counter.builder("x").tag("channel", "plate");', 'request.setAttribute("plate", plate);',
+                     'httpSession.setAttribute("plate", exit.getPlate());', 'log.info("Queued {}", plateId);',
+                     'log.info("Queued {}", plate.getId());', 'double x = Math.log(plate);'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(java=line + "\n"), [])
+        for line in ('meter.CreateCounter<long>("plate.read");', 'plates.Add(exit.Plate);',
+                     'activity?.SetTag("notification.channel", "plate");'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), [])
+
+    def test_a_redactor_clears_only_its_own_argument(self) -> None:
+        self.write(".ops-skills/observability.md",
+                   textwrap.dedent(TAILORING).replace("canaries:", "redactors: [Mask]\ncanaries:"))
+        for line, found in (('logger.LogInformation("{Plate} {CardNumber}", Mask(a), other.Value);', ["OPS-O3"]),
+                            ('logger.LogInformation("{Method} {Plate}", nameof(Send), to);', ["OPS-O3"]),
+                            ('logger.LogInformation("{Plate}", exit.Plate.Mask());', []),
+                            ('Console.WriteLine($"{Mask(exit.Plate)}");', [])):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), found)
+
+    def test_malformed_tailoring_is_not_run_without_a_traceback(self) -> None:
+        for old, new in (("services:\n", "services: 3\nx:\n"), ("stack: dotnet", "stack: [dotnet]"),
+                         ("flows:", "since: 2026-11-31\nflows:")):
+            with self.subTest(new=new):
+                self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace(old, new, 1))
+                result = self.run_check("source")
+                self.assertEqual((result.returncode, "Traceback" in result.stderr), (2, False), result.stderr)
+
     def test_uncovered_stack_is_said_and_not_passed(self) -> None:
         self.write(".ops-skills/observability.md",
                    "---\nservices:\n  - {name: w, path: worker, stack: python}\nsensitive: [plate]\n---\n")
@@ -282,6 +346,27 @@ class TrailTest(Project):
                 self.logs([self.GATE], [{**self.BILLING, **change}])
                 self.assertEqual(self.trail(), [("OPS-O2", "logs/billing.log:1")])
 
+    def test_escaped_canary_and_values_never_printed(self) -> None:
+        self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace(
+            '["ZZ999ZZ"]', '["+39055", "z@car.plate"]\nlevels: [info]'))
+        self.logs([self.GATE], [])
+        escaped = json.dumps({**self.BILLING, "to": "+39055"}).replace("+", "\\u002B")
+        self.write("logs/billing.log", escaped + "\n")
+        self.assertEqual(self.trail(), [("OPS-O3", "logs/billing.log:1")])
+        self.logs([self.GATE], [{**self.BILLING, "level": "z@car.plate", "to": {"z@car.plate": 1}}])
+        self.assertNotIn("z@car", self.run_check("trail", "--logs", "logs").stdout)
+
+    def test_a_canary_without_quotes_is_refused(self) -> None:
+        self.logs([self.GATE], [self.BILLING])
+        self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace('"ZZ999ZZ"', "0551234567"))
+        self.trail(code=2)
+
+    def test_byte_order_mark_and_line_separator(self) -> None:
+        self.logs([self.GATE], [])
+        line = json.dumps({**self.BILLING, "note": "a\u2028b"}, ensure_ascii=False)
+        self.write("logs/billing.log", "\ufeff" + line + "\n")
+        self.assertEqual(self.trail(code=0), [])
+
     def test_no_flow_or_plain_text_is_not_run(self) -> None:
         self.logs([self.GATE], [self.BILLING])
         for old, new in (("log_format: structured", "log_format: plain-text"), ("flows:", "other:")):
@@ -350,9 +435,20 @@ class ObjectivesTest(Project):
             self.objectives(self.GOOD, alerts=[alert])
             self.assertEqual([x for x, _ in self.findings("objectives")], ["OPS-O9"])
         self.write(".ops-skills/observability.md",
-                   textwrap.dedent(TAILORING).replace("flows:", "telemetry: none\nflows:"))
+                   textwrap.dedent(TAILORING).replace("opentelemetry", "none"))
         self.objectives(live)
         self.assertEqual([x for x, _ in self.findings("objectives")], ["OPS-O7"])
+
+    def test_numbers_that_are_not(self) -> None:
+        for change in ({"window_days": float("inf")}, {"window_days": float("nan")}, {"target": 10 ** 400}):
+            self.objectives({**self.GOOD, **change})
+            self.assertEqual([x for x, _ in self.findings("objectives")], ["OPS-O8"])
+        for change in ({"burn": float("nan")}, {"long_hours": 9000}):
+            alert = {"id": "fast", "burn": 1, "long_hours": 1, "short_minutes": 5, "severity": "page", **change}
+            self.objectives(self.GOOD, alerts=[alert])
+            self.assertEqual([x for x, _ in self.findings("objectives")], ["OPS-O9"])
+        (self.root / "docs/slo.md").write_bytes("---\na: fermé\n---\n".encode("latin-1"))
+        self.assertNotIn("Traceback", self.run_check("objectives").stderr)
 
     def test_an_alert_that_can_never_fire(self) -> None:
         self.objectives({**self.GOOD, "target": 90})

@@ -10,7 +10,8 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
 
 - New skill: log contract, correlation across services and queues, metrics, service objectives with error budgets and
   alerts. Rules `OPS-O1` to `OPS-O10`, three executable checks (`log-source`, `log-trail`, `objectives`), a survey, and
-  tailoring in `.ops-skills/observability.md`. The checks read .NET and Java sources.
+  tailoring in `.ops-skills/observability.md`. `log-source` reads C# and Java; `log-trail` and `objectives`
+  work with any language.
 
 ### Reviewer and traces
 

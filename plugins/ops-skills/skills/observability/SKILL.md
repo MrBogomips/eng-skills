@@ -26,7 +26,7 @@ error stopped it, `not_run` when it could not start. The mode is one word: `setu
 | The request | Do |
 |---|---|
 | Set up or change logs, tracing or metrics | sections 1, 2, 3 and 5 |
-| Define or revise objectives and alerts | sections 1, 4 and 5 |
+| Define or revise objectives and alerts | sections 1 and 4, then 3 for the `objectives` check only, then 5 |
 | Review what is there | section 6 |
 | Describe what is there | section 7 |
 
@@ -34,10 +34,11 @@ error stopped it, `not_run` when it could not start. The mode is one word: `setu
 
 Read `.ops-skills/observability.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
 keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
-[assets/observability.md](assets/observability.md), whose comments say what each key means, with the values the
-repository shows, and tell the user. Ask once, in one question, for what the repository cannot show: the products
-that receive the telemetry, retention, and which fields are personal or secret when the project has no
-classification. With nobody to ask, leave the unknown keys out and list them in the reply as open choices.
+[assets/observability.md](assets/observability.md), whose comments say what each key means and whose values are
+examples: write only the values the repository shows, and tell the user. Ask once, in one question, for what the
+repository cannot show: the products that receive the telemetry, retention, and which fields are personal or secret
+when the project has no classification. With nobody to ask, leave the unknown keys out and list them in the reply as
+open choices.
 
 The tailoring chooses variants; it never waives a rule. A waiver is an accepted decision of the project whose
 `realizes` names the rule. Read the project's accepted decisions on these rules before you design.
@@ -55,8 +56,9 @@ The tailoring chooses variants; it never waives a rule. A waiver is an accepted 
    between frameworks: the map is what makes a search work on both sides.
 
 Emit a metric for each effect the objectives count, successes and failures apart, with labels from a closed set
-(OPS-O6). When the project has no objectives yet, add no metric: say in the reply which effects have no measure. The
-wording of a message, beyond the constant template of OPS-O4, belongs to the project's writing rules.
+(OPS-O6). When the project has no objectives yet, add only the metrics the user asked for, and say in the reply
+which effects have no measure. The wording of a message, beyond the constant template of OPS-O4, belongs to the
+project's writing rules.
 
 ## 3. Checks
 
@@ -78,8 +80,8 @@ Write the objectives in the project's file (`objectives_file`), in place, in the
   the threshold from the project's performance targets, or mark it provisional.
 - **Target**: keep one the project already has. Otherwise propose one, `basis: provisional`, never presented as
   measured. A number needs data or a person's agreement to change basis.
-- **State**: `live` only when the code emits and exports the source, with its `path:line` and commit. Otherwise `pending`, with what is
-  missing: an alert on a metric that does not exist looks like a quiet service.
+- **State**: `live` only when the code emits and exports the source, with its `path:line` and commit. Otherwise
+  `pending`, with what is missing: an alert on a metric that does not exist looks like a quiet service.
 - **Budget policy**: one sentence on what stops when a budget is spent. The team agrees on it; propose it as open.
 - **Alerts**: keep the template's burn rates unless the check says one can never fire.
 
@@ -105,7 +107,8 @@ report as it is, table and closing block included.
 ## 7. Survey
 
 Fill the report of [references/survey.md](references/survey.md): it describes, with `path:line`, and judges
-nothing. A secret in a log is a row of the table like any other. If you saw one, add after the report,
+nothing. A secret in a log is a row of the table like any other: name the field and the place, never copy the
+value, nor a person's data. If you saw one, add after the report,
 below a horizontal line, one sentence that says so and offers a review.
 
 ## Example

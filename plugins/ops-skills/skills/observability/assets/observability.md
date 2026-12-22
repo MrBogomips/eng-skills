@@ -44,7 +44,6 @@ pattern_refs: docs/patterns
 # observability
 
 How this project's telemetry is tailored. Written by the `observability` skill; the keys above are read by scripts.
-The values shown are examples: keep only keys whose value is known, and leave the others out.
 
 ## Notes
 
