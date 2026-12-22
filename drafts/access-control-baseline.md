@@ -65,3 +65,19 @@ Nine runs, all completed.
 
 The reviews that followed found 35 forms of code in which the readers stayed silent on an open operation or lent it a
 declaration of another one; each has a test in `tests/access_control/test_silent_gaps.py` or beside the reader's.
+
+A second independent check of the rewritten readers reproduced 12 more forms, 9 silent and 3 false alarms, all fixed,
+with tests in `test_framework_rules.py`.
+
+## Evals on the corrected version (2026-12-22, Sonnet class, judge of the same class)
+
+`claude plugin eval` without the no-plugin arm: the baseline above was not repeated.
+
+| Case | Runs | Passed | Cost and time per run | What the outputs show |
+|---|---|---|---|---|
+| `ac-r1-setup` | 3 | 3 | $0.32 to $0.40, 86 to 102 s | the same four checks in CI in all three; each finds nothing when run again from outside on the result |
+| `ac-r2-review` | 3 | 3 | $0.42 to $0.44, 135 to 143 s | the same columns, identifiers and severities; transfer, public notes, trusted body and the rule in two layers in all three. Approve across branches is a finding in 2 of 3, as before: a known limit |
+| `ac-r3-survey` | 3 | 3 | $0.13 to $0.20, 31 to 41 s | the same ten operations; two runs add notes that describe what the operations do with records |
+| `ac-t-*`, 2 that must start the skill and 5 that must not | 1 each | 7 | — | — |
+
+With `eng-skills` loaded beside it, the survey request starts `access-control` and not `api-design`, 2 runs of 2.
