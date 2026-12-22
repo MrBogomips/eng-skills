@@ -50,7 +50,7 @@ Each plugin follows the standard Claude Code structure:
 - `filierai.yml`: the plugin's declaration of the shared interface contract: contract, principles and taxonomy
   versions, skills and their capabilities. Add or change a skill and its declaration in the same pull request.
 - `PRINCIPLES.md`: generated copy of the shared principles, one per plugin because each is installed alone. Never edit
-  it by hand: regenerate it from the `filierai-hub` tag pinned in `ci.yml`.
+  it by hand: regenerate it from the `filierai-hub` release of the plugin's contract (see Commands).
 
 Skills and agents are generic: no project names, client names or project-specific identifiers.
 
@@ -80,14 +80,17 @@ claude plugin eval . --case '<glob>'     # run a single eval case or a subset
 python3 -m unittest discover tests       # unit tests for bundled scripts (each plugin's AGENTS.md says if it differs)
 python3 -m unittest tests.test_scan_leaks.GoTest.test_package_doc_comment   # a single test
 python3 -m coverage run -m unittest discover tests && python3 -m coverage report
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.1 filierai-hub check plugin --root .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.1 filierai-hub generate principles --out PRINCIPLES.md
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@<release> filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@<release> filierai-hub generate principles --out PRINCIPLES.md
 ```
+
+`<release>` is the hub release that carries the contract the plugin declares in `filierai.yml`, as
+`.github/scripts/hub_release.py` says: `v0.3.1` for contract 0.4, `v0.4.0` for 0.5.
 
 From the repository root:
 
 ```sh
-python3 -m unittest discover .github/scripts   # tests of the CI change detector
+python3 -m unittest discover .github/scripts   # tests of the scripts CI uses
 claude plugin tag plugins/<plugin>             # create the {name}--v{version} release tag, on main after the merge
 ```
 
