@@ -20,3 +20,8 @@ volumes and what the accountant needs. Fourteen defects are planted (F1 to F14).
 
 Baseline: three runs per request on a Sonnet-class model, from a folder outside the project, with Skill and Agent
 denied (`DENY=1`) and the session hub disabled.
+
+## Baseline runs (2026-12-22, partial)
+
+Four of the twelve runs ended: R1-2, R2-1, R3-1 and R3-2. The other eight were cut off by a usage limit: they do not
+count and are to be run again. No verdict yet.
