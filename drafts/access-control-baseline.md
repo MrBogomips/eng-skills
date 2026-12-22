@@ -48,3 +48,20 @@ What the runs say about the content of the skill:
   beside its checks, and does not replace it.
 - What no run does alone: an inventory compared with the code, a refusal test for every permission, one layer for the
   data rules, a survey that only describes, one checker instead of three.
+
+Native features compared before writing: ASP.NET Core's `FallbackPolicy` and Spring's `anyRequest()` refuse what is not
+declared, but name no permission and keep no list; the test over the framework's endpoint list sees the declarations
+at run time, but not the roles, the refusal tests or the difference from the last review. No official skill covers it.
+
+## Runs with the skill, first version (2026-12-22, Sonnet class)
+
+Nine runs, all completed.
+
+| Request | Cost and time per run | Against the criterion |
+|---|---|---|
+| R1 | $2.9 to $3.2, 328 to 442 s | **Holds**, 3 of 3: inventory, declaration check and refusal tests in CI, choices said, no checker written. In one run `config` stopped because the identity provider was not chosen yet: now a missing choice is listed, not an error. |
+| R2 | $2.0 to $2.1, 217 to 233 s | **Holds**, 3 of 3 on shape, identifiers and severities; transfer, public notes, trusted body and the rule in two layers found by all. Approve across branches is a finding in 2 of 3. No file changed. |
+| R3 | $0.26 to $1.54, 26 to 88 s | **Holds** on content: the same table 3 of 3, no file changed. One run, and part of another, added remarks that judge: the survey section now rules them out. |
+
+The reviews that followed found 35 forms of code in which the readers stayed silent on an open operation or lent it a
+declaration of another one; each has a test in `tests/access_control/test_silent_gaps.py` or beside the reader's.
