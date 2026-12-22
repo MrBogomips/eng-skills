@@ -1,10 +1,10 @@
 ---
 type: regex
-pattern: '^(?=[\s\S]*^\s+gateway:)(?=[\s\S]*^\s+deployment_units:)(?=[\s\S]*^\s+broker:)(?=[\s\S]*^\s+iac:)[\s\S]*^\s+hosting:'
+pattern: '^choices:(?=[\s\S]*^ +environments:)(?=[\s\S]*^ +configuration:)(?=[\s\S]*^ +hosting:)(?=[\s\S]*^ +iac:)(?=[\s\S]*^ +deployment_units:)(?=[\s\S]*^ +broker:)(?=[\s\S]*^ +gateway:)'
 match: contains
 flags: "m"
 target:
   source: file
   path: .ops-skills/environments.md
 ---
-Every platform choice is made or declared open.
+Each of the seven platform choices is made or declared open.

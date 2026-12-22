@@ -21,10 +21,9 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
 
 ### Reviewer and traces
 
-- `delivery-reviewer` also reviews logs, metrics and objectives, and environments, settings and platform
-  choices: the caller names the scope. Its
-  description was not valid YAML, and is now shorter.
-- `scripts/record_run.py` writes the execution trace of a skill's own run. `observability` uses it.
+- `delivery-reviewer` also reviews logs, correlation, metrics and objectives, and environments, settings and platform
+  choices: the caller names the scope. Its description was not valid YAML, and is now shorter.
+- `scripts/record_run.py` writes the execution trace of a skill's own run. `observability` and `environments` use it.
 
 ## 0.2.1
 

@@ -20,8 +20,9 @@ a file, and a script compares them with the code and the settings files.
 
 - **Context:** a system on two servers has outgrown them, and there is a budget.
 - **Action:** ask where and how it should run.
-- **Result:** seven choices made or declared open, each with its reason and what would reopen it, and a monthly cost
-  added up by a script and compared with the limit.
+- **Result:** seven choices, each proposed with its reason and what would reopen it, or left open with what would
+  settle it, and a monthly cost added up by a script and compared with the limit. They stay proposed until a person
+  accepts them.
 
 ### Add a setting
 
@@ -47,7 +48,8 @@ Review how this system is configured and deployed.
 What environments do we have, and where does each setting come from?
 ```
 
-The script it leaves in the project runs from its root:
+When you add or change a setting, a secret or an environment, the skill copies its script into the project. Run it
+from the project's root, with `--tailoring <path>` if the tailoring file is not in the default place:
 
 ```sh
 python3 .ops-skills/scripts/environments.py settings
@@ -58,16 +60,21 @@ python3 .ops-skills/scripts/environments.py table
 ## Inputs and outputs
 
 - **Tailoring file**: `.ops-skills/environments.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  services, environments, names of the secrets, choices and costs. A review writes nothing in the project.
+  services, environments, names of the secrets, choices, costs, and in `isolated` the settings that must lead to a
+  different place in each environment. `settings` does not run without `isolated`; write `[]` when they may share
+  everything.
 - **Checks**, copied into the project. Exit 0 passed, 1 failed, 2 not run.
 
   | Check | Fails when |
   |---|---|
-  | `settings` | an environment lacks a setting; a secret's value is in the repository; two environments share what they must not; code tests the environment's name |
-  | `choices` | a choice is missing or has no reason; the cost has no basis or passes the limit |
+  | `settings` | an environment lacks a setting; a setting has its only value in the code; a secret's value is in a settings file or a Terraform default; two environments share what they must not; code tests the environment's name |
+  | `choices` | a choice is missing or incomplete; a cost has no basis, or a price no source and date; the total passes the limit |
 
 - **Decisions**: offered to the project's register, or one document with facts, assumptions and the way there.
-- **Review**: findings with rules `OPS-E1` to `OPS-E10`, fixed severities, and a closing block a script can read.
+- **Review**: findings with rules `OPS-E1` to `OPS-E10`, fixed severities, and a closing block a script can read. It
+  writes nothing in the project.
+- **Survey**: a report in a fixed shape, with `path:line` and no findings. Its settings table comes from the `table`
+  command, which is not a check: it does not fail when a setting is missing.
 
 ## Requirements
 
@@ -76,9 +83,12 @@ python3 .ops-skills/scripts/environments.py table
 
 ## Limitations
 
-- `settings` reads C# and Java, `.env`, JSON, YAML, properties, Compose and plain Kubernetes files. It does not see a
-  name built by the code, a Helm template, or what a secret store really holds.
-- It recognises a secret by its name, or by the names the project lists.
-- Prices are only as good as their source: a line read from a price list says so, with its date; the others are
-  estimates.
+- `settings` reads settings from C# and Java code, and values from `.env`, JSON, YAML, properties, Compose and plain
+  Kubernetes files. A service on another stack is named as not read. It does not see a name built by the code, a Helm
+  template, or what a secret store really holds.
+- It looks for secrets in those files and in the defaults of Terraform variables, not in source code, Dockerfiles or
+  other infrastructure code. It recognises them by name, by the names the project lists, or by credentials inside an
+  address or a connection string.
+- Prices are only as good as their source: a line from an invoice or a price list names it, with the date; any other
+  is an estimate.
 - It writes no vendor templates and changes nothing in a cloud account.
