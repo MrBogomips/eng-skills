@@ -2,6 +2,6 @@ __pycache__/
 *.pyc
 .coverage
 htmlcov/
-evals/results/
+**/evals/results/
 .DS_Store
 .traces/
