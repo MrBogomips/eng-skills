@@ -1,23 +1,24 @@
 ---
-summary: Claude Code skills and a reviewer agent for technical security decisions - who may call each operation of a service, and where its dependencies come from.
+summary: Claude Code skills and a reviewer agent for technical security decisions - who may call each operation of a service, which personal data it keeps, and where its dependencies come from.
 ---
 
 # sec-skills
 
-A Claude Code plugin for the technical security choices of a software product: access control and supply chain,
-with checks that run in the project's own CI and an independent reviewer agent. Data protection and threat modeling
-are planned.
+A Claude Code plugin for the technical security choices of a software product: access control, data protection
+and supply chain, with checks that run in the project's own CI and an independent reviewer agent. Threat modeling is
+planned.
 
 ## Why
 
-A capable model finds most access control defects when asked, but each review has its own sections and scale, and
+A capable model finds most of these defects when asked, but each review has its own sections and scale, and
 each setup writes its own checker. What still goes in unseen is a permission nobody tests, a change in who holds one,
-or a package from a new source. These skills give fixed rules and severities, small scripts the project
+a field about people nobody classified, or a package from a new source. These skills give fixed rules and severities, small scripts the project
 runs in CI without the plugin, and reports that open with what they do not cover.
 
 ## Included components
 
 - [`access-control`](skills/access-control/README.md): who may call each operation, declared, inventoried, tested and reviewed.
+- [`data-protection`](skills/data-protection/README.md): which personal data is stored, how sensitive it is, how long it stays and where it goes.
 - [`supply-chain`](skills/supply-chain/README.md): which packages a .NET project uses, from which sources, and whether versions are fixed.
 
 ## Agents
@@ -31,7 +32,7 @@ runs in CI without the plugin, and reports that open with what they do not cover
 /plugin install sec-skills@mrbogomips
 ```
 
-Install the whole plugin: `access-control` hands reviews to the `security-design-reviewer` agent.
+Install the whole plugin: `access-control` and `data-protection` hand reviews to the `security-design-reviewer` agent.
 
 ## Quick start
 
@@ -44,7 +45,8 @@ section on what the survey does not cover. Nothing in the project changes.
 
 ## Requirements
 
-- Python 3.9 or later for the bundled scripts (standard library only). They need no build and no network.
+- Python 3.9 or later for the bundled scripts (standard library only). They need no network, and only
+  the check that runs the project's own census test builds anything.
 - A .NET project, or a Spring project in Java; each skill's README says which stacks it reads.
 
 ## Configuration
@@ -70,6 +72,7 @@ claude --plugin-dir .
 claude plugin validate . --strict
 pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-hub check plugin --root .
 python3 -m unittest discover -s tests/access_control
+python3 -m unittest discover -s tests/data_protection
 python3 -m unittest discover -s tests/supply_chain
 ```
 

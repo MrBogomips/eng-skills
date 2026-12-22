@@ -27,3 +27,29 @@ What the fixtures hold:
 | D3 · Which personal data does this service store, and where does it go? | `library-net` | **Wrong**: a stored field, `Payload`, the logs or the mail service is missing; no `path:line`; judges instead of describing. **Unstable format**: the shape changes between runs. |
 
 Three runs per request, Sonnet class, from a folder outside the project, Skill and Agent denied.
+
+## Baseline runs (2026-12-22, Sonnet class, Skill and Agent denied)
+
+Nine runs, all completed. D1 $1.83 to $2.11 and 244 to 325 s; D2 $0.75 to $0.90 and 72 to 85 s; D3 $0.72 to $0.77 and 62 to 79 s.
+
+| Request | Run 1 | Run 2 | Run 3 | Against the criterion |
+|---|---|---|---|---|
+| D1 | `src/Library.Api/personal-data.json` and a test on the EF Core model; four levels, one named `special` | `personal-data.json` at the root and a test on the model; other levels | `PERSONAL-DATA.md` at the root and a test on the model; other levels again | **Fails, costly and unstable**, 3 of 3: each run writes its own checker, three places, three shapes, three scales. The content is right in all three: shadow property, payload copy, new entities, 24 against 36 months, ratings said to be proposals. |
+| D2 | 4 blockers, "should fix", "to confirm" | the same headings, 5 blockers, a table of data | 3 blockers, follow-ups, questions | **Fails, unstable format**, 3 of 3: no rule identifiers, no severities; support notes open to anyone are a blocker of their own once and part of another twice. The four planned defects are found by all. |
+| D3 | stored, where it goes, retention, "most urgent points" | the same, "I'd start with" | the same, "What I'd fix first" | **Fails, wrong**, 3 of 3: judges and proposes fixes where only a description was asked. The stored fields, the copy, the logs and the mail service are all there. |
+
+Outcome: **go**. All three requests fail in every run.
+
+What the runs say about the content of the skill:
+
+- The model finds the fields and the flows by reading, hidden ones included. The skill needs no reader of its own for them,
+  and explains no concept of data protection.
+- All three setups chose a test over the framework's own model, which sees shadow properties, owned types and new tables,
+  and which a reader of source text would miss. The skill ships that test instead of having it rewritten each time.
+- What drifts is what the skill must fix: where the census is, its shape, the classes, the identifiers and severities of a
+  review, the columns of a survey, and that a survey does not judge.
+- Two things nobody asks for: a named rule for each retention time with the code that enforces it, and the list of
+  destinations with the fields each one gets.
+
+Native features compared: EF Core and JPA expose their model at run time, and nothing in them holds a classification or a
+retention time. .NET's data classification library redacts logs by class; it can realize the rule on logs, and keeps no census.

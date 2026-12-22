@@ -50,7 +50,13 @@ case "${plugin}" in
     python3 "${script}" check role-map --root "${project}" > /dev/null || status=$?
     test "${status}" -eq 2 # not run: the project has no tailoring
     python3 "${script}" skill-run --since "${stamp}" --outcome ok > /dev/null
-    expect_events 6
+    script=skills/data-protection/scripts/data_protection.py
+    stamp="$(python3 "${script}" skill-run)"
+    status=0
+    python3 "${script}" check census-values --root "${project}" > /dev/null || status=$?
+    test "${status}" -eq 2 # not run: the project has no tailoring
+    python3 "${script}" skill-run --since "${stamp}" --outcome ok > /dev/null
+    expect_events 8
     ;;
   *)
     echo "::error::${plugin}: list its traced scripts in .github/scripts/write-traces.sh"
