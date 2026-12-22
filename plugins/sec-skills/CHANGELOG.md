@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- New skill `access-control`: a permission declared on every operation, a generated inventory of operations,
+  permissions and roles, a refusal test per permission, one layer for data rules. Eight rules (SEC-A1 to SEC-A8), four
+  checks and a survey, on ASP.NET Core and Spring sources.
+- New agent `security-design-reviewer`: a read-only review against the catalog of the skill it is given.
+- Follows contract 0.5 and taxonomy 0.7 of `filierai-hub` 0.4.0; `PRINCIPLES.md` regenerated.
+
 ## 0.2.1
 
 - The plugin lives in `plugins/sec-skills/` of the `MrBogomips/eng-skills` repository, with its history. The skills are

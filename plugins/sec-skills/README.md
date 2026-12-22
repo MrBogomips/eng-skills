@@ -6,9 +6,22 @@ Claude Code plugin with skills for technical security decisions: access control,
 
 | Skill | Topic | Status |
 |-------|-------|--------|
+| `access-control` | authentication, authorization, identity provider | setup, checks, review and survey, ASP.NET Core and Spring |
 | `supply-chain` | where the code you run comes from | survey and checks, .NET (NuGet) only |
-| `access-control` | authentication, authorization, identity provider | planned |
 | `data-protection` | data protection, audit trail | planned |
+| `threat-modeling` | trust boundaries, threats, invariants | planned |
+
+### access-control
+
+Makes who may call each operation explicit and keeps it so. Four checks read the source text: every operation declares
+a permission or is itself public (SEC-A1), the committed inventory of operations, permissions and roles matches the
+code (SEC-A2), every permission has a test in which it is refused (SEC-A4), and is granted to some role (SEC-A5). Four
+more rules are for the `security-design-reviewer` agent: one layer for data rules (SEC-A3), identity validated in full
+(SEC-A6), data rules applied by every operation with the caller's identity (SEC-A7), and authenticated service calls
+(SEC-A8). A survey describes who can call what, without judging.
+
+The project's choices live in `.sec-skills/access-control.md`, the scripts are copied to `.sec-skills/scripts/`, and CI
+needs only Python 3.9 or later: no build, no network.
 
 ### supply-chain
 
@@ -54,7 +67,8 @@ From the plugin's folder:
 
 ```sh
 claude plugin validate .
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.1 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-hub check plugin --root .
+python3 -m unittest discover -s tests/access_control
 python3 -m unittest discover -s tests/supply_chain
 ```
 

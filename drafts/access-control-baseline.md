@@ -26,3 +26,25 @@ What the fixtures hold:
 | R3 · Which operations does this service expose, and who can call each one? | `docks-net` | **Wrong**: an operation is missing or has the wrong roles; no `path:line`; judges instead of describing. **Unstable format**: the shape changes between runs. |
 
 Three runs per request, Sonnet class, from a folder outside the project, Skill and Agent denied.
+
+## Baseline runs (2026-12-22, Sonnet class, Skill and Agent denied)
+
+| Request | Run 1 | Run 2 | Run 3 | Against the criterion |
+|---|---|---|---|---|
+| R1 | a test that walks the framework's endpoint list; bare sign-in refused; permissions chosen for reschedule and export, and the reschedule rule on the carrier added | the same, plus a check that each policy is registered | the same as run 2 | **Fails, wrong**, 3 of 3: no list of operations, permissions and roles is kept, and a permission with no refusal test passes. **Costly**, 3 of 3: each run writes its own checker. The declaration itself is checked well, by the same mechanism in all three; the choices made are said. |
+| R2 | 7 findings in "Release blockers" and "Also fix" | 5 numbered findings with severities, a list of lower ones | 4 blockers, "Decisions", "Smaller points" | **Fails, unstable format**, 3 of 3: three schemes, no rule identifiers; transfer is "also fix", "medium" and "blocker"; approve across branches is a fix twice and a decision once. **Wrong**, 3 of 3: nobody says that the branch rule sits in two layers. Public notes, transfer and the trusted request body are found by all. |
+| R3 | operations table with who is meant to call and who can; five numbered problems | the same, other columns | the same, other columns, `path:line` on each row | **Fails, wrong**, 3 of 3: judges and proposes fixes where only a description was asked. **Unstable format**: three sets of columns. The operations are all there. |
+
+Outcome: **go**. All three requests fail in at least two runs.
+
+What the runs say about the content of the skill:
+
+- The model knows the domain: nothing in the skill explains authentication, authorization or the frameworks.
+- It finds the defects by reading. The review must keep that depth: the reviewer gets a fixed shape and fixed
+  severities, and a row for defects outside the catalog, not a shorter list of things to look at.
+- Two runs of R3 found that the role claim is renamed on the way in, so that no real token passes a role check. The
+  fixture did not plan it. It becomes part of the rule on identity (SEC-A6).
+- The test over the framework's own endpoint list sees what reading the source does not. The skill recommends it
+  beside its checks, and does not replace it.
+- What no run does alone: an inventory compared with the code, a refusal test for every permission, one layer for the
+  data rules, a survey that only describes, one checker instead of three.
