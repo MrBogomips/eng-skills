@@ -1,0 +1,78 @@
+# ui-skills
+
+Claude Code plugin with skills for the frontend flow: design tokens, UI kit, features, prototypes and checks.
+The guide stack is React, TypeScript, Storybook and Playwright.
+
+## Skills
+
+| Skill | What it does |
+|-------|--------------|
+| `ui-tokens` | Changes the DTCG design tokens and keeps the compiled outputs and the token checks in step |
+| `ui-kit` | Adds or changes a kit component: proposal, contract before markup, stories for every variant, state and keyboard requirement |
+| `ui-feature` | Builds a screen from the kit: decides the path (composition, component, new flow), writes and gets approval for the state matrix, one page story per state |
+| `ui-check` | Installs and runs the two check levels and reads their reports |
+
+The `ui-reviewer` agent reviews a pull request read-only for what the checks cannot see: near-duplicate
+components, views that know about data, incomplete state matrices, assertions that verify nothing.
+
+Each skill keeps the project's choices in `.ui-skills/<skill>.md`, created at first use, in the file's YAML front
+matter. Rule catalogs, pattern cards and the list of checks are under `skills/<skill>/references/`.
+
+## Checks
+
+The check scripts are in `skills/ui-check/scripts/`: Node.js, copied into the project's `.ui-skills/scripts/`.
+They exit with 0 when the check passed, 1 when it failed and 3 when it did not run: a check that did not run is
+never reported as passed. When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, each run
+appends one event, with names, times and outcomes only, to `ui-skills.jsonl` in that folder.
+
+- **Fast level**, at every close, within two minutes: Storybook version and skills, tokens, the linter, style and
+  boundary rules against a frozen baseline, types, coverage of contracts and state matrices by stories with
+  assertions, the path of the change, story tests with accessibility as an error.
+- **Slow level**, in CI on every pull request: visual regression of kit stories and key pages, end-to-end flows
+  with a page accessibility scan.
+
+Each run is sized to the change it checks, and the full run moves rather than disappears. On a pull request the
+slow level runs only the parts the change reaches; on the integration branch, and before a promotion, every level
+runs in full. `level fast --changed` runs the fast level on the changed files, while CI runs it in full on every
+pull request. A path no part declares makes the whole level run. CI caches are written only from the integration
+branch.
+
+Defenses keep a change from turning its own checks green:
+
+- a feature declared as a composition fails when its diff touches the kit;
+- a feature change may not touch the checks, their configuration, thresholds, baselines or visual references;
+- visual references are rendered only in CI, in a pinned browser image, and change in a pull request of their
+  own: when a story has no reference, CI pushes candidate images to `visual-references/<branch>` for a person to
+  review;
+- frozen violations, inline rule disables and skipped tests can only decrease.
+
+## Trial project
+
+`trial/` is a small React, TypeScript and Vite application set up as the skills set up a project:
+
+- a kit of components in `src/kit/`, with contracts in `ui/contracts/` and approved proposals in
+  `ui/proposals/`;
+- Storybook 11 with its official skills, installed with the Storybook tooling and recorded in
+  `skills-lock.json`;
+- design tokens in the DTCG 2025.10 format in `tokens/`, compiled by Terrazzo to CSS variables and typed
+  JavaScript in `src/tokens/`, with a light and a dark theme;
+- the tailoring files and the copied check scripts in `.ui-skills/`.
+
+Requirements: Node.js 22.12 or later and pnpm.
+
+```sh
+pnpm --dir trial install --frozen-lockfile
+pnpm --dir trial exec playwright install chromium
+pnpm --dir trial run check        # fast level
+pnpm --dir trial run storybook    # browse the stories
+```
+
+## Suite conformance
+
+The plugin follows the suite contract and works on its own. `filierai.yml` declares the contract,
+principles and taxonomy versions and the skills the plugin ships; `PRINCIPLES.md` is a generated copy of the
+suite principles. CI runs the suite conformance checks on every pull request.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

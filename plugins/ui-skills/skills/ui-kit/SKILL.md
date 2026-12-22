@@ -1,0 +1,31 @@
+---
+name: ui-kit
+description: Adds a component to the UI kit of a frontend project, or changes a kit component in a way its users notice - new variant, state, prop or keyboard behaviour. Use when a screen needs a reusable component the kit does not have, or when a kit component's contract must change. On first use it creates `.ui-skills/ui-kit.md`. Not for composing existing components into a page (ui-feature).
+---
+
+# ui-kit
+
+Paths below are the settings in the front matter of `.ui-skills/ui-kit.md`. If the file is missing, create it
+from [assets/tailoring.md](assets/tailoring.md), and tell the user. If its settings are in a fenced `yaml settings`
+block in the body, an earlier form, convert it with `node .ui-skills/scripts/ui-check.mjs tailoring --convert`,
+which keeps every value, and tell the user. Keep the keys you do not know.
+
+1. **Search the kit** with the official Storybook skill `component-docs`. If an existing component nearly fits,
+   propose extending it.
+2. **Proposal.** Write `proposals_dir/<id>.md` from [assets/proposal.md](assets/proposal.md), naming the closest
+   component. Leave `approved_by` and `approved_on` empty: ask `kit_approver` and stop until they fill them.
+3. **Contract before markup.** Write `contracts_dir/<id>.md` from [assets/contract.md](assets/contract.md). When a
+   card in [references/patterns/](references/patterns/README.md) matches, its states and keyboard entries are
+   the minimum.
+4. **Component and stories** in `kit_dir/<Component>/`, styles with semantic tokens only and class names that
+   start with `kit_class_prefix`. Write the stories with the official skill `write-stories`: one per contract
+   entry, each with a `play` that asserts what the user sees; keyboard entries drive the keyboard.
+5. **Checks:** run the fast level on what the change reaches (`node .ui-skills/scripts/ui-check.mjs level fast
+   --changed`, or the commands of [references/checks.md](references/checks.md)) until it passes; CI runs it in
+   full on the pull request. Rules: [references/rules.md](references/rules.md).
+6. After the change reaches the default branch, record the reference in `patterns_dir/<pattern>.md` from
+   [assets/pattern-reference.md](assets/pattern-reference.md), with that branch's commit.
+
+A compatible fix to an existing component (no contract change) skips steps 1–3.
+New kit stories have no visual reference: the slow level stays "not run" until the references pull request
+that CI prepares is reviewed and merged.

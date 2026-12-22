@@ -1,0 +1,13 @@
+{
+  "name": "ui-skills",
+  "version": "0.2.0",
+  "description": "Skills for the frontend flow: design tokens, UI kit, features, prototypes and checks, on React, TypeScript, Storybook and Playwright.",
+  "author": {
+    "name": "MrBogomips",
+    "url": "https://github.com/MrBogomips"
+  },
+  "homepage": "https://github.com/MrBogomips/ui-skills",
+  "repository": "https://github.com/MrBogomips/ui-skills",
+  "license": "MIT",
+  "keywords": ["frontend", "design-tokens", "storybook", "ui-kit", "accessibility"]
+}

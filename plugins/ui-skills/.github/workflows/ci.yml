@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin:
+    name: Plugin manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install the Claude Code CLI
+        run: npm install --global @anthropic-ai/claude-code
+      - name: Validate the plugin
+        run: claude plugin validate .
+
+  conformance:
+    name: Suite conformance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: MrBogomips/filierai-hub@v0.3.0
+        with:
+          mode: plugin
+
+  fast:
+    name: Trial project, fast level
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: trial
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: trial/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Caches are written only by runs on main; pull requests and other branches only restore them.
+      - name: Locate the package store
+        id: store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the package store
+        id: restore-store
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ github.job }}-${{ runner.os }}-${{ hashFiles('trial/pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ github.job }}-${{ runner.os }}-
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Save the package store
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore-store.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ github.job }}-${{ runner.os }}-${{ hashFiles('trial/pnpm-lock.yaml') }}
+      - name: Check that the trial runs the plugin's scripts unchanged
+        run: diff -r --exclude=test ../skills/ui-check/scripts .ui-skills/scripts
+      - name: Test the plugin's scripts
+        run: node --test '../skills/ui-check/scripts/test/*.test.mjs'
+      - name: Install the test browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Fast level
+        env:
+          UI_CHECK_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
+          # Outside the repository, so that the diff part does not see the traces as changed files.
+          HARNESS_TRACE_DIR: ${{ runner.temp }}/traces
+        run: pnpm run check:fast
+      - name: Collect the execution traces
+        run: cp -R "$RUNNER_TEMP/traces" "$GITHUB_WORKSPACE/.traces"
+      - name: Check the execution traces
+        uses: MrBogomips/filierai-hub@v0.3.0
+        with:
+          mode: traces
+          traces-path: .traces
+
+  slow:
+    name: Trial project, slow level
+    runs-on: ubuntu-latest
+    # References are rendered and compared in the same pinned browser image.
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    permissions:
+      contents: write # pushes candidate visual references to a branch of their own
+    defaults:
+      run:
+        working-directory: trial
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+        working-directory: .
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: trial/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Caches are written only by runs on main; pull requests and other branches only restore them.
+      - name: Locate the package store
+        id: store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the package store
+        id: restore-store
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ github.job }}-${{ runner.os }}-${{ hashFiles('trial/pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ github.job }}-${{ runner.os }}-
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Save the package store
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore-store.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-store-${{ github.job }}-${{ runner.os }}-${{ hashFiles('trial/pnpm-lock.yaml') }}
+      - name: Slow level
+        id: slow
+        run: |
+          set +e
+          pnpm run check:slow
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+      - name: Push candidate visual references
+        # Only for branches of this repository: a fork's token cannot push.
+        if: >-
+          steps.slow.outputs.status != '0' &&
+          (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          UI_VISUAL_REFERENCES: write
+          SOURCE: ${{ github.head_ref || github.ref_name }}
+          BASE: ${{ github.base_ref || github.event.repository.default_branch }}
+        run: ../scripts/push-visual-references.sh
+      - name: Outcome
+        run: exit "${{ steps.slow.outputs.status }}"

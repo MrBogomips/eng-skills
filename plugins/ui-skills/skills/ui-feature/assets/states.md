@@ -1,0 +1,13 @@
+---
+feature: <id>                     # the folder name under features_dir and matrices_dir
+path: composition                 # composition | component | new-flow
+approved_by:                      # filled by the approver, never by the agent
+approved_on:
+states:                           # one row per state the user can see; stories are relative to the feature folder
+  - {id: <state>, story: <Page>.stories.tsx#<Export>}
+  - {id: server-error, story: <Page>.stories.tsx#<Export>, errors: [<API_ERROR_CODE>]}
+---
+
+# <Feature name>
+
+<What the user does here. The source of the states: the design, the API contract.>

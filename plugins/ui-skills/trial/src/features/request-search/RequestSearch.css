@@ -1,0 +1,31 @@
+.request-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-control-medium-inline);
+  max-inline-size: var(--size-form-inline-max);
+}
+
+.request-search__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-control-medium-inline);
+}
+
+.request-search__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-control-medium-block);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-search__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-field-gap);
+}
+
+.request-search__meta {
+  color: var(--color-text-muted);
+}

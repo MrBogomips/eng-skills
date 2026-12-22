@@ -1,0 +1,42 @@
+.kit-button {
+  border: var(--border-width-thin) solid transparent;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kit-button:focus-visible {
+  outline: var(--border-width-focus) solid var(--color-focus-ring);
+  outline-offset: var(--border-width-focus);
+}
+
+.kit-button:disabled {
+  cursor: not-allowed;
+  background: var(--color-action-disabled-background);
+  color: var(--color-action-disabled-text);
+}
+
+.kit-button--small {
+  padding: var(--space-control-small-block) var(--space-control-small-inline);
+}
+
+.kit-button--medium {
+  padding: var(--space-control-medium-block) var(--space-control-medium-inline);
+}
+
+.kit-button--primary:not(:disabled) {
+  background: var(--color-action-primary-background);
+  color: var(--color-action-primary-text);
+}
+
+.kit-button--secondary:not(:disabled) {
+  background: var(--color-action-secondary-background);
+  color: var(--color-action-secondary-text);
+  border-color: var(--color-action-secondary-border);
+}
+
+.kit-button--danger:not(:disabled) {
+  background: var(--color-action-danger-background);
+  color: var(--color-action-danger-text);
+}
