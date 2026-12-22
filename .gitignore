@@ -4,3 +4,4 @@ __pycache__/
 htmlcov/
 evals/results/
 .DS_Store
+.traces/

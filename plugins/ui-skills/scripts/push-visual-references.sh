@@ -9,15 +9,16 @@ set -euo pipefail
 node .ui-skills/scripts/ui-check.mjs visual --update
 
 branch="visual-references/${SOURCE}"
+references="$(git rev-parse --show-prefix)ui/visual"
 work="$(mktemp -d)"
 git fetch --quiet origin "${BASE}"
 git worktree add --quiet --detach "${work}" "origin/${BASE}"
-mkdir -p "${work}/trial/ui/visual"
-find "${work}/trial/ui/visual" -name '*.png' -delete
-cp ui/visual/*.png "${work}/trial/ui/visual/"
+mkdir -p "${work}/${references}"
+find "${work}/${references}" -name '*.png' -delete
+cp ui/visual/*.png "${work}/${references}/"
 
 cd "${work}"
-git add --all trial/ui/visual
+git add --all "${references}"
 if git diff --cached --quiet; then
   echo "The references on ${BASE} already match: nothing to push."
   exit 0

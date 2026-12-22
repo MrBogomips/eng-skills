@@ -24,7 +24,7 @@ protected_in_feature_changes:
   - pnpm-workspace.yaml
   - tests/visual/**
   - /.github/**
-  - /scripts/**
+  - /plugins/ui-skills/scripts/**
 ci_only_levels: [slow]
 level_budget_seconds: {fast: 120}
 # How deep each level goes (principle 18). On the integration branch, and on a change going into a promotion
@@ -33,9 +33,10 @@ integration_branch: main
 promotion_branches: []
 changed_levels: [slow]
 # Paths no part needs. Any other path that no part lists in `when` makes the whole level run.
-unchecked_paths: ['**/*.md', docs/**, .agents/**, .claude/**, .gitignore, skills-lock.json, /*.md, /LICENSE, /docs/**,
-  /agents/**, /skills/*/SKILL.md, /skills/*/references/**, /skills/*/assets/**, /filierai.yml, /PRINCIPLES.md,
-  /.claude-plugin/**]
+unchecked_paths: ['**/*.md', docs/**, .agents/**, .claude/**, .gitignore, skills-lock.json, /*.md, /LICENSE, /site/**,
+  /plugins/ui-skills/*.md, /plugins/ui-skills/LICENSE, /plugins/ui-skills/docs/**, /plugins/ui-skills/agents/**,
+  /plugins/ui-skills/skills/*/SKILL.md, /plugins/ui-skills/skills/*/references/**,
+  /plugins/ui-skills/skills/*/assets/**, /plugins/ui-skills/filierai.yml, /plugins/ui-skills/.claude-plugin/**]
 # A part runs when the change touches a path in its `when`, or always without `when`; it also runs the parts in
 # its `needs`. With --changed, `changed` replaces `run`: {files} becomes the changed files that match `files`
 # (`run` is used when a changed file does not match), {base} the base of the change.
