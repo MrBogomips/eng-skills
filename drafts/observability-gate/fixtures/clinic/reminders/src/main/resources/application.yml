@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: reminders
+  rabbitmq:
+    host: rabbitmq
+logging:
+  pattern:
+    console: "%d{HH:mm:ss} %-5level [%X{requestId}] %logger{20} - %msg%n"
+sms:
+  base-url: https://sms.example.com
