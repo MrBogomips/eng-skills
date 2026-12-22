@@ -107,10 +107,10 @@ report as it is, table and closing block included.
 
 ## 7. Survey
 
-Fill the report of [references/survey.md](references/survey.md): it describes, with `path:line`, and judges
-nothing. A secret in a log is a row of the table like any other: name the field and the place, never copy the
-value, nor a person's data. If you saw one, add after the report,
-below a horizontal line, one sentence that says so and offers a review.
+Fill the report of [references/survey.md](references/survey.md): it describes, with `path:line`, and judges nothing.
+A secret in a log is a row of the table like any other: name the field and the place, never copy the value, nor a
+person's data. If you saw one, add after the report, below a horizontal line, one sentence that says where it is and
+offers a review, with no advice on what to do about it.
 
 ## Example
 
