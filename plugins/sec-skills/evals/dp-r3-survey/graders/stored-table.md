@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "^\\| # \\| Field \\| What it holds \\| Whose \\| Where \\|"
+pattern: "^\\| # \\| Field \\| Class \\| What it holds \\| Whose \\| Where \\|"
 flags: "im"
 match: contains
 target:

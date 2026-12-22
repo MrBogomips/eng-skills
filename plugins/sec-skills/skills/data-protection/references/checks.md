@@ -20,42 +20,46 @@ that it runs in CI without the plugin. Python 3.9 or later, no network of its ow
 |-------------|-----------------|---------|
 | 0 | `no findings on the rules verified` | the check ran and found nothing on the rules it verifies |
 | 1 | `failed` | at least one finding |
-| 2 | `not run: <reason>` | no tailoring, no census, a value or a file it cannot use, a test that did not run |
+| 2 | `not run: <reason>` | no tailoring, no census, a value or an entry it cannot use, a test that did not run |
 
-Every report opens with what it does not cover, lists the rules it verifies and those it leaves to others, and ends
-with a block a script can read. A finding waived by an accepted decision is under "Project exceptions", carries the
-decision in `waived_by` and does not fail the check.
+Every report opens with what it does not cover, lists the rules it verifies and those it leaves to others, and ends with
+a block a script can read. A finding waived by an accepted decision is under "Project exceptions", carries the decision
+in `waived_by` and does not fail the check.
 
 ## What each check does
 
 - **`census-values`** reads the census: every personal field has a class and a retention time the tailoring defines, and
-  a purpose; no field is listed twice; every destination has a purpose and gets only fields of the census. It takes less
-  than a second.
-- **`census-complete`** runs the project's own test, with the command in `census_test`, without a shell. The test compares the
-  census with the model the data framework builds, so it builds the project and takes as long as that. A build error, or
-  a filter that matches no test, is `not run`, and so is a command that hides
-  the summary of the test runner (`-q`). In CI the test already runs with the others: leave this check out there.
-- **`retention-enforced`** reads the tailoring: every retention time a field uses names the file of the code that
-  enforces it and the file of its test, and both exist. Whether they do what the rule says is for the reviewer.
-
-The test sees what the model declares. It does not see tables written with plain SQL, documents, files, caches or
-queues: list those under `destinations`, or in the census test when something declares them.
+  a purpose; no field is listed twice; every destination has a purpose and gets only personal fields of the census; the
+  file in `census_test_file` exists, reads this census and is not switched off. It takes less than a second.
+- **`census-complete`** runs the project's own test, with the command in `census_test`, from the project root and
+  without a shell. **It executes code of the project**: never run it on a branch nobody has read. The test writes the
+  names of the stored fields in the file that the variable `SEC_SKILLS_STORED_FIELDS` names, and the check compares them
+  with the census. Without that file the outcome is `not run`: a build error, a filter that matches no test, a skipped
+  test, a result taken from a cache. With Gradle, add `--rerun-tasks`: a change of the census alone does not run the
+  test again. A test in a container needs the variable and its folder. In CI the test already runs with the others:
+  leave this check out there.
+- **`retention-enforced`** reads the tailoring: every retention time a field uses names the code that enforces it and a
+  test of it, in files that exist. Both keys take one path or a list, one for each copy of the data. Whether the code
+  does what the rule says is for the reviewer.
 
 ## The census
 
-A Markdown file whose front matter holds:
+A Markdown file whose front matter holds these keys and no other:
 
-| Key | Entries |
+| Key | Entries, one per line |
 |-----|---------|
-| `fields` | `{field: Guest.Email, class: contact, purpose: booking confirmation, retention: guest-12m}`, `field` first, one per line |
-| `not_personal` | the other stored fields, one per line; no wildcards, because a new field would hide behind one |
+| `fields` | `{field: Guest.Email, class: contact, purpose: booking confirmation, retention: guest-12m}`, with `field` first |
+| `not_personal` | the names of the other stored fields; no wildcards, because a new field would hide behind one |
+| `other_stores` | personal data the data model does not declare, such as a table written with plain SQL, files or a cache with data of its own: `{store: scan folder, field: Scan.Passport, class: restricted, purpose: police register, retention: guest-12m}`. No test compares them |
 | `destinations` | `{destination: mail service, fields: [Guest.Email], purpose: booking confirmation}` |
 
-A field is `Entity.Field`, and `Entity.Part.Field` inside an owned or embedded type, as the test prints it.
+A field is `Entity.Field`, and `Entity.Part.Field` inside an owned or embedded type, as the test prints it. Put a value
+that contains a comma between double quotes.
 
 ## Decisions an exception can name
 
-An exception is `{rule: SEC-D2, subject: guest-12m, decision: "0012"}` in the tailoring. The subject is the field, the
-retention time or the destination the finding opens with. The decision is a Markdown file under `decisions_dir` with a front
-matter that holds `id` (as `exceptions` writes it), `status: accepted` and `realizes`, a list that contains the rule. An ADR
-has them; a file written by hand counts the same, once a person has accepted it.
+An exception is `{rule: SEC-D2, subject: guest-12m, decision: "0012"}` in the tailoring. The subject is the first name
+in the finding, alone: a field, a retention time, a destination. The decision is a Markdown file under `decisions_dir`
+with a front matter that holds `id` (as `exceptions` writes it), `status: accepted` and `realizes`, a list that contains
+the rule. An ADR with these keys counts, and so does a file written by hand, once a person has accepted it. The check
+reads the status and not who wrote it: required owners on that folder do the rest.

@@ -43,6 +43,12 @@ nested:
             with self.subTest(text=text), self.assertRaises(NotRun):
                 self.read(text)
 
+    def test_an_apostrophe_is_not_a_quote_and_a_lost_comma_is_refused(self):
+        values, _ = self.read("---\nrows:\n  - {a: the owner's x, b: y, c: 'q, r'}\n---\n")
+        self.assertEqual(values["rows"], [{"a": "the owner's x", "b": "y", "c": "q, r"}])
+        with self.assertRaises(NotRun):
+            self.read("---\nrows:\n  - {a: one, two}\n---\n")
+
     def test_the_template_of_every_skill_is_readable(self):
         for template in PLUGIN.glob("skills/*/assets/*.md"):
             if template.stem == template.parents[1].name:
@@ -64,11 +70,19 @@ class ExceptionTest(ProjectTest):
         self.assertEqual([f.waived_by for f in self.waive()], ["0007", None])
 
     def test_anything_else_waives_nothing_and_is_said(self):
-        for case in ({"status": "proposed"}, {"realizes": '["SEC-A2"]'}, {"decision": "0009"}):
+        for case in ({"status": "proposed"}, {"realizes": '["SEC-A2"]'}, {"decision": "0009"}, {"realizes": '"not SEC-A1"'}):
             with self.subTest(case=case):
                 out = self.waive(**case)
                 self.assertEqual([f.waived_by for f in out], [None, None, None])
                 self.assertIn("exception without effect", out[-1].text)
+
+    def test_a_capital_letter_in_the_status_does_not_matter(self):
+        self.assertEqual(self.waive(status="Accepted")[0].waived_by, "0007")
+
+    def test_a_decision_in_two_files_stops_the_check(self):
+        self.write("docs/adr/area/0007.md", '---\nid: "0007"\nstatus: accepted\nrealizes: [SEC-A1]\n---\n')
+        with self.assertRaises(NotRun):
+            self.waive()
 
     def test_an_exception_of_another_rule_is_left_to_its_check(self):
         self.assertEqual(self.waive(rule="SEC-A4"), self.FOUND)

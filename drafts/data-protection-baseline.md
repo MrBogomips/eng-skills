@@ -1,7 +1,6 @@
 # data-protection: value gate and runs
 
-The skill is part of the plugin's plan, so the gate cannot end in a drop: the runs say what the skill must hold and
-what the model already does alone. The requests and the criteria below were written before any run.
+The plugin's plan proposes the skill; the runs decide what it must hold and what the model already does alone. The requests and the criteria below were written before any run.
 
 Fixtures, in `plugins/sec-skills/evals/fixtures/`: `library-net` (.NET 10, Entity Framework Core) and `courier-java`
 (Spring Boot 3.5, JPA, Maven). Both build and their tests pass. Runner: `sec-skills-gate/run.sh`.

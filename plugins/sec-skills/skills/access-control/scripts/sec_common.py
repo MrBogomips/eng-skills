@@ -69,7 +69,7 @@ def _split_flow(body: str) -> list[str]:
                 escaped = True
             elif ch == quote:
                 quote = None
-        elif ch in "'\"":
+        elif ch in "'\"" and (not cur.strip() or cur.rstrip()[-1] in "[{,:"):     # not the apostrophe inside a word
             quote = ch
         elif ch in "[{":
             depth += 1
@@ -88,7 +88,7 @@ def _split_flow(body: str) -> list[str]:
 def _key_and_value(part: str) -> tuple[str, str]:
     match = re.match(r"""\s*(?:"([^"]*)"|'([^']*)'|([^:]*)):(.*)$""", part, re.DOTALL)
     if not match:
-        return part.strip(), ""
+        raise ValueError(f"no key in {part.strip()!r}: put a value with a comma between double quotes")
     return next(g for g in match.groups()[:3] if g is not None).strip(), match.group(4)
 
 
@@ -99,6 +99,13 @@ def _value(raw: str):
     if raw.startswith("{") and raw.endswith("}"):
         return {key: _value(val) for key, val in map(_key_and_value, _split_flow(raw[1:-1]))}
     return _scalar(raw)
+
+
+def _read(raw: str, path: Path, number: int):
+    try:
+        return _value(raw)
+    except ValueError as exc:
+        raise NotRun(f"{path}:{number}: {exc}") from exc
 
 
 def _strip_comment(line: str) -> str:
@@ -141,7 +148,7 @@ def read_front_matter(path: Path) -> tuple[dict, dict]:
             raise NotRun(f"{path}:{number}: {inline} has a value on its line and items below it")
         item = re.match(r"^\s*- (.*)$", line)
         if item and current and isinstance(values.get(current), list):
-            values[current].append(_value(item.group(1)))
+            values[current].append(_read(item.group(1), path, number))
             where[(current, len(values[current]) - 1)] = number
             continue
         if line.startswith((" ", "\t")):
@@ -153,7 +160,7 @@ def read_front_matter(path: Path) -> tuple[dict, dict]:
         if key in values:
             raise NotRun(f"{path}:{number}: key {key} written twice")
         where[key] = number
-        values[key], current = (_value(rest), None) if rest.strip() else ([], key)
+        values[key], current = (_read(rest, path, number), None) if rest.strip() else ([], key)
         inline = key if rest.strip() else ""
     raise NotRun(f"{path}: front matter not closed")
 
@@ -207,14 +214,17 @@ class Finding:
 
 
 def _decision(folder: Path, identifier: str) -> dict | None:
+    found = []
     for path in sorted(folder.glob("**/*.md")):
         try:
             values, _ = read_front_matter(path)
         except NotRun:
             continue
         if str(values.get("id")) == identifier:
-            return values
-    return None
+            found.append((path, values))
+    if len(found) > 1:
+        raise NotRun(f"decision {identifier} is in {len(found)} files: {', '.join(p.name for p, _ in found)}")
+    return found[0][1] if found else None
 
 
 def apply_exceptions(root: Path, tail: Tailoring, findings: list[Finding], rules: list[str]) -> list[Finding]:
@@ -239,9 +249,9 @@ def apply_exceptions(root: Path, tail: Tailoring, findings: list[Finding], rules
         problem = None
         if decision is None:
             problem = f"decision {entry['decision']} not found in {folder}"
-        elif decision.get("status") != "accepted":
+        elif str(decision.get("status")).lower() != "accepted":
             problem = f"decision {entry['decision']} is {decision.get('status')}, not accepted"
-        elif entry["rule"] not in (decision.get("realizes") or []):
+        elif not isinstance(decision.get("realizes"), list) or entry["rule"] not in decision["realizes"]:
             problem = f"decision {entry['decision']} does not list {entry['rule']} in realizes"
         if problem:
             out.append(Finding(entry["rule"], tail.at(("exceptions", index)), f"exception without effect: {problem}",
@@ -292,8 +302,13 @@ def git_state(root: Path) -> str:
 
 # ---------------------------------------------------------------------------- reports
 
+def one_line(text) -> str:
+    """Text of the project on one line of a report, so that it cannot write lines of its own."""
+    return re.sub(r"[\x00-\x1f\x7f\x85\u2028\u2029]+", " ", str(text)).replace("##[", "## [")
+
+
 def cell(text) -> str:
-    return str(text).replace("|", "\\|").replace("\n", " ")
+    return one_line(text).replace("|", "\\|")
 
 
 def write_text(path: Path, text: str) -> None:
@@ -303,7 +318,7 @@ def write_text(path: Path, text: str) -> None:
 
 
 def yaml_text(value) -> str:
-    return "null" if value is None else json.dumps(value, ensure_ascii=False)
+    return "null" if value is None else json.dumps(value, ensure_ascii=False).replace("##[", "## [")
 
 
 def header(title: str, root: Path, tailoring: str, script: str) -> list[str]:
@@ -312,7 +327,7 @@ def header(title: str, root: Path, tailoring: str, script: str) -> list[str]:
 
 
 def not_covered(lines: list[str]) -> list[str]:
-    return ["## Not covered", ""] + [f"- {line}" for line in lines] + [""]
+    return ["## Not covered", ""] + [f"- {one_line(line)}" for line in lines] + [""]
 
 
 def check_report(name: str, head: list[str], uncovered: list[str], rules: dict, verified: list[str],
@@ -323,17 +338,17 @@ def check_report(name: str, head: list[str], uncovered: list[str], rules: dict, 
     out += ["", "Not verified by this check:"] + [f"- {r}: {place}" for r, place in elsewhere.items()] + [""]
     open_findings = [f for f in findings or [] if not f.waived_by]
     waived = [f for f in findings or [] if f.waived_by]
-    outcome = f"not run: {reason}" if findings is None else ("failed" if open_findings else NO_FINDINGS)
+    outcome = f"not run: {one_line(reason)}" if findings is None else ("failed" if open_findings else NO_FINDINGS)
     out += [f"Outcome: {outcome}", ""]
     if open_findings:
         out += ["## Findings", "", "| # | Severity | Rule | Where | Finding | Correction |", "|---|---|---|---|---|---|"]
-        out += [f"| {n} | {rules[f.rule][0]} | {f.rule} | `{f.where}` | {cell(f.text)} | {cell(f.fix)} |"
+        out += [f"| {n} | {rules[f.rule][0]} | {f.rule} | `{cell(f.where)}` | {cell(f.text)} | {cell(f.fix)} |"
                 for n, f in enumerate(open_findings, start=1)] + [""]
     if waived:
         out += ["## Project exceptions", "", "| Rule | Decision | Where | Finding waived |", "|---|---|---|---|"]
-        out += [f"| {f.rule} | {cell(f.waived_by)} | `{f.where}` | {cell(f.text)} |" for f in waived] + [""]
+        out += [f"| {f.rule} | {cell(f.waived_by)} | `{cell(f.where)}` | {cell(f.text)} |" for f in waived] + [""]
     if coverage:
-        out += ["## Coverage", ""] + [f"- {line}" for line in coverage] + [""]
+        out += ["## Coverage", ""] + [f"- {one_line(line)}" for line in coverage] + [""]
     rows = open_findings + waived
     out += ["```yaml", "findings:" if rows else "findings: []"]
     out += [f"  - {{n: {n}, source: check, severity: {rules[f.rule][0]}, rule: {f.rule}, "

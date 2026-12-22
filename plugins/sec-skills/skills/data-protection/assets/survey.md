@@ -16,9 +16,9 @@
 
 ## Stored
 
-| # | Field | What it holds | Whose | Where |
-|---|---|---|---|---|
-| 1 | <Entity.Field> | <in a few words; "copy of ..." for a copy> | <the person it is about> | `<path:line>` |
+| # | Field | Class | What it holds | Whose | Where |
+|---|---|---|---|---|---|
+| 1 | <Entity.Field> | <class of the census, "not in the census", or "no census"> | <in a few words; "copy of ..." for a copy> | <the person it is about> | `<path:line>` |
 
 ## Where it goes
 

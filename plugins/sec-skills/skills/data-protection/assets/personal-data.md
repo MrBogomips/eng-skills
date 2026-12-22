@@ -1,10 +1,12 @@
 ---
-fields:
-  - {field: Guest.Email, class: contact, purpose: booking confirmation, retention: guest-12m}
-not_personal:
-  - Room.Number
-destinations:
-  - {destination: mail service, fields: [Guest.Email], purpose: booking confirmation}
+fields: []                           # drop the [], one per line:
+#  - {field: Guest.Email, class: contact, purpose: booking confirmation, retention: guest-12m}
+not_personal: []                     # every other stored field, by name, one per line:
+#  - Room.Number
+other_stores: []                     # personal data the data model does not declare:
+#  - {store: scan folder, field: Scan.Passport, class: restricted, purpose: police register, retention: guest-12m}
+destinations: []                     # who receives personal data:
+#  - {destination: mail service, fields: [Guest.Email], purpose: booking confirmation}
 ---
 
 # Personal data census

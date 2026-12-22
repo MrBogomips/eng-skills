@@ -4,40 +4,63 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Xunit;
 
 // Compares the census of personal data with the model Entity Framework builds: shadow properties, owned types, complex
-// types and new entities included. Adapt the namespace, the context, its provider and the test framework; keep the class
-// name and the "census:" messages, which the check census-complete reads.
+// types and new entities included. To adapt: the namespace, the census path (the same as `census` in the tailoring),
+// the contexts in Models(), their provider, the test framework.
 public class PersonalDataCensusTests
 {
     private const string Census = "docs/security/personal-data.md";
 
+    // One entry per context. With more than one, give each a prefix, such as "Billing.", used in the census too.
+    private static IEnumerable<(string Prefix, DbContext Context)> Models()
+    {
+        yield return ("", new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase("census").Options));
+    }
+
     [Fact]
     public void Every_stored_field_is_listed()
     {
-        using var db = CreateContext();
-        var stored = db.Model.GetEntityTypes().SelectMany(e => Fields(e, NameOf(e))).ToHashSet();
+        var stored = Models().SelectMany(m => Stored(m.Prefix, m.Context)).Order().ToList();
+        // The check census-complete names this file, to know what the test saw.
+        if (Environment.GetEnvironmentVariable("SEC_SKILLS_STORED_FIELDS") is { Length: > 0 } file)
+        {
+            File.WriteAllLines(file, stored);
+        }
+
         var listed = Listed();
+        var problems = stored.Except(listed).Select(f => $"census: {f} is stored and not listed")
+            .Concat(listed.Except(stored).Select(f => $"census: {f} is listed and not stored"));
 
-        var problems = stored.Except(listed).Order().Select(f => $"census: {f} is stored and not listed")
-            .Concat(listed.Except(stored).Order().Select(f => $"census: {f} is listed and not stored"));
-
-        Assert.True(stored.Count > 0, "census: the model is empty");
+        Assert.NotEmpty(stored);
         Assert.True(!problems.Any(), string.Join(Environment.NewLine, problems.Prepend("")));
     }
 
-    // The provider does not matter for the model of most projects: no connection is opened.
-    private static AppDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase("census").Options);
+    private static List<string> Stored(string prefix, DbContext context)
+    {
+        using (context)
+        {
+            var entities = context.Model.GetEntityTypes().ToList();
+            var shared = entities.Where(e => !e.IsOwned()).GroupBy(ShortName).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+            return entities.SelectMany(e => Fields(e, prefix + NameOf(e, shared))).ToList();
+        }
+    }
 
-    private static string NameOf(IEntityType entity) =>
+    // Two entities whose classes have the same name are told apart by their namespace.
+    private static string NameOf(IEntityType entity, HashSet<string> shared) =>
         entity.FindOwnership() is { PrincipalToDependent: { } owned } ownership
-            ? $"{NameOf(ownership.PrincipalEntityType)}.{owned.Name}"
-            : Regex.Replace(entity.DisplayName(), @"[^\w.]+", "_");
+            ? $"{NameOf(ownership.PrincipalEntityType, shared)}.{owned.Name}"
+            : Regex.Replace(shared.Contains(ShortName(entity)) ? entity.Name : ShortName(entity), @"[^\w.]+", "_");
+
+    private static string ShortName(IEntityType entity) => entity.HasSharedClrType ? entity.Name : entity.ClrType.Name;
 
     private static IEnumerable<string> Fields(ITypeBase type, string name) =>
         type.GetDeclaredProperties()
-            .Where(p => !(type is IEntityType entity && entity.IsOwned() && p.IsShadowProperty() && (p.IsForeignKey() || p.IsPrimaryKey())))
+            .Where(p => !IsKeyToOwner(type, p))
             .Select(p => $"{name}.{p.Name}")
             .Concat(type.GetDeclaredComplexProperties().SelectMany(c => Fields(c.ComplexType, $"{name}.{c.Name}")));
+
+    private static bool IsKeyToOwner(ITypeBase type, IProperty property) =>
+        type is IEntityType entity && entity.FindOwnership() is { } ownership && property.IsShadowProperty()
+        && (ownership.Properties.Contains(property) || property.IsPrimaryKey());
 
     private static HashSet<string> Listed()
     {
@@ -49,7 +72,7 @@ public class PersonalDataCensusTests
 
         Assert.True(folder is not null, $"census: {Census} not found");
         var front = File.ReadAllText(Path.Combine(folder!.FullName, Census)).Split("\n---")[0];
-        return Regex.Matches(front, @"^\s*- (?:\{\s*field:\s*)?""?([\w.]+)""?\s*(?:[,}#].*)?\r?$", RegexOptions.Multiline)
+        return Regex.Matches(front, @"^\s*- (?:\{\s*field:\s*)?""?([\w.$]+)""?\s*(?:[,}#].*)?\r?$", RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToHashSet();
     }
 }
