@@ -18,7 +18,8 @@ Fixed sections, in this order. A section with nothing to show says "none found" 
 
 ## Settings
 
-{The output of the `table` command, unchanged. Below it, how each framework orders its sources, and the settings the
+{The output of the `table` command, unchanged: Setting, Service, Read at, Secret, one column per environment. For a
+service it does not read, or when it does not run, the same columns filled by hand, and a line that says so. Below it, how each framework orders its sources, and the settings the
 command does not read.}
 
 ## Shared between environments

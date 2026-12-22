@@ -48,7 +48,7 @@ Review how this system is configured and deployed.
 What environments do we have, and where does each setting come from?
 ```
 
-When you add or change a setting, a secret or an environment, the skill copies its script into the project. Run it
+When you add or change a setting, a secret or an environment, the skill copies its scripts into the project. Run them
 from the project's root, with `--tailoring <path>` if the tailoring file is not in the default place:
 
 ```sh
@@ -60,15 +60,15 @@ python3 .ops-skills/scripts/environments.py table
 ## Inputs and outputs
 
 - **Tailoring file**: `.ops-skills/environments.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  services, environments, names of the secrets, choices, costs, and in `isolated` the settings that must lead to a
-  different place in each environment. `settings` does not run without `isolated`; write `[]` when they may share
-  everything.
+  services, environments, names of the secrets, choices, costs, and in `isolated` the settings that must not lead
+  another environment where they lead production. `settings` does not run without `isolated`; write `[]` when nothing
+  has to be kept apart. Findings that were there already go in `known`: they are still printed, and only new ones fail.
 - **Checks**, copied into the project. Exit 0 passed, 1 failed, 2 not run.
 
   | Check | Fails when |
   |---|---|
-  | `settings` | an environment lacks a setting; a setting has its only value in the code; a secret's value is in a settings file or a Terraform default; two environments share what they must not; code tests the environment's name |
-  | `choices` | a choice is missing or incomplete; a cost has no basis, or a price no source and date; the total passes the limit |
+  | `settings` | an environment lacks a setting; a setting has its only value in the code; a secret's value is in a settings file or a Terraform variable; an environment shares with production what it must not; code tests the environment's name |
+  | `choices` | a choice is missing or incomplete; an environment has no cost; a cost has no basis, or a price no source and date; the total passes the limit |
 
 - **Decisions**: offered to the project's register, or one document with facts, assumptions and the way there.
 - **Review**: findings with rules `OPS-E1` to `OPS-E10`, fixed severities, and a closing block a script can read. It
@@ -84,9 +84,9 @@ python3 .ops-skills/scripts/environments.py table
 ## Limitations
 
 - `settings` reads settings from C# and Java code, and values from `.env`, JSON, YAML, properties, Compose and plain
-  Kubernetes files. A service on another stack is named as not read. It does not see a name built by the code, a Helm
-  template, or what a secret store really holds.
-- It looks for secrets in those files and in the defaults of Terraform variables, not in source code, Dockerfiles or
+  Kubernetes files. For a service on another stack, the project lists the settings it needs; without the list the
+  check does not run. It does not see a name built by the code, a Helm template, or what a secret store really holds.
+- It looks for secrets in those files and in the values of Terraform variables, not in source code, Dockerfiles or
   other infrastructure code. It recognises them by name, by the names the project lists, or by credentials inside an
   address or a connection string.
 - Prices are only as good as their source: a line from an invoice or a price list names it, with the date; any other

@@ -1,10 +1,10 @@
 # The seven choices
 
-What to ask before choosing. The options are the values the `choices` check accepts.
+What to ask before choosing. The `choices` check accepts these options, `other` when `product` names it, and `open`.
 
 | Key | Options | Ask first |
 |---|---|---|
-| `environments` | `dev-staging-production`, `dev-production`, `ephemeral-per-change` | What has to be tried away from users, by whom, and on which data? An environment nobody uses is a cost; one that shares production's data is a risk. How is a release promoted from one to the next? |
+| `environments` | `production-only`, `dev-production`, `dev-staging-production`, `ephemeral-per-change` | What has to be tried away from users, by whom, and on which data? An environment nobody uses is a cost; one that shares production's data is a risk. How is a release promoted from one to the next? |
 | `configuration` | `secret-manager`, `environment-variables`, `configuration-service` | Who may read a production secret, who rotates it, and does the service pick up the new value without a release? A value that changes without a release needs a history of who changed it. |
 | `hosting` | `cloud-containers`, `cloud-functions`, `cloud-machines`, `on-premises` | Who patches and who is called at night? How far is the peak from an ordinary day? What does it cost at rest? Where may the data live? |
 | `iac` | `terraform`, `bicep`, `pulumi`, `cloudformation`, `none` | What does the team already use, and where does the state live? `none` is an answer for one machine, with the manual steps written down. |

@@ -11,6 +11,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 
 try:
@@ -22,10 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "skills/environments/scripts/environments.py"
 MANIFEST = json.loads((ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
 TAILORING = {
-    "services": [{"name": "gate", "path": "src/Gate", "stack": "dotnet"},
-                 {"name": "billing", "path": "billing", "stack": "java"}],
+    "services": [{"name": "gate", "path": "src/Gate", "stack": "dotnet", "reads": []},
+                 {"name": "billing", "path": "billing", "stack": "java", "reads": []}],
     "environments": [{"name": "trial", "runtime_name": "Trial", "files": ["deploy/trial.env"]},
-                     {"name": "live", "runtime_name": "Live", "files": ["deploy/live.env"]}],
+                     {"name": "live", "runtime_name": "Live", "files": ["deploy/live.env"], "production": True}],
     "secrets": [], "isolated": [],
 }
 CHOICE = {"reason": "fits the team", "discarded": {"other": "dearer"}, "reopen_when": "traffic doubles", "decision": "ADR-1"}
@@ -133,6 +134,8 @@ class SettingsTest(Project):
                 environment:
                   - Card__Merchant=x
                   - Card__Url
+              billing:
+                environment: {CARD_OTHER: z}
             """)
         self.write("deploy/live.yaml", """\
             apiVersion: v1
@@ -150,7 +153,7 @@ class SettingsTest(Project):
                       env:
                         - {name: Card__Url, valueFrom: {secretKeyRef: {name: card, key: url}}}
             """)
-        self.tailor(environments=[{"name": "trial", "files": ["deploy/trial.yaml"]}, {"name": "live", "files": ["deploy/live.yaml"]}])
+        self.tailor(environments=[{"name": "trial", "files": ["deploy/trial.yaml"], "store": ["Card__Url"]}, {"name": "live", "files": ["deploy/live.yaml"]}])
         self.assertEqual(self.findings(), [])
 
     def test_a_file_of_one_service_and_a_store(self) -> None:
@@ -224,10 +227,254 @@ class SettingsTest(Project):
         self.findings(code=2)
 
     def test_what_was_not_read_is_said(self) -> None:
-        self.tailor(services=[*TAILORING["services"], {"name": "web", "path": "web", "stack": "node"}])
+        web = {"name": "web", "path": "web", "stack": "node"}
+        gate = {"name": "gate", "path": "src/Gate", "stack": "dotnet"}
+        self.tailor(services=[gate, web])
+        self.findings(code=2)
         out = self.run_script("settings").stdout
         self.assertIn("service web: stack node is not covered", out)
         self.assertIn("service gate: no setting recognised", out)
+        self.assertEqual(self.run_script("table").returncode, 0)
+        self.tailor(services=[{**web, "reads": ["API_URL"]}])
+        self.write("deploy/trial.env", "API_URL=x\n")
+        self.assertEqual(self.findings(), [("OPS-E1", "declared in the tailoring")])
+
+
+class CodeTest(Project):
+    """Ways of reading a setting, each found missing in both environments."""
+
+    def missing(self, path: str, code: str) -> set[str]:
+        self.write(path, code)
+        out = self.run_script("settings")
+        self.assertNotIn("Traceback", out.stderr)
+        return set(re.findall(r"OPS-E1 high \S+: `([^`]+)`", out.stdout))
+
+    def test_options_classes(self) -> None:
+        code = """\
+            public class Card {
+                public const string Section = "Pay:Card";
+                public required string Merchant { get; init; }
+                public string? Note { get; set; }
+                public int Limit { get; set; } = 5;
+                public string Url { get; set; } = "";
+                public List<string> Kinds { get; set; } = new();
+                public Retry Retry { get; set; } = new();
+                public string Label => Merchant;
+            }
+            public class Retry { public int Times { get; set; } }
+            """
+        want = {"Pay:Card:Merchant", "Pay:Card:Url", "Pay:Card:Retry:Times"}
+        for binding in ('services.AddOptions<Card>().BindConfiguration(Card.Section).ValidateOnStart();',
+                        'services.AddOptions<Card>()\n  .Bind(builder.Configuration.GetSection("Pay:Card"));',
+                        'services.Configure<Card>(config.GetSection("Pay").GetSection("Card"));',
+                        'var c = builder.Configuration.GetSection("Pay:Card").Get<Card>();'):
+            with self.subTest(binding=binding):
+                self.assertEqual(self.missing("src/Gate/Card.cs", textwrap.dedent(code) + binding + "\n"), want)
+        self.assertIn(("OPS-E5", "src/Gate/Card.cs:5"), self.findings())
+        self.assertEqual(self.missing("src/Gate/Card.cs", 'record Card(string Merchant, int Limit = 5);\n'
+                                      'services.AddOptions<Card>().BindConfiguration("Card");'), {"Card:Merchant"})
+
+    def test_configuration_properties(self) -> None:
+        java = "billing/src/main/java/Card.java"
+        self.assertEqual(self.missing(java, '@ConfigurationProperties("card")\npublic record Card(String merchantId, '
+                                      '@DefaultValue("5") int limit, Retry retry) {\n  record Retry(int times) {}\n}\n'),
+                         {"card.merchantId", "card.retry.times"})
+        self.assertEqual(self.missing(java, '@Component\n@ConfigurationProperties(prefix = "card")\nclass Card {\n'
+                                      '  private static final int MAX = 3;\n  private String url;\n  private int limit = 5;\n}\n'),
+                         {"card.url"})
+        self.write("deploy/trial.env", "CARD_URL=x\n")
+        self.write("deploy/live.env", "CARD_URL=x\n")
+        self.assertEqual(self.findings(), [("OPS-E5", f"{java}:6")])
+
+    def test_section_chains_and_variables(self) -> None:
+        for code in ('var x = configuration.GetSection("Card")["Merchant"];',
+                     'var x = configuration.GetSection("Card").GetValue<string>("Merchant");',
+                     'var card = builder.Configuration.GetSection("Card");\nvar x = card["Merchant"];',
+                     'const string Key = "Card:Merchant";\nvar x = configuration[Key];'):
+            with self.subTest(code=code):
+                self.assertEqual(self.missing("src/Gate/Card.cs", code + "\n"), {"Card:Merchant"})
+
+    def test_throw_is_not_a_default(self) -> None:
+        self.assertEqual(self.missing("src/Gate/Card.cs", 'var c = builder.Configuration.GetConnectionString("Gate") '
+                                      '?? throw new InvalidOperationException("x");\n'), {"ConnectionStrings:Gate"})
+
+    def test_what_is_not_a_setting(self) -> None:
+        self.assertEqual(self.missing("src/Gate/Card.cs", 'var a = jObject.GetValue("id");\nproducerConfig["acks"] = h;\n'
+                                      'configuration["Card:Url"] = "x";\nvar b = row["id"];\n'), set())
+        self.assertEqual(self.missing("billing/src/main/java/A.java", 'System.getProperty("java.io.tmpdir");\n'), set())
+        self.write("billing/src/main/resources/application.yml", "id: ${random.uuid}\nhome: ${user.home}\n")
+        self.assertEqual(self.findings(), [])
+
+    def test_a_name_built_by_the_code_is_said(self) -> None:
+        self.write("src/Gate/Card.cs", "var a = configuration[key];\n")
+        self.assertIn("src/Gate/Card.cs:1: the name of the setting is not a literal", self.run_script("settings").stdout)
+
+    def test_nested_placeholder(self) -> None:
+        self.write("deploy/trial.env", "CARD_HOST=x\n")
+        self.write("deploy/live.env", "CARD_HOST=x\n")
+        self.assertEqual(self.missing("billing/src/main/java/A.java", '@Value("${card.url:${card.host}}") String u;\n'), set())
+        self.assertEqual(self.missing("billing/src/main/java/A.java", '@Value("${card.url:${card.port}}") String u;\n'), {"card.url"})
+
+
+class FilesTest(Project):
+    """Forms of the files, and what counts as a value."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.write("src/Gate/Card.cs", 'var a = configuration["Card:Url"];\n')
+        self.missing = ("OPS-E1", "src/Gate/Card.cs:1")
+
+    def both(self, suffix: str, text: str, **more) -> list:
+        self.write(f"deploy/trial{suffix}", text)
+        self.write(f"deploy/live{suffix}", text)
+        self.tailor(environments=[{"name": "trial", "files": [f"deploy/trial{suffix}"]},
+                                  {"name": "live", "files": [f"deploy/live{suffix}"], "production": True}], **more)
+        return self.findings()
+
+    def test_an_empty_value_is_none(self) -> None:
+        for value in ("", '""', "# from the vault", "<set by the operator>", "${CARD_URL}"):
+            with self.subTest(value=value):
+                self.assertEqual(self.both(".env", f"Card__Url={value}\n"), [self.missing])
+        self.assertEqual(self.both(".env", "Card__Url=${CARD_ADDRESS}\nCARD_ADDRESS=x\n"), [])
+        self.write("src/Gate/appsettings.json", '{"Card": {"Url": ""}}')
+        self.assertEqual(self.both(".env", ""), [self.missing])
+
+    def test_compose_gives_to_one_service(self) -> None:
+        text = "x-env: &e {Card__Url: x}\nservices:\n  %s:\n    environment:\n      <<: *e\n"
+        self.assertEqual(self.both(".yml", text % "gate"), [])
+        self.assertEqual(self.both(".yml", text % "billing"), [self.missing])
+        self.assertEqual(self.both(".yml", text % "gate-api"), [self.missing])
+        self.assertIn("no container named gate; set `container`", self.run_script("settings").stdout)
+        services = [{**TAILORING["services"][0], "container": "gate-api"}]
+        self.assertEqual(self.both(".yml", text % "gate-api", services=services), [])
+
+    def test_kubernetes_lists_and_dotted_names(self) -> None:
+        self.assertEqual(self.both(".yaml", """\
+            apiVersion: v1
+            kind: List
+            items:
+              - {apiVersion: v1, kind: ConfigMap, data: {Card__Url: x}}
+              - {apiVersion: v1, kind: Secret, stringData: {DB_PASSWORD: zz-1}}
+            """), [("OPS-E2", "deploy/live.yaml:5"), ("OPS-E2", "deploy/trial.yaml:5")])
+        self.assertEqual(self.both(".yaml", """\
+            apiVersion: apps/v1
+            kind: Deployment
+            metadata: {name: gate}
+            spec: {template: {spec: {containers: [{name: app, env: [
+              {name: card.url, value: x},
+              {name: db.password, value: zz-1}]}]}}}
+            """), [("OPS-E2", "deploy/live.yaml:6"), ("OPS-E2", "deploy/trial.yaml:6")])
+
+    def test_spring_documents_and_services_block(self) -> None:
+        self.write("src/Gate/Card.cs", "")
+        self.write("billing/src/main/java/A.java", '@Value("${card.url}") String u;\n')
+        yml = "billing/src/main/resources/application.yml"
+        self.write(yml, "a: b\n---\nspring.config.activate.on-profile: Live\ncard.url: https://x\n")
+        self.assertEqual(self.findings(), [("OPS-E1", "billing/src/main/java/A.java:1")])
+        self.write(yml, "card:\n  url: ${services.billing.url}\nservices:\n  billing: {url: x, password: zz}\n")
+        self.assertEqual(self.findings(), [("OPS-E2", f"{yml}:4")])
+        self.write(yml, "")
+        self.write("billing/src/main/resources/application.properties", "card.url: https://x\n")
+        self.assertEqual(self.findings(), [])
+        self.write("billing/src/main/resources/application-Live.yml", "card.url: ${CARD_ADDRESS}\n")
+        self.assertEqual(self.findings(), [("OPS-E1", "billing/src/main/resources/application-Live.yml:1")])
+
+    def test_secrets_inside_values(self) -> None:
+        self.write("src/Gate/Card.cs", "")
+        bad = ("DB_PASSWORD=${PW:-zz}", "DB=postgres://a:zz@h/d", "Stripe__SecretKey=zz")
+        good = ("DB=postgres://a:${PW}@h/d", "DB=Host=${H};Password=${PW}", "SaveToken=true", "DB_PASSWORD= # vault",
+                "DB_PASSWORD=${PW:?missing}", "DB=postgres://a:$(PW)@h/d")
+        for line in bad:
+            with self.subTest(line=line):
+                self.assertEqual({r for r, _ in self.both(".env", line + "\n")}, {"OPS-E2"})
+        for line in good:
+            with self.subTest(line=line):
+                self.assertEqual(self.both(".env", line + "\n"), [])
+        self.write("billing/src/main/resources/application.yml", "password: ${DB_PASSWORD:zz}\n")
+        self.assertEqual([r for r, _ in self.findings()], ["OPS-E2"])
+
+    def test_an_invalid_file_does_not_print_its_values(self) -> None:
+        self.write("deploy/live.yml", "services:\n  gate:\n    environment:\n      DB_PASSWORD: *zz-Hunter2\n")
+        self.tailor(environments=[{"name": "live", "files": ["deploy/live.yml"]}])
+        self.findings(code=2)
+        self.assertNotIn("zz-", self.run_script("settings").stdout)
+        self.assertIn("line 4", self.run_script("settings").stdout)
+
+    def test_terraform_blocks(self) -> None:
+        self.write("src/Gate/Card.cs", "")
+        self.write("infra/a.tf", 'variable "db_password" {}\nvariable "region" {\n  default = "eu"\n}\n')
+        self.assertEqual(self.findings(), [])
+        self.write("infra/a.tf", 'variable "db_password" { default = "zz-1" }\n')
+        self.write("infra/live.tfvars", 'region = "eu"\ndb_password = "zz-2"\n')
+        self.assertEqual(self.findings(), [("OPS-E2", "infra/a.tf:1"), ("OPS-E2", "infra/live.tfvars:2")])
+
+    def test_where_a_value_leads(self) -> None:
+        self.write("src/Gate/Card.cs", "")
+        same = (("jdbc:sqlserver://db:1433;databaseName=g;user=a", "jdbc:sqlserver://db;databaseName=g;user=b"),
+                ("Server=tcp:db,1433;Database=g", "Server=db;Database=g"),
+                ("AccountName=acme;BlobEndpoint=a", "AccountName=acme;BlobEndpoint=b"), ('"Host=db;Database=g" # shared', "Host=db;Database=g"),
+                ("amqp://u@mq:5672/live", "amqp://v@mq/live"))
+        apart = (("Host=db;Port=5432;Database=g", "Host=db;Port=5433;Database=g"), ("Host=${A};Database=g", "Host=${B};Database=g"),
+                 ("redis://a:6379/0", "redis://a:6379/1"))
+        self.tailor(isolated=["Gate"])
+        for pairs, want in ((same, [("OPS-E3", "deploy/trial.env:1")]), (apart, [])):
+            for one, two in pairs:
+                with self.subTest(one=one):
+                    self.write("deploy/trial.env", f"Gate={one}\n")
+                    self.write("deploy/live.env", f"Gate={two}\n")
+                    self.assertEqual(self.findings(), want)
+
+    def test_only_production_is_kept_apart_and_a_store_overrides(self) -> None:
+        three = [{"name": n, "files": [f"deploy/{n}.env"], "production": n == "live"} for n in ("dev", "trial", "live")]
+        self.write("src/Gate/Card.cs", "")
+        for name, value in (("dev", "a"), ("trial", "a"), ("live", "b")):
+            self.write(f"deploy/{name}.env", f"Gate={value}\n")
+        self.tailor(environments=three, isolated=["Gate"])
+        self.assertEqual(self.findings(), [])
+        self.tailor(environments=[{**e, "production": False} for e in three], isolated=["Gate"])
+        self.findings(code=2)
+        self.write("src/Gate/appsettings.json", '{"Gate": "localhost"}')
+        self.tailor(environments=[{"name": "trial", "store": ["Gate"]}, {"name": "live", "store": ["Gate"], "production": True}],
+                    isolated=["Gate"])
+        self.assertEqual(self.findings(), [])
+
+    def test_store_of_one_service(self) -> None:
+        for services, want in ((["billing"], [self.missing]), (["gate"], [])):
+            store = [{"name": "Card:Url", "services": services}]
+            self.tailor(environments=[{"name": "live", "store": store}])
+            self.assertEqual(self.findings(), want)
+
+    def test_section_boundary_and_lists(self) -> None:
+        self.write("src/Gate/Card.cs", 'services.AddCard(configuration.GetSection("Card"));\n')
+        self.write("deploy/trial.env", "CardReader__Port=1\nCard__Kinds__0=a\nCard__Kinds__1=b\n")
+        self.write("deploy/live.env", "Card__Kinds__0=a\n")
+        self.assertEqual(self.findings(), [])
+
+    def test_optional_and_known(self) -> None:
+        self.tailor(optional=["Card:Url"])
+        self.assertEqual(self.findings(), [])
+        known = {"rule": "OPS-E1", "name": "Card:Url", "in": ["trial", "live"]}
+        self.tailor(known=[known])
+        self.assertEqual(self.findings(code=0), [self.missing])
+        self.assertIn("passed, 1 listed in `known`", self.run_script("settings").stdout)
+        self.tailor(known=[{**known, "in": ["trial"]}])
+        self.assertEqual(self.findings(code=1), [self.missing])
+        self.tailor(known=[{**known, "decision": "ADR-7"}])
+        self.assertIn('waived_by: "ADR-7"', self.run_script("settings").stdout)
+        self.assertIn("verdict: {high: 0,", self.run_script("settings").stdout)
+        self.write("src/Gate/Card.cs", 'var a = configuration["Card:Pin"];\n')
+        self.findings(code=1)
+        self.assertIn("`known` lists OPS-E1 Card:Url, which is no longer found", self.run_script("settings").stdout)
+
+    def test_malformed_tailoring_is_not_run(self) -> None:
+        for environments in ([{"name": "live", "files": [None]}], [{"name": "live", "files": [3]}], [{"name": "live", "files": "a"}],
+                             [{"name": "live", "store": [{"services": ["gate"]}]}]):
+            with self.subTest(environments=environments):
+                self.tailor(environments=environments)
+                self.findings(code=2)
+        self.write("deploy/live.yml", "{{ x }}: 1\nb: &r [*r]\n")
+        self.tailor(environments=[{"name": "live", "files": ["deploy/live.yml"]}], known=["x"])
+        self.findings(code=2)
 
 
 class TableTest(Project):
@@ -247,9 +494,9 @@ class TableTest(Project):
 
 class ChoicesTest(Project):
     COSTS = {"currency": "EUR", "monthly_limit": 100,
-             "lines": [{"item": "containers", "monthly": 60, "basis": "estimate"},
-                       {"item": "database", "monthly": 30, "basis": "list-price", "source": "price page",
-                        "checked_on": __import__("datetime").date(2026, 1, 5)}]}
+             "lines": [{"item": "containers", "environment": ["trial", "live"], "monthly": 60, "basis": "estimate"},
+                       {"item": "database", "environment": "live", "monthly": 30, "basis": "list-price",
+                        "source": "price page", "checked_on": date.today()}]}
 
     def choose(self, costs=None, **changes) -> None:
         choices = {k: {**CHOICE, "option": v} for k, v in OPTIONS.items()}
@@ -263,6 +510,7 @@ class ChoicesTest(Project):
 
     def test_a_choice_left_out_or_incomplete(self) -> None:
         for change in ({"gateway": None}, {"gateway": {"option": "big-proxy"}}, {"gateway": {"option": "none"}},
+                       {"iac": {**CHOICE, "option": "other"}},
                        {"gateway": {"option": "open"}}):
             with self.subTest(change=change):
                 self.choose(**change)
@@ -270,17 +518,30 @@ class ChoicesTest(Project):
         self.choose(gateway={"option": "open", "missing": "who else calls the API"})
         self.assertEqual(self.findings("choices"), [])
         self.assertIn("`gateway` is open", self.run_script("choices").stdout)
+        self.choose(iac={**CHOICE, "option": "other", "product": "OpenTofu"}, environments={
+            "option": "production-only", "decision": "ADR-2", "reopen_when": "a second team"})
+        self.assertEqual(self.findings("choices"), [])
+        self.assertIn("`iac` names a product and no `reference`", self.run_script("choices").stdout)
 
     def test_cost(self) -> None:
         line = self.COSTS["lines"][0]
         for costs in ({"lines": []}, {**self.COSTS, "monthly_limit": 80}, {"lines": [{**line, "monthly": "60"}]},
                       {"lines": [{**line, "monthly": float("nan")}]}, {"lines": [{**line, "basis": "list-price"}]},
-                      {"lines": [{**line, "basis": "guess"}]}):
+                      {"lines": [{**line, "basis": "guess"}]},
+                      {"lines": [{**line, "environment": "live"}]}, {**self.COSTS, "monthly_limit": "250"}):
             with self.subTest(costs=costs):
                 self.choose(costs=costs)
                 self.assertEqual([r for r, _ in self.findings("choices")], ["OPS-E9"])
         self.choose(costs={"lines": [line]})
         self.assertIn("no `monthly_limit`", self.run_script("choices").stdout)
+        self.choose(costs={"lines": [line, {**self.COSTS["lines"][1], "checked_on": date.today() - timedelta(days=200)}]})
+        self.assertIn("read more than 180 days ago", self.run_script("choices").stdout)
+
+    def test_where_is_the_line_of_the_choice(self) -> None:
+        self.choose(gateway={"option": "none"})
+        (_, where), = self.findings("choices")
+        lines = (self.root / ".ops-skills/environments.md").read_text(encoding="utf-8").split("\n")
+        self.assertEqual(lines[int(where.rpartition(":")[2]) - 1], "  gateway:")
 
     def test_no_choices_is_not_run(self) -> None:
         self.findings("choices", code=2)
@@ -290,6 +551,8 @@ class CatalogTest(unittest.TestCase):
     def test_severities_match_the_catalog(self) -> None:
         catalog = (ROOT / "skills/environments/references/rules.md").read_text(encoding="utf-8")
         rows = dict(re.findall(r"^\| (OPS-E\d+) \| (high|medium|low) \|", catalog, re.MULTILINE))
+        sys.path.insert(0, str(SCRIPT.parent))
+        self.addCleanup(sys.path.remove, str(SCRIPT.parent))
         spec = importlib.util.spec_from_file_location("environments", SCRIPT)
         module = importlib.util.module_from_spec(spec)
         sys.modules["environments"] = module
