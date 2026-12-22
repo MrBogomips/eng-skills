@@ -11,6 +11,7 @@ import codecs
 import datetime as dt
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -143,10 +144,11 @@ def read_front_matter(path: Path) -> tuple[dict, dict]:
     """Read the YAML subset the skills write: scalars, flow lists and maps, and one-line list items.
 
     Returns (values, line of each top-level key and of each list item). A line outside the subset stops the reading;
-    under a key, it stops only the script that reads that key. Only a line feed ends a line, as in what a person sees.
+    under a key, it stops only the script that reads that key.
     """
     try:
-        lines = path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n").split("\n")
+        lines = path.read_bytes().decode("utf-8-sig")
+        lines = re.split(r"\r\n|\r|\n", lines)
     except (OSError, UnicodeDecodeError) as exc:
         raise NotRun(f"{path}: not readable ({exc})") from exc
     if lines[0].rstrip() != "---":
@@ -166,11 +168,10 @@ def read_front_matter(path: Path) -> tuple[dict, dict]:
             where[(current, len(values[current]) - 1)] = number
             continue
         if line.startswith((" ", "\t")):
+            if last is None:
+                raise NotRun(f"{path}:{number}: line not understood: {raw.strip()}")
             reason = Unreadable(f"{path}:{number}: line not understood: {raw.strip()}")
-            if current:
-                values[current].append(reason)
-            elif last:
-                values[last] = reason
+            values[last] = [*values[last], reason] if current else reason
             continue
         match = re.match(r"^([A-Za-z_][\w-]*):(.*)$", line)
         if not match:
@@ -251,7 +252,7 @@ def named(tail: Tailoring, key: str, name: str, needs: tuple = ()) -> dict:
 
 def paths(entry: dict, key: str) -> list[str]:
     value = entry.get(key)
-    return [str(p) for p in value] if isinstance(value, list) else [str(value)] if value else []
+    return [str(p) for p in (value if isinstance(value, list) else [value]) if p]
 
 
 def inside(root: Path, label: str) -> bool:
@@ -259,7 +260,7 @@ def inside(root: Path, label: str) -> bool:
     try:
         path = (root / label).resolve()
         return root in path.parents and path.is_file()
-    except (OSError, ValueError):       # not something a path can be
+    except (OSError, RuntimeError, ValueError):       # not something a path can be
         return False
 
 
@@ -292,15 +293,38 @@ def find_decision(folder: Path, identifier: str) -> dict | None:
 
 
 def decision_problem(root: Path, folder: str, identifier: str, rule: str) -> str | None:
-    """Why a decision waives nothing for a rule, or None when a person accepted it and it lists the rule."""
+    """Why a decision waives nothing for a rule, or None when a person accepted it, it lists the rule and it still holds."""
     decision = find_decision(root / folder, identifier)
     if decision is None:
-        return f"decision {identifier} not found in {folder}"
+        return f"decision {identifier} not found in {folder}{_unreadable_decision(root / folder, identifier)}"
     if str(decision.get("status")).lower() != "accepted":
         return f"decision {identifier} is {decision.get('status')}, not accepted"
     if not isinstance(decision.get("realizes"), list):
         return f"realizes of decision {identifier} is not a list (write realizes: [{rule}])"
-    return None if rule in decision["realizes"] else f"decision {identifier} does not list {rule} in realizes"
+    if rule not in decision["realizes"]:
+        return f"decision {identifier} does not list {rule} in realizes"
+    return _past(identifier, decision["until"]) if decision.get("until") is not None else None
+
+
+def _past(identifier: str, until) -> str | None:
+    """Why a decision with an `until` no longer holds."""
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(until)):
+            raise ValueError
+        return f"decision {identifier} held until {until}" if dt.date.fromisoformat(until) < dt.date.today() else None
+    except ValueError:
+        return f"until of decision {identifier} is {until or 'empty'}, not a date such as 2030-01-31"
+
+
+def _unreadable_decision(folder: Path, identifier: str) -> str:
+    """The first file that names the decision and could not be read, with the reason."""
+    for path in sorted(folder.glob("**/*.md")):
+        try:
+            read_front_matter(path)
+        except NotRun as exc:
+            if path.is_file() and identifier in read_source(path):
+                return f"; not readable: {exc}"
+    return ""
 
 
 def apply_exceptions(root: Path, tail: Tailoring, findings: list[Finding], rules: list[str]) -> list[Finding]:
@@ -342,9 +366,9 @@ def exceptions_without_effect(root: Path, tail: Tailoring, rules: list[str]) -> 
 # ---------------------------------------------------------------------------- reading the project
 
 def _skipped(folder: Path, siblings: list) -> bool:
-    """Tool folders, hidden ones, build output and other checkouts of the repository (worktrees)."""
+    """Tool folders, build output and other checkouts of the repository (worktrees)."""
     name, git = folder.name, folder / ".git"
-    if name.startswith(".") or name in TOOL_DIRS or git.is_dir():
+    if name == ".git" or name in TOOL_DIRS or git.is_dir():
         return True
     if git.is_file() and "/worktrees/" in read_source(git).replace("\\", "/"):
         return True
@@ -352,55 +376,93 @@ def _skipped(folder: Path, siblings: list) -> bool:
 
 
 def git_files(root: Path) -> list[str] | None:
-    """Every file git tracks or would add, relative to the root. None when git cannot say, or knows nothing here."""
+    """Every file git tracks or would add, submodules included, relative to the root. None where git lists nothing."""
     try:
-        out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                             capture_output=True, check=True).stdout
-    except (OSError, subprocess.CalledProcessError):
+        done = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"], capture_output=True)
+        problem = done.stderr.decode("utf-8", "replace") if done.returncode else ""
+    except OSError as exc:
+        problem = str(exc)
+    if problem:
+        if any((folder / ".git").exists() for folder in (root, *root.parents)):
+            raise NotRun(f"git cannot list the files of this checkout: {problem.strip()}")
         return None
-    names = {n for n in os.fsdecode(out).split("\0") if n and not n.endswith("/")}     # a slash ends another checkout
-    return sorted(n for n in names if (root / n).is_symlink() or (root / n).is_file()) or None
+    out = []
+    for name in {n for n in os.fsdecode(done.stdout).split("\0") if n and not n.endswith("/")}:     # a slash ends another checkout
+        path = root / name
+        if path.is_symlink() or path.is_file():
+            out.append(name)
+        elif (path / ".git").exists():
+            out += [f"{name}/{inner}" for inner in git_files(path) or []]
+    return out or None
 
 
 def _found_by_walking(root: Path) -> list[str]:
     out = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames.sort()
         links = [d for d in dirnames if (Path(dirpath) / d).is_symlink()]
         dirnames[:] = [d for d in dirnames if d not in links and not _skipped(Path(dirpath) / d, filenames)]
         out += [(Path(dirpath) / name).relative_to(root).as_posix() for name in filenames + links]
-    return sorted(out)
+    return out
 
 
 def project_files(root: Path) -> list[str]:
-    """The files of the project, links included. In a git checkout no folder is skipped for its name: a build reads it all."""
-    return git_files(root) or _found_by_walking(root)
+    """The files of the project, links included, those of a folder before its subfolders.
+
+    In a git checkout no folder is skipped for its name: a build reads it all.
+    """
+    return sorted(git_files(root) or _found_by_walking(root), key=lambda n: [(1, d) for d in n.split("/")[:-1]] + [(0, n)])
 
 
-def walk(root: Path, suffixes: tuple) -> Iterator[tuple[str, Path]]:
+def files_note(root: Path) -> str:
+    """What `project_files` leaves out here, for "Not covered"."""
+    return ("files git ignores, and other repositories inside this one that are not submodules" if git_files(root) else
+            "tool folders and build output, left out by their name because git lists no file here")
+
+
+def link_target(root: Path, name: str) -> tuple[Path | None, str | None]:
+    """Where a link leads, and the same as a path of the project when it is inside it. (None, None) when it leads nowhere."""
+    try:
+        target = (root / name).resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None, None
+    return target, target.relative_to(root).as_posix() if target == root or root in target.parents else None
+
+
+def unread_link(name: str) -> NotRun:
+    return NotRun(f"{name} is a symbolic link to something this check does not read: put the files themselves in the project")
+
+
+def walk(root: Path, suffixes: tuple, strict: bool = True) -> Iterator[tuple[str, Path]]:
     """Files with one of the suffixes, as (path relative to the root, path), in a stable order, hidden folders left out.
 
-    A link is not followed. It stops the reading when what it leads to is not read on its own: a build would follow it.
+    A link to a file of the project is read as that file. When `strict`, a link stops the reading if files with these
+    suffixes are behind it and are not read on their own: a build would follow it.
     """
-    listed = project_files(root)
-    names = [n for n in listed if not any(part.startswith(".") for part in n.split("/")[:-1])]
+    root = root.resolve()
+    names = [n for n in project_files(root) if not any(part.startswith(".") for part in n.split("/")[:-1])]
     read = {n for n in names if n.endswith(suffixes) and not (root / n).is_symlink()}
     for name in names:
-        path = root / name
-        if not path.is_symlink():
-            if name in read:
-                yield name, path
-            continue
-        target = path.resolve()
-        inside_root = root.resolve() in target.parents
-        label = target.relative_to(root.resolve()).as_posix() if inside_root else ""
-        if target.is_dir():
-            hidden = any(part.startswith(".") for part in label.split("/"))
-            unread = not inside_root or hidden
-        else:
-            unread = name.endswith(suffixes) and label not in read
-        if unread:
-            raise NotRun(f"{name} is a symbolic link to something this check does not read: put the file itself in the project")
+        if name in read:
+            yield name, root / name
+        elif (root / name).is_symlink():
+            target, label = link_target(root, name)
+            if target is None or posixpath.basename(name).startswith(".") or posixpath.basename(name) in TOOL_DIRS:
+                continue
+            if target.is_file():
+                if name.endswith(suffixes) and label not in read:
+                    if label is not None:
+                        yield name, root / name
+                    elif strict:
+                        raise unread_link(name)
+            elif strict and _hides(target, label, suffixes, read):
+                raise unread_link(name)
+
+
+def _hides(folder: Path, label: str | None, suffixes: tuple, read: set) -> bool:
+    """Whether a linked folder holds files with these suffixes, and none of them is read."""
+    if label is not None and any(label == "." or name.startswith(label + "/") for name in read):
+        return False
+    return any(name.endswith(suffixes) for _, _, names in os.walk(folder) for name in names)
 
 
 ENCODINGS = ((codecs.BOM_UTF8, "utf-8-sig"), (codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"),
@@ -409,7 +471,10 @@ ENCODINGS = ((codecs.BOM_UTF8, "utf-8-sig"), (codecs.BOM_UTF32_LE, "utf-32"), (c
 
 def read_source(path: Path) -> str:
     """The text of a file as a compiler reads it: in the encoding its first bytes declare, UTF-8 otherwise."""
-    data = path.read_bytes()
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise NotRun(f"{path}: not readable ({exc.strerror})") from exc
     encoding = next((name for mark, name in ENCODINGS if data.startswith(mark)), None)
     if encoding is None:
         data, encoding = data.replace(b"\0", b""), "utf-8"       # UTF-16 without a mark, read well enough to find words

@@ -36,7 +36,8 @@ keys you do not know. If the file is missing, a survey and a review go on withou
 end; section 2 proposes it from [assets/threat-modeling.md](assets/threat-modeling.md) with what the code shows, and
 asks the person, in one message with a recommendation for each, only for what it does not show. When nobody can answer,
 go on with the recommendation, write it under "To confirm" in the file and list it in your reply. Then run `config`: it
-fails on a malformed value, and lists what nobody chose yet.
+fails on a value the checks cannot use, and lists what nobody chose yet. Whether the files and folders exist, the checks
+say.
 
 The tailoring chooses variants; it never waives a rule. In a repository with several services, each has its own
 tailoring and model. Run from the repository's root with `--tailoring services/<name>/.sec-skills/threat-modeling.md`,
@@ -128,6 +129,7 @@ sentence, say that a threat model or a review is what judges it.
 
 Accepting a threat, leaving out a class of findings that a document, an issue or the person has raised (name the
 decision in its `why`), and every exception are decisions. Offer to record each as proposed in the decision register of
-an installed plugin that keeps one (for example with an ADR skill); without one, propose a file in `decisions_dir` with the fields that [references/checks.md](references/checks.md) lists,
-with `status: proposed`. A person accepts it, never this skill. Once they have said so, record it: the decision's status
-first, with who accepted in `deciders`, then the threat as `accepted` with the decision's `id`.
+an installed plugin that keeps one (for example with an ADR skill); without one, propose a file in `decisions_dir` with
+the fields that [references/checks.md](references/checks.md) lists, with `status: proposed`. A person accepts it, never
+this skill. Once they have said so, record it: the decision's status first, with who accepted in `deciders`, then the
+threat as `accepted` with the decision's `id`.

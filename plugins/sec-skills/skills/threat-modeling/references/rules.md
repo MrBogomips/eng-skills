@@ -3,7 +3,7 @@
 Rules of the `threat-modeling` skill, prefix `SEC-T`. Each rule has a stable identifier and a fixed severity: a review
 or a check cites them and never changes the severity. The tailoring chooses a rule's variant; it never waives a rule.
 An exception is an entry of the tailoring's `exceptions`: it names one subject and an accepted decision whose `realizes`
-lists the rule.
+lists the rule. SEC-T2 takes none: a threat is accepted in the model.
 
 Contents: SEC-T1 model current · SEC-T2 threats handled · SEC-T3 what an agent reads · SEC-T4 findings left out.
 
@@ -19,8 +19,8 @@ Every way outside data gets in is in the model, and the model is read again when
   text an agent opens on its own, the results of its tools and the descriptions of tools others wrote, text stored
   earlier and read back, what another agent says, and input to agents that work on the repository, such as one that
   reads issues in CI.
-- **Does not apply to:** settings and code that only the project's own people can change; the build's packages, which
-  `supply-chain` covers.
+- **Does not apply to:** settings and code that only the project's own people can change; the build's packages, a
+  subject of `supply-chain`.
 - **What counts as outside:** what someone who is not trusted with the result can write or influence. A valid signature
   says who posted a message, not who wrote what is in it: the model says both, in `verified` and `unverified`.
 - **What is a finding:** a way in that the model does not have; a boundary described otherwise than the code; a file
@@ -34,7 +34,8 @@ Every way outside data gets in is in the model, and the model is read again when
 Every threat is stopped by an invariant the code enforces and a test proves, or accepted by a person in a decision.
 
 - **Applies to:** every threat of the model, and every "always" or "never" it states.
-- **Does not apply to:** a threat that belongs to another system, when the model names that system and what it promises.
+- **Does not apply to:** a threat that belongs to another system: the text of the model names it under "Not looked at",
+  with that system and what it promises, and `threats` leaves it out.
 - **What counts:** the code refuses, on every path that reaches the same data or action, and a test fails when the
   refusal is taken away. A sentence in a document, a check on the client, or a limit the other side is asked to respect
   is not enforcement. A control outside the repository, such as a gateway, counts when a decision or its own

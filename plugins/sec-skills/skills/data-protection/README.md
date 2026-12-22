@@ -91,4 +91,4 @@ elsewhere.
 ## Related skills
 
 - **Pairs with**: [`access-control`](../access-control/README.md): who may call each operation, personal data included.
-- **Pairs with**: [`threat-modeling`](../threat-modeling/README.md): what could go wrong where outside data gets in.
+- **Pairs with**: [`threat-modeling`](../threat-modeling/README.md): the model this review reads first, when the project has one.

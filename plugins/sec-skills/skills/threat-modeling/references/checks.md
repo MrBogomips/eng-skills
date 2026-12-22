@@ -34,7 +34,8 @@ carries the decision in `waived_by` and does not fail the check.
   add.
 - **`threats-handled`** reads each threat. An open one does not fail the check: every report names it under "Not
   covered", first. A controlled one names invariants, and each invariant names the code that enforces it and a test, in
-  files that exist. An accepted one names a decision as in "Decisions" below. A class of findings left out has a reason.
+  two files that exist. An accepted one names a decision as in "Decisions" below. A class of findings left out has a
+  reason.
 
 `seen` records files: `python3 .sec-skills/scripts/threat_modeling.py seen --file <path> [<path> ...]`. It says that the
 model was read against them, so run it after doing that, and name only the files you read. Named on a file that is gone,
@@ -45,20 +46,21 @@ merge or a rebase with a conflict there, read the files in conflict and run `see
 A mark is plain text, searched in the whole file, comments included. A way in whose code holds no mark is not seen: add
 a mark, or name the file in `watch`. In a pattern, `*` stays in one folder and `**` crosses them. Hidden folders outside
 `source` are read when a pattern names them, such as `.github/workflows/*.yml`. The files are those git tracks or would
-add, whatever their folder is called; a symbolic link to something else stops the check. `marks` may be empty for a
-project that has none, such as one whose only way in is a workflow: `watch` then says what to follow.
+add, submodules included, whatever their folder is called; without git, tool folders and build output are left out. A
+symbolic link stands for the files of the project it leads to, and stops the check when it leads elsewhere. `marks` may
+be empty for a project that has none, such as one whose only way in is a workflow: `watch` then says what to follow.
 
 ## The model
 
-A Markdown file whose front matter holds these keys, one entry per line; a key no check reads is named in the report.
-Identifiers are not used again when an entry goes away. A value with a comma, a colon, a bracket, a brace or a `#` goes
-between double quotes.
+A Markdown file whose front matter holds these keys, one entry per line; a key no check reads is named in the report,
+also inside an entry. Identifiers are not used again when an entry goes away. A value with a comma, a colon, a bracket,
+a brace or a `#` goes between double quotes.
 
 | Key | Entry | What to write |
 |-----|-------|---------------|
-| `boundaries` | `{id: B1, boundary: booking site to service, verified: the site's key, unverified: "the guest's name, dates and wishes", agent_reads: true, enters: src/Hooks/BookingHook.cs}` | one per way in. `verified`: what is checked, and what it proves. `unverified`: what comes in all the same. `agent_reads`: whether a language model gets it. `enters`: one path or a list |
+| `boundaries` | `{id: B1, boundary: booking site to service, verified: the site's key, unverified: "the guest's name, dates and wishes", agent_reads: true, enters: src/Hooks/BookingHook.cs}` | one per way in. `verified`: what is checked, and what it proves, or `nothing`. `unverified`: what comes in all the same. `agent_reads`: whether a language model gets it. `enters`: one path or a list |
 | `threats` | `{id: T1, boundary: B1, threat: a stranger posts bookings, severity: high, status: controlled, invariants: [I1], decision: null}` | one sentence: who does what, with which harm. `severity`: `high`, `medium` or `low`, no other word. `status`: `open`, `controlled` (by `invariants`) or `accepted` (by `decision`) |
-| `invariants` | `{id: I1, invariant: no booking is stored without a valid key, enforced_by: src/Hooks/HookKey.cs, tested_by: tests/HookKeyTests.cs}` | what holds always. `enforced_by`, `tested_by`: one path or a list. An open threat may name an invariant still to be written, with both `null`. Name every invariant in a threat: `threats-handled` does not read the others |
+| `invariants` | `{id: I1, invariant: no booking is stored without a valid key, enforced_by: src/Hooks/HookKey.cs, tested_by: tests/HookKeyTests.cs}` | what holds always. `enforced_by`, `tested_by`: one path or a list. An open threat may name an invariant still to be written, with both `null`. `threats-handled` reads only the invariants of controlled threats |
 | `finding_classes` | `{class: guest text reaches a tool, report: true, why: the agent changes bookings}` | what reviewers look for here, and with `report: false` what they leave out; `why` is then required |
 
 ## Decisions
@@ -69,12 +71,13 @@ An accepted threat names a decision by its `id`: a Markdown file under `decision
 - `realizes: [SEC-T2]`, and `accepts: [T3]`, the threats it accepts by identifier: a decision about one does not cover
   another;
 - `deciders`: who takes the risk;
-- `until: 2030-01-31`, when the acceptance ends: after that day the threat fails the check.
+- `until: 2030-01-31`, optional: the last day it holds. The day after, the threat fails the check.
 
 An ADR with these keys counts, and so does a file written by hand.
 
 An exception to another rule is `{rule: SEC-T1, subject: src/Legacy/Import.cs, decision: "0012"}` in the tailoring, with
-the first name in the finding as its subject, and an accepted decision that lists the rule in `realizes`. For SEC-T3,
-which no check reads, the subject is the agent's action, such as the tool's name, and the reviewer applies it. A threat
-is never accepted through an exception: reviewers read the model, and would see it open. The checks read the status and
-not who wrote it: required owners on that folder do the rest.
+the first name in the finding as its subject, and an accepted decision that lists the rule in `realizes`; `until` holds
+here too, `accepts` and `deciders` are not read. For SEC-T3, which no check reads, the subject is the agent's action,
+such as the tool's name, and the reviewer applies it. SEC-T2 takes no exception, for a threat or an invariant: reviewers
+read the model, and would not see it. The checks read the status and not who wrote it: required owners on that folder do
+the rest.

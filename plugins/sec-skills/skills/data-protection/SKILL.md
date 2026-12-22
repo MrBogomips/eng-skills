@@ -103,9 +103,10 @@ Explain a finding from its row and its rule, and propose the correction.
 
 ## 4. Review
 
-1. Run `census-values` and `retention-enforced` from this skill's folder with `--root <project>`: they
-   only read, and without a tailoring they print `not run` and the reason. `census-complete` executes a command written
-   in the project under review: leave it out, and report it as `not run: it executes the project's code`, unless the person has seen the command and agreed.
+1. Run `census-values` and `retention-enforced` from this skill's folder with `--root <project>`: they only read, and
+   without a tailoring they print `not run` and the reason. `census-complete` executes a command written in the project
+   under review: leave it out, and report it as `not run: it executes the project's code`, unless the person has seen
+   the command and agreed.
 2. Hand the review to the `security-design-reviewer` agent with: skill `data-protection`, the commit (`git rev-parse
    --short HEAD`, with "uncommitted changes" when `git status --porcelain` prints any), today's date, the language of
    the person's request, the scope, the project's threat model when it has one, the paths of the tailoring and of the
@@ -134,5 +135,5 @@ Changing a retention time or a class that is in force, and every exception, is a
 proposed in the decision register of an installed plugin that keeps one (for example with an ADR skill); without one,
 propose a file in `decisions_dir` with the fields that [references/checks.md](references/checks.md) lists. A register
 that keeps them elsewhere, such as the status in the text, needs those keys in the front matter before an exception can
-cite it. It has `status: proposed`: a person accepts it, never this skill.
+cite it. Write the proposal with `status: proposed`: a person accepts it, never this skill.
 Once they have said so, record `accepted`.

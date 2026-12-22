@@ -4,25 +4,29 @@ summary: Writes and keeps a product's threat model in one committed file that re
 
 # threat-modeling
 
-The threat model is one file: where outside data gets in, what could go wrong, which invariant in the code stops it,
-which risks somebody accepted, and what reviewers should report. A check fails when a new way in appears, or when the
-code at a known one changes and nobody read the model again.
+The skill keeps a product's threat model in one file: where outside data gets in, text an AI agent reads included, what
+could go wrong, which invariant in the code stops it and which risks were accepted. A check fails when a new way in
+appears, or when a file the model depends on changes and nobody read the model again.
+
+It also reviews code against the model, and lists what comes in without judging it.
 
 ## Why
 
-A capable model finds the threats of a service when asked, text injected into an agent included. Each time, though, the
-file has another shape, other states and another checker, usually one that fails at every edit until people stop
-reading it. A risk marked as accepted names nobody, and asked only what comes in, it starts proposing fixes. The skill
-fixes the form, ships a check that watches only the files that matter, and ties each threat to code and a test, or to a
-decision a person accepted.
+A capable model finds the threats of a service when asked. Each time, though, the file has another shape and another
+checker, one that fails at any edit in the source. A review does not notice that an accepted risk names nobody, and asked
+only what comes in, it starts proposing fixes. The skill fixes the form and ships a check that watches only the files the
+model depends on. A threat is stopped by code and a test, accepted by a person, or open and said so.
+
+The plugin's reviewer reads the model in every review, of permissions and personal data too.
 
 ## How
 
-- **A prompt is not a control.** A limit written in an agent's instructions leaves its threat open until code enforces
-  it.
-- **Accepting is for people.** The skill proposes the decision and leaves the threat open.
-- **An open threat does not fail a check.** Every report names it first: a check that failed on it would teach people to
-  leave threats out. What fails is a threat said to be stopped or accepted with nothing behind it.
+- **Accepting is for people.** The skill proposes the decision and leaves the threat open. The check reads who accepted
+  it, not who wrote the file: require owners for the model, the settings, the scripts and the decisions.
+- **An open threat does not fail a check, and a review reports it as high.** Every check report names it first: failing
+  on it would teach people to leave threats out. What fails is a threat said to be stopped or accepted with nothing
+  behind it, and a class of findings left out without a reason.
+- **Any edit to a watched file asks for a reading**, a comment included: read the change, then record the file.
 - **The file lists open weaknesses.** Decide who may read it before committing it to a repository outsiders can see.
 - **Reviews need the plugin's agent**, `security-design-reviewer`: install the whole plugin.
 
@@ -36,7 +40,8 @@ is our threat model still right?
 what does this service take in from outside, and what does it do with it?
 ```
 
-Run a check from the project root:
+The first run writes the model, the settings and a copy of the scripts in the project. A threat model you already have
+is moved into this form once you agree. After that, run a check from the project root:
 
 ```sh
 python3 .sec-skills/scripts/threat_modeling.py check model-current
@@ -52,8 +57,9 @@ python3 .sec-skills/scripts/threat_modeling.py seen --file src/Hooks/BookingHook
 
 - **Settings**: `.sec-skills/threat-modeling.md` (see Configuration).
 - **Threat model**: `docs/security/threat-model.md` by default. Its front matter holds the entries the checks read; the
-  text below it is for people. A line in the project's `AGENTS.md` sends reviewers to it.
-- **Fingerprints**: `.sec-skills/threat-modeling.seen`, the files the model was read against, written by `seen`.
+  text below it is for people. The skill proposes a line for the project's `AGENTS.md` that sends reviewers to it.
+- **Fingerprints**: a `.seen` file beside the settings, `.sec-skills/threat-modeling.seen` by default: the files the
+  model was read against, written by `seen`.
 - **Checks**, run from the project's own copy of the scripts, `.sec-skills/scripts/`: `model-current` and
   `threats-handled`. Each exits with 0 (no findings), 1 (failed) or 2 (not run).
 - **Review report**: findings with severity, rule, `path:line` and correction, accepted risks, decisions needed,
@@ -63,22 +69,24 @@ python3 .sec-skills/scripts/threat_modeling.py seen --file src/Hooks/BookingHook
 ## Requirements
 
 - A model of Sonnet class or above.
-- Python 3.9 or later, and git.
+- Python 3.9 or later. In a git checkout, git too.
 - Any language: the settings start from lists of marks for ASP.NET Core and Spring; for another stack the skill proposes
   one.
 
 ## Configuration
 
-`.sec-skills/threat-modeling.md`, created on first use; a line in the project's `AGENTS.md` can move it.
+`.sec-skills/threat-modeling.md`, created on first use. A line in the project's `AGENTS.md` can move it: then pass
+`--tailoring <file>` to every command, in CI too. A repository with several services has one file per service, used the
+same way from the repository's root.
 
-| Key | Default | Meaning |
+| Key | In the template | Meaning |
 |---|---|---|
 | `model` | `docs/security/threat-model.md` | where the threat model is |
 | `source` | `src` | folders searched for ways in |
-| `marks` | by stack | text that shows a way in, such as `.MapPost(` or `@RestController` |
-| `watch` | empty | files or patterns to add: agent tools and prompts, startup code, workflows |
+| `marks` | empty, with lists to copy | text that shows a way in, such as `.MapPost(` or `@RestController` |
+| `watch` | empty | files or patterns to add: agent tools and prompts, startup code, workflows; needed when an agent reads outside data, or `marks` is empty |
 | `decisions_dir` | `docs/adr` | where the project's decisions are |
-| `exceptions` | empty | accepted decisions that waive a rule for one file, class or agent action |
+| `exceptions` | empty | accepted decisions that waive a rule for one file, class or agent action; never for a threat, which is accepted in the model |
 
 ## Limitations
 
@@ -91,5 +99,5 @@ python3 .sec-skills/scripts/threat_modeling.py seen --file src/Hooks/BookingHook
 
 ## Related skills
 
-- **Pairs with**: [`access-control`](../access-control/README.md): who may call each operation.
-- **Pairs with**: [`data-protection`](../data-protection/README.md): the personal data at stake.
+- **Pairs with**: [`access-control`](../access-control/README.md): who may call each operation; its review reads this model.
+- **Pairs with**: [`data-protection`](../data-protection/README.md): the personal data at stake; its review reads this model.

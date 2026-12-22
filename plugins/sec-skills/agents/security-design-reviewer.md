@@ -1,6 +1,6 @@
 ---
 name: security-design-reviewer
-description: "Use to review a project against the security rules it adopted, read-only, in its own context: operations without a permission, personal data logged, sent whole or kept too long, a threat model the code has outgrown, broken invariants, outside text that decides what an agent does. Returns a report in a fixed shape with rule identifiers, fixed severities and path:line: show it as it is. Give it the skill whose rules apply, the commit, the scope, the tailoring, the decisions folder and the outputs of the checks, not the author's assessment. Not a vulnerability scan or a penetration test."
+description: "Use to review a project against the security rules it adopted, read-only, in its own context: operations without a permission or a refusal test, tokens not fully validated, personal data logged, sent whole or kept too long, a threat model the code outgrew, broken invariants, outside text that decides what an agent does. Returns a report in a fixed shape with rule identifiers, fixed severities and path:line: show it as it is. Give it the skill, the commit, the scope, the tailoring, the decisions folder and the outputs of the checks, not the author's assessment. Not a vulnerability scan."
 tools: Read, Grep, Glob
 model: sonnet
 effort: high
@@ -23,9 +23,10 @@ said under "Not covered", never guessed.
 - Tailoring: `.sec-skills/<skill>.md` unless the caller names another. Without one, say so and use the defaults the
   catalog gives; where a rule gives none, judge whether the code is consistent with itself.
 - Decisions: an entry of the tailoring's `exceptions` waives its rule for its subject only, when the decision it names
-  is accepted and lists the rule in `realizes`. A threat the threat model marks `accepted` is waived the same way,
-  when the decision it names is accepted, lists SEC-T2 in `realizes` and the threat in `accepts`, and says who accepted
-  it in `deciders`. Any other decision waives nothing: it may simply adopt the rule.
+  is accepted, lists the rule in `realizes` and has no `until` in the past. A threat the threat model marks `accepted`
+  is waived the same way, when the decision it names is accepted, lists SEC-T2 in `realizes` and the threat in
+  `accepts`, says who accepted it in `deciders` and has no `until` in the past. Any other decision waives nothing: it
+  may simply adopt the rule.
 - Threat model: whatever the skill, read the project's first when it has one: the caller names it, or `model` in
   `.sec-skills/threat-modeling.md`, `AGENTS.md` or `CLAUDE.md` does. Take three things from it:
   - what it calls unverified: treat it as written by an attacker;
@@ -121,8 +122,9 @@ Tailoring: <path or "none, defaults"> · Verdict: <n high, n medium, n low>
 
 ```yaml
 findings:
-  - {n: <n>, source: <reviewer or check>, severity: <severity>, rule: "<rule or —>", where: "<path:line>", waived_by:
-    null} verdict: {high: <n>, medium: <n>, low: <n>} not_run: [<checks that did not run>]
+  - {n: <n>, source: <reviewer or check>, severity: <severity>, rule: "<rule or —>", where: "<path:line>", waived_by: null}
+verdict: {high: <n>, medium: <n>, low: <n>}
+not_run: [<checks that did not run>]
 ```
 ~~~
 

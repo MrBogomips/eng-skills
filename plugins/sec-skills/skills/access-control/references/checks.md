@@ -56,9 +56,10 @@ These are findings of `declared-permissions`, never silence:
 A gRPC service, a hub or a GraphQL endpoint is one operation, with the attributes of its class. A method in it marked
 `[AllowAnonymous]` is a finding; what the other methods declare is not read, and the report says so.
 
-Build output is skipped beside the build file that writes it (`bin` and `obj` beside a `.csproj`, `target` beside a
-`pom.xml`, `build` and `out` beside a Gradle file), as are hidden and tool folders. A folder in `source_dirs` or
-`test_dirs` that does not exist stops the checks.
+The files are those git tracks or would add, submodules included, except in hidden folders. Without git, tool folders
+and build output (`bin` and `obj` beside a `.csproj`, `target` beside a `pom.xml`, `build` and `out` beside a Gradle
+file) are skipped by name. A symbolic link to source files outside the project stops the checks. A folder in
+`source_dirs` or `test_dirs` that does not exist stops the checks.
 
 What the script cannot recognize is
 under "Not covered": a test that walks the framework's own list of endpoints sees that part, and is worth having
@@ -81,8 +82,9 @@ beside these checks.
 ## Decisions an exception can name
 
 A Markdown file under `decisions_dir` with a front matter that holds `id` (as `exceptions` writes it), `status` and
-`realizes`, a list that contains the rule. A proposal has `status: proposed` and waives nothing: write `accepted` only
-after a person has accepted it. An ADR has these keys; a file written by hand counts the same.
+`realizes`, a list that contains the rule. After the day in `until`, when it has one, it waives nothing. A proposal has
+`status: proposed` and waives nothing: write `accepted` only after a person has accepted it. An ADR has these keys; a
+file written by hand counts the same.
 
 ## Two services in one repository
 

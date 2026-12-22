@@ -40,8 +40,28 @@ class FilesTest(unittest.TestCase):
         self.assertEqual(self.names(), ["src/A.cs"])
         self.write("notes/C.txt")
         (self.root / "src/C.cs").symlink_to(self.root / "notes/C.txt")
-        with self.assertRaisesRegex(NotRun, "src/C.cs is a symbolic link"):
-            self.names()
+        self.assertEqual(self.names(), ["src/A.cs", "src/C.cs"])
+        with tempfile.TemporaryDirectory() as outside:
+            (self.root / "docs").symlink_to(outside)
+            self.assertEqual(self.names(), ["src/A.cs", "src/C.cs"])
+            (Path(outside) / "D.cs").write_text("x")
+            with self.assertRaisesRegex(NotRun, "docs is a symbolic link"):
+                self.names()
+            (self.root / "docs").rename(self.root / "node_modules")
+            self.assertEqual(self.names(), ["src/A.cs", "src/C.cs"])
+
+    def test_a_submodule_is_read_and_another_checkout_is_not(self):
+        for folder in (self.root, self.root / "sub", self.root / "other"):
+            self.write(f"{folder.name if folder != self.root else '.'}/A.cs")
+            for command in (["init", "-q"], ["add", "A.cs"], ["-c", "user.name=a", "-c", "user.email=a@example.com", "commit", "-qm", "a"]):
+                subprocess.run(["git", "-C", str(folder), *command], check=True)
+        subprocess.run(["git", "-C", str(self.root), "add", "sub"], check=True, capture_output=True)
+        self.assertEqual(self.names(), ["A.cs", "sub/A.cs"])
+
+    def test_the_files_of_a_folder_come_before_its_subfolders(self):
+        for name in ("src/b/A.cs", "src/Z.cs", "src/a/B.cs"):
+            self.write(name)
+        self.assertEqual(self.names(), ["src/Z.cs", "src/a/B.cs", "src/b/A.cs"])
 
     def test_the_encoding_is_the_one_the_first_bytes_declare(self):
         for encoding in ("utf-8", "utf-8-sig", "utf-16", "utf-32", "utf-16-le"):

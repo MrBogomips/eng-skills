@@ -11,9 +11,9 @@ threat modeling and supply chain, with checks that run in the project's own CI a
 
 A capable model finds most access control and personal data defects when asked, but each review has its own sections and
 scale, and each setup writes its own checker. What still goes in unseen is a permission nobody tests, a change in who
-holds one, a field about people nobody classified, a new way in the threat model
-never heard of, or a package from a new source. These skills give fixed rules and
-severities, small scripts the project runs in CI without the plugin, and reports that open with what they do not cover.
+holds one, a field about people nobody classified, a new way in the threat model never heard of, or a package from a new
+source. These skills give fixed rules and severities, small scripts the project runs in CI without the plugin, and
+reports that open with what they do not cover.
 
 ## Included components
 
@@ -38,8 +38,8 @@ severities, small scripts the project runs in CI without the plugin, and reports
 /plugin install sec-skills@mrbogomips
 ```
 
-Install the whole plugin: every skill but `supply-chain` hands its reviews to the `security-design-reviewer`
-agent.
+Install the whole plugin: every skill but `supply-chain` hands its reviews to the
+`security-design-reviewer` agent.
 
 ## Quick start
 
@@ -54,12 +54,15 @@ section on what the survey does not cover. Nothing in the project changes.
 
 - Python 3.9 or later for the bundled scripts (standard library only). They use no network of their own.
 - A model of Sonnet class or above.
-- A .NET project, or a Spring project in Java; each skill's README says which stacks it reads and what works elsewhere.
+- `access-control` reads .NET and Spring projects, `supply-chain` .NET ones; `threat-modeling` works on any stack, and
+  `data-protection` on any data layer with a test you adapt. Each skill's README says more.
 
 ## Configuration
 
 Each skill keeps its settings in `.sec-skills/<skill>.md` at the project root, in the YAML front matter, and its scripts
-in `.sec-skills/scripts/`, so CI does not need the plugin.
+in `.sec-skills/scripts/`, so CI does not need the plugin. Every skill but `supply-chain` can keep its settings elsewhere,
+where a line of the project's `AGENTS.md` says. These three skills share a script: after an update of the plugin, let the
+skill copy the scripts of all of them again, because scripts of different releases answer `not run`.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the scripts append one line per run to
 `sec-skills.jsonl` in it: names, times and outcome, nothing from the project. Without it they write no trace.

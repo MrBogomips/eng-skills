@@ -129,11 +129,11 @@ def read_project(root: Path, tail: Tailoring) -> tuple[list[Reading], list[str]]
                                                       "a bracket is not closed here: what follows was not read", UNREAD_FIX)
                                             for s in own if s.lost is not None]
     readings += _kotlin(root)
-    others = sorted({f"{name}: `{rel}`" for rel, path in common.walk(root, tuple(OTHER_STACKS))
+    others = sorted({f"{name}: `{rel}`" for rel, path in common.walk(root, tuple(OTHER_STACKS), strict=False)
                      for name in [OTHER_STACKS.get(path.name)] if name})
     _merge_tests(readings)
     _tell_apart(readings)
-    return readings, [f"operations written in a stack this version does not read, {o}" for o in others]
+    return readings, [f"operations written in a stack this version does not read, {o}" for o in others] + [common.files_note(root)]
 
 
 def _kotlin(root: Path) -> list[Reading]:

@@ -108,5 +108,6 @@ no script read them.
 Choosing or changing the protocol, the identity provider, the permission model or the data rules layer, and every
 exception, is a decision. Offer to record it as proposed in the decision register of an installed plugin that keeps one
 (for example with an ADR skill); without one, propose a file in `decisions_dir` with the fields that
-[references/checks.md](references/checks.md) lists. It has `status: proposed`: a person accepts it, never this skill.
+[references/checks.md](references/checks.md) lists. Write the proposal with `status: proposed`: a person accepts it,
+never this skill.
 Once they have said so, record `accepted`.

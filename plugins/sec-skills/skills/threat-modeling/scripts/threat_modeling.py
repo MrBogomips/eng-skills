@@ -17,11 +17,12 @@ When HARNESS_TRACE_DIR names an absolute folder, every run appends one event to 
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import hashlib
 import json
+import posixpath
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 import sec_common as common
@@ -32,7 +33,10 @@ from sec_common import Finding, NotRun, Tailoring, inside, named, paths, word
 
 SKILL, SCRIPT = "threat-modeling", "skills/threat-modeling/scripts/threat_modeling.py"
 TAILORING = ".sec-skills/threat-modeling.md"
-MODEL_KEYS = ("boundaries", "threats", "invariants", "finding_classes")
+MODEL_KEYS = {"boundaries": ("id", "boundary", "verified", "unverified", "agent_reads", "enters"),
+              "threats": ("id", "boundary", "threat", "severity", "status", "invariants", "decision"),
+              "invariants": ("id", "invariant", "enforced_by", "tested_by"),
+              "finding_classes": ("class", "report", "why")}
 STATES = ("open", "controlled", "accepted")
 SEEN_HEADER = "# The files the threat model was read against, by SHA-256. Written by `threat_modeling.py seen`, never by hand."
 RULES = {
@@ -45,8 +49,7 @@ CHECK_RULES = {"model-current": ["SEC-T1"], "threats-handled": ["SEC-T2", "SEC-T
 NOT_COVERED = [
     "threats nobody wrote in the model, and whether what it says is true: people and the reviewer judge that",
     "whether someone read the code before recording a file as seen",
-    "outside data that enters in a file with none of the words in `marks`, outside `source`, or named nowhere in the model",
-    "code git does not track, and other repositories inside this one",
+    "outside data that enters in a file neither `watch` nor the model names, when it is outside `source` or holds none of the `marks`",
     "whether an invariant's code and test do what the invariant says, and what an agent may do (SEC-T3): the reviewer reads them",
     "vulnerabilities, which were not searched for, and the running system",
 ]
@@ -69,7 +72,7 @@ def relative(root: Path, label: str) -> str:
 
 
 def boundaries(model: Tailoring) -> dict:
-    found = named(model, "boundaries", "id", ("boundary", "unverified"))
+    found = named(model, "boundaries", "id", ("boundary", "verified", "unverified"))
     if not found:
         raise NotRun(f"{model.label}: the model lists no boundary")
     for name, (entry, where) in found.items():
@@ -95,9 +98,11 @@ def threats(model: Tailoring) -> dict:
 
 def notes(model: Tailoring) -> list[str]:
     """What a reader must see before the outcome: threats nothing stops, and keys no check reads."""
-    out = [f"{name} ({e['severity']}) is open, and nothing stops it yet: {e['threat']}" for name, (e, _) in threats(model).items()
+    out = [f"{name} ({e['severity']}) is open, not yet both stopped by code and proved by a test: {e['threat']}" for name, (e, _) in threats(model).items()
            if e["status"] == "open"]
-    return out + [f"the key {key} of the model, which no check reads" for key in sorted(set(model.values) - set(MODEL_KEYS))]
+    out += [f"the key {key} of the model, which no check reads" for key in sorted(set(model.values) - set(MODEL_KEYS))]
+    return out + [f"the key {key} at {model.at((name, i))}, which no check reads" for name, known in MODEL_KEYS.items()
+                  for i, entry in enumerate(model.items(name)) if isinstance(entry, dict) for key in sorted(set(entry) - set(known))]
 
 
 # ---------------------------------------------------------------------------- files the model depends on
@@ -131,19 +136,28 @@ def source_files(root: Path, tail: Tailoring, listed: list[str]) -> list[str]:
         if not under:
             raise NotRun(f"{tail.at(('source', i))}: git lists no file of this project in {folder}")
         out.update(under)
-    for name in sorted(out):
-        if (root / name).is_symlink() and not leads_to_listed(root, name, listed):
-            raise NotRun(f"{name} is a symbolic link to something this check does not read: put the file itself in the project")
+    return followed(root, out, listed)
+
+
+def followed(root: Path, names: Iterable[str], listed: list[str]) -> list[str]:
+    """The files the names stand for: a link stands for the listed files it leads to, through other links too."""
+    out, todo, done = set(), list(names), set()
+    while todo:
+        name = todo.pop()
+        if name in done:
+            continue
+        done.add(name)
+        if not (root / name).is_symlink():
+            out.add(name)
+            continue
+        target, label = common.link_target(root, name)
+        if target is None or (label is None and posixpath.basename(name) in common.TOOL_DIRS):
+            continue
+        behind = [n for n in listed if label == "." or n == label or n.startswith(f"{label}/")] if label else []
+        if not behind:
+            raise common.unread_link(name)
+        todo += behind
     return sorted(out)
-
-
-def leads_to_listed(root: Path, name: str, listed: list[str]) -> bool:
-    """Whether a link leads to files under this project that the check reads on their own, with the same content."""
-    target = (root / name).resolve()
-    if root not in target.parents:
-        return False
-    label = target.relative_to(root).as_posix()
-    return label in listed or any(other.startswith(label + "/") for other in listed)
 
 
 def watched(root: Path, tail: Tailoring, model: Tailoring) -> tuple[dict, list[Finding]]:
@@ -155,18 +169,17 @@ def watched(root: Path, tail: Tailoring, model: Tailoring) -> tuple[dict, list[F
         raise NotRun(f"{tail.at('source')}: source names no folder to look for the marks in")
     out, findings = {}, []
     if marks:
-        for name in {relative(root, n) if (root / n).is_symlink() else n for n in source_files(root, tail, listed)}:
-            if (root / name).is_file():
-                text = common.read_source(root / name)
-                mark = next((m for m in marks if m in text), None)
-                if mark:
-                    out[name] = f"it contains {mark}"
+        for name in source_files(root, tail, listed):
+            text = common.read_source(root / name)
+            mark = next((m for m in marks if m in text), None)
+            if mark:
+                out[name] = f"it contains {mark}"
         if not out:
             findings.append(Finding("SEC-T1", tail.at("marks"), "none of the marks is in the source: a new way in would not be seen",
                                     "use the marks of the project's stack, or an empty list when it has none", "marks"))
     for i, glob in enumerate(globs):
         pattern = as_pattern(glob[2:] if glob.startswith("./") else glob)
-        matching = [relative(root, n) for n in listed if pattern.match(n) and inside(root, n)]
+        matching = followed(root, [n for n in listed if pattern.match(n)], listed)
         if not matching:
             findings.append(Finding("SEC-T1", tail.at(("watch", i)), f"watch {glob} matches no file", "correct the path, or remove it", glob))
         out.update({name: f"watch names {glob}" for name in matching if name not in out})
@@ -183,13 +196,17 @@ def watched(root: Path, tail: Tailoring, model: Tailoring) -> tuple[dict, list[F
         if key == "enters" and entry["agent_reads"] and not globs:
             findings.append(Finding("SEC-T1", where, f"an agent reads what comes in at {name}, and watch names no file: a new tool or a changed "
                                     "prompt would not be seen", "put the folder of its prompts and tools in watch", name))
-    out.pop(model.label, None)
-    return out, findings
+    own = (model.label, tail.label, seen_label(tail))
+    scripts = posixpath.join(posixpath.dirname(tail.label), "scripts/")
+    return {name: why for name, why in out.items() if name not in own and not name.startswith(scripts)}, findings
 
 
 def fingerprint(path: Path) -> str:
     """The same on every platform: line ends do not count."""
-    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    try:
+        return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    except OSError as exc:
+        raise NotRun(f"{path}: not readable ({exc.strerror})") from exc
 
 
 def seen_label(tail: Tailoring) -> str:
@@ -212,18 +229,22 @@ def read_seen(root: Path, tail: Tailoring, repair: bool = False) -> dict:
 
 # ---------------------------------------------------------------------------- checks
 
+def recorded(name: str) -> str:
+    return f"run python3 .sec-skills/scripts/threat_modeling.py seen --file {name}"
+
+
 def check_current(root: Path, tail: Tailoring, model: Tailoring) -> list[Finding]:
     files, out = watched(root, tail, model)
     seen, label = read_seen(root, tail), seen_label(tail)
     for name, reason in sorted(files.items()):
         if name not in seen:
             out.append(Finding("SEC-T1", name, f"the model was never read against {name}: {reason}",
-                               "say in the model what enters there, if anything does, then record the file with `seen`", name))
+                               f"say in the model what enters there, if anything does, then {recorded(name)}", name))
         elif seen[name] != {fingerprint(root / name)}:
             out.append(Finding("SEC-T1", name, f"{name} changed after the model was read against it", "read the change, correct the model where "
-                               "it no longer holds, then record the file with `seen`", name))
+                               f"it no longer holds, then {recorded(name)}", name))
     out += [Finding("SEC-T1", label, f"{name} is recorded, and is gone or no longer watched", "check that nothing moved elsewhere, "
-                    "then drop it with `seen`", name) for name in sorted(set(seen) - set(files))]
+                    f"then drop it: {recorded(name)}", name) for name in sorted(set(seen) - set(files))]
     with_threat = {e["boundary"] for e, _ in threats(model).values()}
     return out + [Finding("SEC-T1", where, f"{name} has no threat", "say what could go wrong there", name)
                   for name, (_, where) in boundaries(model).items() if name not in with_threat]
@@ -232,10 +253,7 @@ def check_current(root: Path, tail: Tailoring, model: Tailoring) -> list[Finding
 def check_handled(root: Path, tail: Tailoring, model: Tailoring) -> list[Finding]:
     """The threats said to be handled. An open one is not a finding here: it is said at the top of the report."""
     out, invariants, known = [], named(model, "invariants", "id", ("invariant",)), threats(model)
-    for index, entry in enumerate(tail.items("exceptions")):
-        if isinstance(entry, dict) and entry.get("rule") == "SEC-T2" and entry.get("subject") in known:
-            raise NotRun(f"{tail.at(('exceptions', index))}: accept {entry['subject']} in the model, with status accepted and its decision, "
-                         "so that whoever reads the model sees it")
+    no_hidden_acceptance(tail)
     for name, (entry, where) in known.items():
         label = f"{name} ({entry['severity']}, {entry['threat']})"
         used = paths(entry, "invariants")
@@ -249,6 +267,13 @@ def check_handled(root: Path, tail: Tailoring, model: Tailoring) -> list[Finding
                 out.append(Finding("SEC-T2", where, f"{label} is controlled by no invariant", "name the invariants that stop it", name))
             out += [f for invariant in used for f in unproved(root, invariant, *invariants[invariant]) if f not in out]
     return out + classes(model)
+
+
+def no_hidden_acceptance(tail: Tailoring) -> None:
+    for index, entry in enumerate(tail.items("exceptions")):
+        if isinstance(entry, dict) and entry.get("rule") == "SEC-T2":
+            raise NotRun(f"{tail.at(('exceptions', index))}: SEC-T2 takes no exception: accept the threat in the model, with status accepted "
+                         "and its decision, so that whoever reads the model sees it")
 
 
 def accepted(root: Path, tail: Tailoring, name: str, label: str, decision: str | None, where: str) -> Finding:
@@ -266,19 +291,15 @@ def accepted(root: Path, tail: Tailoring, name: str, label: str, decision: str |
 
 
 def unsigned(folder: Path, identifier: str, threat: str) -> str | None:
-    """Why an accepted decision does not cover this threat: another subject, nobody named, or past its date."""
+    """Why an accepted decision does not cover this threat: it is about another one, or nobody signed it."""
     decision = common.find_decision(folder, identifier) or {}
     if threat not in paths(decision, "accepts"):
         return f"decision {identifier} does not list {threat} in accepts"
-    if not any(who.strip() for who in paths(decision, "deciders")):
-        return f"decision {identifier} names nobody in deciders"
-    until = decision.get("until")
-    if until is None:
-        return None
-    try:
-        return f"decision {identifier} held until {until}" if dt.date.fromisoformat(str(until)) < dt.date.today() else None
-    except ValueError:
-        return f"until of decision {identifier} is {until}, not a date such as 2030-01-31"
+    who = decision.get("deciders")
+    names = [w for w in (who if isinstance(who, list) else [who]) if isinstance(w, str) and re.search(r"\w", w) and not w.startswith("<")]
+    if not names or any(isinstance(w, common.Unreadable) for w in names):
+        return f"decision {identifier} names nobody in deciders (write deciders: [who takes the risk])"
+    return None
 
 
 def unproved(root: Path, name: str, entry: dict, where: str) -> list[Finding]:
@@ -322,16 +343,16 @@ def record(root: Path, tail: Tailoring, names: list[str] | None) -> str:
             seen[name] = {fingerprint(root / name)}
         elif seen.pop(name, None) is None:
             raise NotRun(f"{name} is neither a file the model depends on nor one it recorded")
-    odd = [name for name in seen if re.search(r"[\x00-\x1f\x7f]", name)]
+    odd = [name for name in seen if re.search(r"[\x00-\x1f\x7f\ud800-\udfff]", name)]
     if odd:
-        raise NotRun(f"{odd[0]!r} has a control character in its name: rename the file")
+        raise NotRun(f"{odd[0]!r} has a character in its name that a list cannot hold: rename the file")
     lines = [f"{one}  {name}" for name, prints in sorted(seen.items()) for one in sorted(prints)]
     common.write_text(root / label, "\n".join([SEEN_HEADER, *lines]) + "\n")
     return f"{label}: {len(seen)} files recorded\n"
 
 
 def recorded_name(root: Path, name: str, seen: dict) -> str:
-    return name if name in seen or not inside(root, name) else relative(root, name)
+    return name if name in seen else relative(root, name) if inside(root, name) else posixpath.normpath(name)
 
 
 # ---------------------------------------------------------------------------- command line
@@ -358,8 +379,13 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
 def config(root: Path, tail: Tailoring) -> str:
     for key in ("source", "marks", "watch"):
         texts(tail, key)
+    for key in ("model", "decisions_dir"):
+        word(tail.values.get(key), tail.at(key), key)
+        tail.text(key)
+    no_hidden_acceptance(tail)
     ineffective = common.exceptions_without_effect(root, tail, list(RULES))
-    missing = [key for key in ("model", "source", "marks", "decisions_dir") if not tail.values.get(key)]
+    needed = ("model", "decisions_dir") if tail.values.get("watch") and not tail.values.get("marks") else ("model", "source", "marks", "decisions_dir")
+    missing = [key for key in needed if not tail.values.get(key)]
     out = common.harmless(json.dumps(tail.values, indent=2, ensure_ascii=False)) + "\n"
     return out + ineffective + (f"not chosen yet: {', '.join(missing)}\n" if missing else "")
 
@@ -369,7 +395,7 @@ def _check(name: str, root: Path, label: str) -> int:
     try:
         tail = common.load_tailoring(root, label)
         model = load_model(root, tail)
-        uncovered = notes(model)
+        uncovered = notes(model) + [common.files_note(root)]
         findings = common.apply_exceptions(root, tail, CHECKS[name](root, tail, model), CHECK_RULES[name])
     except NotRun as exc:
         reason = str(exc)
