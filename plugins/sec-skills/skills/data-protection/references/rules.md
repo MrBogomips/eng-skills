@@ -1,12 +1,11 @@
----
-ta protection rule catalog
+# Data protection rule catalog
 
 Rules of the `data-protection` skill, prefix `SEC-D`. Each rule has a stable identifier and a fixed severity: a review
 or a check cites them and never changes the severity. The tailoring chooses a rule's variant; it never waives a rule.
 An exception is an entry of the tailoring's `exceptions`: it names one subject and an accepted decision whose `realizes`
 lists the rule.
 
-Contents: SEC-D1 census · SEC-D2 retention enforced · SEC-D3 logs and addresses · SEC-D4 what leaves the service ·
+Contents: SEC-D1 census · SEC-D2 retention enforced · SEC-D3 logs and URLs · SEC-D4 what leaves the service ·
 SEC-D5 encryption · SEC-D6 trace of access · SEC-D7 fields nobody uses.
 
 Severity: **high** shows personal data to someone who should not see it, or keeps it past its time; **medium** lets a
@@ -46,7 +45,7 @@ Every retention time is enforced by code that runs, on every copy.
 
 ## SEC-D3 · high
 
-No personal data in logs, traces, metrics, addresses or error messages.
+No personal data in logs, traces, metrics, URLs or error messages.
 
 - **Applies to:** every log call, also through an object that prints its own fields; paths and query strings, which
   servers and proxies log; the text of errors that reaches a caller or a log.
@@ -76,7 +75,7 @@ The most sensitive fields are encrypted, or hashed, before they are stored.
 - **Does not apply to:** where the key is and how it rotates.
 - **What counts:** the code or the mapping encrypts the field; one that is only compared and never shown is hashed
   instead. Encryption of the disk or of the whole database does not count: it protects a stolen disk, not a query.
-- **Variants:** `encrypt` in `classes`, which adds fields and never takes these away.
+- **Variants:** `encrypt` in `classes`, which adds fields to the ones above and never removes any.
 - **Verified by:** the reviewer: the mapping or the code that writes the field.
 
 ## SEC-D6 · medium
@@ -89,7 +88,7 @@ Access to the most sensitive fields leaves a trace, with who from a verified ide
 - **What counts:** who, what operation, which record, when; the author comes from the verified identity and never from
   a value the caller writes; the trace holds identifiers and not the values read; it has a retention time of its own,
   and the code that writes it cannot change it afterwards.
-- **Variants:** `trace_access` in `classes`, which adds fields and never takes these away.
+- **Variants:** `trace_access` in `classes`, which adds fields to the ones above and never removes any.
 - **Verified by:** the reviewer.
 
 ## SEC-D7 · low

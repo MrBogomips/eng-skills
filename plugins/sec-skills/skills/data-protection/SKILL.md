@@ -71,11 +71,11 @@ unasked.
    declare goes under `other_stores`.
 4. Add the test that compares the census with the data model, from
    [assets/PersonalDataCensusTests.cs](assets/PersonalDataCensusTests.cs) (Entity Framework Core) or
-   [assets/PersonalDataCensusTest.java](assets/PersonalDataCensusTest.java) (JPA with Spring Boot). Adapt what its first
-   comment names, write its path in `census_test_file` and its command in `census_test`, run it, then add a field in a
-   scratch copy and see it fail. With another data layer, write the same test on whatever declares the schema: it reads
-   the names of the census, and writes the stored names, one per line, in the file `SEC_SKILLS_STORED_FIELDS` names.
-   When nothing declares the schema, say that the list is not checked.
+   [assets/PersonalDataCensusTest.java](assets/PersonalDataCensusTest.java) (JPA with Hibernate and Spring Boot). Adapt
+   what its first comment names, write its path in `census_test_file` and its command in `census_test`, run it, then add
+   a field in a scratch copy and see it fail. With another data layer, write the same test on whatever declares the
+   schema: it reads the names of the census, and writes the stored names, one per line, in the file
+   `SEC_SKILLS_STORED_FIELDS` names. When nothing declares the schema, say that the list is not checked.
 5. If `.sec-skills/scripts/sec_common.py` exists with another `SCRIPT_VERSION` than this skill's, propose updating the
    scripts of every sec-skills skill the project uses, and copy nothing until the person agrees: they share that folder,
    and scripts of different releases stop. Otherwise copy the files of [scripts/](scripts/) into `.sec-skills/scripts/`.

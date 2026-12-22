@@ -46,8 +46,16 @@ nested:
     def test_an_apostrophe_is_not_a_quote_and_a_lost_comma_is_refused(self):
         values, _ = self.read("---\nrows:\n  - {a: the owner's x, b: y, c: 'q, r'}\n---\n")
         self.assertEqual(values["rows"], [{"a": "the owner's x", "b": "y", "c": "q, r"}])
-        with self.assertRaises(NotRun):
-            self.read("---\nrows:\n  - {a: one, two}\n---\n")
+        values, _ = self.read("---\nwhy: 'it''s # old'   # note\nrows:\n  - {a: 'it''s old, kept', b: x}\n---\n")
+        self.assertEqual(values, {"why": "it's # old", "rows": [{"a": "it's old, kept", "b": "x"}]})
+
+    def test_a_value_out_of_the_subset_stops_only_who_reads_it(self):
+        for text in ("{a: one, two}", "{a: x {see, b: y}", "{a: 'open, b: y}", "{a: x, a: y}"):
+            self.write("f.md", f"---\nrows:\n  - {text}\nteam: {{platform}}\nother: read\n---\n")
+            tail = sec_common.load_tailoring(self.root, "f.md")
+            self.assertEqual(tail.text("other"), "read")
+            with self.subTest(text=text), self.assertRaises(NotRun):
+                tail.items("rows")
 
     def test_the_template_of_every_skill_is_readable(self):
         for template in PLUGIN.glob("skills/*/assets/*.md"):
@@ -75,6 +83,9 @@ class ExceptionTest(ProjectTest):
                 out = self.waive(**case)
                 self.assertEqual([f.waived_by for f in out], [None, None, None])
                 self.assertIn("exception without effect", out[-1].text)
+
+    def test_a_template_line_left_in_a_decision_does_not_hide_it(self):
+        self.assertEqual(self.waive(realizes='["SEC-A1"]\ninformed: {list everyone, who is kept up-to-date}')[0].waived_by, "0007")
 
     def test_a_capital_letter_in_the_status_does_not_matter(self):
         self.assertEqual(self.waive(status="Accepted")[0].waived_by, "0007")

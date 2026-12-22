@@ -4,26 +4,29 @@ summary: Claude Code skills and a reviewer agent for technical security decision
 
 # sec-skills
 
-A Claude Code plugin for the technical security choices of a software product: access control, data protection
-and supply chain, with checks that run in the project's own CI and an independent reviewer agent. Threat modeling is
-planned.
+A Claude Code plugin for the technical security choices of a software product: access control, data protection and
+supply chain, with checks that run in the project's own CI and an independent reviewer agent.
 
 ## Why
 
-A capable model finds most of these defects when asked, but each review has its own sections and scale, and
-each setup writes its own checker. What still goes in unseen is a permission nobody tests, a change in who holds one,
-a field about people nobody classified, or a package from a new source. These skills give fixed rules and severities, small scripts the project
-runs in CI without the plugin, and reports that open with what they do not cover.
+A capable model finds most access control and personal data defects when asked, but each review has its own sections and
+scale, and each setup writes its own checker. What still goes in unseen is a permission nobody tests, a change in who
+holds one, a field about people nobody classified, or a package from a new source. These skills give fixed rules and
+severities, small scripts the project runs in CI without the plugin, and reports that open with what they do not cover.
 
 ## Included components
 
-- [`access-control`](skills/access-control/README.md): who may call each operation, declared, inventoried, tested and reviewed.
-- [`data-protection`](skills/data-protection/README.md): which personal data is stored, how sensitive it is, how long it stays and where it goes.
-- [`supply-chain`](skills/supply-chain/README.md): which packages a .NET project uses, from which sources, and whether versions are fixed.
+- [`access-control`](skills/access-control/README.md): who may call each operation, declared, inventoried, tested and
+  reviewed.
+- [`data-protection`](skills/data-protection/README.md): which personal data is stored, how sensitive it is, how long it
+  stays and where it goes.
+- [`supply-chain`](skills/supply-chain/README.md): which packages a .NET project uses, from which sources, and whether
+  versions are fixed.
 
 ## Agents
 
-- `security-design-reviewer`: reviews a project against the rules of one of these skills, independently, read-only, in a fixed report.
+- `security-design-reviewer`: reviews a project against the rules of `access-control` or `data-protection`,
+  independently, read-only, in a fixed report.
 
 ## Installation
 
@@ -45,14 +48,14 @@ section on what the survey does not cover. Nothing in the project changes.
 
 ## Requirements
 
-- Python 3.9 or later for the bundled scripts (standard library only). They need no network, and only
-  the check that runs the project's own census test builds anything.
-- A .NET project, or a Spring project in Java; each skill's README says which stacks it reads.
+- Python 3.9 or later for the bundled scripts (standard library only). They use no network of their own.
+- A model of Sonnet class or above.
+- A .NET project, or a Spring project in Java; each skill's README says which stacks it reads and what works elsewhere.
 
 ## Configuration
 
-Each skill keeps its settings in `.sec-skills/<skill>.md` at the project root, in the YAML front matter, and its
-scripts in `.sec-skills/scripts/`, so CI does not need the plugin.
+Each skill keeps its settings in `.sec-skills/<skill>.md` at the project root, in the YAML front matter, and its scripts
+in `.sec-skills/scripts/`, so CI does not need the plugin.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the scripts append one line per run to
 `sec-skills.jsonl` in it: names, times and outcome, nothing from the project. Without it they write no trace.

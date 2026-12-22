@@ -5,7 +5,8 @@ using Xunit;
 
 // Compares the census of personal data with the model Entity Framework builds: shadow properties, owned types, complex
 // types and new entities included. To adapt: the namespace, the census path (the same as `census` in the tailoring),
-// the contexts in Models(), their provider, the test framework.
+// the contexts in Models() and the test framework. When the registration of a context adds to its model (ASP.NET Core
+// Identity options, interceptors, extensions), take the context from the application's services instead of building it here.
 public class PersonalDataCensusTests
 {
     private const string Census = "docs/security/personal-data.md";
@@ -34,6 +35,16 @@ public class PersonalDataCensusTests
         Assert.True(!problems.Any(), string.Join(Environment.NewLine, problems.Prepend("")));
     }
 
+    [Fact]
+    public void Every_context_is_compared()
+    {
+        var compared = Models().Select(m => { using (m.Context) { return m.Context.GetType(); } }).ToList();
+        var missing = compared.Select(t => t.Assembly).Distinct().SelectMany(a => a.GetTypes())
+            .Where(t => typeof(DbContext).IsAssignableFrom(t) && !t.IsAbstract).Except(compared);
+
+        Assert.True(!missing.Any(), $"census: add to Models(): {string.Join(", ", missing.Select(t => t.FullName))}");
+    }
+
     private static List<string> Stored(string prefix, DbContext context)
     {
         using (context)
@@ -48,19 +59,23 @@ public class PersonalDataCensusTests
     private static string NameOf(IEntityType entity, HashSet<string> shared) =>
         entity.FindOwnership() is { PrincipalToDependent: { } owned } ownership
             ? $"{NameOf(ownership.PrincipalEntityType, shared)}.{owned.Name}"
-            : Regex.Replace(shared.Contains(ShortName(entity)) ? entity.Name : ShortName(entity), @"[^\w.]+", "_");
+            : Clean(shared.Contains(ShortName(entity)) ? entity.Name : ShortName(entity));
+
+    // What the census can write: letters, digits, "_" and ".".
+    private static string Clean(string name) => Regex.Replace(name, @"[^\w.]+", "_");
 
     private static string ShortName(IEntityType entity) => entity.HasSharedClrType ? entity.Name : entity.ClrType.Name;
 
     private static IEnumerable<string> Fields(ITypeBase type, string name) =>
         type.GetDeclaredProperties()
             .Where(p => !IsKeyToOwner(type, p))
-            .Select(p => $"{name}.{p.Name}")
+            .Select(p => $"{name}.{Clean(p.Name)}")
             .Concat(type.GetDeclaredComplexProperties().SelectMany(c => Fields(c.ComplexType, $"{name}.{c.Name}")));
 
+    // The link to the owner, and the number Entity Framework adds to tell the items of a collection apart.
     private static bool IsKeyToOwner(ITypeBase type, IProperty property) =>
         type is IEntityType entity && entity.FindOwnership() is { } ownership && property.IsShadowProperty()
-        && (ownership.Properties.Contains(property) || property.IsPrimaryKey());
+        && (ownership.Properties.Contains(property) || property.IsPrimaryKey() && property.ClrType == typeof(int));
 
     private static HashSet<string> Listed()
     {

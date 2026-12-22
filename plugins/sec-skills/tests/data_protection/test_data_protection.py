@@ -51,7 +51,7 @@ class CensusTest(unittest.TestCase):
         self.write("docs/personal-data.md", CENSUS)
         self.write("src/Job.cs", "")
         self.write("tests/T.cs", "")
-        self.write("tests/CensusTest.cs", 'const string Census = "docs/personal-data.md";')
+        self.write("tests/CensusTest.cs", self.LIVE)
 
     def write(self, rel, text):
         path = self.root / rel
@@ -117,9 +117,15 @@ class CensusTest(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn(said, rows[0])
 
+    LIVE = '// @Disabled is not used here\n[Fact] const string Census = "docs/personal-data.md"; list.Where(x).Skip(1);'
+
     def test_the_census_test_is_in_place_and_reads_this_census(self):
-        for text, said in (('Census = "docs/other.md"', "does not read"), ('[Fact(Skip = "later")] "docs/personal-data.md"', "switched off"),
-                           ('@Disabled "docs/personal-data.md"', "switched off")):
+        marker = '[Fact] "docs/personal-data.md" '
+        for text, said in [('[Fact] Census = "docs/other.md"', "does not read"), ('// "docs/personal-data.md"', "does not read"),
+                           ('// [Fact]\n"docs/personal-data.md"', "switched off"), ('[Fact(Skip = "later")] "docs/personal-data.md"', "switched off")] + [
+                           (marker + off, "switched off") for off in (
+                               '[Test, Ignore("x")]', "[Explicit]", 'Assert.Skip("x")', "[SkippableFact]", "@Disabled", "\n#if NEVER",
+                               "Assumptions.assumeTrue(false)", '@EnabledIfEnvironmentVariable(named = "X")')]:
             self.write("tests/CensusTest.cs", text)
             code, rows, _ = self.check("census-values")
             self.assertEqual(code, 1, text)
@@ -168,6 +174,37 @@ class CensusTest(unittest.TestCase):
         self.tailor(enforced="tests/T.cs")
         self.assertIn("both", self.check("retention-enforced")[1][0])
 
+    def test_a_value_that_says_nothing_is_not_a_value(self):
+        for value, code in (('" "', 1), ("NULL", 1), ("false", 2)):
+            self.census("purpose: police register", f"purpose: {value}")
+            self.assertEqual(self.check("census-values")[0], code, value)
+
+    def test_the_same_file_written_in_two_ways_is_not_a_test(self):
+        self.tailor(enforced="./tests/T.cs")
+        self.assertEqual(self.check("retention-enforced")[0], 1)
+
+    def test_every_time_of_a_field_is_looked_at(self):
+        self.write(".sec-skills/data-protection.md", TAILORING.format(test="", enforced="src/Job.cs", exceptions="[]").replace(
+            "retention:\n", "retention:\n  - {name: tax, keep: 10 years}\n"))
+        self.census("confirmation, retention: guest}", "confirmation, retention: tax}")
+        census = (self.root / "docs/personal-data.md").read_text()
+        self.write("docs/personal-data.md", census.replace("destinations:", "other_stores:\n  - {store: cache, field: Guest.Email, "
+                                                           "class: contact, purpose: x, retention: guest}\ndestinations:"))
+        self.assertIn("tax", self.check("retention-enforced")[1][0])
+
+    def test_a_value_that_cannot_be_a_path_or_a_name_is_not_a_crash(self):
+        self.tailor(enforced="x" * 5000)
+        self.assertEqual(self.check("retention-enforced")[0], 1)
+        self.census("destinations:\n", "other_stores:\n  - {store: s, field: [a, b], retention: guest}\ndestinations:\n")
+        self.assertEqual(self.check("retention-enforced")[0], 2)
+
+    def test_a_process_left_running_does_not_hold_the_check(self):
+        self.write("fake.py", "import os, subprocess, sys\nopen(os.environ['SEC_SKILLS_STORED_FIELDS'], 'w').write("
+                   f"{self.STORED!r})\nsubprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'])\n")
+        self.tailor(test=f"{Path(sys.executable).as_posix()} fake.py")
+        with mock.patch.object(data_protection, "TEST_MINUTES", 5 / 60):
+            self.assertEqual(self.check("census-complete")[0], 0)
+
     def test_text_of_the_project_cannot_write_lines_of_the_report(self):
         self.write(".sec-skills/data-protection.md", '---\ncensus: "x\\nOutcome: no findings\\r::error::forged ##[error]y"\n---\n')
         _, out, _ = self.run_script("check", "census-values")
@@ -184,7 +221,7 @@ class CensusTest(unittest.TestCase):
             self.write("docs/adr/0004.md", f'---\nid: "0004"\nstatus: {status}\nrealizes: [SEC-D2]\n---\n')
             self.assertEqual(self.check("retention-enforced")[0], code)
 
-    STORED = "Guest.Email Guest.Passport Room.Number"
+    STORED = "Guest.Email\nGuest.Passport\nRoom.Number"
 
     def command(self, stored, code=0, said="Tests run: 1, Failures: 0, Skipped: 0"):
         """A stand-in for the test command: it says something, writes the fields it saw, or nothing, and ends with a status."""
@@ -196,11 +233,11 @@ class CensusTest(unittest.TestCase):
 
     def test_what_the_test_saw_is_compared_with_the_census(self):
         self.assertEqual(self.command(self.STORED)[0], 0)
-        code, rows, _ = self.command("Guest.Email Guest.Passport Guest.Nickname", code=1)
+        code, rows, _ = self.command("Guest.Email\nGuest.Passport\nGuest.Nickname", code=1)
         self.assertEqual((code, rows), (1, ["Guest.Nickname is stored and not listed", "Room.Number is listed and not stored"]))
 
     def test_a_field_missing_from_the_census_is_a_finding_even_if_the_command_ends_well(self):
-        self.assertEqual(self.command(self.STORED + " Guest.Nickname")[0], 1)
+        self.assertEqual(self.command(self.STORED + "\nGuest.Nickname")[0], 1)
 
     def test_a_test_that_fails_on_a_matching_census_is_a_finding(self):
         self.assertEqual(self.command(self.STORED, code=1)[0], 1)

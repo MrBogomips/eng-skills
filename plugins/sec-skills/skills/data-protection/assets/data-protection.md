@@ -7,7 +7,7 @@ classes:                             # SEC-D1, SEC-D5, SEC-D6: the project's sca
   - {class: private, encrypt: false, trace_access: true}
   - {class: restricted, encrypt: true, trace_access: true}
 retention: []                        # SEC-D2: named times; drop the [], one per line:
-#  - {name: guest-12m, keep: 12 months after the last stay, stated_in: docs/privacy.md, enforced_by: src/Jobs/GuestCleanup.cs, tested_by: tests/GuestCleanupTests.cs}   # a list of paths when there are more
+#  - {name: guest-12m, keep: 12 months after the last stay, stated_in: docs/privacy.md, enforced_by: src/Jobs/GuestCleanup.cs, tested_by: tests/GuestCleanupTests.cs}   # a list of paths when there are more; stated_in is for the reviewer, no check reads it
 decisions_dir: docs/adr              # where the project's decisions are
 exceptions: []                       # accepted decisions that waive a rule for one subject; drop the [], one per line:
 #  - {rule: SEC-D2, subject: guest-12m, decision: "0012"}

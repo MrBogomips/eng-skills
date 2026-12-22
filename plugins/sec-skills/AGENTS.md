@@ -1,8 +1,8 @@
 # sec-skills
 
-Technical security decisions. Ships the `access-control`, `data-protection` and `supply-chain` skills and the `security-design-reviewer`
-agent, which reviews by the catalog of the skill it is given; `threat-modeling` is planned. The rules of the whole repository are in the `AGENTS.md` at its
-root: this file adds what holds only here.
+Technical security decisions. Ships the `access-control`, `data-protection` and `supply-chain` skills and the
+`security-design-reviewer` agent, which reviews by the catalog of the skill it is given; `threat-modeling` is planned.
+The rules of the whole repository are in the `AGENTS.md` at its root: this file adds what holds only here.
 
 - `tests/<skill>/`: unit tests of a skill's scripts, one folder per skill, run in CI on Python 3.9, the oldest they
   support, and 3.13.

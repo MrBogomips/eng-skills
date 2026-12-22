@@ -35,12 +35,17 @@ TAILORING = ".sec-skills/data-protection.md"
 TEST_MINUTES = 15
 STORED_VARIABLE = "SEC_SKILLS_STORED_FIELDS"     # the file where the census test writes what the model stores
 CENSUS_KEYS = ("fields", "not_personal", "other_stores", "destinations")
+COMMENT = re.compile(r"/\*.*?\*/|(?<!:)//[^\n]*", re.DOTALL)
+MARKED = (".cs", ".java", ".kt")                # languages whose tests carry a marker
+TEST_MARKER = re.compile(r"\[\s*(?:Fact|Theory|Test|TestCase|TestMethod)\b|@(?:Test|ParameterizedTest)\b")
+SWITCHED_OFF = re.compile(r"@(?:Disabled|Enabled|Ignore)|\bAssum(?:e|ptions?)\b|\bExplicit\b|\bIgnore\b|(?<!\)\.)\bSkip|^\s*#if\b"
+                          r"|mark\.skip|(?<!\)\.)\b(?:skip|skipif|xit|xtest)\(", re.MULTILINE)
 ENTRY = re.compile(r"""^\s*- (?:\{\s*field:\s*)?"?([\w.$]+)"?\s*(?:[,}#].*)?\r?$""", re.MULTILINE)     # as the census tests read it
 
 RULES = {
     "SEC-D1": ("medium", "Every stored field is in the census: a personal one with its class, purpose and retention."),
     "SEC-D2": ("high", "Every retention time is enforced by code that runs, on every copy."),
-    "SEC-D3": ("high", "No personal data in logs, traces, metrics, addresses or error messages."),
+    "SEC-D3": ("high", "No personal data in logs, traces, metrics, URLs or error messages."),
     "SEC-D4": ("high", "What leaves the service holds only the fields its receiver needs."),
     "SEC-D5": ("medium", "The most sensitive fields are encrypted, or hashed, before they are stored."),
     "SEC-D6": ("medium", "Access to the most sensitive fields leaves a trace, with who from a verified identity."),
@@ -51,7 +56,7 @@ NOT_COVERED = [
     "whether the project complies with any law: these are technical checks, and a legal judgement is for a person",
     "whether a class, a purpose or a retention time is the right one, and who accepted a decision: people do that",
     "what people write in free text, and what is inside documents, images and serialized copies",
-    "logs, traffic, destinations, encryption and access (SEC-D3 to SEC-D7): they are for the reviewer",
+    "logs, traffic, destinations, encryption, access and fields nobody uses (SEC-D3 to SEC-D7): they are for the reviewer",
     "backups, and data kept by other services and outside the model the project's test reads",
 ]
 
@@ -60,9 +65,9 @@ NOT_COVERED = [
 
 def word(value, where: str, key: str) -> str | None:
     """A name written as one value: a list or a map in its place is not something to compare."""
-    if isinstance(value, (list, dict)):
-        raise NotRun(f"{where}: {key} holds one name, not a list or a map")
-    return None if value is None else str(value)
+    if isinstance(value, (list, dict, bool)):
+        raise NotRun(f"{where}: {key} holds one name or text, not a list, a map or true and false")
+    return None if value is None else str(value).strip()
 
 
 def named(tail: Tailoring, key: str, name: str, needs: tuple = ()) -> dict:
@@ -81,8 +86,11 @@ def named(tail: Tailoring, key: str, name: str, needs: tuple = ()) -> dict:
 
 def inside(root: Path, label: str) -> bool:
     """Whether a path names an existing file of the project."""
-    path = (root / label).resolve()
-    return root in path.parents and path.is_file()
+    try:
+        path = (root / label).resolve()
+        return root in path.parents and path.is_file()
+    except (OSError, ValueError):       # not something a path can be
+        return False
 
 
 def load_census(root: Path, tail: Tailoring) -> Tailoring:
@@ -107,7 +115,7 @@ def load_census(root: Path, tail: Tailoring) -> Tailoring:
     if sorted(seen_by_test) != sorted(stored):
         odd = sorted(set(seen_by_test) ^ set(stored)) or sorted(n for n in set(stored) if stored.count(n) != seen_by_test.count(n))
         raise NotRun(f"{label}: the census test would read {', '.join(odd)} differently: write each entry on one line, with "
-                     "`field` first in `fields` and the name alone in `not_personal`")
+                     "`field` first in `fields`, `store` first in `other_stores` and the name alone in `not_personal`")
     return census
 
 
@@ -140,8 +148,8 @@ def incomplete(census: Tailoring, tail: Tailoring) -> list[Finding]:
                 problems.append(f"has no {key}")
             elif options is not None and value not in options:
                 problems.append(f"has {key} {value}, which the tailoring does not define")
-        out += [Finding("SEC-D1", where, f"{field} {p}", "complete the entry, or have a person decide the value", field)
-                for p in problems]
+        out += [Finding("SEC-D1", where, f"{field} {p}", "keep one entry" if p == "is listed twice" else
+                        "complete the entry, or have a person decide the value", field) for p in problems]
     for index, name in enumerate(census.items("not_personal")):
         if name in seen:
             out.append(Finding("SEC-D1", census.at(("not_personal", index)), f"{name} is listed twice", "keep one entry", name))
@@ -166,33 +174,34 @@ def destinations(census: Tailoring) -> list[Finding]:
 def test_in_place(root: Path, tail: Tailoring) -> list[Finding]:
     """The census test is there, reads this census and is not switched off. That CI runs it is for the reviewer."""
     path, census, where = tail.text("census_test_file"), tail.text("census"), tail.at("census_test_file")
+    fix = "add the census test, or correct the path"
     if not path:
         problem = "no test compares the census with the data model: census_test_file is not set"
     elif not inside(root, path):
         problem = f"census_test_file {path} is not a file of the project"
     else:
-        text = common.read_source(root / path)
+        text = COMMENT.sub("", common.read_source(root / path)) if path.endswith(MARKED) else common.read_source(root / path)
         if census not in text:
-            problem = f"{path} does not read {census}"
-        elif re.search(r"@Disabled|@Ignore|\bSkip\s*=|\[Ignore|\bskip\(", text):
-            problem = f"{path} is switched off"
+            problem, fix = f"{path} does not read {census}", "make the test read the census that `census` names"
+        elif SWITCHED_OFF.search(text) or (path.endswith(MARKED) and not TEST_MARKER.search(text)):
+            problem, fix = f"{path} is switched off, or can be skipped", "make the test run always"
         else:
             return []
-    return [Finding("SEC-D1", where, problem, "add the census test, or correct the path", census)]
+    return [Finding("SEC-D1", where, problem, fix, census)]
 
 
 def check_retention(root: Path, tail: Tailoring) -> list[Finding]:
     census, times = load_census(root, tail), named(tail, "retention", "name", ("keep",))
     entries = [(e, census.at((key, i))) for key in ("fields", "other_stores") for i, e in enumerate(census.items(key))]
-    used = {e["field"]: word(e.get("retention"), where, "retention") for e, where in entries}
+    used = [(word(e["field"], where, "field"), word(e.get("retention"), where, "retention")) for e, where in entries]
     waived = {f.subject for f in common.apply_exceptions(root, tail, incomplete(census, tail), ["SEC-D1"]) if f.waived_by}
-    without = [field for field, time in used.items() if time not in times and field not in waived]
+    without = [field for field, time in used if time not in times and field not in waived]
     if without:
         raise NotRun(f"no retention time the tailoring defines for {', '.join(without[:5])}{' and others' if len(without) > 5 else ''}: "
                      "see the check `census-values`")
     out = []
     for name, (entry, where) in times.items():
-        if name not in used.values():
+        if name not in {time for _, time in used}:
             continue
         files = {key: paths(entry, key) for key in ("enforced_by", "tested_by")}
         for key, what in (("enforced_by", "code that enforces it"), ("tested_by", "test that proves it")):
@@ -201,7 +210,8 @@ def check_retention(root: Path, tail: Tailoring) -> list[Finding]:
             out += [Finding("SEC-D2", where, f"{name}: {path} is not a file of the project", f"correct {key}", name)
                     for path in files[key] if not inside(root, path)]
         out += [Finding("SEC-D2", where, f"{name}: {path} is named both as the code and as its test", "name the test that runs the code", name)
-                for path in files["tested_by"] if path in files["enforced_by"]]
+                for path in files["tested_by"] if (root / path).resolve() in {(root / p).resolve() for p in files["enforced_by"]}
+                and inside(root, path)]
     return out
 
 
@@ -220,21 +230,23 @@ def check_complete(root: Path, tail: Tailoring) -> list[Finding]:
     if not command:
         raise NotRun(f"{where}: census_test does not say how to run the test")
     with tempfile.TemporaryDirectory() as folder:
-        receipt = Path(folder, "stored-fields.txt")
+        receipt, output = Path(folder, "stored-fields.txt"), Path(folder, "output.txt")
         try:
-            done = subprocess.run(shlex.split(command), cwd=root, capture_output=True, text=True, errors="replace",
-                                  timeout=TEST_MINUTES * 60, env={**os.environ, STORED_VARIABLE: str(receipt)})
+            with output.open("wb") as said:     # a file and not a pipe: a build server left running would hold the pipe open
+                code = subprocess.run(shlex.split(command), cwd=root, stdin=subprocess.DEVNULL, stdout=said, stderr=said,
+                                      timeout=TEST_MINUTES * 60, env={**os.environ, STORED_VARIABLE: str(receipt)}).returncode
         except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
             raise NotRun(f"{command}: {exc}") from exc
-        stored = set(common.read_source(receipt).split()) if receipt.is_file() else set()
+        stored = {line.strip() for line in common.read_source(receipt).splitlines() if line.strip()} if receipt.is_file() else set()
+        lines = [line.strip() for line in common.read_source(output).splitlines() if line.strip()]
     if not stored:
-        last = next((line.strip() for line in reversed((done.stdout + done.stderr).splitlines()) if line.strip()), "no output")
-        raise NotRun(f"{command}: exit status {done.returncode}, and the census test did not say what is stored: {last[:200]}")
+        last = lines[-1] if lines else "no output"
+        raise NotRun(f"{command}: exit status {code}, and the census test did not say what is stored: {last[:200]}")
     listed = set(stored_names(census))
     out = [Finding("SEC-D1", where, f"{name} is stored and not listed", "add it to the census, with its class, purpose and retention when "
                    "it is personal", name) for name in sorted(stored - listed)]
     out += [Finding("SEC-D1", where, f"{name} is listed and not stored", "remove the entry", name) for name in sorted(listed - stored)]
-    if done.returncode and not out:
+    if code and not out:
         out = [Finding("SEC-D1", where, "the census matches the model and the census test fails", f"run it and read its message: {command}")]
     return out
 
