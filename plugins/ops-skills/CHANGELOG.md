@@ -2,6 +2,23 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
+## Unreleased
+
+Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
+
+### observability
+
+- New skill: log contract, correlation across services and queues, metrics, service objectives with error budgets and
+  alerts. Rules `OPS-O1` to `OPS-O10`, three executable checks (`log-source`, `log-trail`, `objectives`), a survey, and
+  tailoring in `.ops-skills/observability.md`. `log-source` reads C# and Java; `log-trail` and `objectives`
+  work with any language.
+
+### Reviewer and traces
+
+- `delivery-reviewer` also reviews logs, correlation, metrics and objectives: the caller names the scope. Its
+  description was not valid YAML, and is now shorter.
+- `scripts/record_run.py` writes the execution trace of a skill's own run. `observability` uses it.
+
 ## 0.2.1
 
 - The plugin lives in `plugins/ops-skills/` of the `MrBogomips/eng-skills` repository, with its history. The skills are

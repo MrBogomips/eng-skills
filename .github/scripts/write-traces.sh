@@ -29,11 +29,15 @@ case "${plugin}" in
     ;;
   ops-skills)
     python3 skills/delivery/scripts/ci_metrics.py --repo o/r --input tests/fixtures/cicd/clean > /dev/null
-    # In an empty project these two fail by design; the event is what matters.
+    # In an empty project these fail by design; the event is what matters.
     cd "$(mktemp -d)"
     python3 "${root}/skills/delivery/scripts/migrate_tailoring.py" || true
     python3 "${root}/skills/delivery/scripts/delivery_gates.py" map || true
-    expect_events 3
+    python3 "${root}/skills/observability/scripts/observability.py" objectives || true
+    # The event of a skill's own run.
+    started="$(python3 "${root}/scripts/record_run.py" start --skill observability)"
+    python3 "${root}/scripts/record_run.py" end --skill observability --started "${started}" --outcome ok --mode review
+    expect_events 5
     ;;
   sec-skills)
     script=skills/supply-chain/scripts/supply_chain.py
