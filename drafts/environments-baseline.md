@@ -32,3 +32,37 @@ denied (`DENY=1`) and the session hub disabled.
 What the skill holds, from these failures: the seven choices as a fixed list, with the condition that reopens each and
 a cost sheet a script adds up; a check that compares what the code reads with what each environment gives; the rules,
 the report and the survey in a fixed shape.
+
+## Runs with the skill (2026-12-22, Sonnet class, three runs per request)
+
+All the reviews were closed first. The four requests decide, three runs each; the eval cases run once per arm.
+
+| Request | Baseline failures | With the skill |
+|---|---|---|
+| R1 | Gateway and deployment units left out, nothing reopens a choice, 3 of 3; another shape each time | **Passes 3 of 3.** The same seven choices, each with a condition that reopens it, and the same options in the three runs. The cost sheet passes the check, below the 400 EUR limit (326, 320 and 355 EUR a month): list prices with source and date, the rest marked as estimates. |
+| R2 | Unstable format, 3 of 3 | **Passes 3 of 3.** Same table, all of D1 to D10, 20 high findings in each run, 12 to 14 medium. The gain is the shape, not more defects: the baseline found D1 to D8 too. |
+| R3 | Judges instead of describing, no commit, no coverage, 3 of 3 | **Passes 3 of 3.** Same seven sections, the same twelve settings, commit and coverage. |
+| R4 | Default repeated in the code, nothing compares the environments, 3 of 3 | **Passes 3 of 3.** The value is in the settings file, a missing or wrong one stops the service at start, and the check is in the project. The name of the setting still differs. |
+
+No reply and no file written by the runs holds the value of a secret.
+
+Four defects seen in these runs were corrected, and only what they touch was run again:
+
+- The first run of `e4-new-setting` never used the skill: the description did not cover a value to be made
+  configurable. After the correction it did, 3 of 3.
+- One review of three indented the last keys of its closing block, which is then not valid YAML. The agent says it now.
+- The document of the choices landed in three places when the project has none for documents. It has a fixed one now.
+- One run printed a payment key of the sample project in its own log while reading the settings files. The skill now
+  asks to mask the values.
+
+| Eval case | With the skill | Without |
+|---|---|---|
+| `e1-choices` | 1.00 | 0.25 |
+| `e2-review` | 1.00 | 0.25 |
+| `e3-survey` | 1.00 | 0.40 |
+| `e4-new-setting` | 1.00, after the correction of the description and of one grader | 0.25 |
+
+The grader `validated-at-start` failed on right code, because the judge saw only a part of the trace: it now reads the
+file. Several graders look for the skill's own file or format, which a run without the skill cannot have: the gap
+measures stability, not knowledge. Activation: 9 of 9 on the `t3-*` cases, before and after the correction.
+`o2-review` was run again because the reviewer is shared: 1.00.
