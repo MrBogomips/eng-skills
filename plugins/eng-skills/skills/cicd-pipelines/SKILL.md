@@ -5,6 +5,11 @@ description: Designs and optimizes CI/CD pipelines (GitHub Actions first) for pu
 
 # CI/CD pipelines
 
+**This skill is moving** to `delivery`, in the `ops-skills` plugin, which carries this method forward. It stays here
+for two minor versions, 0.13 and 0.14, and is then removed. Do the work with it as usual, and end the reply with one
+line that tells the user so: `/plugin install ops-skills@mrbogomips` installs the new one, whose
+`migrate_tailoring.py` script moves the project's `.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`.
+
 You already know the common techniques: one run per change, cancelling superseded pull request runs, an aggregate
 required check, timeouts, versions from one source, dependency caches. Apply them as usual. This skill adds what goes
 wrong without it: measuring before and after, change scoping that fails open, caches written only from the

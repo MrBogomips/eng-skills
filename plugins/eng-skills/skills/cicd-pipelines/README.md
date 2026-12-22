@@ -4,6 +4,11 @@ summary: Designs and optimizes CI/CD pipelines, GitHub Actions first, for faster
 
 # cicd-pipelines
 
+**This skill is moving** to `delivery`, in the
+[`ops-skills`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/README.md) plugin. It stays here
+for two minor versions, 0.13 and 0.14, and is then removed. Install the new one with
+`/plugin install ops-skills@mrbogomips`; its `migrate_tailoring.py` script moves the project's tailoring file.
+
 Designs a new CI/CD pipeline or optimizes an existing one, GitHub Actions first, for pull request feedback
 time and then billed minutes. You get a design proposal with its trade-offs, the workflows, a measure of
 the recent runs when the repository has history, and a security audit that follows the policy your project
