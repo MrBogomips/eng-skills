@@ -235,6 +235,14 @@ class SourceTest(Project):
                 result = self.run_check("source")
                 self.assertEqual((result.returncode, "Traceback" in result.stderr), (2, False), result.stderr)
 
+    def test_no_sensitive_list_is_not_a_pass(self) -> None:
+        self.dotnet('logger.LogInformation("Exit {Id}", id);\n')
+        text = textwrap.dedent(TAILORING)
+        self.write(".ops-skills/observability.md", re.sub(r"(?m)^sensitive:.*\n", "", text))
+        self.findings("source", code=2)
+        self.write(".ops-skills/observability.md", re.sub(r"(?m)^sensitive:.*$", "sensitive: []", text))
+        self.findings("source", code=0)
+
     def test_uncovered_stack_is_said_and_not_passed(self) -> None:
         self.write(".ops-skills/observability.md",
                    "---\nservices:\n  - {name: w, path: worker, stack: python}\nsensitive: [plate]\n---\n")

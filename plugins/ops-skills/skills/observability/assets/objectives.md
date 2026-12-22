@@ -14,7 +14,7 @@ objectives:
     # The metric, log or probe the events are counted from.
     source: "http.server.request.duration"
     # Percent of valid events that are good.
-    target: 99.9
+    target: 99.5
     window_days: 30
     # measured (with measured_on: date) | agreed | provisional
     basis: provisional

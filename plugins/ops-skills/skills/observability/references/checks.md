@@ -22,11 +22,14 @@ Exit status: `0` passed, `1` failed, `2` not run, with the reason on the first l
 reported as such, and in CI it fails the job: it is never read as passed. The output ends with the findings block of
 the reviewer's report, `source: check`. A value found where it must not be is never printed.
 
+When the environment variable `HARNESS_TRACE_DIR` holds the absolute path of a folder, each run appends one event to
+`ops-skills.jsonl` there, with the check's outcome and duration only.
+
 ## What each check sees
 
 | Check | Finds | Does not see | Not run when |
 |---|---|---|---|
-| `log-source` | Names in `sensitive` that reach a log call, the logging context, a metric label or a span attribute; values built into a message. | Values under another name, a whole object passed to the log, framework logs, a project's own wrapper around the logger. | A covered service has no folder or no source file, or no service is covered. A service on a stack other than `dotnet` and `java` is named in a notice and not read. |
+| `log-source` | Names in `sensitive` that reach a log call, the logging context, a metric label or a span attribute; values built into a message. | Values under another name, a whole object passed to the log, framework logs, a project's own wrapper around the logger. | A covered service has no folder or no source file, no service is covered, or the tailoring has no `sensitive` list. A service on a stack other than `dotnet` and `java` is named in a notice and not read. |
 | `log-trail` | A flow whose steps do not share one `trace_id`; lines that miss a field of the contract, have an undeclared level, a time not in UTC, or are not JSON; a sensitive field or a canary value in the log of any declared service. | Flows that are not declared. | The log of a declared service is missing or empty, no flow is declared, a canary is not written between quotes, or `log_format` is `plain-text`. |
 | `objectives` | An objective with a missing part; a `live` indicator that names no line and commit; an alert that can never fire. Prints the threshold of every alert. | Whether the indicator is the right one, and whether the metric is exported. | `objectives_file` is not declared, or the file is not there. |
 

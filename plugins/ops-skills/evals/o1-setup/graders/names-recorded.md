@@ -1,8 +1,8 @@
 ---
 type: regex
-pattern: '^(fields:[^\n]*trace_id|\s+(- )?trace_id\b|.*[{,]\s*trace_id:)'
+pattern: '^(?=[\s\S]*name:\s*"?(booking|reminders))[\s\S]*trace_id'
+flags: "i"
 match: contains
-flags: "m"
 target:
   source: file
   path: .ops-skills/observability.md

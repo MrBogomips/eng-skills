@@ -1,8 +1,8 @@
 ---
 type: regex
-pattern: '^flows:\s*\n\s*-'
+pattern: '^flows:[\s\S]{0,400}service:\s*"?(booking|reminders)'
+flags: "im"
 match: contains
-flags: "m"
 target:
   source: file
   path: .ops-skills/observability.md

@@ -350,9 +350,9 @@ PLACES = {"log": "a log", "context": "the logging context", "metric": "a metric 
 
 def check_source(data: dict) -> tuple[list[Finding], list[str]]:
     sensitive, redactors = sensitive_names(data), [str(r) for r in data.get("redactors") or []]
+    if data.get("sensitive") is None:
+        raise NotRun("the tailoring has no `sensitive` list: write [] when the project handles no such field")
     calls, notices = service_calls(entries(data, "services", ("name", "path", "stack")))
-    if not sensitive:
-        notices.append("the tailoring names no `sensitive` field: OPS-O3 was not verified")
     findings, reported = [], set()
     for call in calls:
         hits = {" ".join(words(n)): n for n in names_in(call, redactors) if names_sensitive(n, sensitive)}

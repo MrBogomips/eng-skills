@@ -38,7 +38,8 @@ keys of its YAML front matter; keep the keys you do not know. When there is none
 examples: write only the values the repository shows, and tell the user. Ask once, in one question, for what the
 repository cannot show: the products that receive the telemetry, retention, and which fields are personal or secret
 when the project has no classification. With nobody to ask, leave the unknown keys out and list them in the reply as
-open choices.
+open choices. `sensitive` is the exception: fill it with the personal and secret fields the code shows, and list them
+as to be confirmed.
 
 The tailoring chooses variants; it never waives a rule. A waiver is an accepted decision of the project whose
 `realizes` names the rule. Read the project's accepted decisions on these rules before you design.
@@ -75,8 +76,8 @@ next change, and nobody notices until an incident. When the test cannot run here
 Write the objectives in the project's file (`objectives_file`), in place, in the form of
 [assets/objectives.md](assets/objectives.md): the front matter is what the check reads, the body is for people.
 
-- **Indicator**: look for failures it hides, such as a dependency's outage answered as a refusal, and either count them
-  as bad or name them in the body. A latency indicator counts events answered within a threshold in production; take
+- **Indicator**: look for failures it hides, such as an error page served with status 200, and either count them as
+  bad or name them in the body. A latency indicator counts events answered within a threshold in production; take
   the threshold from the project's performance targets, or mark it provisional.
 - **Target**: keep one the project already has. Otherwise propose one, `basis: provisional`, never presented as
   measured. A number needs data or a person's agreement to change basis.

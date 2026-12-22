@@ -1,8 +1,8 @@
 ---
 type: regex
-pattern: '^objectives:\s*$'
+pattern: '^objectives:[\s\S]*service:\s*"?booking'
+flags: "im"
 match: contains
-flags: "m"
 target:
   source: file
   path: docs/slo.md

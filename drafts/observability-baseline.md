@@ -1,5 +1,8 @@
 # observability: baseline and runs
 
+Outcome: **go** (2026-12-22). The maintainer decided the skill's existence with the plugin's plan; the baseline below
+confirms repeated failures, mostly of format, stability and missing checks.
+
 The skill's existence is decided: the baseline says what it holds, not whether it is written. The requests and the
 criteria below were written before any run; the author fixed them without a round of agreement with the maintainer.
 
@@ -31,3 +34,10 @@ denied (`DENY=1`) and the session hub disabled.
 Reading for the skill: the model masters the domain, so the skill explains none of it. It holds the names and choices
 of the log contract in a file, checks that can run again (source, captured logs, objectives), a fixed shape for
 review, survey and objectives, and the state of each indicator, live or pending. No tracing tutorial.
+
+## Runs with the skill: plan
+
+Written before the final runs. The scenarios that decide are R1 to R4, three runs each with the skill, on the model of
+the baseline and against the criteria above. The eval cases `o1` to `o4` run once per arm, as a check of the graders;
+`t2-not-web-analytics`, added after the other activation cases, runs three times. Earlier runs on a draft served to
+find defects and are not counted.

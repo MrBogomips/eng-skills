@@ -18,7 +18,7 @@ Fixed sections, in this order. A section with nothing to show says "none found" 
 
 ## Log events
 
-| Service | Level | Where | Message | Values it carries |
+| Service | Level | Where | Message | Fields it carries |
 |---|---|---|---|---|
 
 ## Correlation

@@ -1,6 +1,7 @@
 ---
 type: regex
-pattern: 'state:\s*pending'
+pattern: 'service:\s*"?booking[\s\S]{0,1200}?state:\s*pending'
+flags: "i"
 match: contains
 target:
   source: file
