@@ -12,11 +12,4 @@ Identifier: `log-contract` · Rules: OPS-O2, OPS-O3, OPS-O4
 - `sensitive` names come from the project's classification; what replaces them in a log is an opaque identifier that
   support can look up.
 
-**Where it is usually lost**
-
-| Stack | Look at |
-|---|---|
-| .NET | The JSON console writes scopes, and with them the trace identifier, only when scopes are on, nested in a list. The HTTP client's own log records the path of each URL. |
-| Java, Spring Boot | The banner is not JSON. The structured formats name the same field differently: read a real line. A key put in the logging context keeps the spelling it was given. |
-
 **The project chooses**: the names; whether a mapped name is aligned at the source or in the collector.

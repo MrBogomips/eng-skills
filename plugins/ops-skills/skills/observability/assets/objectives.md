@@ -3,9 +3,9 @@
 budget_policy: "Until the budget is positive again, only reliability and security changes ship."
 # Alerts on every objective below; an objective may carry its own `alerts` instead.
 alerts:
-  - {burn: 14.4, long_hours: 1, short_minutes: 5, severity: page}
-  - {burn: 6, long_hours: 6, short_minutes: 30, severity: page}
-  - {burn: 1, long_hours: 72, short_minutes: 360, severity: ticket}
+  - {id: fast-burn, burn: 14.4, long_hours: 1, short_minutes: 5, severity: page}
+  - {id: medium-burn, burn: 6, long_hours: 6, short_minutes: 30, severity: page}
+  - {id: slow-burn, burn: 1, long_hours: 72, short_minutes: 360, severity: ticket}
 objectives:
   - id: exit-availability
     service: gate
@@ -18,7 +18,7 @@ objectives:
     window_days: 30
     # measured (with measured_on: date) | agreed | provisional
     basis: provisional
-    # live (with emitted_at: path:line) | pending
+    # live (with emitted_at: path:line and emitted_commit) | pending
     state: pending
 ---
 

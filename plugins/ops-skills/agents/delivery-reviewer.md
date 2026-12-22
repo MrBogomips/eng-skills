@@ -28,14 +28,18 @@ Apply the catalog of that scope only. If a path does not resolve, Glob `**/skill
   review against the catalog's defaults and say so in the header.
 - The decisions folder, when the project has one: a decision with `status: accepted` and `realizes` naming a rule
   waives or specializes it. A decision that is only proposed waives nothing.
-- The outputs of checks the caller already ran, if any.
+- The outputs of checks the caller already ran, and the folder of captured logs, if any.
+- When the tailoring is a draft the caller filled, say so in the header, and look yourself for personal or secret
+  fields its `sensitive` list leaves out.
 
 ## Steps
 
 1. `git rev-parse HEAD` for the commit. Read the catalog and the list of checks, then the tailoring file, then every
    file of the scope.
 2. Take the outcome of each declared check from the output the caller gave you, or run it when its script is in the
-   project (`delivery_gates.py` under `.github/scripts/`, `observability.py` under `.ops-skills/scripts/`). Exit 0 is
+   project (`delivery_gates.py` under `.github/scripts/`, `observability.py` under `.ops-skills/scripts/`). For
+   `observability` the plugin's own copy, `${CLAUDE_PLUGIN_ROOT}/skills/observability/scripts/observability.py`, does
+   as well: run it from the repository root, with `--tailoring` for a draft and `--logs` for captured logs. Exit 0 is
    passed, 1 failed, 2 not run. A check you could not run, or whose script or input is absent, goes under `not_run`,
    never as passed. Each finding a check prints is a finding with `source: check`: do not repeat it as your own.
 3. Apply every rule of the catalog whose "Applies to" holds, with the criterion in "Verified by". Skip a rule whose
@@ -53,7 +57,7 @@ Exactly this shape. Omit a section that is empty, except the findings table and 
 # {Pipeline | Observability} review
 
 Date: <YYYY-MM-DD> · Scope: <delivery or observability: paths read> · Commit: <sha> · Decisions read: <folder or "none">
-· Tailoring: <path or "none, catalog defaults"> · Verdict: <n critical, n high, n medium, n low>
+· Tailoring: <path or "none, catalog defaults"> · Verdict: <n high, n medium, n low>
 
 ## Findings
 
@@ -74,9 +78,10 @@ Read in full: … · Sampled: … · Not read: … · Rules not applicable: <rul
 ```yaml
 findings:
   - {n: 1, source: reviewer, severity: high, rule: OPS-D4, where: ".github/workflows/ci.yml:88", waived_by: null}
-verdict: {critical: 0, high: 1, medium: 0, low: 0}
+verdict: {high: 1, medium: 0, low: 0}
 not_run: []
 ```
 ~~~
 
-`where` is always `path:line`. The verdict counts the findings only, not the waived cases.
+`where` is always `path:line`. The verdict counts the findings only, not the waived cases. In the
+`delivery` scope, which has a fourth severity, both verdicts start with `critical`.

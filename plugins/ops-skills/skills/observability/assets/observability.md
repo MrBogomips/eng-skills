@@ -7,10 +7,13 @@ telemetry: opentelemetry
 telemetry_stack: self-hosted-open-source
 # The products that receive logs, metrics and traces. Alert rules are written only for a product named here.
 telemetry_products: {logs: loki, metrics: prometheus, traces: tempo}
-# trace-context (W3C headers) | header (a header of the project's own, named in correlation_header)
+# trace-context (W3C headers) | header (then correlation_header names it, such as X-Correlation-Id)
 correlation: trace-context
 # The log contract: names used in searches and documents. Every line carries them, except trace_id outside a request.
 fields: [timestamp, level, service, message, trace_id]
+# Levels a log line may have, and the lowest one written in production. A framework's own spelling is recognised.
+levels: [debug, info, warn, error]
+production_level: info
 # stack: dotnet | java are read by the checks. fields: where the service writes each name, when it is not the name
 # itself; dots enter an object, * is any element.
 services:
@@ -26,6 +29,8 @@ flows:
       - {service: billing, message: "Receipt sent"}
 # Names of personal or secret fields, never in logs, labels or span attributes. phone also matches customerPhone.
 sensitive: [plate, cardNumber, apiKey]
+# Functions whose result may be logged in place of such a field.
+redactors: [Hash]
 # Made-up values the flow test uses for those fields: the check fails when one appears in any log line.
 canaries: ["ZZ999ZZ"]
 # Share of traces kept, in percent, and days the logs are kept.

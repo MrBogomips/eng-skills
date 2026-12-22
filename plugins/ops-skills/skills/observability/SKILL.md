@@ -18,8 +18,10 @@ change a severity. Paths to the skill's own files are relative to this skill's f
 to the target project's root.
 
 First, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/record_run.py" start --skill observability`. If it prints a
-time, end the work with the same script: `end --skill observability --started <that time> --outcome
-<ok|failed|not_run> --mode <setup|objectives|review|survey>`. If it prints nothing, there is no run to record.
+time, call the same script when you stop, for whatever reason: `end --skill observability --started <that time>
+--outcome <outcome> --mode <mode>`. The outcome is `ok` when the work was done, findings or not, `failed` when an
+error stopped it, `not_run` when it could not start. The mode is one word: `setup`, `objectives`, `review` or
+`survey`, the first row below that matches. If it prints nothing, there is no run to record.
 
 | The request | Do |
 |---|---|
@@ -42,40 +44,44 @@ The tailoring chooses variants; it never waives a rule. A waiver is an accepted 
 
 ## 2. Logs and correlation
 
-1. Declare the contract before the code: `fields`, `services` and `sensitive` as
+1. Read the project's own references in `pattern_refs`, when it has any, and follow them.
+2. Declare the contract before the code: `fields`, `services` and `sensitive` as
    [log-contract](references/patterns/log-contract.md) says.
-2. Carry the identifier over every boundary that [correlation](references/patterns/correlation.md) lists, and
+3. Carry the identifier over every boundary that [correlation](references/patterns/correlation.md) lists, and
    declare at least one flow, from the edge to the last effect, asynchronous work included.
-3. Take sensitive values out of logs, labels and span attributes, framework logs included. Say in the reply which
-   secrets were being logged: they need rotating.
-4. Read a line that each service really writes, and map its field names in `services[].fields`. Names differ
+4. Take sensitive values out of logs, labels and span attributes, framework logs included. Say in the reply which
+   secrets were being logged: they need rotating. A function that hashes or masks a value goes in `redactors`.
+5. Read a line that each service really writes, and map its field names in `services[].fields`. Names differ
    between frameworks: the map is what makes a search work on both sides.
 
 Emit a metric for each effect the objectives count, successes and failures apart, with labels from a closed set
-(OPS-O6). Without objectives yet, say which effects have no measure and stop there.
+(OPS-O6). When the project has no objectives yet, add no metric: say in the reply which effects have no measure. The
+wording of a message, beyond the constant template of OPS-O4, belongs to the project's writing rules.
 
 ## 3. Checks
 
-Copy [scripts/observability.py](scripts/observability.py) to `.ops-skills/scripts/observability.py` and wire the
-three checks into CI as [references/checks.md](references/checks.md) says. `log-trail` reads the logs of a test
+Copy [scripts/observability.py](scripts/observability.py) to `.ops-skills/scripts/observability.py` and add to CI the
+checks whose input exists, as [references/checks.md](references/checks.md) says: a check with no input fails every
+run. Name in the reply the ones left out and what would bring them in. `log-trail` reads the logs of a test
 that runs the declared flow through the real broker or transport: write that test, or extend the project's
 integration test, so that it leaves one log file per service. A correlation checked once by hand is lost at the
-next change, and nobody notices until an incident.
+next change, and nobody notices until an incident. When the test cannot run here, write it all the same and report
+`log-trail` as not run.
 
 ## 4. Objectives and alerts
 
 Write the objectives in the project's file (`objectives_file`), in place, in the form of
 [assets/objectives.md](assets/objectives.md): the front matter is what the check reads, the body is for people.
 
-- **Indicator**: good events over valid events, counted where the user feels it. Look for failures the indicator
-  hides, such as a dependency's outage answered as a refusal, and either count them as bad or name them in the body.
+- **Indicator**: look for failures it hides, such as a dependency's outage answered as a refusal, and either count them
+  as bad or name them in the body. A latency indicator counts events answered within a threshold in production; take
+  the threshold from the project's performance targets, or mark it provisional.
 - **Target**: keep one the project already has. Otherwise propose one, `basis: provisional`, never presented as
   measured. A number needs data or a person's agreement to change basis.
-- **State**: `live` only when the code emits the source, with its `path:line`. Otherwise `pending`, with what is
+- **State**: `live` only when the code emits and exports the source, with its `path:line` and commit. Otherwise `pending`, with what is
   missing: an alert on a metric that does not exist looks like a quiet service.
 - **Budget policy**: one sentence on what stops when a budget is spent. The team agrees on it; propose it as open.
-- **Alerts**: keep the template's burn rates unless the check says one can never fire. A page is for a budget that
-  is burning; causes, such as CPU or queue depth, open a ticket.
+- **Alerts**: keep the template's burn rates unless the check says one can never fire.
 
 Write alert rules for a product only when `telemetry_products` names it, and only for `live` indicators. Otherwise the
 thresholds that the `objectives` check prints are the specification.
@@ -92,14 +98,15 @@ skill when it is installed. Propose the project's references for the patterns it
 Run the checks that can run, from this skill's copy when the project has none. With no tailoring, fill a draft in a
 temporary folder outside the project and pass it with `--tailoring`: a review writes nothing in the project. Then
 hand the review to the `delivery-reviewer` agent with: scope `observability`, the repository root, the tailoring
-path, the decisions folder if any, the base ref if any, and the checks' outputs, not your own assessment. Give its
+path (saying so when it is your draft), the folder of captured logs if any, the decisions folder if any, the base ref
+if any, and the checks' outputs, not your own assessment. Give its
 report as it is, table and closing block included.
 
 ## 7. Survey
 
 Fill the report of [references/survey.md](references/survey.md): it describes, with `path:line`, and judges
-nothing. A secret in a log is a row of the table like any other. If you saw one, add after the report, below a
-rule, one line that says so and offers a review.
+nothing. A secret in a log is a row of the table like any other. If you saw one, add after the report,
+below a horizontal line, one sentence that says so and offers a review.
 
 ## Example
 

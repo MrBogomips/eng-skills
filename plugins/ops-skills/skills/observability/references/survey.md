@@ -4,10 +4,6 @@ The survey describes, with evidence, and judges nothing: no findings, no severit
 fix. Every reference is `path:line`. Say what a framework does by default only as "by default", never as something
 read in the repository.
 
-Collect the calls with `python3 "${CLAUDE_SKILL_DIR}/scripts/observability.py" inventory`, with one
-`--service <name>=<path>` per service when there is no tailoring. For a stack it does not cover, search by hand and
-say so in the coverage.
-
 Fixed sections, in this order. A section with nothing to show says "none found" and what was searched.
 
 ```markdown

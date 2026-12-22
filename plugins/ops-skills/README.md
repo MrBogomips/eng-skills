@@ -11,8 +11,8 @@ reviewed against the same rules.
 
 ## Status
 
-The plugin ships one skill, `delivery`, with its reviewer agent `delivery-reviewer`. Observability, environments
-and resilience arrive in later releases.
+The plugin ships two skills, `delivery` and `observability`, and the reviewer agent they share, `delivery-reviewer`.
+Environments and resilience arrive in later releases.
 
 ## Skills
 
@@ -22,6 +22,10 @@ and resilience arrive in later releases.
   gate off along with other code. Verification is sized to the change: documentation-only changes run no tests,
   each branch gets the depth its role calls for, and the nightly run covers only what changed since its last success.
   Projects tailored for the earlier `cicd-pipelines` skill migrate with one command.
+- [`observability`](skills/observability/README.md): one declared log contract for every service, an identifier that
+  follows a request across services and queues, no personal data or secrets in telemetry, and service objectives with
+  error budgets and alerts. Three checks keep the code, the captured logs and the objectives file in line with what
+  the project declared in `.ops-skills/observability.md`.
 
 ## Scope
 
@@ -46,13 +50,14 @@ works on its own, and the check of the execution traces the bundled scripts writ
 ## Execution traces
 
 When the environment variable `HARNESS_TRACE_DIR` names a folder, the bundled scripts append one event per run to
-`ops-skills.jsonl` in it: the script, its start, duration and outcome, and nothing from the project. Without the
+`ops-skills.jsonl` in it: the script, its start, duration and outcome, and nothing from the project. The
+`observability` skill adds an event for its own run. Without the
 variable they write nothing.
 
 To run the checks locally, from the plugin's folder:
 
 ```sh
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.3.1 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-hub check plugin --root .
 ```
 
 ## License

@@ -4,7 +4,6 @@
     observability.py source                 log and metric calls in the source (OPS-O3, OPS-O4)
     observability.py trail --logs DIR       captured logs, one DIR/<service>.log each (OPS-O1, OPS-O2, OPS-O3)
     observability.py objectives             the service objectives file (OPS-O7, OPS-O8, OPS-O9)
-    observability.py inventory              log and metric calls as facts, for a survey; not a check
 
 The choices come from the tailoring file, .ops-skills/observability.md (`--tailoring` for another path).
 Exit status: 0 passed, 1 failed, 2 not run. The output ends with a findings block a script can read. A value that
@@ -41,16 +40,15 @@ SEVERITY = {"OPS-O1": "medium", "OPS-O2": "medium", "OPS-O3": "high", "OPS-O4": 
             "OPS-O8": "medium", "OPS-O9": "medium"}
 SUFFIXES = {"dotnet": ".cs", "java": ".java"}
 SKIPPED_DIRS = {"bin", "obj", "target", "build", "node_modules", ".git", ".gradle", "test", "tests"}
+LISTS = ("sensitive", "canaries", "redactors", "fields", "levels")
 REQUIRED = ("id", "service", "good", "valid", "source", "target", "window_days", "basis", "state")
+LEVELS = {"information": "info", "warning": "warn", "critical": "fatal", "verbose": "trace"}
+UTC = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|\+00:?00)")
 BASES, STATES = ("measured", "agreed", "provisional"), ("live", "pending")
 
 
 class NotRun(Exception):
     """The check cannot reach an outcome: a missing input, dependency or covered stack."""
-
-
-class Invalid(Exception):
-    """An input exists and cannot be read as declared."""
 
 
 @dataclass(frozen=True)
@@ -85,9 +83,9 @@ def front_matter(path: str) -> dict | None:
     try:
         data = yaml.safe_load(match.group(1))
     except yaml.YAMLError as exc:
-        raise Invalid(f"{path}: the front matter is not valid YAML ({str(exc).splitlines()[0]})") from exc
+        raise NotRun(f"{path}: the front matter is not valid YAML ({str(exc).splitlines()[0]})") from exc
     if not isinstance(data, dict):
-        raise Invalid(f"{path}: the front matter is not a mapping")
+        raise NotRun(f"{path}: the front matter is not a mapping")
     return data
 
 
@@ -95,9 +93,11 @@ def tailoring(path: str) -> dict:
     if not os.path.isfile(path):
         raise NotRun(f"no tailoring file at {path}")
     data = front_matter(path) or {}
-    for key in ("sensitive", "canaries", "fields"):  # a bare word would be read letter by letter
+    if not all(isinstance(s, dict) and isinstance(s.get("fields") or {}, dict) for s in data.get("services") or []):
+        raise NotRun("tailoring: `services` is a list of mappings, and `fields` of a service is a mapping")
+    for key in LISTS:  # a bare word would be read letter by letter
         if not isinstance(data.get(key) or [], list):
-            raise Invalid(f"tailoring: `{key}` is a list")
+            raise NotRun(f"tailoring: `{key}` is a list")
     return data
 
 
@@ -105,7 +105,7 @@ def entries(data: dict, key: str, required: tuple) -> list[dict]:
     """The list under `key`, each entry a mapping with the required keys."""
     value = data.get(key) or []
     if not isinstance(value, list) or not all(isinstance(e, dict) and all(e.get(r) for r in required) for e in value):
-        raise Invalid(f"tailoring: `{key}` is a list of entries with {', '.join(required)}")
+        raise NotRun(f"tailoring: `{key}` is a list of entries with {', '.join(required)}")
     return value
 
 
@@ -128,7 +128,7 @@ def names_sensitive(name: str, sensitive: list[list[str]]) -> bool:
 CALLS = {
     "dotnet": re.compile(
         r"(?P<log>\.Log(?:Trace|Debug|Information|Warning|Error|Critical)?|\[LoggerMessage"
-        r"|\b(?:Log|_?[lL]og(?:ger)?)\.(?:Verbose|Debug|Information|Warning|Error|Fatal)|\bConsole\.Write(?:Line)?)\s*\("
+        r"|\b(?:Log|_?[lL]og(?:ger)?)\.(?:Verbose|Trace|Debug|Info(?:rmation)?|Warn(?:ing)?|Error|Fatal)|\bConsole\.Write(?:Line)?)\s*\("
         r"|(?P<context>\.BeginScope|\bLogContext\.PushProperty|\.ForContext)\s*\("
         r"|(?P<metric>\bKeyValuePair<string,\s*object\??>|\bnew TagList|\.Create(?:Counter|Histogram|UpDownCounter"
         r"|Gauge|ObservableGauge|ObservableCounter)(?:<\w+>)?)\s*[({]"
@@ -224,21 +224,38 @@ def source_files(service: dict) -> list[Path]:
     return files
 
 
-def service_calls(services: list[dict]) -> dict[str, list[Call]]:
-    if not services:
-        raise NotRun("the tailoring declares no services")
-    uncovered = sorted({str(s["stack"]) for s in services if s["stack"] not in SUFFIXES})
-    if uncovered:
-        raise NotRun(f"stack not covered: {', '.join(uncovered)}; this script reads {', '.join(sorted(SUFFIXES))}")
-    found = {}
-    for service in services:
+def service_calls(services: list[dict]) -> tuple[list[Call], list[str]]:
+    """The calls of the covered services, and a notice for whatever was not read."""
+    covered = [s for s in services if s["stack"] in SUFFIXES]
+    notices = [f"service {s['name']}: stack {s['stack']} is not covered, its source was not read"
+               for s in services if s["stack"] not in SUFFIXES]
+    if not covered:
+        raise NotRun("; ".join(notices) or "the tailoring declares no services")
+    found = []
+    for service in covered:
         files = source_files(service)
         if not files:
             raise NotRun(f"service {service['name']}: no {SUFFIXES[service['stack']]} file under {service['path']}")
-        found[service["name"]] = [c for f in files
-                                  for c in calls_of(f.read_text(encoding="utf-8", errors="replace"), service["stack"],
+        calls = [c for f in files for c in calls_of(f.read_text(encoding="utf-8", errors="replace"), service["stack"],
                                                     f.as_posix())]
-    return found
+        if not any(c.kind == "log" for c in calls):
+            notices.append(f"service {service['name']}: no log call recognised, so nothing was verified in it")
+        found += calls
+    return found, notices
+
+
+def names_in(call: Call, redactors: list[str]) -> list[str]:
+    """The names a call sends out. What goes through a redactor, or `nameof`, does not go out."""
+    code, cleared = call.code, False
+    pattern = re.compile(rf"\b(?:{'|'.join(map(re.escape, ['nameof', *redactors]))})\s*\(")
+    while match := pattern.search(code):
+        code = code[:match.start()] + code[closing(code, match.end() - 1) + 1:]
+        cleared = True
+    # Words of a message are prose; placeholders, and the keys of a label or a context, are names.
+    keys = [] if cleared else [p for v in call.literals for p in re.findall(r"\{@?(\w+)", v)]
+    if call.kind != "log" and not cleared:
+        keys += [v for v in call.literals if re.fullmatch(r"[\w.\-]+", v)]
+    return re.findall(r"[A-Za-z_]\w*", code) + keys
 
 
 def built_message(call: Call) -> bool:
@@ -251,24 +268,22 @@ def built_message(call: Call) -> bool:
     return bool(re.search(r'"\s*\+\s*[A-Za-z_(]|[\w)]\s*\+\s*"', code))
 
 
+PLACES = {"log": "a log", "context": "the logging context", "metric": "a metric label", "span": "a span attribute"}
+
+
 def check_source(data: dict) -> tuple[list[Finding], list[str]]:
-    sensitive, findings, notices = sensitive_names(data), [], []
+    sensitive, redactors = sensitive_names(data), [str(r) for r in data.get("redactors") or []]
+    calls, notices = service_calls(entries(data, "services", ("name", "path", "stack")))
     if not sensitive:
         notices.append("the tailoring names no `sensitive` field: OPS-O3 was not verified")
-    for calls in service_calls(entries(data, "services", ("name", "path", "stack"))).values():
-        for call in calls:
-            # Words of a message are prose; placeholders, and the keys of a label or a context, are names.
-            keys = [p for v in call.literals for p in re.findall(r"\{@?(\w+)", v)]
-            if call.kind != "log":
-                keys += [v for v in call.literals if re.fullmatch(r"[\w.\-]+", v)]
-            names = re.findall(r"[A-Za-z_]\w*", call.code) + keys
-            hit = next((n for n in names if names_sensitive(n, sensitive)), None)
-            if hit:
-                place = {"log": "a log", "context": "the logging context", "metric": "a metric label",
-                         "span": "a span attribute"}[call.kind]
-                findings.append(Finding("OPS-O3", call.where, f"`{hit}` reaches {place} ({call.name})"))
-            if call.kind == "log" and built_message(call):
-                findings.append(Finding("OPS-O4", call.where, f"{call.name}: a value is built into the message"))
+    findings = []
+    for call in calls:
+        hits = {" ".join(words(n)): n for n in names_in(call, redactors) if names_sensitive(n, sensitive)}
+        if hits:
+            names = ", ".join(f"`{n}`" for n in hits.values())
+            findings.append(Finding("OPS-O3", call.where, f"{names} in {PLACES[call.kind]} ({call.name})"))
+        if call.kind == "log" and built_message(call):
+            findings.append(Finding("OPS-O4", call.where, f"{call.name}: a value is built into the message"))
     return findings, notices
 
 
@@ -307,9 +322,11 @@ def read_logs(folder: str, name: str) -> list[tuple[int, str]]:
     return lines
 
 
-def contract_findings(where: str, lines: list, fields: dict, sensitive: list, canaries: list) -> tuple[list, list]:
+def contract_findings(where: str, lines: list, fields: dict, data: dict) -> tuple[list, list]:
     """Findings on one service's lines, and its records as (line, record)."""
     findings, records, seen = [], [], set()
+    sensitive, canaries = sensitive_names(data), [str(c).lower() for c in data.get("canaries") or []]
+    levels = {LEVELS.get(str(v).lower(), str(v).lower()) for v in data.get("levels") or []}
 
     def once(key: str, rule: str, number: int, text: str) -> None:
         if key not in seen:  # one finding per defect, at the first line that shows it
@@ -318,7 +335,7 @@ def contract_findings(where: str, lines: list, fields: dict, sensitive: list, ca
 
     for number, text in lines:
         for i, canary in enumerate(canaries, 1):
-            if canary in text:
+            if canary in text.lower():
                 once(f"canary {i}", "OPS-O3", number, f"the test value `canaries[{i}]` is in the log")
         try:
             record = json.loads(text)
@@ -331,6 +348,12 @@ def contract_findings(where: str, lines: list, fields: dict, sensitive: list, ca
         for field, path in fields.items():
             if field != "trace_id" and not values_at(record, path):
                 once(f"field {field}", "OPS-O2", number, f"no `{field}` (at `{path}`)")
+        for value in values_at(record, fields["timestamp"]) if "timestamp" in fields else []:
+            if not UTC.fullmatch(str(value)):
+                once("utc", "OPS-O2", number, "the timestamp is not ISO 8601 in UTC")
+        for value in values_at(record, fields["level"]) if levels and "level" in fields else []:
+            if LEVELS.get(str(value).lower(), str(value).lower()) not in levels:
+                once(f"level {value}", "OPS-O2", number, f"level `{value}` is not one of the declared `levels`")
         for key in keys_in(record):
             if names_sensitive(key, sensitive):
                 once(f"key {key}", "OPS-O3", number, f"the field `{key}` is in the log")
@@ -377,12 +400,11 @@ def check_trail(data: dict, logs: str | None) -> tuple[list[Finding], list[str]]
                 for s in entries(data, "services", ("name",))}
     for flow in flows:
         if not isinstance(flow["steps"], list) or not all(isinstance(s, dict) and s.get("message") and s.get("service") in declared for s in flow["steps"]):
-            raise Invalid(f"tailoring: every step of flow {flow['name']} has a message and a declared service")
+            raise NotRun(f"tailoring: every step of flow {flow['name']} has a message and a declared service")
     logs = logs.rstrip("/")
     findings, records = [], {}
-    for name in dict.fromkeys(s["service"] for f in flows for s in f["steps"]):
-        found, records[name] = contract_findings(f"{logs}/{name}.log", read_logs(logs, name), declared[name],
-                                                 sensitive_names(data), [str(c) for c in data.get("canaries") or []])
+    for name in declared:
+        found, records[name] = contract_findings(f"{logs}/{name}.log", read_logs(logs, name), declared[name], data)
         findings += found
     for flow in flows:
         findings += flow_findings(flow, declared, records, logs)
@@ -401,12 +423,15 @@ def percent(value: float) -> str:
 
 
 def place_exists(place: str) -> bool:
+    """True when `path:line` is a line with something on it."""
     path, _, line = str(place).rpartition(":")
-    return bool(path) and line.isdigit() and os.path.isfile(path) and \
-        0 < int(line) <= len(Path(path).read_text(encoding="utf-8", errors="replace").splitlines())
+    if not path or not line.isdigit() or not os.path.isfile(path):
+        return False
+    lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    return 0 < int(line) <= len(lines) and bool(lines[int(line) - 1].strip())
 
 
-def objective_findings(entry: dict, where: str) -> list[Finding]:
+def objective_findings(entry: dict, telemetry: str, where: str) -> list[Finding]:
     name = entry.get("id", "without id")
     missing = [k for k in REQUIRED if entry.get(k) in (None, "")]
     if missing:
@@ -422,9 +447,11 @@ def objective_findings(entry: dict, where: str) -> list[Finding]:
         findings.append(Finding("OPS-O8", where, f"objective {name}: a measured target has its date, measured_on"))
     if entry["state"] not in STATES:
         findings.append(Finding("OPS-O8", where, f"objective {name}: state is one of {', '.join(STATES)}"))
-    elif entry["state"] == "live" and not place_exists(entry.get("emitted_at", "")):
+    elif entry["state"] == "live" and telemetry == "none":
+        findings.append(Finding("OPS-O7", where, f"objective {name}: live, but the tailoring declares no telemetry"))
+    elif entry["state"] == "live" and not (place_exists(entry.get("emitted_at", "")) and entry.get("emitted_commit")):
         findings.append(Finding("OPS-O7", where, f"objective {name}: a live indicator names the path:line that emits "
-                                                 "it, emitted_at"))
+                                                 "it, emitted_at, and the commit it was read at, emitted_commit"))
     return findings
 
 
@@ -433,25 +460,35 @@ def alert_findings(entry: dict, alerts: list, where: str) -> tuple[list[Finding]
     for alert in alerts:
         values = [number(alert.get(k)) if isinstance(alert, dict) else None
                   for k in ("burn", "long_hours", "short_minutes")]
-        if None in values or alert.get("severity") not in ("page", "ticket"):
-            return [Finding("OPS-O9", where, f"objective {entry['id']}: an alert has burn, long_hours, short_minutes "
-                                             "and severity page or ticket")], []
+        if None in values or not alert.get("id") or alert.get("severity") not in ("page", "ticket"):
+            return [Finding("OPS-O9", where, f"objective {entry['id']}: an alert has id, burn, long_hours, "
+                                             "short_minutes and severity page or ticket")], []
         burn, long_hours, short = values
+        if burn <= 0 or not 0 < short < long_hours * 60:
+            findings.append(Finding("OPS-O9", where, f"objective {entry['id']}, alert {alert['id']}: the burn is above "
+                                                     "zero and the short window is shorter than the long one"))
+            continue
         threshold = burn * budget
         spent = burn * long_hours / (float(entry["window_days"]) * 24) * 100
         if threshold >= 100:
             findings.append(Finding("OPS-O9", where, f"objective {entry['id']}: burn {burn:g} needs {percent(threshold)} "
                                                      "of bad events: the alert can never fire"))
-        rows.append(f"| {entry['id']} | {entry['state']} | {alert['severity']} | {long_hours:g} h / {short:g} min "
+        rows.append(f"| {entry['id']} | {entry['state']} | {alert['id']} | {alert['severity']} | {long_hours:g} h / {short:g} min "
                     f"| {burn:g} | {percent(threshold)} | {percent(spent)} |")
     return findings, rows
 
 
 def check_objectives(data: dict) -> tuple[list[Finding], list[str]]:
-    path = str(data.get("objectives_file") or "docs/slo.md")
+    path = str(data.get("objectives_file") or "")
+    if not path:
+        raise NotRun("the tailoring declares no `objectives_file`")
     if not os.path.isfile(path):
         raise NotRun(f"no objectives file at {path}")
-    content, where = front_matter(path), f"{path}:1"
+    where = f"{path}:1"
+    try:
+        content = front_matter(path)
+    except NotRun as exc:
+        return [Finding("OPS-O8", where, str(exc))], []
     listed = (content or {}).get("objectives")
     if not isinstance(listed, list) or not listed or not all(isinstance(e, dict) for e in listed):
         return [Finding("OPS-O8", where, "no `objectives` list in the front matter")], []
@@ -459,10 +496,13 @@ def check_objectives(data: dict) -> tuple[list[Finding], list[str]]:
     findings, rows = [], []
     if not content.get("budget_policy"):
         findings.append(Finding("OPS-O8", where, "no `budget_policy`: nothing says what happens when a budget is spent"))
+    ids = [str(e.get("id")) for e in listed]
+    if len(ids) != len(set(ids)):
+        findings.append(Finding("OPS-O8", where, "two objectives have the same id"))
     for entry in listed:
         pattern = re.compile(rf"\bid:\s*['\"]?{re.escape(str(entry.get('id')))}\b")
         at = f"{path}:{next((n for n, t in enumerate(text, 1) if pattern.search(t)), 1)}"
-        found = objective_findings(entry, at)
+        found = objective_findings(entry, str(data.get("telemetry")), at)
         alerts = entry.get("alerts") or content.get("alerts") or []
         if not any(f.rule == "OPS-O8" for f in found):
             if not isinstance(alerts, list) or not alerts:
@@ -472,32 +512,9 @@ def check_objectives(data: dict) -> tuple[list[Finding], list[str]]:
                 found, rows = found + more, rows + lines
         findings += found
     if rows:
-        rows = ["| Objective | Indicator | Severity | Windows | Burn | Fires above | Budget spent |",
-                "|---|---|---|---|---|---|---|", *rows]
+        rows = ["| Objective | Indicator | Alert | Severity | Windows | Burn | Fires above | Budget spent |",
+                "|---|---|---|---|---|---|---|---|", *rows]
     return findings, rows
-
-
-# ---------------------------------------------------------------- inventory
-
-def inventory(data: dict) -> list[str]:
-    lines = []
-    for name, calls in service_calls(entries(data, "services", ("name", "path", "stack"))).items():
-        lines += [f"## {name}", "", "| Where | Kind | Call | Text or name |", "|---|---|---|---|"]
-        lines += [f"| {c.where} | {c.kind} | {c.name} | {(c.literals or ('',))[0].replace('|', chr(92) + '|')} |"
-                  for c in calls]
-        lines.append("")
-    return lines
-
-
-def services_from(arguments: list[str]) -> list[dict]:
-    """`name=path` pairs, for a project with no tailoring yet; the stack is the one with most files."""
-    services = []
-    for argument in arguments:
-        name, _, path = argument.partition("=")
-        counts = {stack: sum(1 for _ in Path(path or ".").rglob(f"*{suffix}")) for stack, suffix in SUFFIXES.items()}
-        stack = max(counts, key=counts.get)
-        services.append({"name": name, "path": path or ".", "stack": stack if counts[stack] else "unknown"})
-    return services
 
 
 # ---------------------------------------------------------------- report, trace, main
@@ -534,31 +551,21 @@ def write_trace(started: float, elapsed: float, outcome: str) -> None:
 
 def run_checks(argv: list[str] | None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=[*CHECKS, "inventory"])
+    parser.add_argument("command", choices=list(CHECKS))
     parser.add_argument("--tailoring", default=TAILORING, help=f"tailoring file (default {TAILORING})")
     parser.add_argument("--logs", help="trail: folder with one <service>.log per service")
-    parser.add_argument("--service", action="append", default=[], metavar="NAME=PATH",
-                        help="inventory: a service, when there is no tailoring yet")
     args = parser.parse_args(argv)
-    check = CHECKS.get(args.command, args.command)
+    check = CHECKS[args.command]
     try:
         if yaml is None:
             raise NotRun("PyYAML is not installed (pip install pyyaml)")
-        if args.command == "inventory":
-            print("\n".join(inventory({"services": services_from(args.service)} if args.service
-                                      else tailoring(args.tailoring))))
-            return PASS
         data = tailoring(args.tailoring)
         findings, notices = (check_source(data) if args.command == "source" else
                              check_trail(data, args.logs) if args.command == "trail" else check_objectives(data))
     except NotRun as exc:
         print(f"{check}: not run: {exc}")
-        if args.command in CHECKS:
-            print(report(check, [], str(exc)))
+        print(report(check, [], str(exc)))
         return NOT_RUN
-    except Invalid as exc:
-        print(f"{check}: failed: {exc}")
-        return FAIL
     print(f"{check}: {'failed' if findings else 'passed'}")
     for line in notices:
         print(line if line.startswith("|") else f"notice: {line}")

@@ -1,7 +1,8 @@
-"""The checks of the observability skill: log-source, log-trail, objectives, and the inventory."""
+"""The checks of the observability skill: log-source, log-trail and objectives."""
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -148,6 +149,28 @@ class SourceTest(Project):
         self.write("billing/src/test/java/ATest.java", 'log.info("{}", plate);\n')
         self.assertEqual(self.findings("source", code=0), [])
 
+    def test_every_name_of_a_call_is_reported(self) -> None:
+        self.dotnet('logger.LogInformation("Exit", plate, cardNumber);\n')
+        self.assertRegex(self.run_check("source").stdout, "`plate`, `cardNumber`")
+
+    def test_a_redactor_clears_its_arguments(self) -> None:
+        self.write(".ops-skills/observability.md",
+                   textwrap.dedent(TAILORING).replace("canaries:", "redactors: [Hash]\ncanaries:"))
+        self.dotnet('logger.LogInformation("Exit {PlateHash} {Name}", Hash(exit.Plate), nameof(exit.Plate));\n')
+        self.assertEqual(self.findings("source", code=0), [])
+        self.dotnet('logger.LogInformation("Exit {A} {B}", Hash(exit.Id), exit.Plate);\n')
+        self.assertEqual([x for x, _ in self.findings("source")], ["OPS-O3"])
+
+    def test_a_service_without_log_calls_is_said(self) -> None:
+        self.assertIn("service gate: no log call recognised", self.run_check("source").stdout)
+
+    def test_an_uncovered_service_does_not_stop_the_others(self) -> None:
+        self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace("stack: java", "stack: python"))
+        self.dotnet('logger.LogInformation("Exit {Id}", plate);\n')
+        result = self.run_check("source")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("service billing: stack python is not covered", result.stdout)
+
     def test_uncovered_stack_is_said_and_not_passed(self) -> None:
         self.write(".ops-skills/observability.md",
                    "---\nservices:\n  - {name: w, path: worker, stack: python}\nsensitive: [plate]\n---\n")
@@ -206,13 +229,13 @@ class TrailTest(Project):
         self.logs([{**self.GATE, "Scopes": [{"TraceId": "0" * 32}]}], [{**self.BILLING, "traceId": "0" * 32}])
         self.assertEqual([r for r, _ in self.trail()], ["OPS-O1"])
 
-    def test_a_scalar_where_a_list_belongs_fails(self) -> None:
+    def test_a_scalar_where_a_list_belongs_is_not_read(self) -> None:
         self.logs([self.GATE], [self.BILLING])
         self.write(".ops-skills/observability.md",
                    textwrap.dedent(TAILORING).replace("[plate, cardNumber, api_key]", "plate"))
         for command in (["source"], ["trail", "--logs", "logs"]):
             result = self.run_check(*command)
-            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.returncode, 2)
             self.assertIn("`sensitive` is a list", result.stdout)
 
     def test_a_step_never_logged_is_a_finding(self) -> None:
@@ -243,6 +266,22 @@ class TrailTest(Project):
         self.write("logs/billing.log", "")
         self.trail(code=2)
 
+    def test_a_service_outside_every_flow_is_read_too(self) -> None:
+        self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace(
+            "flows:", "  - {name: audit, path: audit, stack: java, fields: {timestamp: t, level: l, message: m}}\nflows:"))
+        self.logs([self.GATE], [self.BILLING])
+        self.trail(code=2)
+        self.write("logs/audit.log", '{"t": "2026-01-05T08:00:00Z", "l": "INFO", "m": "plate zz999zz"}\n')
+        self.assertEqual(self.trail(), [("OPS-O3", "logs/audit.log:1")])
+
+    def test_time_not_in_utc_and_undeclared_level(self) -> None:
+        self.write(".ops-skills/observability.md",
+                   textwrap.dedent(TAILORING).replace("flows:", "levels: [info, warn, error]\nflows:"))
+        for change in ({"@timestamp": "2026-01-05T08:00:01+01:00"}, {"@timestamp": "08:00"}, {"level": "DEBUG"}):
+            with self.subTest(change=change):
+                self.logs([self.GATE], [{**self.BILLING, **change}])
+                self.assertEqual(self.trail(), [("OPS-O2", "logs/billing.log:1")])
+
     def test_no_flow_or_plain_text_is_not_run(self) -> None:
         self.logs([self.GATE], [self.BILLING])
         for old, new in (("log_format: structured", "log_format: plain-text"), ("flows:", "other:")):
@@ -258,7 +297,7 @@ class ObjectivesTest(Project):
 
     def objectives(self, *entries: dict, **top) -> None:
         data = {"budget_policy": "Only reliability fixes ship until the budget is positive again.",
-                "alerts": [{"burn": 14.4, "long_hours": 1, "short_minutes": 5, "severity": "page"}],
+                "alerts": [{"id": "fast-burn", "burn": 14.4, "long_hours": 1, "short_minutes": 5, "severity": "page"}],
                 "objectives": list(entries), **top}
         self.write("docs/slo.md", "---\n" + yaml.safe_dump(data) + "---\n\n# Service objectives\n")
 
@@ -290,10 +329,30 @@ class ObjectivesTest(Project):
         self.objectives({**self.GOOD, "state": "live"})
         self.assertEqual([r for r, _ in self.findings("objectives")], ["OPS-O7"])
         self.write("src/Gate/Program.cs", "a\nb\n")
-        self.objectives({**self.GOOD, "state": "live", "emitted_at": "src/Gate/Program.cs:2"})
+        self.objectives({**self.GOOD, "state": "live", "emitted_at": "src/Gate/Program.cs:2",
+                          "emitted_commit": "4f2a9c1"})
         self.findings("objectives", code=0)
-        self.objectives({**self.GOOD, "state": "live", "emitted_at": "src/Gate/Program.cs:9"})
+        self.objectives({**self.GOOD, "state": "live", "emitted_at": "src/Gate/Program.cs:9",
+                          "emitted_commit": "4f2a9c1"})
         self.assertEqual([r for r, _ in self.findings("objectives")], ["OPS-O7"])
+
+    def test_live_without_telemetry_same_id_and_impossible_windows(self) -> None:
+        self.write("src/Gate/Program.cs", "a\n\n")
+        live = {**self.GOOD, "state": "live", "emitted_at": "src/Gate/Program.cs:1", "emitted_commit": "4f2a9c1"}
+        self.objectives(live)
+        self.findings("objectives", code=0)
+        self.objectives({**live, "emitted_at": "src/Gate/Program.cs:2"})
+        self.assertEqual([x for x, _ in self.findings("objectives")], ["OPS-O7"])
+        self.objectives(self.GOOD, self.GOOD)
+        self.assertEqual([x for x, _ in self.findings("objectives")], ["OPS-O8"])
+        for change in ({"burn": -1}, {"short_minutes": 90}, {"id": ""}):
+            alert = {"id": "fast", "burn": 14.4, "long_hours": 1, "short_minutes": 5, "severity": "page", **change}
+            self.objectives(self.GOOD, alerts=[alert])
+            self.assertEqual([x for x, _ in self.findings("objectives")], ["OPS-O9"])
+        self.write(".ops-skills/observability.md",
+                   textwrap.dedent(TAILORING).replace("flows:", "telemetry: none\nflows:"))
+        self.objectives(live)
+        self.assertEqual([x for x, _ in self.findings("objectives")], ["OPS-O7"])
 
     def test_an_alert_that_can_never_fire(self) -> None:
         self.objectives({**self.GOOD, "target": 90})
@@ -317,22 +376,16 @@ class ObjectivesTest(Project):
         self.assertEqual((result.returncode, "Traceback" in result.stderr), (1, False))
 
 
-class InventoryTest(Project):
-    def test_facts_without_judgement(self) -> None:
-        self.write("src/Gate/Exits.cs", 'logger.LogInformation("Exit {Plate}", exit.Plate);\n')
-        self.write("billing/src/R.java", 'meters.counter("receipts.sent", "plate", p);\nlog.error("Refused");\n')
-        result = self.run_check("inventory")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("src/Gate/Exits.cs:1", result.stdout)
-        self.assertIn("receipts.sent", result.stdout)
-        self.assertNotRegex(result.stdout, r"OPS-O|high|medium")
-
-    def test_without_tailoring_it_takes_the_services_from_the_command(self) -> None:
-        (self.root / ".ops-skills/observability.md").unlink()
-        self.write("app/A.java", 'log.info("Started");\n')
-        result = self.run_check("inventory", "--service", "app=app")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("app/A.java:1", result.stdout)
+class CatalogTest(unittest.TestCase):
+    def test_severities_match_the_catalog(self) -> None:
+        catalog = (ROOT / "skills/observability/references/rules.md").read_text(encoding="utf-8")
+        rows = dict(re.findall(r"^\| (OPS-O\d+) \| (high|medium|low) \|", catalog, re.MULTILINE))
+        spec = importlib.util.spec_from_file_location("observability", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["observability"] = module
+        spec.loader.exec_module(module)
+        self.assertEqual(module.SEVERITY, {rule: rows[rule] for rule in module.SEVERITY})
+        self.assertEqual(module.VERSION, MANIFEST["version"])
 
 
 class TraceTest(Project):

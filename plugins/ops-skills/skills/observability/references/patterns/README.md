@@ -1,7 +1,6 @@
 # Observability patterns
 
-Each card says what any implementation must guarantee, where implementations usually lose it, and what the project
-chooses. How to configure a library is left to its documentation.
+Each card says what any implementation must guarantee and what the project chooses. How to configure a library is left to its documentation.
 
 | Pattern | File | Rules |
 |---|---|---|
