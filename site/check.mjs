@@ -10,8 +10,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TRANSLATED_LANGS, translationProblems } from "./scripts/i18n.mjs";
-import { parseFrontmatter, readmeInstall } from "./scripts/pages.mjs";
-import { components } from "./scripts/prepare.mjs";
+import { MAIN_PLUGIN_DIR, parseFrontmatter, readmeInstall } from "./scripts/pages.mjs";
+import { components, pagePrefix, plugins } from "./scripts/prepare.mjs";
 
 /** AI attribution and AI-service links: never in the site, the commits or the pull request. */
 export const FORBIDDEN = [
@@ -25,7 +25,7 @@ export const FORBIDDEN = [
 
 const BASE = "/eng-skills/";
 const KINDS = { skill: "skills", agent: "agents" };
-/** Root pages scripts/prepare.mjs writes from README.md, in English only (ignored by git). */
+/** Root pages scripts/prepare.mjs writes from the README of eng-skills, in English only (ignored by git). */
 const GENERATED_ROOT = ["setup"];
 
 function walk(dir) {
@@ -49,10 +49,11 @@ export function siteLinks(text) {
 }
 
 /** The committed pages, by language: page id → { file, text }. */
-function writtenPages(siteDir) {
+function writtenPages(siteDir, repoDir) {
   const pages = { en: new Map(), it: new Map() };
   const add = (lang, id, file) => pages[lang].set(id, { file, text: readFileSync(file, "utf8") });
   const docs = join(siteDir, "src/content/docs");
+  const folders = plugins(repoDir).flatMap((plugin) => Object.values(KINDS).map((kind) => `${pagePrefix(plugin)}${kind}`));
   for (const lang of ["en", "it"]) {
     const dir = lang === "en" ? docs : join(docs, lang);
     if (!existsSync(dir)) continue;
@@ -60,10 +61,10 @@ function writtenPages(siteDir) {
       const id = f.replace(/\.mdx?$/, "");
       if (!GENERATED_ROOT.includes(id)) add(lang, id, join(dir, f));
     }
-    for (const kind of Object.values(KINDS)) {
-      const src = join(siteDir, "pages", lang === "en" ? "" : lang, kind);
+    for (const folder of folders) {
+      const src = join(siteDir, "pages", lang === "en" ? "" : lang, folder);
       if (!existsSync(src)) continue;
-      for (const f of readdirSync(src).filter((f) => f.endsWith(".mdx"))) add(lang, `${kind}/${f.slice(0, -4)}`, join(src, f));
+      for (const f of readdirSync(src).filter((f) => f.endsWith(".mdx"))) add(lang, `${folder}/${f.slice(0, -4)}`, join(src, f));
     }
   }
   return pages;
@@ -79,20 +80,20 @@ export function checkSources(siteDir, repoDir = resolve(siteDir, "..")) {
     for (const re of FORBIDDEN) if (re.test(text)) problems.push(`${relative(siteDir, file)}: forbidden text ${re}`);
   }
 
-  const readme = join(repoDir, "README.md");
-  if (!existsSync(readme) || !readmeInstall(readFileSync(readme, "utf8"))) problems.push("README.md: no code block in an Installation section, which the home page shows");
+  const readme = join(repoDir, MAIN_PLUGIN_DIR, "README.md");
+  if (!existsSync(readme) || !readmeInstall(readFileSync(readme, "utf8"))) problems.push(`${MAIN_PLUGIN_DIR}/README.md: no code block in an Installation section, which the home page shows`);
 
-  const pages = writtenPages(siteDir);
+  const pages = writtenPages(siteDir, repoDir);
   const all = components(repoDir);
-  const shipped = new Set(all.map((c) => `${KINDS[c.kind]}/${c.name}`));
-  const withReadme = new Set(all.filter((c) => c.readme && existsSync(join(repoDir, c.readme))).map((c) => `${KINDS[c.kind]}/${c.name}`));
+  const shipped = new Set(all.map((c) => c.page));
+  const withReadme = new Set(all.filter((c) => c.readme && existsSync(join(repoDir, c.readme))).map((c) => c.page));
   // Pages written before the build, in English only: the Italian site shows them untranslated.
   const generated = new Set(["404", ...GENERATED_ROOT, ...[...shipped].filter((id) => !pages.en.has(id))]);
 
   for (const [lang, other] of [["en", "it"], ["it", "en"]]) {
     for (const [id, page] of pages[lang]) {
       if (id !== "404" && !pages[other].has(id)) problems.push(`${relative(siteDir, page.file)}: no ${other === "it" ? "Italian" : "English"} page`);
-      if (/^(skills|agents)\//.test(id) && !shipped.has(id)) problems.push(`${relative(siteDir, page.file)}: the repository ships no ${id.replace(/s\//, " ")}`);
+      if (/(^|\/)(skills|agents)\//.test(id) && !shipped.has(id)) problems.push(`${relative(siteDir, page.file)}: the repository ships no ${id.replace(/(^|\/)(skill|agent)s\//, "$1$2 ")}`);
       if (withReadme.has(id)) problems.push(`${relative(siteDir, page.file)}: the page now comes from the skill's README; delete this file`);
     }
   }

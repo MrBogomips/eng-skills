@@ -11,9 +11,10 @@ const SKILL = "---\nname: demo\ndescription: Use for demos.\n---\n";
 function problemsOf(files) {
   const root = mkdtempSync(join(tmpdir(), "site-check-"));
   const all = {
-    "README.md": "# demo\n\n## Installation\n\n```text\n/plugin install demo@market\n```\n",
-    "skills/demo/SKILL.md": SKILL,
-    "skills/other/SKILL.md": SKILL,
+    "plugins/eng-skills/.claude-plugin/plugin.json": "{}",
+    "plugins/eng-skills/README.md": "# demo\n\n## Installation\n\n```text\n/plugin install demo@market\n```\n",
+    "plugins/eng-skills/skills/demo/SKILL.md": SKILL,
+    "plugins/eng-skills/skills/other/SKILL.md": SKILL,
     "site/src/content/docs/index.mdx": "See [demo](/eng-skills/skills/demo/#limits) and [setup](/eng-skills/setup/).\n",
     "site/src/content/docs/it/index.mdx": "Vedi [demo](/eng-skills/it/skills/demo/#limits), [other](/eng-skills/it/skills/other/) e [setup](/eng-skills/it/setup/).\n",
     "site/src/content/docs/404.md": "Not found.\n",
@@ -54,6 +55,14 @@ test("reports a hand-written page with no Italian twin, and one for a skill the 
   ]);
 });
 
+test("a hand-written page of another plugin is checked under the plugin's name", () => {
+  const problems = problemsOf({ "plugins/ops-skills/.claude-plugin/plugin.json": "{}", "site/pages/ops-skills/skills/gone.mdx": "x", "site/pages/it/ops-skills/skills/gone.mdx": "x" });
+  assert.deepEqual(problems.sort(), [
+    "pages/it/ops-skills/skills/gone.mdx: the repository ships no ops-skills/skill gone",
+    "pages/ops-skills/skills/gone.mdx: the repository ships no ops-skills/skill gone",
+  ]);
+});
+
 test("reports a link that leaves the page's language, a missing page and a missing anchor", () => {
   const problems = problemsOf({ "site/src/content/docs/it/index.mdx": "[a](/eng-skills/skills/demo/#scope) [b](/eng-skills/it/nowhere/)\n" });
   assert.deepEqual(problems, [
@@ -64,9 +73,9 @@ test("reports a link that leaves the page's language, a missing page and a missi
 });
 
 test("reports a README without install commands, and hand-written pages a skill's README replaced", () => {
-  const problems = problemsOf({ "README.md": "# demo\n\n## Installation\n\nAsk around.\n", "skills/demo/README.md": "# demo\n" });
+  const problems = problemsOf({ "plugins/eng-skills/README.md": "# demo\n\n## Installation\n\nAsk around.\n", "plugins/eng-skills/skills/demo/README.md": "# demo\n" });
   assert.deepEqual(problems, [
-    "README.md: no code block in an Installation section, which the home page shows",
+    "plugins/eng-skills/README.md: no code block in an Installation section, which the home page shows",
     "pages/skills/demo.mdx: the page now comes from the skill's README; delete this file",
     "pages/it/skills/demo.mdx: the page now comes from the skill's README; delete this file",
   ]);

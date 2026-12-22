@@ -1,7 +1,7 @@
 ---
 title: "Skill docs-impact: impatto sulla documentazione"
 description: "Prima della consegna di un branch, indica quali sezioni della documentazione pubblica le sue modifiche rendono errate, incomplete o irraggiungibili."
-source: "skills/docs-impact/README.md"
+source: "plugins/eng-skills/skills/docs-impact/README.md"
 sourceHash: "sha256:272f15e0905f9ec52995fc902724bf10490081d384c1644bd7818addedc821dd"
 ---
 

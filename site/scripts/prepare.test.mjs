@@ -2,11 +2,12 @@
 // repositories written to a temporary folder (one per source: README, hand-written page, front matter).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { absoluteLinks, componentTitle, describe, githubSlug, parseFrontmatter, readmeInstall, setupPage, splitSections, stubPage, writtenPage } from "./pages.mjs";
-import { components, prepare } from "./prepare.mjs";
+import { components, plugins, prepare } from "./prepare.mjs";
 
 const HISTORY = { published: "2026-11-18", updated: "2026-11-24" };
 
@@ -78,7 +79,7 @@ test("the setup page keeps the install and configuration sections and points oth
   assert.match(page, /published: 2026-11-18\nlastUpdated: 2026-11-24\n---/);
   assert.match(page, /## Installation[\s\S]*## Configuration/);
   assert.doesNotMatch(page, /## Contents|## Development/);
-  assert.match(page, /\[Development\]\(https:\/\/github\.com\/MrBogomips\/eng-skills#development\)/);
+  assert.match(page, /\[Development\]\(https:\/\/github\.com\/MrBogomips\/eng-skills\/blob\/main\/plugins\/eng-skills\/README\.md#development\)/);
   assert.match(page, /\[Configuration\]\(#configuration\)/);
   const { data } = parseFrontmatter(page);
   assert.ok(data.description.length >= 70 && data.description.length <= 160, data.description);
@@ -127,7 +128,7 @@ test("a hand-written page gets its edit link and dates, replacing any it had", (
 
 function repo(files) {
   const root = mkdtempSync(join(tmpdir(), "eng-skills-site-"));
-  for (const [path, text] of Object.entries({ "README.md": README, ...files })) {
+  for (const [path, text] of Object.entries({ "plugins/eng-skills/README.md": README, "plugins/eng-skills/.claude-plugin/plugin.json": "{}", ...files })) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
@@ -140,14 +141,14 @@ const SKILL_README = "# with-readme\n\nThe with-readme skill turns demos into re
 
 test("prepare prefers a skill's README, then a hand-written page, then the front matter", () => {
   const root = repo({
-    "skills/with-readme/SKILL.md": SKILL("with-readme"),
-    "skills/with-readme/README.md": SKILL_README,
+    "plugins/eng-skills/skills/with-readme/SKILL.md": SKILL("with-readme"),
+    "plugins/eng-skills/skills/with-readme/README.md": SKILL_README,
     "site/pages/skills/with-readme.mdx": WRITTEN,
-    "skills/written/SKILL.md": SKILL("written"),
+    "plugins/eng-skills/skills/written/SKILL.md": SKILL("written"),
     "site/pages/skills/written.mdx": WRITTEN,
     "site/pages/it/skills/written.mdx": WRITTEN,
-    "skills/bare/SKILL.md": SKILL("bare"),
-    "agents/helper.md": "---\nname: helper\ndescription: Use to help with demos that need a second pair of hands and a context of their own.\ntools: Read\n---\n\nYou help.\n",
+    "plugins/eng-skills/skills/bare/SKILL.md": SKILL("bare"),
+    "plugins/eng-skills/agents/helper.md": "---\nname: helper\ndescription: Use to help with demos that need a second pair of hands and a context of their own.\ntools: Read\n---\n\nYou help.\n",
     "site/src/content/docs/skills/removed.md": "stale",
   });
   try {
@@ -160,17 +161,17 @@ test("prepare prefers a skill's README, then a hand-written page, then the front
     ]);
     const docs = join(root, "site/src/content/docs");
     const fromReadme = readFileSync(join(docs, "skills/with-readme.md"), "utf8");
-    assert.match(fromReadme, /editUrl: "https:\/\/github\.com\/MrBogomips\/eng-skills\/edit\/main\/skills\/with-readme\/README\.md"/);
-    assert.match(fromReadme, /blob\/main\/skills\/with-readme\/references\/r\.md/);
+    assert.match(fromReadme, /editUrl: "https:\/\/github\.com\/MrBogomips\/eng-skills\/edit\/main\/plugins\/eng-skills\/skills\/with-readme\/README\.md"/);
+    assert.match(fromReadme, /blob\/main\/plugins\/eng-skills\/skills\/with-readme\/references\/r\.md/);
     assert.doesNotMatch(fromReadme, /^# with-readme/m);
     assert.ok(!existsSync(join(docs, "skills/with-readme.mdx")));
     assert.ok(existsSync(join(docs, "skills/written.mdx")) && existsSync(join(docs, "it/skills/written.mdx")));
-    assert.match(readFileSync(join(docs, "skills/bare.md"), "utf8"), /has no page of its own yet[\s\S]*blob\/main\/skills\/bare\/SKILL\.md/);
+    assert.match(readFileSync(join(docs, "skills/bare.md"), "utf8"), /has no page of its own yet[\s\S]*blob\/main\/plugins\/eng-skills\/skills\/bare\/SKILL\.md/);
     assert.match(readFileSync(join(docs, "agents/helper.md"), "utf8"), /title: "helper agent for Claude Code"/);
     assert.ok(!existsSync(join(docs, "skills/removed.md")), "a page of a removed skill is deleted");
     assert.ok(existsSync(join(docs, "setup.md")));
 
-    writeFileSync(join(root, "README.md"), "# demo\n\nNo sections.\n");
+    writeFileSync(join(root, "plugins/eng-skills/README.md"), "# demo\n\nNo sections.\n");
     assert.throws(() => prepare(join(root, "site")), /no Installation, Usage or Configuration section/);
     assert.ok(existsSync(join(docs, "skills/bare.md")), "a failed run leaves the last pages in place");
   } finally {
@@ -179,9 +180,68 @@ test("prepare prefers a skill's README, then a hand-written page, then the front
 });
 
 test("components lists skills with a SKILL.md and agents, skills' folders without one are skipped", () => {
-  const root = repo({ "skills/a/SKILL.md": SKILL("a"), "skills/notes/x.md": "x", "agents/b.md": "---\nname: b\n---\n" });
+  const root = repo({ "plugins/eng-skills/skills/a/SKILL.md": SKILL("a"), "plugins/eng-skills/skills/notes/x.md": "x", "plugins/eng-skills/agents/b.md": "---\nname: b\n---\n" });
   try {
     assert.deepEqual(components(root).map((c) => `${c.kind}:${c.name}`), ["agent:b", "skill:a"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the other plugins get pages of their own, under the plugin's name", () => {
+  const root = repo({
+    "plugins/eng-skills/skills/a/SKILL.md": SKILL("a"),
+    "plugins/ops-skills/.claude-plugin/plugin.json": "{}",
+    "plugins/ops-skills/README.md": "# ops-skills\n",
+    "plugins/ops-skills/skills/b/SKILL.md": SKILL("b"),
+    "plugins/ops-skills/agents/c.md": "---\nname: c\ndescription: Use to review.\n---\n",
+    "plugins/notes/skills/x/SKILL.md": SKILL("x"),
+    "site/src/content/docs/ops-skills/skills/removed.md": "stale",
+  });
+  try {
+    assert.deepEqual(plugins(root), ["eng-skills", "ops-skills"], "a folder with no manifest is not a plugin");
+    assert.deepEqual(components(root).map((c) => c.page), ["skills/a", "ops-skills/agents/c", "ops-skills/skills/b"]);
+    const { made } = prepare(join(root, "site"));
+    assert.deepEqual(made, ["skill a: front matter", "ops-skills agent c: front matter", "ops-skills skill b: front matter"]);
+    const docs = join(root, "site/src/content/docs");
+    assert.match(readFileSync(join(docs, "ops-skills/skills/b.md"), "utf8"), /blob\/main\/plugins\/ops-skills\/skills\/b\/SKILL\.md/);
+    assert.match(readFileSync(join(docs, "ops-skills/agents/c.md"), "utf8"), /The c agent of ops-skills/);
+    assert.ok(!existsSync(join(docs, "ops-skills/skills/removed.md")), "a page of a removed skill is deleted");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a component of an imported plugin keeps the dates it had in its own repository", () => {
+  const root = mkdtempSync(join(tmpdir(), "eng-skills-site-"));
+  const git = (date, ...args) =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: root, env: { ...process.env, GIT_AUTHOR_DATE: `${date}T12:00:00Z`, GIT_COMMITTER_DATE: `${date}T12:00:00Z` }, stdio: "pipe" });
+  const put = (path, text) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  const page = () => readFileSync(join(root, "site/src/content/docs/ops-skills/skills/b.md"), "utf8");
+  try {
+    git("2026-01-10", "init", "-q", "-b", "ops");
+    put(".claude-plugin/plugin.json", "{}");
+    put("skills/b/SKILL.md", SKILL("b"));
+    git("2026-01-10", "add", "-A");
+    git("2026-01-10", "commit", "-qm", "ops");
+    git("2026-02-10", "checkout", "-q", "--orphan", "main");
+    git("2026-02-10", "rm", "-rqf", ".");
+    put("plugins/eng-skills/README.md", README);
+    put("plugins/eng-skills/.claude-plugin/plugin.json", "{}");
+    git("2026-02-10", "add", "-A");
+    git("2026-02-10", "commit", "-qm", "eng");
+    git("2026-03-10", "merge", "-q", "-s", "ours", "--no-commit", "--allow-unrelated-histories", "ops");
+    git("2026-03-10", "read-tree", "--prefix=plugins/ops-skills/", "-u", "ops");
+    git("2026-03-10", "commit", "-qm", "import");
+    prepare(join(root, "site"));
+    assert.match(page(), /published: 2026-01-10\nlastUpdated: 2026-01-10\n/);
+    put("plugins/ops-skills/skills/b/SKILL.md", `${SKILL("b")}More.\n`);
+    git("2026-04-10", "commit", "-qam", "edit");
+    prepare(join(root, "site"));
+    assert.match(page(), /published: 2026-01-10\nlastUpdated: 2026-04-10\n/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

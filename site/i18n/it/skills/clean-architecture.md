@@ -1,7 +1,7 @@
 ---
 title: "Skill clean-architecture: architettura pulita"
 description: "Rivede l'architettura applicativa (regola di dipendenza, SOLID) e orienta il nuovo codice lontano dagli anti-pattern della casa."
-source: "skills/clean-architecture/README.md"
+source: "plugins/eng-skills/skills/clean-architecture/README.md"
 sourceHash: "sha256:34e117ad51929bba87454bda0a17c219922c73855092a19baec9dd8edcc7f504"
 ---
 
