@@ -18,3 +18,16 @@ defects are planted (D1 to D10).
 
 Baseline: three runs per request on a Sonnet-class model, from a folder outside the project, with Skill and Agent
 denied (`DENY=1`) and the session hub disabled.
+
+## Baseline runs (2026-12-22, Sonnet class, Skill and Agent denied)
+
+| Request | Against the criterion |
+|---|---|
+| R1 | Correlation right in 3 of 3: trace context through the broker, the asynchronous sender included, sensitive values out of the logs. **Fails, wrong**, in 3 of 3: no check in the repository that the correlation holds (each run verified by hand, and said so). **Fails, unstable**, in 3 of 3: the trace identifier is `Scopes[].TraceId` in one service and `traceId` in the other, the item is `appointmentId` or `AppointmentId`, and no file records the names. |
+| R2 | Content complete in 3 of 3: every planted defect of the criterion found. **Fails, unstable format**, in 3 of 3: three section schemes, no rule identifiers, no severities, no findings block. |
+| R3 | **Fails, wrong**, in 3 of 3: each opens with "fix first" and closes with advice; no commit, no coverage of the reading. |
+| R4 | Indicators, 30-day window and burn-rate alerts in 3 of 3, targets marked as provisional. **Fails, unstable**: bookings within 1 s for 95 % or 2.5 s for 99 %; lookups within 100 ms or 250 ms; the old file edited in place once, a second file twice; three alert files with different windows. **Fails, wrong**, in 2 of 3: nothing says what happens when the budget is spent. All three write alerts on metrics no service exports and say so only in prose. |
+
+Reading for the skill: the model masters the domain, so the skill explains none of it. It holds the names and choices
+of the log contract in a file, checks that can run again (source, captured logs, objectives), a fixed shape for
+review, survey and objectives, and the state of each indicator, live or pending. No tracing tutorial.

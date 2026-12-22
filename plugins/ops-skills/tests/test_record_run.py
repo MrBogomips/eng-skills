@@ -60,6 +60,7 @@ class RecordRunTest(unittest.TestCase):
     def test_without_the_variable_nothing_is_written(self) -> None:
         for folder in (None, "relative/folder"):
             with self.subTest(folder=folder):
+                self.assertEqual(self.record("start", "--skill", "delivery", folder=folder).stdout, "")
                 result = self.record("end", "--skill", "delivery", "--started", stamp(1), "--outcome", "ok",
                                      folder=folder)
                 self.assertEqual(result.returncode, 0)

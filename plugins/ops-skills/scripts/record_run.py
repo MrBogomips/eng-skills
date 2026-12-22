@@ -6,7 +6,8 @@
 
 `start` prints the time the run began; the skill gives it back to `end`, which appends one event to
 `<plugin>.jsonl` in the folder named by the environment variable HARNESS_TRACE_DIR. Without that variable, or when
-it is not an absolute path, nothing is written. An event holds names, times and the outcome only.
+it is not an absolute path, `start` prints nothing, which tells the skill there is no run to record, and `end`
+writes nothing. An event holds names, times and the outcome only.
 
 The exit status is always 0: a trace never changes the run it describes. An event that cannot be written is
 dropped, and a wrong argument is reported on standard error.
@@ -78,11 +79,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", default="")
     args = parser.parse_args(argv)
     now = datetime.now(timezone.utc)
-    if args.moment == "start":
-        print(now.strftime(STAMP))
-        return 0
     folder = os.environ.get(VARIABLE, "")
     if not folder or not os.path.isabs(folder):
+        return 0
+    if args.moment == "start":
+        print(now.strftime(STAMP))
         return 0
     try:
         append(folder, event_of(args, now))
