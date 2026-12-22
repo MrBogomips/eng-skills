@@ -11,8 +11,8 @@ reviewed against the same rules.
 
 ## Status
 
-The plugin ships two skills, `delivery` and `observability`, and the reviewer agent they share, `delivery-reviewer`.
-Environments and resilience arrive in later releases.
+The plugin ships three skills, `delivery`, `observability` and `environments`, and the reviewer agent they share,
+`delivery-reviewer`. Resilience arrives in a later release.
 
 ## Skills
 
@@ -26,6 +26,9 @@ Environments and resilience arrive in later releases.
   follows a request across services and queues, no personal data or secrets in telemetry, and service objectives with
   error budgets and alerts. Three checks keep the code, the captured logs and the objectives file in line with what
   the project declared in `.ops-skills/observability.md`.
+- [`environments`](skills/environments/README.md): where the system runs and what it costs, and what each environment
+  gives the services. Two checks compare the code with the settings files, and the platform choices with their limit,
+  as declared in `.ops-skills/environments.md`.
 
 ## Scope
 
@@ -56,7 +59,7 @@ pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-h
 
 When the environment variable `HARNESS_TRACE_DIR` holds the absolute path of a folder, the bundled scripts append one
 event per run to `ops-skills.jsonl` in it: plugin, version, skill, script, start, duration and outcome, and nothing
-from the project. The `observability` skill adds an event for its own run, with its mode, such as `review`, instead of
+from the project. The `observability` and `environments` skills add an event for their own run, with its mode, such as `review`, instead of
 the script. With the variable unset, or set to a relative path, nothing is written.
 
 ## License

@@ -1,8 +1,7 @@
 # ops-skills
 
-Platform and operations work: delivery pipelines, observability, environments and resilience. Ships the `delivery`
-and `observability` skills and the read-only reviewer agent they share; environments and resilience
-follow. The rules of the whole repository are in the `AGENTS.md` at its root: this file adds what holds only here.
+Platform and operations work: delivery pipelines, observability, environments and resilience. Ships the `delivery`,
+`observability` and `environments` skills and the read-only reviewer agent they share; resilience follows. The rules of the whole repository are in the `AGENTS.md` at its root: this file adds what holds only here.
 
 - `tests/`: unit tests of the bundled scripts. Install PyYAML first: without it some tests fail and others are skipped.
 - `evals/`: eval cases for `claude plugin eval`.

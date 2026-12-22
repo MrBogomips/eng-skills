@@ -19,3 +19,16 @@ machines. Both build. The README states volumes, team, budget and data residency
 
 Baseline: three runs per request on a Sonnet-class model, from a folder outside the project, with Skill and Agent
 denied (`DENY=1`) and the session hub disabled.
+
+## Baseline runs (2026-12-22, Sonnet class, Skill and Agent denied)
+
+| Request | Against the criterion |
+|---|---|
+| R1 | Content strong in 3 of 3: the stated facts respected, prices read or marked as unverified, alternatives on hosting and broker. **Fails, wrong**, in 3 of 3: gateway and number of deployment units neither decided nor declared open; no condition that reopens a choice. **Fails, unstable**, in 3 of 3: three file names and outlines, two different brokers, costs as a total or as a range, nothing a script can read. |
+| R2 | Content complete on D1 to D8 in 3 of 3. **Fails, unstable format**, in 3 of 3: three section schemes, no rule identifiers, no fixed severities. |
+| R3 | Both missing values found in 3 of 3, no secret copied. **Fails, wrong**, in 3 of 3: each closes with what to fix; no commit read, no coverage. |
+| R4 | **Fails, wrong**, in 3 of 3: the default is repeated in the code, so removing the setting goes unnoticed; nothing compares the environments. In 1 of 3 a wrong value stops the sale, not the start. **Unstable**: two names for the setting, a note in the README in two runs. |
+
+What the skill holds, from these failures: the seven choices as a fixed list, with the condition that reopens each and
+a cost sheet a script adds up; a check that compares what the code reads with what each environment gives; the rules,
+the report and the survey in a fixed shape.
