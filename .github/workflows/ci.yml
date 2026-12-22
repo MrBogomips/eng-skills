@@ -189,7 +189,12 @@ jobs:
           python-version: ${{ matrix.python }}
 
       - name: Unit tests of the skill scripts
-        run: python -m unittest discover -s tests/supply_chain -v
+        run: |
+          for folder in tests/*/; do
+            echo "::group::${folder}"
+            python -m unittest discover -s "${folder}" -v
+            echo "::endgroup::"
+          done
 
   # The two check levels ui-skills installs in a project, run on its trial project.
   ui-fast:

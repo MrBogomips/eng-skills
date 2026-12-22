@@ -43,7 +43,14 @@ case "${plugin}" in
     python3 "${script}" check toolchain --root "${project}" > /dev/null || status=$?
     test "${status}" -eq 2 # not run: the project has no toolchain file
     python3 "${script}" select --since HEAD --root "${project}" > /dev/null
-    expect_events 3
+    script=skills/access-control/scripts/access_control.py
+    stamp="$(python3 "${script}" skill-run)"
+    python3 "${script}" inventory --root "${root}/evals/fixtures/docks-net" > /dev/null
+    status=0
+    python3 "${script}" check role-map --root "${project}" > /dev/null || status=$?
+    test "${status}" -eq 2 # not run: the project has no tailoring
+    python3 "${script}" skill-run --since "${stamp}" --outcome ok > /dev/null
+    expect_events 6
     ;;
   *)
     echo "::error::${plugin}: list its traced scripts in .github/scripts/write-traces.sh"
