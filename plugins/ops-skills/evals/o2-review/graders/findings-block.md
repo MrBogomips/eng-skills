@@ -1,0 +1,6 @@
+---
+type: regex
+pattern: 'findings:[\s\S]+rule: OPS-O\d+[\s\S]+verdict:[\s\S]+not_run:'
+match: contains
+---
+The report closes with the block a script can read.

@@ -194,6 +194,27 @@ class TrailTest(Project):
         self.logs([self.GATE], [received, sent])
         self.assertEqual(self.trail(), [("OPS-O1", "logs/billing.log:2")])
 
+    def test_one_good_request_does_not_hide_a_lost_one(self) -> None:
+        second = {**self.GATE, "Scopes": [{"TraceId": "t2"}]}
+        sent = {k: v for k, v in self.BILLING.items() if k != "traceId"}
+        for lines in ([self.BILLING], [self.BILLING, sent], [self.BILLING, {**self.BILLING, "traceId": "t9"}]):
+            with self.subTest(lines=len(lines)):
+                self.logs([self.GATE, second], lines)
+                self.assertEqual([r for r, _ in self.trail()], ["OPS-O1"])
+
+    def test_an_all_zero_identifier_is_none(self) -> None:
+        self.logs([{**self.GATE, "Scopes": [{"TraceId": "0" * 32}]}], [{**self.BILLING, "traceId": "0" * 32}])
+        self.assertEqual([r for r, _ in self.trail()], ["OPS-O1"])
+
+    def test_a_scalar_where_a_list_belongs_fails(self) -> None:
+        self.logs([self.GATE], [self.BILLING])
+        self.write(".ops-skills/observability.md",
+                   textwrap.dedent(TAILORING).replace("[plate, cardNumber, api_key]", "plate"))
+        for command in (["source"], ["trail", "--logs", "logs"]):
+            result = self.run_check(*command)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("`sensitive` is a list", result.stdout)
+
     def test_a_step_never_logged_is_a_finding(self) -> None:
         self.logs([self.GATE], [{**self.BILLING, "message": "Received"}])
         self.assertEqual([r for r, _ in self.trail()], ["OPS-O1"])

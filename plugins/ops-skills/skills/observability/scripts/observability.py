@@ -94,7 +94,11 @@ def front_matter(path: str) -> dict | None:
 def tailoring(path: str) -> dict:
     if not os.path.isfile(path):
         raise NotRun(f"no tailoring file at {path}")
-    return front_matter(path) or {}
+    data = front_matter(path) or {}
+    for key in ("sensitive", "canaries", "fields"):  # a bare word would be read letter by letter
+        if not isinstance(data.get(key) or [], list):
+            raise Invalid(f"tailoring: `{key}` is a list")
+    return data
 
 
 def entries(data: dict, key: str, required: tuple) -> list[dict]:
@@ -334,25 +338,28 @@ def contract_findings(where: str, lines: list, fields: dict, sensitive: list, ca
 
 
 def flow_findings(flow: dict, services: dict, records: dict, logs: str) -> list[Finding]:
-    """The steps of a flow share one identifier: the first step where the trail is lost is the finding."""
-    shared, previous = None, None
+    """Every request of the first step reaches every later step with its identifier; the first loss is the finding."""
+    started: dict[str, str] = {}
     for step in flow["steps"]:
-        name = step["service"]
-        paths = services[name]
+        name, paths = step["service"], services[step["service"]]
+        where, label = f"{logs}/{name}.log", f"flow {flow['name']}: \"{step['message']}\""
         matching = [(n, r) for n, r in records[name]
                     if any(str(step["message"]) in str(v) for v in values_at(r, paths["message"]))]
-        where = f"{logs}/{name}.log"
         if not matching:
-            return [Finding("OPS-O1", f"{where}:1", f"flow {flow['name']}: no line with \"{step['message']}\"")]
-        found = {str(v) for _, r in matching for v in values_at(r, paths["trace_id"])}
-        at = f"{where}:{matching[0][0]}"
-        if not found:
-            return [Finding("OPS-O1", at, f"flow {flow['name']}: \"{step['message']}\" has no trace_id")]
-        shared = found if shared is None else shared & found
-        if not shared:
-            return [Finding("OPS-O1", at, f"flow {flow['name']}: \"{step['message']}\" shares no trace_id with "
-                                          f"\"{previous}\"")]
-        previous = step["message"]
+            return [Finding("OPS-O1", f"{where}:1", f"{label} is in no line")]
+        arrived: dict[str, str] = {}
+        for line, record in matching:
+            found = [str(v) for v in values_at(record, paths["trace_id"]) if str(v).strip("0-")]
+            if not found:
+                return [Finding("OPS-O1", f"{where}:{line}", f"{label} has no trace_id")]
+            if started and not started.keys() & set(found):
+                return [Finding("OPS-O1", f"{where}:{line}", f"{label} has a trace_id the first step never had")]
+            arrived.update({v: f"{where}:{line}" for v in found})
+        if not started:
+            started = arrived
+        lost = [at for v, at in started.items() if v not in arrived]
+        if lost:
+            return [Finding("OPS-O1", lost[0], f"{label} never logs the trace_id of this line")]
     return []
 
 
@@ -369,7 +376,7 @@ def check_trail(data: dict, logs: str | None) -> tuple[list[Finding], list[str]]
     declared = {s["name"]: {f: str((s.get("fields") or {}).get(f, f)) for f in wanted}
                 for s in entries(data, "services", ("name",))}
     for flow in flows:
-        if not all(isinstance(s, dict) and s.get("message") and s.get("service") in declared for s in flow["steps"]):
+        if not isinstance(flow["steps"], list) or not all(isinstance(s, dict) and s.get("message") and s.get("service") in declared for s in flow["steps"]):
             raise Invalid(f"tailoring: every step of flow {flow['name']} has a message and a declared service")
     logs = logs.rstrip("/")
     findings, records = [], {}
