@@ -72,9 +72,11 @@ What do our tests replace with mocks?
 
 ## Limitations
 
-- The check reads C# and Java. In a project with neither it exits 2, so the skill does not add it there.
+- The check reads C# and Java. In a project with neither it exits 2, so the skill does not add it there: it writes the
+  same check with the project's own tools, or says that skips are not checked.
 - A reason written as a constant is reported as a notice, not checked. A skipped class counts as one skip.
-- It does not see skips under a condition, or decided while the test runs.
+- It does not see skips under a condition or decided while the test runs, TestNG's `enabled = false`, xUnit's `Explicit`,
+  or most attributes the project defines itself.
 - It does not measure coverage and does not look into why one test fails.
 - Architecture tests belong to [`ddd-architect`](../ddd-architect/README.md) and
   [`clean-architecture`](../clean-architecture/README.md); tests of the user interface are out of scope.
@@ -82,4 +84,5 @@ What do our tests replace with mocks?
 ## Agents
 
 - `test-reviewer`: reviews tests in its own context. It runs and breaks only a copy of the project, in a temporary
-  folder.
+  folder. It builds and runs the code of the branch on your machine: if you do not trust that code, ask for a review by
+  reading only.

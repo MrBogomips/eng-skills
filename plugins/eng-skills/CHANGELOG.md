@@ -21,8 +21,8 @@ Follows version 0.5 of the shared plugin interface contract (principles 0.5, tax
 
 ### Deprecated
 
-- `cicd-pipelines` is still in 0.14 and is not removed right after it, as the 0.13.0 entry said: the version that removes
-  it will be announced here.
+- `cicd-pipelines` stays at least through 0.14. This replaces the notice of 0.13.0, which announced its removal after
+  0.14: the version that removes it will be announced here.
 
 ## 0.13.0 - 2026-12-22
 

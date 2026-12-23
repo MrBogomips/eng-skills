@@ -38,7 +38,7 @@ be taken for a skip.
 
 ## In CI
 
-It needs no build. It depends on the date too, so it can turn red with no change in the code: that is its purpose. Where
-a red check must not stop unrelated changes, run it on a schedule instead, where a failure reaches the people who own
-the tests. When the project has no CI, do not choose one for it: give the command in the reply, as a check nobody runs
-yet.
+It needs no build: when the project has CI, add it to the job of the tests, before them. It depends on the date too, so
+it can turn red with no change in the code: that is its purpose. Where a red check must not stop unrelated changes, run
+it on a schedule instead, where a failure reaches the people who own the tests. When the project has no CI, do not
+choose one for it: give the command in the reply, as a check nobody runs yet.

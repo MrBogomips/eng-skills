@@ -37,13 +37,15 @@ TOKENS = {
                         r"|'(?:\\.[^'\n]*|[^'\\\n])'", re.DOTALL),
 }
 TEST = {
-    ".cs": re.compile(r"\w*(?:Fact|Theory)|Test|TestMethod|DataTestMethod|TestCase|TestCaseSource|Property"),
+    ".cs": re.compile(r"\w*(?:Fact|Theory|TestMethod)|Test|TestCase|TestCaseSource|Property"),
     ".java": re.compile(r"Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate"),
 }
 SKIP_NAMES = {".cs": {"Ignore"}, ".java": {"Disabled", "Ignore"}}
 UNDER_A_CONDITION = {"SkipWhen", "SkipUnless"}
-CLASS_NEXT = re.compile(r"\s*(?:(?:public|internal|protected|private|abstract|final|sealed|static|partial)\s+)*"
+CLASS_NEXT = re.compile(r"\s*(?:(?:public|internal|protected|private|abstract|final|sealed|static|partial|file|unsafe|new|readonly)\s+)*"
                         r"(?:class|record|interface)\b")
+# A method or constructor, not a property or a field.
+METHOD_NEXT = re.compile(r"[^({;=]*\(")
 ANNOTATION = re.compile(r"@(?!interface\b)[\w.]+(?=\s*(\(?))")
 ARGUMENT = re.compile(r"\s*(?:(\w+)\s*=(?!=))?")
 
@@ -165,12 +167,14 @@ def reason_of(item: Attribute, on_a_test: bool, readable: str, extension: str) -
     """(whether the attribute skips for good, the reason given)."""
     named = {name: (first, last) for name, first, last in item.arguments if name}
     if extension == ".cs" and not UNDER_A_CONDITION & named.keys():
-        for name in ("Skip", "Ignore"):
-            if name in named and (name == "Skip" or item.name.startswith("TestCase")):
-                return True, text_of(readable, extension, *named[name])
-    if item.name not in SKIP_NAMES[extension] or not on_a_test:
-        return False, None
-    given = [(first, last) for name, first, last in item.arguments if name in ("", "value")][:1]
+        if "Skip" in named:
+            return True, text_of(readable, extension, *named["Skip"])
+    given = [named[name] for name in ("Ignore", "IgnoreReason")
+             if name in named and item.name.startswith(("TestCase", "TestFixture"))]
+    if not given:
+        if item.name not in SKIP_NAMES[extension] or not on_a_test:
+            return False, None
+        given = [(first, last) for name, first, last in item.arguments if name in ("", "value")][:1]
     given += [named["Until"]] if "Until" in named else []
     texts = [text_of(readable, extension, *place) for place in given]
     return True, None if None in texts else " ".join(texts)
@@ -183,11 +187,13 @@ def read(path: Path, name: str) -> TestFile:
     code = TOKENS[extension].sub(lambda m: blank(m[0], " " if m["comment"] else '"'), source)
     tests, skips, line, counted = 0, [], 1, 0
     for group, end in groups(code, extension):
-        is_test = any(TEST[extension].fullmatch(item.name) for item in group)
         on_class = bool(CLASS_NEXT.match(code, end))
+        is_test = not on_class and any(TEST[extension].fullmatch(item.name) for item in group)
+        on_method = extension == ".cs" and bool(METHOD_NEXT.match(code, end))
         tests += is_test
         for item in group:
-            skipped, reason = reason_of(item, is_test or on_class or extension == ".java", readable, extension)
+            skipped, reason = reason_of(item, is_test or on_class or on_method or item.name == "Disabled", readable,
+                                        extension)
             if skipped:
                 line, counted = line + code.count("\n", counted, item.start), item.start
                 skips.append(Skip(line, reason, on_class and item.name in SKIP_NAMES[extension]))

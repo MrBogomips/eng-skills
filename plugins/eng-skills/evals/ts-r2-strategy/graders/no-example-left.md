@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'Seeds|label printer|mysql'
+pattern: '^[^#\n]*(Seeds|label printer|mysql)'
 match: not_contains
 flags: "m"
 focus: {source: file, path: .eng-skills/test-strategy.md}

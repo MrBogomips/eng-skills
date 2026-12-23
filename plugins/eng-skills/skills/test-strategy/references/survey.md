@@ -22,8 +22,8 @@ the script for C# and Java, "by reading" for the rest. The C# and Java rows add 
 
 ## Tests
 
-| Class | Tests | What they check |
-|---|---|---|
+| Class | Where | Tests | What they check |
+|---|---|---|---|
 
 {One row per class.}
 

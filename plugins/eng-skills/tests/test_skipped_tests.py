@@ -55,6 +55,10 @@ class SkippedTestsTest(unittest.TestCase):
             '[TestCase(1, Ignore = "board")]': (1, "no date"),
             '[TestCaseSource(nameof(Cases))]\n    [Ignore("board")]': (1, "no date"),
             '[SkippableFact(Skip = "board")]': (1, "no date"),
+            '[STATestMethod]\n    [Ignore("board")]': (1, "no date"),
+            '[IntegrationTest]\n    [Ignore("board")]': (1, "no date"),
+            '[TestCase(1, Ignore = "board", Until = "2027-01-31")]': (0, None),
+            '[TestCase(1, IgnoreReason = "board")]': (1, "no date"),
             '[Property(Skip = "board")]': (1, "no date"),
             '[Fact(Skip = "Only on Windows", SkipUnless = nameof(IsWindows))]': (0, None),
             '[Fact(SkipWhen = nameof(NoQueue), Skip = "Needs the queue")]': (0, None),
@@ -126,6 +130,15 @@ class SkippedTestsTest(unittest.TestCase):
         self.assertEqual(self.outcome("ATests.cs", """class A { [Fact] public void B() { } }
 record R { [Ignore] public int X { get; set; } [JsonIgnore] public int Y { get; set; } }
 """)[0], 0)
+
+    def test_ignore_on_a_field_or_constructor_of_a_java_entity_is_not_a_skip(self):
+        self.write("ATest.java", "class A { @Test void a() {} }")
+        self.write("User.java", "@Entity class User {\n @Ignore Bitmap picture;\n @Ignore public User(String n) { }\n}")
+        self.assertEqual(self.run_script().returncode, 0)
+
+    def test_a_property_of_a_class_is_not_a_test(self):
+        self.write("ATests.cs", '[Property("Area", "x")]\nclass A { [Test] public void B() { } }')
+        self.assertIn("| Total | 1 | 0 |", self.run_script("--count").stdout)
 
     def test_a_large_file_takes_a_moment(self):
         row = '    [Theory]\n    [InlineData(1, Skip = "x. Until 2027-01-31")]\n    public void B() { Go(new[] { 1 }); }\n'
@@ -210,8 +223,12 @@ record R { [Ignore] public int X { get; set; } [JsonIgnore] public int Y { get; 
                    " @TestMethodOrder(X.class) class I {}\n}")
         self.assertIn("| Total | 8 | 0 |", self.run_script("--count").stdout)
 
+    def test_a_skipped_nunit_fixture(self):
+        status, reasons = self.outcome("ATests.cs", '[TestFixture(1, Ignore = "board")]\nclass A { [Test] public void B() { } }')
+        self.assertEqual((status, len(reasons)), (1, 1), reasons)
+
     def test_a_disabled_class_is_named(self):
-        for kind in ("public class", "private sealed class", "public record"):
+        for kind in ("public class", "private sealed class", "public record", "file class", "unsafe class"):
             self.write("BTests.cs", f'[Ignore("board. Until 2027-01-31")]\n[TestFixture]\n{kind} B {{ [Test] public void A() {{ }} }}')
             self.assertIn("notice: BTests.cs:1: a whole class is skipped", self.run_script("--count").stdout, kind)
         self.write("ATest.java", '@Disabled("board. Until 2027-01-31")\nclass A {\n @Test void a() {}\n @Test void b() {}\n}')

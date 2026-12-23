@@ -1,5 +1,5 @@
 ---
-# Every value below is an example: replace it, or take its key away. Keep the comments.
+# Every value below is an example: replace it, or take its key away, then this line. Keep the other comments.
 #
 # levels: the test levels the project has, from the closest to the code outwards. proves: what only this level can show.
 shape: pyramid                       # pyramid | trophy | honeycomb: where most of the tests are

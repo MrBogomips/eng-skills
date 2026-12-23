@@ -39,7 +39,7 @@ its change needs and takes the others away. Read the file again at the end: vali
 A value records the choice that new tests follow once your change is in. Existing tests that do not follow it yet are
 listed in the notes, by path. Take the choices already made from the project's documents, its accepted decisions and its
 tests. Ask the user, in one message, for those only a person can make and nobody made. When nobody can answer, choose,
-name the key in `proposed` and say so in the reply.
+name the key in `proposed`, until somebody confirms it, and say so in the reply.
 
 The tailoring chooses variants; it never waives a rule. A waiver is an accepted decision of the project whose `realizes`
 names the rule and whose text allows what the rule forbids: a decision that adopts the rule waives nothing.
@@ -51,15 +51,18 @@ names the rule and whose text allows what the rule forbids: a decision that adop
    reason in the notes.
 2. Bring the existing tests in line with the choices when that is small; otherwise list what is left, in the notes and
    in the reply. Every skipped test is enabled, or given a reason and a date; a date you choose is a proposal: say
-   which. One that fails once enabled because the product is wrong is skipped again, with the defect as its reason. To
-   delete a test, ask first, with what it was waiting for; when nobody can answer, leave it, dated, and propose it.
+   which. One that fails once enabled because the product is wrong is skipped again, with the defect as its reason and a
+   date. To delete a test, ask first, with what it was waiting for; when nobody can answer, leave it, dated, and propose
+   it.
 3. Keep the prose for people in one document, `guide`: for each kind of change, which test to write and which test to
    copy. It names the tailoring for the choices and does not repeat them. Use the document the project has, in the
    tailoring's `language`. One line in `AGENTS.md` (or `CLAUDE.md`) sends whoever adds behavior to the guide, and to
    this skill when it is installed.
-4. Add the check on skipped tests, as [references/checks.md](references/checks.md) says. Run it and the tests, correct
-   and run again until both pass. A project with no C# or Java tests does not get this script, which could never pass:
-   write the same check with the project's own tools, or say in the reply that skips are not checked.
+4. Add the check on skipped tests, as [references/checks.md](references/checks.md) says. Run it and the tests, and
+   correct what your change broke. A test that fails because the product is wrong is never bent to the code: one that
+   was active stays red and is reported. When the tests cannot run here, say so in the reply, with the reason. A project
+   with no C# or Java tests does not get this script, which could never pass: write the same check with the project's
+   own tools, or say in the reply that skips are not checked.
 5. A defect of the product you meet on the way is reported, not fixed, unless the user asks: the reply opens with it.
 
 Offer the choices that are hard to take back to the project's decision register, through the `adr` skill when it is
@@ -71,8 +74,8 @@ installed. Without a register they stay in the tailoring. Stop and remove the co
    what is replaced, isolation, test data), leave the others out, and offer a `setup` in the reply.
 2. Follow the choices on record and the rules. When the change needs a choice that is not there, or a different one,
    change the tailoring in the same change and say so.
-3. A test that fails because the code does not do what the project's documents promise stays, red, and the reply opens
-   with it.
+3. A test that fails because the code does not do what the project's documents promise stays, red, never bent to the
+   code, and the reply opens with it.
 4. Break the code on purpose in a copy outside the project, and see a test fail for each behavior of the change. Never
    run broken code against a shared environment.
 5. Reply with: the defects found, the outcome of the tests (`passed`, `failed`, `not run` and why), the breaks tried and

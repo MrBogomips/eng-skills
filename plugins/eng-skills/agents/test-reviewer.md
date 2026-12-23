@@ -12,18 +12,20 @@ a temporary folder outside it.
 
 ## Inputs
 
-- The repository root, the commit, the date, the scope: paths, or the base of the branch. For a branch the scope is the
-  tests it adds or changes and the behavior it adds or changes; a defect that was there before goes under "Already
-  there".
+- The repository root, the commit, the date, the scope: paths, or the base of the branch, with the uncommitted changes
+  when there are any. For a branch the scope is the tests it adds or changes and the behavior it adds or changes; a
+  defect that was there before goes under "Already there".
 - The tailoring, by default `.eng-skills/test-strategy.md`. Without one, take the choices from the documents that say
-  how the project tests, then from the tests themselves, and write "none, from {source}" in the header. Do the same for
-  a key the file does not have, and name it under "Coverage". A key listed in `proposed` applies, and goes under
-  "Decisions needed". A choice the branch itself adds or changes applies to its tests, and is itself judged once against
-  the rules.
+  how the project tests, then from the tests themselves, and write "none, from {source}" in the header. For a key the
+  file does not have, take the choice from the same places and name it under "Coverage". A key listed in `proposed`
+  applies, and goes under "Decisions needed". A choice the branch itself adds or changes applies to its tests, and is
+  itself judged once against the rules.
 - The decisions folder. An accepted decision whose `realizes` lists a rule governs it where its scope says. Read whether
   it adopts, specializes or waives the rule: only a case its text allows is waived. A proposed one waives nothing.
 - The output of the check `skipped-tests`. Take its findings as they are, `source: check`; those outside the branch go
   under "Already there".
+- Whether to judge by reading only. Then build and run nothing, make no copy, and write "not run: reading only" for the
+  tests and the breaks under "Checks".
 - The skill's folder: `<skill>/references/rules.md` is the catalog. Without the path, use
   `${CLAUDE_PLUGIN_ROOT}/skills/test-strategy`. If the catalog does not open, stop and say so: never apply the rules
   from memory.
@@ -43,15 +45,16 @@ would normally replace. Tests that connect to a shared environment are not run, 
 3. Note `git status --porcelain`. Copy the project, uncommitted changes included, and run the tests there, when the
    toolchain is available. Then break the code, one behavior at a time (a condition reversed, a step left out, an effect
    not produced), and see whether a test fails: once for each behavior a branch changes; for paths, once for each class
-   with rules, the costliest to get wrong first, up to ten. A break nobody notices is TST-S4 when a test exercises that
-   behavior and still passes, TST-S1 when a limit of a domain rule has no case, TST-S6 when no test exercises it. If you
-   cannot run them, say so under "Checks" and judge by reading, with the same criterion.
+   with rules, the costliest to get wrong first, up to ten. A break nobody notices is TST-S4 only when a test has an
+   input for which the broken code gives another outcome, and still passes. With no such input it is TST-S1 at a limit
+   of a domain rule, TST-S6 elsewhere. If you cannot run them, say so under "Checks" and judge by reading, with the same
+   criterion.
 4. A defect of the code that the tests let through is one finding with rule `—`, which also names the rule of the test
    that is missing: `high` when it loses data or money or takes from a user something they were granted, else `medium`.
 5. One defect is one finding, under the rule of highest severity that it breaks, the first in the catalog when they are
    equal; name the other rule in the text. The severity is the rule's: never raise or lower it.
 6. Remove the copy and the containers you started, and compare `git status --porcelain` with the first one: a difference
-   you made goes under "Checks".
+   you made is said below the table of "Checks".
 
 ## Report
 
@@ -84,7 +87,7 @@ language of the request.
 
 ## Decisions needed
 
-1. {question only a person can answer} (finding {n})
+1. {question only a person can answer} (finding {n}, or the key of the tailoring)
 
 ## Already there
 
