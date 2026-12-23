@@ -11,6 +11,11 @@ Follows version 0.5 of the shared plugin interface contract (principles 0.5, tax
 - `test-strategy`: how a project tests, on record in `.eng-skills/test-strategy.md`; the tests of a change written against
   it; a review by the new `test-reviewer` agent, with rules `TST-S1` to `TST-S9`, `TST-D1` and `TST-D2`; a survey; and
   the check `skipped-tests`, which reads C# and Java.
+- `design-simplifier`: challenges a design before it is built, through the new `simplicity-reviewer` agent, with rules
+  `SIM-F1`, `SIM-P1` to `SIM-P3`, `SIM-S1` and `SIM-A1` to `SIM-A3`, and shows for each requirement what meets it after
+  the cuts. Asked to simplify, it applies them to the design. Its settings file is optional.
+- `domain-kb-write`: a domain knowledge base in `docs/domain/`, one Markdown file for each entry, in the form of
+  capability C10 of the contract. It covers the taxonomy node `domain.language`.
 - With `HARNESS_TRACE_DIR` set, `test-strategy` also records each run of the skill: mode, duration and outcome.
 - `ddd-architect` covers the taxonomy node `domain.approach`: the strategic design document says, for each subdomain,
   whether it is built with DDD, transaction scripts or CRUD.

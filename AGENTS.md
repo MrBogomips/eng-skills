@@ -110,6 +110,8 @@ Eval grader syntax (not in `--help`):
 - Regex graders: flags go in `flags: "im"`; inline `(?i)` is rejected.
 - LLM graders read a file with `focus: {source: file, path: ...}`; `target:` is refused and `focus: files` shows
   the judge only the paths.
+- `tool_used` counts one tool: an agent with the shell may write files with it, and a grader on `Write` then sees nothing.
+  A case graded on what is written leaves Bash out of `allowed_tools`. Regex graders also take `target: trace`.
 - One criterion per LLM grader, and `--judge-model sonnet` for judgments on content: compound criteria get
   unstable votes. Prefer a regex when the rule is checkable.
 - `--keep-temp` keeps the traces: read the agent's real output before blaming the skill or the grader.
