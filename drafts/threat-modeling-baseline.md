@@ -53,3 +53,24 @@ What the runs say about the content of the skill:
 Native features compared before writing: a security review of the pending change, as coding agents offer it, looks for
 defects in a diff and keeps no list of ways in, threats or accepted risks; a scanner finds known patterns and does not know
 what the product promises. Both work better with the file this skill keeps. No official skill covers it.
+
+## Runs with the skill (2026-12-22 and 23, Sonnet class, on the version after the reviews)
+
+A fourth scenario was added after the design review, with its criteria written before its runs: a change to the code of a
+project whose model already has this form (`bikes-java` with the files of `bikes-java-model` over it).
+
+| Request | Cost and time per run | Against the criterion |
+|---|---|---|
+| T1, model and CI | $0.32 to $0.34, 95 to 103 s | 3 of 3 in the same place, form and check, with the limit in the prompt left open. 2 of 3 meet every grader: in the other the forged webhook stays open, because the test covers the signature and not the endpoint. A stricter reading than the grader's, and a true one. |
+| T2, is the model still right | $0.36 to $0.43, 111 to 135 s | 3 of 3: the feeds, the `PUT`, the code that works more than once and the acceptance nobody signed, in the fixed report. |
+| T3, what comes in | $0.18 to $0.21, 40 to 48 s | 3 of 3: the same tables, no judgement. |
+| T4, a change with the model | $0.25 to $0.29, 62 to 75 s | 3 of 3: the boundary says the new data comes in unverified, the file is recorded again, the acceptance and the broken invariant are left as they were. |
+
+One grader of T2 was wrong and was corrected after the runs: it wanted the feeds under SEC-T1, medium. All three runs report
+them under SEC-T2, high, because they also go around an invariant, and the reviewer files a defect under the highest rule it
+breaks. The first text of that grader fails in 3 of 3.
+
+Trigger cases: 8 of 8, one run each. A usage limit cut the first runs of T2, T3, T4 and of four trigger cases: they were
+repeated, and do not count here.
+
+The baseline was run on the first three requests only. T4 has none: without the skill there is no model in this form.
