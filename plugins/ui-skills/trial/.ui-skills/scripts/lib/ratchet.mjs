@@ -15,6 +15,16 @@ export function countViolations(violations) {
   return counts
 }
 
+/** The counts with those of `rules` taken from `frozen`: what could not be read is not gone. */
+export function keepRules(counts, frozen, rules) {
+  const out = { ...counts }
+  for (const [file, byRule] of Object.entries(frozen)) {
+    const kept = Object.fromEntries(Object.entries(byRule).filter(([rule]) => rules.includes(rule)))
+    if (Object.keys(kept).length > 0) out[file] = { ...out[file], ...kept }
+  }
+  return out
+}
+
 export function readBaseline(root, rel) {
   const abs = path.join(root, rel)
   if (!existsSync(abs)) throw new NotRunError(`baseline ${rel} not found: create it with "ui-check.mjs ui-lint --update-baseline"`)

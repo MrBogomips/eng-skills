@@ -6,12 +6,12 @@ import path from 'node:path'
 import { apiTypesFindings } from './lib/api-types.mjs'
 import { checkFeatures, checkKit, checkProposals, FREEZABLE } from './lib/coverage.mjs'
 import { guardChange, toProjectPaths } from './lib/diff-guard.mjs'
-import { changedFiles, projectPrefix } from './lib/git.mjs'
+import { changedFiles, projectPrefix, refExists } from './lib/git.mjs'
 import { checkErrorCodes } from './lib/error-codes.mjs'
 import { lintContext, lintProject, LINT_RULES } from './lib/lint.mjs'
 import { combine, EXIT, FAIL, NOT_RUN, NotRunError, outcomeOfExit, PASS, USAGE_ERROR } from './lib/outcome.mjs'
 import { loadSettings, setting } from './lib/project.mjs'
-import { applyBaseline, countViolations, readBaseline, writeBaseline } from './lib/ratchet.mjs'
+import { applyBaseline, countViolations, keepRules, readBaseline, writeBaseline } from './lib/ratchet.mjs'
 import { printCheck } from './lib/report.mjs'
 import { convertTailoring, inspectTailoring } from './lib/tailoring.mjs'
 import { checkToolchain } from './lib/toolchain.mjs'
@@ -65,9 +65,10 @@ function uiLint(settings, args) {
   const violations = lintProject(root, lintContext(settings), scope)
   const baselineRel = setting(settings, 'violations_baseline')
   if (args.includes('--update-baseline')) {
-    const { absent, notes } = freezableCoverage(settings)
+    const { absent, unread, notes } = freezableCoverage(settings)
     violations.push(...absent)
-    writeBaseline(root, baselineRel, countViolations(violations))
+    const frozen = unread.length && existsSync(path.join(root, baselineRel)) ? readBaseline(root, baselineRel) : {}
+    writeBaseline(root, baselineRel, keepRules(countViolations(violations), frozen, unread))
     return printCheck('ui-lint', {
       outcome: PASS,
       notes: [`baseline ${baselineRel} rewritten with ${violations.length} violations: commit it in a change of its own`, ...notes],
@@ -97,10 +98,10 @@ function coverageFindings(settings) {
 function freezableCoverage(settings) {
   try {
     const { all, notRun } = coverageFindings(settings)
-    return { absent: all.filter((f) => f.absent), notes: notRun ? [`error codes not frozen: ${notRun}`] : [] }
+    return { absent: all.filter((f) => f.absent), unread: notRun ? ['UI-C8'] : [], notes: notRun ? [`error codes not read, their frozen counts are kept: ${notRun}`] : [] }
   } catch (error) {
     if (!(error instanceof NotRunError)) throw error
-    return { absent: [], notes: [`components and screens not frozen: ${error.message}`] }
+    return { absent: [], unread: [...FREEZABLE], notes: [`components and screens not read, their frozen counts are kept: ${error.message}`] }
   }
 }
 
@@ -123,9 +124,15 @@ function apiTypes(settings) {
   return printCheck('api-types', { outcome: outcomeOf(findings), findings, notes })
 }
 
+/** `base_ref`, or its remote branch where only that exists, as in a CI checkout. */
+function integrationRef(settings) {
+  const ref = setting(settings, 'base_ref')
+  return [ref, `origin/${ref}`, process.env.UI_CHECK_BASE].find((r) => r && refExists(root, r)) ?? ref
+}
+
 /** The branch of `base_ref`, not the one a change goes into: before a promotion that one lacks the commit. */
 function references(settings, args) {
-  const { findings, notes } = checkReferences(root, settings, optionValue(args, '--base') ?? setting(settings, 'base_ref'))
+  const { findings, notes } = checkReferences(root, settings, optionValue(args, '--base') ?? integrationRef(settings))
   return printCheck('references', { outcome: outcomeOf(findings), findings, notes })
 }
 

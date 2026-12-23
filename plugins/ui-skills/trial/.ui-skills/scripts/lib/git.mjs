@@ -8,9 +8,13 @@ function git(root, args) {
   return result
 }
 
+export function refExists(root, ref) {
+  return git(root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).status === 0
+}
+
 /** The state of a commit against the history of `base`: 'known', 'outside' it, or 'unknown' because the clone is cut. */
 export function commitState(root, commit, base) {
-  if (git(root, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]).status !== 0) {
+  if (!refExists(root, base)) {
     throw new NotRunError(`base "${base}" cannot be resolved: fetch it, or pass --base <ref>`)
   }
   if (git(root, ['merge-base', '--is-ancestor', commit, base]).status === 0) return 'known'

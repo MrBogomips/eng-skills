@@ -17,9 +17,9 @@ function declaredCodes(document, name) {
     return follow(ref.slice(2).split('/').reduce((at, key) => at?.[key.replace(/~1/g, '/').replace(/~0/g, '~')], document), depth + 1)
   }
   const parts = (node, keys) => keys.flatMap((key) => (Array.isArray(node?.[key]) ? node[key] : [])).map((part) => follow(part))
-  const property = (node, depth = 0) => {
-    if (!node || depth > 10) return undefined
-    return node.properties?.[field] ?? parts(node, ['allOf']).map((part) => property(part, depth + 1)).find(Boolean)
+  const declarations = (node, depth = 0) => {
+    if (!node || depth > 10) return []
+    return [node.properties?.[field], ...parts(node, ['allOf']).flatMap((part) => declarations(part, depth + 1))].filter(Boolean)
   }
   const codesOf = (node, depth = 0) => {
     if (!node || depth > 10) return []
@@ -27,7 +27,7 @@ function declaredCodes(document, name) {
     return node.const !== undefined ? [node.const] : parts(node, ['oneOf', 'anyOf', 'allOf']).flatMap((part) => codesOf(part, depth + 1))
   }
   const top = follow(schemas[schema])
-  const codes = codesOf(field ? follow(property(top)) : top)
+  const codes = field ? declarations(top).flatMap((node) => codesOf(follow(node))) : codesOf(top)
   if (codes.length === 0) throw new NotRunError(`"${name}" of the setting "api_error_schema" is no list of codes (an enum, or constants) in the API contract`)
   return [...new Set(codes.filter((code) => code !== null).map(String))]
 }

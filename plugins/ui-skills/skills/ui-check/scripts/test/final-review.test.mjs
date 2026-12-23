@@ -1,7 +1,7 @@
 // What worked in 0.2.1 and must go on working, and gaps found by an independent reading before 0.3.0.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { namedColors } from '../lib/color-names.mjs'
@@ -37,6 +37,7 @@ const codes = (schemas, name) => checkErrorCodes(project(contract(schemas)), { .
 test('the codes are read from constants, inherited fields and names with dots', () => {
   assert.deepEqual(codes({ E: { oneOf: [{ const: 'A' }, { const: 'B' }] } }, 'E'), ['A', 'B'])
   assert.deepEqual(codes({ Base: { properties: { code: { enum: ['A'] } } }, P: { allOf: [{ $ref: '#/components/schemas/Base' }, { type: 'object' }] } }, 'P.code'), ['A'])
+  assert.deepEqual(codes({ Base: { properties: { code: { type: 'string' } } }, P: { allOf: [{ $ref: '#/components/schemas/Base' }, { properties: { code: { enum: ['A'] } } }] } }, 'P.code'), ['A'])
   assert.deepEqual(codes({ 'Acme.Api.ErrorCode': { enum: ['A'] } }, 'Acme.Api.ErrorCode'), ['A'])
   assert.deepEqual(codes({ 'Acme.Problem': { properties: { code: { enum: ['A'] } } } }, 'Acme.Problem.code'), ['A'])
 })
@@ -66,7 +67,7 @@ test('the baseline is written for a project that runs only the lint', () => {
   const { contracts_dir, proposals_dir, ...settings } = SETTINGS
   const { status, text } = run(project({ 'src/kit/Box/Box.tsx': 'export const Box = 1' }, settings), ['ui-lint', '--update-baseline'])
   assert.equal(status, 0, text)
-  assert.match(text, /not frozen/)
+  assert.match(text, /not read/)
 })
 
 test('references are judged against base_ref, also on a change into another branch', () => {
@@ -99,13 +100,45 @@ test('a when may be one string, and braces that name no setting stay', () => {
   assert.deepEqual(expandWhen([{ when: 'tokens/**' }, { when: ['{app}/**', '{kit_dir}/**'] }], SETTINGS).map((p) => p.when), [['tokens/**'], ['{app}/**', 'src/kit/**']])
 })
 
-test('a preview that imports its a11y is a warning, and trailing comments do not hide it', () => {
+test('only an imported a11y is a warning; one turned off or left out still fails', () => {
   const check = (text) => {
     const { findings, notes } = checkToolchain(project({ '.storybook/preview.tsx': text }), { ...SETTINGS, storybook_major: 11 })
-    return [findings.length, /takes a11y from a variable/.test(notes.join())]
+    return [findings.length, /imports its a11y/.test(notes.join())]
   }
-  assert.deepEqual(check('export default { parameters: { a11y } }'), [0, true])
-  assert.deepEqual(check("export default { parameters: { a11y: { // {\n test: 'error' } } }"), [0, false])
-  assert.deepEqual(check("export default { parameters: { a11y: { test: 'todo' } } }"), [1, false])
-  assert.deepEqual(check('export default { parameters: {} }'), [1, false])
+  const warned = ["import { a11y } from './a11y'\nexport default { parameters: { a11y } }", "import strict from './strict'\nexport default { parameters: { controls: {}, a11y: strict, layout: 'x' } }"]
+  for (const text of warned) assert.deepEqual(check(text), [0, true], text)
+  const passes = ["export default { parameters: { a11y: { // {\n test: 'error' } } }", "const a11y = { test: 'error' }\nexport default { parameters: { a11y } }"]
+  for (const text of passes) assert.deepEqual(check(text), [0, false], text)
+  const fails = [
+    "export default { parameters: { a11y: { test: 'todo' } } }", 'export default { parameters: {} }', 'export default { parameters: { a11y: false } }',
+    "import a11y from '@storybook/addon-a11y'\nexport default { parameters: { controls: {} }, addons: [a11y, docs] }",
+    "const a11y = { test: 'todo' }\nexport default { parameters: { a11y } }",
+  ]
+  for (const text of fails) assert.deepEqual(check(text), [1, false], text)
+})
+
+test('rewriting the baseline keeps the frozen counts of what could not be read', () => {
+  const baseline = 'ui/violations/baseline.json'
+  const frozen = { version: 1, counts: { 'src/kit/Box': { 'UI-K1': 1, 'UI-K2': 1 }, 'api/openapi.yaml#A': { 'UI-C8': 1 }, 'src/old.css': { 'UI-T3': 2 } } }
+  const update = (files, settings) => {
+    const root = project({ [baseline]: JSON.stringify(frozen), 'src/kit/Box/Box.tsx': 'export const Box = 1', ...files }, settings)
+    assert.equal(run(root, ['ui-lint', '--update-baseline']).status, 0)
+    return JSON.parse(readFileSync(path.join(root, baseline), 'utf8')).counts
+  }
+  const kept = { 'api/openapi.yaml#A': { 'UI-C8': 1 }, 'src/kit/Box': { 'UI-K1': 1, 'UI-K2': 1 } }
+  assert.deepEqual(update({ 'ui/contracts/box.md': '---\na: [\n---\n' }, SETTINGS), kept)
+  assert.deepEqual(update(contract({}), { ...SETTINGS, api_contract: 'api/openapi.yaml', api_error_schema: 'Gone' }), kept)
+})
+
+test('a base_ref that only the remote has is found there', () => {
+  const root = project({}, { ...SETTINGS, patterns_dir: 'ui/patterns', base_ref: 'main' })
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root, encoding: 'utf8' }).trim()
+  git('init', '-q', '-b', 'topic')
+  git('add', 'package.json')
+  git('commit', '-qm', 'first')
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+  execFileSync('mkdir', ['-p', path.join(root, 'ui/patterns')])
+  writeFileSync(path.join(root, 'ui/patterns/p.md'), `---\npattern: p\nreference: package.json:1\ncommit: ${git('rev-parse', 'HEAD')}\n---\n`)
+  const { status, text } = run(root, ['references'])
+  assert.equal(status, 0, text)
 })
