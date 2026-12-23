@@ -14,6 +14,10 @@ indistinguishable from a real one, so every rule below errs towards running more
    affected since a git ref (monorepo task runners and build systems with a project graph, such as Nx, Bazel, Pants,
    or Gradle and Maven with a module graph). It follows real dependencies, including transitive ones, which a path
    map does not.
+   Select with the tool's own command, on every pull request, also when all the work fits in one job. Its cache of task
+   results comes on top and does not replace the selection: when the cache is empty, or a change to the lockfile
+   empties it, every project runs again. Do not work the graph out again in a script: a script only decides between the
+   affected projects and everything, for the files outside every project.
 2. **A `changes` job with a tested detector script**, otherwise. It diffs the pull request, classifies each path and
    exposes one output per job (or a JSON list) to the jobs that depend on it.
 

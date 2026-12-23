@@ -134,8 +134,10 @@ both hold:
 - pull request time or minutes go mostly to jobs unrelated to a typical change (from the metrics, or from the job
   list when there are none).
 
-A single service, or a repository where every job is short, gets no area map: its detector only tells a docs-only
-change from any other, and every other change runs everything. Say so in the proposal. Otherwise follow
+A repository whose build tool knows the graph of its projects always selects the affected ones with the tool's own
+command; a cache of task results does not replace that. Without such a tool, a single service, or a repository where
+every job is short, gets no area map: its detector only tells a docs-only change from any other, and every other change
+runs everything. Say so in the proposal. In the other cases, and for the tool's graph, follow
 [references/change-scope.md](references/change-scope.md): it covers the build tool's affected graph, the inventory of
 what each job reads, failing open on unknown paths, and the full run after merge. The path map goes into the
 tailoring's `paths`, and the detector's tests take their cases from it.

@@ -37,6 +37,8 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   covers `maintenance` branches. A branch that integrates and deploys can stay `scoped` when the deployment waits for the
   full run.
 - A review can be limited to the security rules, and applies them whatever `security_policy` says.
+- Repositories whose build tool knows the graph of its projects: pull requests select the affected projects with the
+  tool's own command. Its cache of task results does not replace the selection.
 - `migrate_tailoring.py` now carries over the keys of a `.eng-skills/cicd-pipelines.md` that holds them in front matter.
   Earlier versions dropped them all and reported success. **If you migrated such a file**, copy its keys into
   `.ops-skills/delivery.md` by hand, or move that file away and migrate again.
