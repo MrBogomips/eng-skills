@@ -1,5 +1,8 @@
 # Change scope
 
+Contents: Choose the route · Detector route · Documentation only (OPS-D14) · Safety net · Scheduled run (OPS-D15) ·
+Example: a weather telemetry platform.
+
 Read this after SKILL.md section 5 has decided how much change scoping the repository needs: a full path map, or
 only the documentation split of a single service. A path map that is too narrow produces a green check that is
 indistinguishable from a real one, so every rule below errs towards running more.
@@ -122,11 +125,11 @@ What a reduced verification left out runs later on the full change, where the ta
 - `scheduled-run`: the jobs selected for the changes since the last successful scheduled run, on a `light`
   development branch whose deferred suites can wait for the night.
 
-Before a promotion to a pre-production or production branch every job runs, whatever the safety net, and blocks
-(OPS-D13). A failure there or in the safety net that passed on the pull request is a scope miss (EFF-5): record it,
-fix the map and add the detector test case for the path. After the merge, the metrics script lists it under "Skipped
-in PR, failed after merge". In the merge queue and in the scheduled run it does not: the miss shows only as the failed
-queue entry or the failed scheduled run.
+Before a promotion to a pre-production or production branch, and on a change to a maintenance branch, every job runs,
+whatever the safety net, and blocks (OPS-D13); documentation alone follows OPS-D14. A failure there or in the safety
+net that passed on the pull request is a scope miss (EFF-5): record it, fix the map and add the detector test case for
+the path. After the merge, the metrics script lists it under "Skipped in PR, failed after merge". In the merge queue
+and in the scheduled run it does not: the miss shows only as the failed queue entry or the failed scheduled run.
 
 ## Scheduled run (OPS-D15)
 

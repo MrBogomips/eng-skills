@@ -1,24 +1,43 @@
 ---
-summary: Designs, optimizes, surveys and reviews CI/CD pipelines, GitHub Actions first, for faster pull request feedback and fewer billed minutes, with blocking gates a change cannot switch off along with other code.
+summary: Designs, speeds up, describes and reviews CI/CD pipelines, GitHub Actions first; settles branches, protections and approvals; finds the ways an outsider can attack the workflows.
 ---
 
 # delivery
 
-Designs a new CI/CD pipeline or optimizes an existing one, GitHub Actions first, for pull request feedback
-time and then billed minutes. You get a design proposal with its trade-offs, the workflows, a measure of
-the recent runs when the repository has history, a security audit that follows the policy your project
-chose, and the pipeline's blocking gates declared in a file that two checks hold the workflows to. It can
-also describe an existing pipeline without judging it, and hand a review to the `delivery-reviewer` agent.
+Designs, speeds up, describes and reviews CI/CD pipelines, GitHub Actions first. It also settles which branches live, what
+protects them and who approves, and finds the ways an outsider can attack the workflows. What was decided goes in a file,
+and checks compare the pipeline and the settings on GitHub with it.
 
 ## Why
 
-Pipelines get slow and costly in ways a quick rewrite does not catch: a path filter that runs nothing for a
-folder nobody listed, caches saved from every pull request, gains claimed without a measure. This skill
-measures the real runs first, scopes jobs to the changed paths only when the repository needs it and fails
-open on unknown paths, keeps documentation-only changes away from the test suite, sizes the verification to each
-branch's role with every job still running before a promotion, runs the nightly over what changed since its last
-success, writes caches only from the integration branch, and says when the pipeline is worth looking at again. A blocking check is easy to switch off in the change it would have failed: the gates are
-declared, and a check fails any change that loosens one together with other code.
+A quick rewrite makes a pipeline look faster: a path filter runs nothing for a folder nobody listed, and nobody measured
+before or after. This skill measures the real runs first, and says where the full verification still happens.
+
+What was decided also stops being true without anyone noticing. A check is switched off in the very change it would
+have stopped; the policy says two people read every change, and the setting was never applied. Here both are declared,
+and a check says when they no longer hold. In a public repository a comment or an issue can be enough to reach a
+token: the review looks for the known ways in, one rule each.
+
+## Use cases
+
+### Make the pipeline faster or cheaper
+
+- **Context:** every job runs on every change, or the minutes run out.
+- **Action:** ask to speed it up, or to set up CI/CD from scratch.
+- **Result:** a proposal with what the last runs measured, the trade-offs and the gain; the workflows once you approve.
+
+### Decide branches and approvals
+
+- **Context:** fixes get lost between branches, or a change nobody read reached production.
+- **Action:** ask how to branch, what to protect and who approves.
+- **Result:** the policy on record, a page for contributors, the workflows in line, and the steps for whoever can change
+  the settings on GitHub.
+
+### Know whether outsiders can get in
+
+- **Context:** the repository is public, and workflows hold tokens.
+- **Action:** ask whether someone from outside can attack you through them.
+- **Result:** findings with a fixed severity, the place and the correction.
 
 ## Usage
 
@@ -26,52 +45,79 @@ Ask in your own words; Claude Code picks the skill:
 
 ```text
 We spend too many GitHub Actions minutes on this repo.
-Set up CI/CD for this repo.
-Review our GitHub Actions workflows for efficiency.
-Describe the CI pipeline of this repo as it is.
-Review this pull request's workflow changes.
+How should we organise our branches, and who has to approve?
+Can someone from outside attack us through our workflows?
+How do we branch today, and what is protected?
 ```
 
-On first use the skill records the project's settings and asks you once for what the repository does not
-show. It proposes the design (which changes run which jobs, the trade-offs, the expected gain) and writes the
-workflows once you approve. When it cannot ask you, its reply carries the proposal with the workflows it
-wrote, and each open choice is marked as an assumption.
+It creates its tailoring file on first use, then waits for your approval before changing anything else, except for a fix
+confined to one file. When it cannot ask you, it goes on and marks each open choice as an assumption.
+
+The skill copies its checks into the project. Run them from the project's root, with `--tailoring <path>` if the
+tailoring file is not in the default place:
+
+```sh
+python3 .github/scripts/delivery_gates.py map
+python3 .github/scripts/delivery_gates.py guard --base origin/main
+python3 .github/scripts/delivery_gates.py protection --repo OWNER/NAME
+```
 
 ## Inputs and outputs
 
-- **Tailoring file**: `.ops-skills/delivery.md`, or the path the project's `AGENTS.md` / `CLAUDE.md`
-  gives, created on first use: security policy (`enforce`, `report` or `ignore`; `report` when you do not
-  choose), cost context, required checks, platforms, integration branch, branch roles with their depth of verification,
-  the gates and the path map, in a
-  YAML front matter. Only known values are written. A project with a `cicd-pipelines` tailoring file
-  (`.eng-skills/cicd-pipelines.md`) is migrated with `scripts/migrate_tailoring.py`; the old file is kept.
-- **Run metrics**: the bundled `ci_metrics.py` script reads the repository's recent runs (50 by default)
-  through `gh` and reports job durations, queue time, minutes estimated from job durations, duplicate runs,
-  jobs skipped on a pull request that failed after merge, and the Actions caches by the ref that saved them. The "before" report goes into the proposal
-  and into the pull request description or commit message, so a later session can compare against it. The
-  "after" measure reruns the script with the same options, once the new pipeline has as many runs; until
-  then you get the command to run later.
-- **Workflows**: the new or revised files under `.github/workflows/`, and a change detector when the
-  repository needs one.
-- **Gate checks**: `scripts/delivery_gates.py`, copied to `.github/scripts/`, with two checks the pipeline
-  runs: `map` (the declared gates, paths and branches match the jobs) and `guard` (a change that loosens a blocking
-  gate carries nothing else). Exit 0 passed, 1 failed, 2 not run. List: `references/checks.md`.
-- **Rules**: `references/rules.md`, identifiers `OPS-D1` to `OPS-D15` with fixed severities, `critical`
-  included, each citing the shared efficiency patterns it realizes; proposals and findings cite them.
-- **Survey**: a report in the fixed shape of `references/survey.md`, with `path:line` evidence and no
-  findings.
-- **Execution traces**: with `HARNESS_TRACE_DIR` set, each bundled script appends one event per run to
-  `ops-skills.jsonl` in that folder (script, start, duration, outcome); without it, nothing is written.
-- **Review**: the `delivery-reviewer` agent's report, with a findings table and a closing block a script can
-  read.
+- **Tailoring file**: `.ops-skills/delivery.md`, see [Configuration](#configuration).
+- **Workflows**: files under `.github/workflows/`, with a change detector when the repository needs one.
+- **[Checks](references/checks.md)**. Exit 0 passed, 1 failed, 2 not run.
+
+  | Check | Fails when |
+  |---|---|
+  | `map` (`delivery-map`) | the declared gates, paths and branches do not match the workflows |
+  | `guard` (`gate-guard`) | a change loosens a gate or a protection and touches more than the tailoring file and the workflows |
+  | `protection` (`branch-protection`) | GitHub enforces less than declared on a branch; run it on a schedule |
+
+- **Measures**: a report on the recent runs, to compare before and after.
+- **Review**: findings with [rules](references/rules.md) `OPS-D1` to `OPS-D23`, and a closing block a script can read. It
+  reads the whole pipeline, not only the last change, and writes nothing.
+- **Survey**: a report in a fixed shape, with no findings.
 
 ## Requirements
 
-Python 3 for the metrics and migration scripts (standard library only); PyYAML for the gate checks. The GitHub CLI `gh`, authenticated, to measure runs;
-without it the design rests on reading the workflows, and the gains are marked as estimates.
+- A model of Sonnet class or above.
+- Python 3.9 or later, and PyYAML for the checks.
+- The GitHub CLI `gh`, signed in, to measure runs and compare protections. Without it the gains are
+  estimates and protections are not compared.
+- Optional: [`zizmor`](https://docs.zizmor.sh/), a public scanner of workflows. Without it attacks are looked for by
+  reading alone.
+
+## Configuration
+
+The keys are in the YAML front matter of `.ops-skills/delivery.md`, or of the path the project's `AGENTS.md` / `CLAUDE.md`
+gives. The skill creates the file on first use, fills what the repository shows and asks once for the rest. A key with no
+known value is left out. [Every key in detail](references/configuration.md).
+
+| Key | What it sets | When missing |
+|---|---|---|
+| `security_policy` | what a design does with a security finding: `enforce` fixes it, `report` lists it, `ignore` does not look for it; a review reports them under every value | `report` |
+| `cost_context`, `visibility` | how much billed minutes weigh | read from the repository, or an assumption that is declared |
+| `required_checks` | the checks a merge needs | read from GitHub |
+| `platforms`, `integration_branch` | where the pipeline runs, and which branch pull requests target | read from the repository |
+| `scoping`, `safety_net` | how jobs are chosen by changed path, and where the ones left out still run | every change runs everything |
+| `branches` | role, depth of verification and protection of each branch | one integration branch |
+| `branching` | the branching model | the model is not checked, nor whether every branch declares a protection; what is declared still is |
+| `gates`, `paths` | the blocking checks, and the path map | no gates: `map` fails; no paths: every change runs everything |
+| `pin_platform_actions` | how the platform's own actions are pinned: `sha` or `tag` | as the workflows do |
+
+With the environment variable `HARNESS_TRACE_DIR` set to the absolute path of a folder, each run of the skill and of its
+scripts adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 
 ## Limitations
 
-- Run metrics come from GitHub only: on another platform the skill applies the same rules, and every gain is
-  an estimate.
-- It does not diagnose why a particular run failed, and it does not review the security of application code.
+- Measures and checks work on GitHub only. Elsewhere the rules apply by reading, and every gain is an estimate.
+- No protection is in force until a person applies it: the skill does not change settings on GitHub.
+- `guard` sees a gate or a protection removed or loosened, not a job emptied of its steps nor a branch given a lighter
+  `verification`. It protects only if it is a required check itself.
+- `protection` does not read who may bypass a ruleset, and only an administrator can read a branch's classic protection.
+- It does not diagnose why one run failed, and does not review the security of application code.
+
+## Related skills
+
+- **Alternative**: [`cicd-pipelines`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/cicd-pipelines/README.md) is the earlier form of this skill, kept in `eng-skills` 0.13 and 0.14 only. Use this one: on its first run it copies the settings from `.eng-skills/cicd-pipelines.md` and keeps that file.

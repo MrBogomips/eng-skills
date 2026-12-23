@@ -13,8 +13,6 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 600
-# Descriptions still to be shortened, with their next change.
-LONGER = {"delivery"}
 
 
 def front_matter(path: Path) -> dict:
@@ -34,8 +32,7 @@ class DescriptionTest(unittest.TestCase):
                 data = front_matter(path)
                 self.assertEqual(data["name"], name)
                 self.assertIsInstance(data["description"], str)
-                if name not in LONGER:
-                    self.assertLessEqual(len(data["description"]), LIMIT)
+                self.assertLessEqual(len(data["description"]), LIMIT)
 
 
 if __name__ == "__main__":

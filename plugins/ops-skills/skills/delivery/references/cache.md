@@ -1,6 +1,10 @@
 # Caches
 
-Rule: every run restores; only runs triggered by a push to the integration branch (after a merge) save.
+Contents: Inventory every writer · Paths once the built-in cache is off · Keys · Example: the ingest service of a
+weather telemetry platform.
+
+Rule: every run restores; only runs triggered by a push to the integration branch (after a merge) save. A job that
+releases restores by exact key only (OPS-D23).
 
 Why, on GitHub Actions: a cache saved by a pull request run is scoped to that pull request's ref. Other pull requests
 and the integration branch cannot read it, yet it counts against the repository's cache quota, and the eviction it
@@ -51,7 +55,8 @@ Ask the tool for its cache directories instead of hard-coding them, and pass the
 ## Keys
 
 - Key: runner OS, tool version (read from the same file the setup step reads) and the hash of the lockfiles.
-- Restore keys: the same prefix without the lockfile hash, so a changed lockfile still gets a partial match.
+- Restore keys: the same prefix without the lockfile hash, so a changed lockfile still gets a partial match. Not in a
+  job that releases (OPS-D23).
 - Save only when the restore missed the exact key: cache entries are immutable, so saving an existing key is
   refused with a warning after the archive has already been built.
 
@@ -93,7 +98,8 @@ Ask the tool for its cache directories instead of hard-coding them, and pass the
 The image build of the same service reads the layer cache everywhere and writes it only when it publishes from the
 integration branch. Gate `push` and `cache-to` on the event and the branch, never on the event alone: a push trigger
 that also lists other branches or tags would publish and write the cache from them. `env` values are strings, so
-compare with `'true'`; an empty `cache-to` exports nothing:
+compare with `'true'`; an empty `cache-to` exports nothing. A layer is restored by the digest of what builds it, so
+OPS-D23 does not rule the layer cache out of a job that publishes:
 
 ```yaml
 image:

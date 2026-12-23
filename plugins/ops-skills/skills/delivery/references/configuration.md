@@ -1,5 +1,7 @@
 # Configuration
 
+Contents: Keys · Migrating from `cicd-pipelines` · Example.
+
 The project's tailoring file is `.ops-skills/delivery.md` at its root, committed with the project, or the path its
 `AGENTS.md` / `CLAUDE.md` gives. On first use the skill creates it from `assets/delivery.md`, fills what the
 repository shows, asks for the rest and tells the user. Only the skill writes it; a reviewer reads it.
@@ -14,13 +16,14 @@ holds what the repository cannot tell, plus the declared gates and path map that
 |---|---|---|---|
 | `security_policy` | `enforce`, `report`, `ignore` | nothing: it is the project's choice | what the audit does with each finding ([security-audit.md](security-audit.md)) |
 | `cost_context` | free text | the visibility and the runner labels in the workflows (hosted or self-hosted) | how much billed minutes weigh against feedback time |
-| `required_checks` | list of check names | `gh api repos/OWNER/NAME/rules/branches/<branch>` and, with admin rights, `gh api repos/OWNER/NAME/branches/<branch>/protection` | the check names the redesigned pipeline must keep producing |
+| `required_checks` | list of check names | `gh api repos/OWNER/NAME/rules/branches/<branch>` and, with admin rights, `gh api repos/OWNER/NAME/branches/<branch>/protection` | the check names the pipeline must keep producing; `branch-protection` compares them with GitHub |
 | `platforms` | list of `github-actions`, `gitlab-ci`, `azure-pipelines`, `jenkins`, `other` | the CI folders present (`.github/workflows/`, `azure-pipelines.yml`, `.gitlab-ci.yml`, …) | which mechanisms apply |
-| `integration_branch` | branch name | the branch pull requests target: default branch, branch rules | cache writes, the full run after merge, the guard's base |
+| `integration_branch` | branch name | the branch pull requests target: default branch, branch rules | cache writes, the full run after merge |
 | `visibility` | `public`, `private`, `internal` | `gh repo view --json visibility` | the public-repository flag; record it only when `gh` cannot read it |
 | `scoping` | `affected-graph`, `detector` | the build tool's project graph, an existing `changes` job | variant of OPS-D3; leave out when every change runs everything |
 | `safety_net` | `merge-queue`, `integration-branch`, `scheduled-run` | a `merge_group` trigger, a push trigger on the integration branch, a `schedule` trigger | variant of OPS-D6: where the jobs a pull request skipped run on the full change |
 | `branches` | list of branches with their role and depth of verification | branch rules, deployment workflows, environments | OPS-D6, OPS-D13; the depth each branch gets |
+| `branching` | `model`: `trunk-based`, `github-flow`, `gitflow`, `other`; `why`, `decision` | the long-lived branches, the triggers, the contributing guide | OPS-D16; with it, every entry of `branches` declares its `protection` |
 | `pin_platform_actions` | `sha`, `tag` | the existing `uses:` references | variant of OPS-D12, for the platform's own actions |
 | `gates` | list of gates | required checks, the aggregate job, jobs that fail the pipeline | OPS-D1, OPS-D2 and the checks in [checks.md](checks.md) |
 | `paths` | list of path entries | an existing detector, workflow-level filters | OPS-D2; the map the detector implements |
@@ -29,7 +32,8 @@ holds what the repository cannot tell, plus the declared gates and path map that
 
 - `enforce`: the security fixes are part of the design.
 - `report`: findings go into the proposal; the security configuration is left as it is.
-- `ignore`: no audit. For contexts where the pipeline's security is handled elsewhere or does not matter.
+- `ignore`: no audit when designing; a review still applies the security rules. For contexts where the pipeline's
+  security is handled elsewhere or does not matter.
 
 With no recorded policy, ask once, offering to record the answer. With no answer, use `report` and say so in the
 proposal; the fallback is applied, not written to the file. The policy follows the project's choice, not the
@@ -70,7 +74,8 @@ its job is removed or set to continue on error. That change goes in a pull reque
 ### `branches`
 
 The branches the project integrates and promotes through, and how deep the verification goes on each (OPS-D6,
-OPS-D13). Leave the key out when the project has one integration branch verified by the `safety_net` alone.
+OPS-D13). Leave the key out when the project has one integration branch verified by the `safety_net` alone and declares
+no `branching`.
 
 ```yaml
 branches:
@@ -80,19 +85,53 @@ branches:
   - {name: production, role: production, verification: full}
 ```
 
-- `name`: the branch.
-- `role`: `development`, `acceptance`, `pre-production` or `production`.
+- `name`: the branch, quoted when it looks like a number (`"1.10"`), or a pattern such as `"release/*"`.
+- `role`: `development`, `acceptance`, `pre-production`, `production`, or `maintenance` for an older version that only
+  gets fixes. A single branch that also deploys is `production` when the merge deploys at once, `development` when the
+  deployment waits for the full run that follows the merge.
 - `verification`, for a change that targets the branch:
-  - `full`: every job, on every change, blocking;
+  - `full`: every job, blocking, on every change but one to documentation alone (OPS-D14);
   - `scoped`: the jobs the change scoping selects; the rest runs in the `safety_net`;
   - `light`: as `scoped`, and the jobs in `deferred` do not run on the change at all: they run in the scheduled run
     (OPS-D15) and before the next promotion. For quick same-day integrations, a style fix for instance, whose slow
     suites can wait for the night.
 - `deferred`: identifiers of workflow jobs; only with `light`.
+- `until`: the date on which a `maintenance` branch ends (`YYYY-MM-DD`). With `branching`, that role requires it.
+- `protection`: what the branch asks of a change (OPS-D17, OPS-D18), below.
 
-`pre-production` and `production` are always `full`: tailoring chooses a variant, it does not waive OPS-D13. For
-`acceptance` the team decides; the skill advises `scoped` or `full`, by what reaches the acceptance environment. The
-`delivery-map` check fails a declaration that breaks these constraints or names a job that does not exist.
+`pre-production`, `production` and `maintenance` are always `full`: tailoring chooses a variant, it does not waive
+OPS-D13. For `acceptance` the team decides; the skill advises `scoped` or `full`, by what reaches the acceptance
+environment. The `delivery-map` check fails a declaration that breaks these constraints or names a job that does not
+exist.
+
+### `branching` and `protection`
+
+Which branches live, what protects them and who approves:
+
+```yaml
+required_checks: [ci-passed]
+branching: {model: gitflow, decision: "0004"}
+branches:
+  - name: develop
+    role: development
+    verification: scoped
+    protection: {approvals: 0, why: "one maintainer until the summer"}
+  - name: main
+    role: production
+    verification: full
+    protection: {approvals: 2, code_owners: true}
+```
+
+- `model`: `trunk-based`, small changes merged into one branch at least daily, unfinished work behind a switch;
+  `github-flow`, one branch and a short-lived one for each change; `gitflow`, a development and a production branch, with
+  release and hotfix branches between them; `other`, with `why`.
+- `decision`: the record of the choice in the project's register, when it has one.
+- `protection.approvals`: required; how many people other than the author must approve. `0` needs `protection.why`,
+  such as a single maintainer.
+- `protection.code_owners`: `true` when the owners in `CODEOWNERS` have to approve what they own.
+
+Pull requests, no force push, no deletion, a new approval after a new commit, and the checks in `required_checks` hold
+for every branch with a `protection`: they are not keys. The check `branch-protection` compares all of it with GitHub.
 
 ### `paths`
 
@@ -116,14 +155,15 @@ The detector, or the build tool's affected graph, implements this map; its tests
 
 ## Migrating from `cicd-pipelines`
 
-A project tailored for the `cicd-pipelines` skill has `.eng-skills/cicd-pipelines.md`, with the keys as bullets. When
-that file exists and `.ops-skills/delivery.md` does not, migrate it with:
+A project tailored for the `cicd-pipelines` skill has `.eng-skills/cicd-pipelines.md`, with the keys in front matter or,
+in older files, as bullets. When that file exists and `.ops-skills/delivery.md` does not, migrate it with:
 
 ```sh
 python3 "${CLAUDE_SKILL_DIR}/scripts/migrate_tailoring.py"
 ```
 
-It writes the same values as front matter, keeps the notes and leaves the old file in place. `gates`, `paths` and the
+It carries the values over as front matter and leaves the old file in place. From a file with bullets it keeps the
+prose from the first `##` heading on: copy any earlier note by hand. `gates`, `paths` and the
 keys that file never had are then filled as on first use.
 
 ## Example
@@ -147,6 +187,7 @@ gates:
   - {id: ci-passed, stage: ci-passed, blocking: true, rules: [OPS-D4]}
   - {id: ingest-test, stage: ingest-test, blocking: true}
   - {id: forecast-test, stage: forecast-test, blocking: true}
+  - {id: delivery-gates, stage: delivery-gates, blocking: true, rules: [OPS-D1, OPS-D2]}
 paths:
   - {when: ["ingest/**", "db/migrations/**"], stages: [ingest-test]}
   - {when: ["forecast/**", "stations/calibration/**"], stages: [forecast-test]}
