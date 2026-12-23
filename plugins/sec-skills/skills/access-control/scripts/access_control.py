@@ -26,7 +26,7 @@ from pathlib import Path
 
 import sec_common as common
 
-common.require_version("0.5.0")       # before the names below, which an older copy may not have
+common.require_version("0.5.1")       # before the names below, which an older copy may not have
 
 from access_dotnet import DotnetReader
 from access_java import DENIED, JavaReader

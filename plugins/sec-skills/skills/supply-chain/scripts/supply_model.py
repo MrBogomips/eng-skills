@@ -94,20 +94,20 @@ class Project:
         self.opened: set[str] = set()
         self._parsed: dict = {}
 
-    def matching(self, wanted: Callable[[str], bool]) -> list[str]:
-        """The files whose lower-case base name is wanted. A link to one outside the project stops the reading."""
+    def matching(self, wanted: Callable[[str], bool], refuse: bool = True) -> list[str]:
+        """The files whose lower-case base name is wanted. A link to one outside the project stops the reading, or is left out."""
         out = []
         for name in self.names:
             path = self.root / name
             if path.is_symlink():
-                out += [name] if self._through_link(name, wanted) else []
+                out += [name] if self._through_link(name, wanted, refuse) else []
             elif wanted(posixpath.basename(name).lower()):
                 out.append(name)
         return out
 
-    def _through_link(self, name: str, wanted: Callable[[str], bool]) -> bool:
+    def _through_link(self, name: str, wanted: Callable[[str], bool], refuse: bool) -> bool:
         target, label = common.link_target(self.root, name)
-        if target is None:
+        if target is None or label is None and not refuse:
             return False
         if target.is_file():
             if label is None and wanted(posixpath.basename(name).lower()):
@@ -226,14 +226,16 @@ class Dependency:
     reason: str = ""       # why the version is not fixed, when the form does not say it
 
 
-SECRET = r"(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|signature|sig|credentials?|auth)"
+# The one definition of a name that goes with a secret, wherever it is written. In doubt it is one: `design` and `author` are not.
+SECRET = re.compile(r"pass|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|sig(?!n(?!at))|credential|bearer|auth(?!or(?!i[sz]))|user",
+                    re.IGNORECASE)
 IN_ADDRESS = re.compile(r"""(\w://)[^\s/?#\\"'`|<>]*@""")          # `?`, `#` and `\` end the host: what follows is no user
-IN_QUERY = re.compile(rf"""([?&;][\w.-]*{SECRET}[\w.-]*=)[^&\s"'`|<>#]+""", re.IGNORECASE)
+IN_QUERY = re.compile(r"""([?&;#])([\w.-]+)=(?!\*\*\*(?:[^\w]|$))[^&\s"'`|<>#]+""")
 
 
 def without_secrets(text: str) -> str:
     """The text without the user, the password and the tokens an address can carry: reports are read by more people."""
-    return IN_QUERY.sub(r"\1***", IN_ADDRESS.sub(r"\1", text))
+    return IN_QUERY.sub(lambda m: f"{m.group(1)}{m.group(2)}=***" if SECRET.search(m.group(2)) else m.group(0), IN_ADDRESS.sub(r"\1", text))
 
 
 @dataclass(frozen=True)

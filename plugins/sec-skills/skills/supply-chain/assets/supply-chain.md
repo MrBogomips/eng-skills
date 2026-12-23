@@ -8,7 +8,7 @@ exceptions: []                     # {rule, subject, decision}: waives only with
 vulnerability_command: null        # SEC-S6: the tool and its options, {report} where it writes its SARIF report
 vulnerability_proof: []            # SEC-S6: {ecosystem, command, reported}: the tool was seen to report a planted package
 script: .sec-skills/scripts/supply_chain.py
-script_version: "0.5.0"
+script_version: "0.5.1"
 ---
 
 # Supply chain tailoring

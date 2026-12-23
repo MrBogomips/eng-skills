@@ -25,26 +25,23 @@ import subprocess
 import sys
 import traceback
 from pathlib import Path
-from typing import Callable, Iterator
 
 import sec_common as common
 
-common.require_version("0.5.0")       # before the names below, which an older copy may not have
+common.require_version("0.5.1")       # before the names below, which an older copy may not have
 
 import supply_gradle
 import supply_maven
 import supply_nuget
 import supply_scan
 from sec_common import EXIT_CLEAN, EXIT_NOT_RUN, Finding, NotRun, Tailoring, cell, one_line, yaml_text
+from supply_commands import OPTIONS, commands, is_script, subject
 from supply_model import Dependency, Project, norm, unique, without_secrets
-from supply_text import short
 
 SKILL, SCRIPT = "supply-chain", "skills/supply-chain/scripts/supply_chain.py"
 TAILORING = ".sec-skills/supply-chain.md"
 PINNING_VARIANTS = ("exact-version", "bracketed", "lock-file")
 READERS = (supply_nuget, supply_maven, supply_gradle)
-SCRIPT_SUFFIXES = (".sh", ".ps1", ".cmd", ".bat", ".yml", ".yaml", ".rsp")
-SCRIPT_NAMES = ("dockerfile", "containerfile", "makefile", "jenkinsfile", "justfile")
 SCANNER_IGNORES = (".trivyignore", ".trivyignore.yaml", "osv-scanner.toml", ".grype.yaml", ".snyk")
 NOT_SCANNED_SUFFIXES = (".md", ".adoc", ".java", ".cs", ".fs", ".vb", ".kt", ".groovy", ".scala", ".ts", ".tsx", ".js", ".jsx", ".css", ".scss",
                         ".html", ".cshtml", ".razor", ".sql", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf")
@@ -94,7 +91,8 @@ class Repo:
 
     def __init__(self, root: Path):
         self.files = Project(root)
-        self.readers = [r for r in (supply_nuget.NuGet(self.files), supply_maven.Maven(self.files), supply_gradle.Gradle(self.files))
+        self.commands = commands(self.files)
+        self.readers = [r for r in (supply_nuget.NuGet(self.files), supply_maven.Maven(self.files, self.commands), supply_gradle.Gradle(self.files))
                         if r.present()]
 
     def not_covered(self) -> list[str]:
@@ -163,67 +161,28 @@ def _undecided(root: Path, tail: Tailoring, entry: dict) -> str | None:
     return f"and its decision does not hold: {problem}" if problem else None
 
 
-def _is_script(name: str) -> bool:
-    return name.endswith(SCRIPT_SUFFIXES) or name.startswith(SCRIPT_NAMES)
-
-
-def _held(repo: Repo, module, named: dict) -> bool:
+def _held(repo: Repo, module, file: str) -> bool:
     """Whether the file a command names is one of the project that the check reads."""
-    given = posixpath.normpath(named.get("file") or named.get("config") or "/")
+    given = posixpath.normpath(file)
     return repo.files.has(given) and module.reads("declared-sources", posixpath.basename(given).lower(), given)
-
-
-def _not_held(line: str, pattern: re.Pattern, held: Callable[[dict], bool]) -> Iterator[int]:
-    """Where a command starts that gives a source the project does not hold. A held file hides no other option of its command."""
-    at = 0
-    while match := pattern.search(line, at):
-        if not held(match.groupdict()):
-            yield match.start()
-            at = match.end()
-            continue
-        start = next(match.start(name) for name, value in match.groupdict().items() if value)
-        option = re.search(r"\s[-/]\S*?[\s=:]*[\"']?$", line[:start])
-        start = option.start() if option else start
-        line = line[:start] + " " * (match.end() - start) + line[match.end():]
 
 
 def _in_commands(repo: Repo) -> list[Finding]:
     """Scripts and CI workflows that give the build a source on the command line."""
-    out, present = [], {r.name for r in repo.readers}
-    for name in repo.files.matching(_is_script):
-        for number, line in _commands(repo.files.text(name)):
-            line = f"msbuild {line}" if name.lower().endswith(".rsp") else line
-            for module, reader in ((supply_nuget, "nuget"), (supply_maven, "maven"), (supply_gradle, "gradle")):
-                if reader not in present:
-                    continue
-                starts = list(_not_held(line, module.COMMAND, lambda named: _held(repo, module, named)))
-                if module is supply_maven:
-                    maven = next(r for r in repo.readers if r.name == "maven")
-                    starts += _not_held(line, module.POM_COMMAND, lambda named: maven.builds(named["file"]))
-                text, fix = module.COMMAND_FINDING
-                for start in starts:                # the whole command: another file or address is another exception
-                    command = re.split(r"[;&|]", line[start:])[0]
-                    out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {short(command, True)}"))
-    return out
-
-
-def _commands(text: str) -> list[tuple[int, str]]:
-    """The lines of a script, each joined with those that continue it, with the number of the first. No comments."""
-    out: list[tuple[int, str]] = []
-    going_on, folded = False, -1
-    for number, line in enumerate(text.splitlines(), start=1):
-        if re.match(r"\s*(?:#|//|::|rem\s)", line, re.IGNORECASE):
+    repo.files.matching(is_script)                  # a script that is a link to outside the project stops this check
+    out, present = [], {r.name: r for r in repo.readers}
+    for command in repo.commands:
+        if command.tool not in present:
             continue
-        indent = len(line) - len(line.lstrip())
-        folded = folded if not line.strip() or indent > folded else -1
-        ended = re.sub(r"\s*[\\`^]\s*$", " ", line)
-        if going_on or folded >= 0:
-            out[-1] = (out[-1][0], f"{out[-1][1]} {ended.strip()} ")
-        else:
-            out.append((number, ended))
-        going_on = ended != line
-        if folded < 0 and re.search(r":\s*>[-+\d]*\s*$", line):          # a YAML text folded on one line
-            folded = indent
+        module = {"nuget": supply_nuget, "maven": supply_maven, "gradle": supply_gradle}[command.tool]
+        given = OPTIONS[command.tool](command)
+        if command.tool == "maven":
+            adds = any(not g.file for g in given) or command in present["maven"].not_held
+        else:                                       # a file the project holds hides no other option
+            adds = any(not g.file or not _held(repo, module, g.file) for g in given)
+        if adds:
+            (text, fix), shown = module.COMMAND_FINDING, subject(command, given)
+            out.append(Finding("SEC-S2", f"{command.file}:{command.line}", f"{text}: {shown}", fix, f"{command.file}: {shown}"))
     return out
 
 
@@ -271,7 +230,7 @@ def _check(name: str, root: Path, label: str) -> int:
             findings = CHECKS[name](repo, tail)
         if name == "pinned-versions":
             coverage = [line for r in repo.readers if r.name == "maven" for line in r.unsure()]
-        coverage += [line for r in repo.readers if r.name == "nuget" for line in r.not_followed()] if name in ("pinned-versions", "declared-sources") else []
+        coverage += [line for r in repo.readers if r.name != "gradle" for line in r.not_followed()] if name in ("pinned-versions", "declared-sources") else []
         subjects = {(f.rule, f.subject) for f in findings}
         coverage += [f"exception {e['rule']}, {e['subject']}: no finding has this subject, so it waives nothing" for e in tail.items("exceptions")
                      if isinstance(e, dict) and e.get("subject") and e.get("rule") in CHECK_RULES[name] and (e["rule"], e["subject"]) not in subjects]
@@ -315,7 +274,7 @@ def survey(repo: Repo, tailoring: str, caches: dict) -> str:
     if folders:
         out.append(f"- Licenses read from the local package cache at {', '.join(folders)}; a package not restored there is reported as not read.")
     for reader in repo.readers:
-        notes = reader.unsure() if reader.name == "maven" else [f"in a catalog and used by no build file: {u}" for u in reader.unused()] \
+        notes = reader.unsure() + reader.not_followed() if reader.name == "maven" else [f"in a catalog and used by no build file: {u}" for u in reader.unused()] \
             if reader.name == "gradle" else reader.not_followed()
         notes += [f"{f.where}: {f.text}" for f in reader.unread()] if reader.name == "gradle" else []
         out += [f"- {one_line(note)}" for note in notes]
@@ -339,7 +298,7 @@ def _reads(check: str, rel: str) -> bool:
     name = posixpath.basename(rel).lower()
     if check == "known-vulnerabilities":            # nobody knows here what the tool reads, its own settings included
         return not name.endswith(NOT_SCANNED_SUFFIXES) or any(m.reads("declared-sources", name, rel) for m in READERS)
-    return any(m.reads(check, name, rel) for m in READERS) or (check == "declared-sources" and _is_script(name))
+    return any(m.reads(check, name, rel) for m in READERS) or is_script(name)      # a command can name a POM
 
 
 def _git_names(root: Path, *args: str) -> list[str]:

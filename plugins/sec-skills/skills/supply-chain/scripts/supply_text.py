@@ -13,7 +13,7 @@ from typing import Iterator
 
 from sec_common import NotRun
 from supply_code import STRING, readable
-from supply_model import without_secrets
+from supply_model import SECRET, without_secrets
 
 OPEN, CLOSE = "([{", ")]}"
 
@@ -74,42 +74,99 @@ def closing(code: str, at: int) -> int:
     return len(code)
 
 
-SECRET_NAME = "(?:Password|Passwd|Passphrase|Pwd|Secret|Token|Api_?Key|Access_?Key|Private_?Key|User(?:_?[Nn]ame)?)"
-SECRETS = re.compile(rf"\b(?:\w*[cC]redentials|\w*{SECRET_NAME}|(?i:(?:\w*_)?{SECRET_NAME}))\b")
+WORD = re.compile(r"[\w-]+")
+SECRET_TEXT = re.compile(r"""(?<![\w.-])([\w.-]+)(?:\\?["']\s*:|\s*(?:=|:\s))\s*""")          # `user=ci;password=x`, `Authorization: x`
+CALLED = re.compile(r"[ \t]*[\]`]?(?:\s*\??\.\s*\w+|\(\s*\))*[ \t]*")
+GIVEN = re.compile(r"\s*(?:\+?=|<<|:(?!:)|\?:|to\b)")
+STEP = re.compile(r"[\n;,()\[\]{}]")
 
 
-SECRET_ITSELF = re.compile(rf"(?:set)?{SECRET_NAME}", re.IGNORECASE)
-GIVEN = re.compile(r"""["']?\s*\]?\s*(?:[:=,]|to\b)\s*""")
+def _pairs(mask: str) -> dict[int, int]:
+    """Where each bracket closes."""
+    out, opened = {}, []
+    for found in re.finditer(r"[()\[\]{}]", mask):
+        if found.group(0) in OPEN:
+            opened.append(found.start())
+        elif opened:
+            out[opened.pop()] = found.start()
+    return out
 
 
-def _hidden(code: str, everywhere: bool) -> str:
-    """The code without the strings that go with a password, a user or a token, up to the end of their statement.
+def _value_end(mask: str, pairs: dict[int, int], start: int, commas: bool) -> int:
+    """Where the value that starts here ends: at its comma, its bracket, or the end of its statement."""
+    at = start
+    while step := STEP.search(mask, at):
+        ch, here = step.group(0), step.start()
+        if ch in OPEN:
+            at = pairs.get(here, len(mask)) + 1
+        elif ch in CLOSE or ch == ";" or ch == "," and not commas:
+            return here
+        elif ch == "\n":
+            before = here
+            while before > start and mask[before - 1] in " \t":
+                before -= 1
+            after = re.compile(r"\s*").match(mask, here).end()
+            if not (before == start or mask[before - 1] in "=+:?," or mask[after:after + 1] in tuple(".+?:")):
+                return here
+            at = after
+        else:
+            at = here + 1
+    return len(mask)
 
-    Not everywhere: those given to one. `libToken('a')` and `libToken('b')` stay two declarations.
-    """
-    mask, out, at = without_strings(code), "", 0
-    while found := SECRETS.search(code, at):
-        given = GIVEN.match(code, found.end())
-        if not (everywhere or given or SECRET_ITSELF.fullmatch(found.group(0))):
-            out, at = out + code[at:found.end()], found.end()
+
+def hidden(code: str) -> str:
+    """The code without the values given to a password, a user or a token, however they are written: in doubt, more is hidden."""
+    mask, out, done = without_strings(code), [], 0
+    pairs, texts, text = _pairs(mask), STRING.finditer(code), None
+    ahead, passed = next(texts, None), 0
+
+    def hide(start: int, end: int, by: str = "***") -> None:
+        nonlocal done
+        end = start + len(code[start:end].rstrip()) if by == "***" else end
+        out.extend((code[done:start], by))
+        done = max(end, start)
+
+    for word in WORD.finditer(code):
+        while ahead and ahead.start() < word.start():
+            text, ahead = ahead, next(texts, None)
+        if word.start() < max(done, passed) or not SECRET.search(word.group(0)):
             continue
-        end, depth = given.end() if given else found.end(), 0
-        while end < len(mask) and depth >= 0:
-            depth += (mask[end] in OPEN) - (mask[end] in CLOSE)
-            carries_on = mask[:end].rstrip().endswith(("+", "=", ",", ":")) or mask[end:].lstrip().startswith((".", "+", "?", "{"))
-            if depth == 0 and (mask[end] in "\n;" and not carries_on or mask[end] == "," and not everywhere):
-                break
-            end += 1
-        value = given.end() if given else found.end()
-        out += code[at:value] + STRING.sub("'***'", code[value:end])
-        at = end
-    return out + code[at:]
+        at, key = word.end(), bool(text and word.start() < text.end())
+        if key:                                     # in a string: the name of an entry, or text that holds a secret itself
+            at = passed = text.end()
+            close = at - (3 if text.group(0)[:3] in ('"""', "'''") and len(text.group(0)) > 5 else 1)
+            given = next((m for m in SECRET_TEXT.finditer(code, text.start(), close) if SECRET.search(m.group(1))), None)
+            if given and given.end() < close:
+                hide(given.end(), close)
+                continue
+        called = False
+        while (at := CALLED.match(mask, at).end()) < len(mask) and mask[at] in "({[":
+            end = pairs.get(at, len(mask))
+            hide(at + 1, end, " *** " if mask[at] == "{" else "***")
+            at, called = min(end + 1, len(mask)), True
+        address = key and re.search(r"://|:[^:]*:", text.group(0))          # or a package: no name, whatever words it has
+        given = None if address else GIVEN.match(mask, at)
+        if key and not given:                       # `"password: " + x`, and `header("token", x)`
+            named = re.fullmatch(r"[\w./ -]+", text.group(0).strip("\"'"))
+            opened = re.search(r"[:= ].$", text.group(0))
+            given = opened and re.compile(r"\s*\+").match(mask, at) or (re.compile(",").match(mask, at) if named else None)
+        if given:
+            start = re.compile(r"[ \t]*").match(mask, given.end()).end()
+            hide(start, _value_end(mask, pairs, start, False))
+        elif not key and not called and at > word.end() and re.compile(r"[\w\"']").match(mask, at):
+            hide(at, _value_end(mask, pairs, at, True))         # `password 'x'`
+    return "".join(out) + code[done:]
 
 
-def short(code: str, secrets: bool = False) -> str:
-    """A piece of a build file on one line, whole when it is short: an exception is given to this text and no other."""
-    text = without_secrets(" ".join(_hidden(code, secrets).split()))
+def shortened(text: str) -> str:
+    """Text on one line, whole when it is short: an exception is given to this text and no other."""
+    text = without_secrets(" ".join(text.split()))
     return text if len(text) <= 160 else f"{text[:140]}... #{hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:8]}"
+
+
+def short(code: str) -> str:
+    """A piece of a build file as the report shows it."""
+    return shortened(hidden(code))
 
 
 def arguments(code: str) -> list[str]:
