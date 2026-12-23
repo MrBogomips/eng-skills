@@ -28,7 +28,8 @@ test('the severities in the scripts equal the rule catalogs', () => {
 
 test('the keys the scripts own equal the keys of the tailoring templates', () => {
   const keys = new Set()
-  for (const skill of skills) {
+  const withTemplate = readdirSync(skillsDir).filter((s) => existsSync(path.join(skillsDir, s, 'assets', 'tailoring.md')))
+  for (const skill of withTemplate) {
     const rel = path.join(skill, 'assets', 'tailoring.md')
     const text = readFileSync(path.join(skillsDir, rel), 'utf8')
     for (const key of Object.keys(parseYaml(process.cwd(), text.match(/^---\n([\s\S]*?)\n---/)[1], rel))) keys.add(key)

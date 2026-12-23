@@ -1,7 +1,8 @@
 // Checks on what a change touches: the path of a feature, and the files a feature may not change.
 import { finding } from './report.mjs'
 import { declaredPath } from './coverage.mjs'
-import { globToRegExp, isUnder, setting } from './project.mjs'
+import { globToRegExp, isUnder, setting, unitsOf } from './project.mjs'
+import { projectStep } from './selection.mjs'
 
 /** Project-relative paths; files outside the project keep a leading "/" and their repository path. */
 export function toProjectPaths(files, prefix) {
@@ -11,13 +12,15 @@ export function toProjectPaths(files, prefix) {
   })
 }
 
-export function touchedFeatures(files, featuresDir, matricesDir) {
+/** Features a change touches: subfolders of the features or matrices folder, and the `flat` ones kept as files. */
+export function touchedFeatures(files, featuresDir, matricesDir, flat = new Set()) {
   const features = new Set()
   for (const f of files) {
     for (const dir of [featuresDir, matricesDir]) {
       if (isUnder(f, dir) && f.length > dir.length + 1) {
         const rest = f.slice(dir.replace(/\/+$/, '').length + 1)
-        if (rest.includes('/')) features.add(rest.split('/')[0])
+        const id = rest.split(rest.includes('/') ? '/' : '.')[0]
+        if (rest.includes('/') || flat.has(id)) features.add(id)
       }
     }
   }
@@ -51,7 +54,8 @@ export function guardChange(root, settings, files) {
   if (visual.length > 0 && visual.length < files.length) {
     out.push(finding('UI-D1', visual[0], 'visual references change together with other files: give them a pull request of their own'))
   }
-  const features = touchedFeatures(files, s.featuresDir, s.matricesDir)
+  const flat = new Set(unitsOf(root, s.featuresDir).filter((u) => u.rel !== u.dir).map((u) => u.id))
+  const features = touchedFeatures(files, s.featuresDir, s.matricesDir, flat)
   if (features.length === 0) return { features, path: null, findings: out }
   const protectedRes = s.protectedGlobs.map(globToRegExp)
   for (const f of files) {
@@ -60,6 +64,8 @@ export function guardChange(root, settings, files) {
     }
   }
   const actual = computedPath(files, s)
+  // Matrices, and the path they declare, come with step 2.
+  if (projectStep(settings) < 2) return { features, path: actual, findings: out }
   for (const feature of features) {
     const declared = declaredPath(root, settings, feature)
     if (declared === null) {

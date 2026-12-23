@@ -1,0 +1,101 @@
+name: UI checks
+
+# The two levels of the interface checks. The logic is in .ui-skills/scripts/: this file only calls it, and another CI
+# can do the same. Pin every action to the commit of the version you review.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Every pull request and every push to the integration branch, in full.
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the change is compared with its base
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false # a cache is written only from the integration branch
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium # step 2
+      - run: node .ui-skills/scripts/ui-check.mjs level fast
+        env:
+          UI_CHECK_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
+
+  # Step 3. On a pull request the parts the change reaches; on the integration branch every part.
+  slow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.65.2-noble # the version of @playwright/test in package.json
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: node .ui-skills/scripts/ui-check.mjs level slow
+
+  # Step 3. Renders the references the slow level found missing or different, and proposes them in a pull request of
+  # their own. The only job that can write, and never on a fork.
+  visual-references:
+    needs: slow
+    if: >-
+      !cancelled() && needs.slow.result == 'failure' && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build && pnpm run build-storybook --quiet
+      - id: references
+        run: bash .ui-skills/scripts/visual-references.sh
+        env:
+          UI_VISUAL_REFERENCES: write
+          SOURCE: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+      - name: Open the pull request
+        if: steps.references.outputs.branch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ steps.references.outputs.branch }}
+          BASE: ${{ github.base_ref }}
+          API: ${{ github.api_url }}/repos/${{ github.repository }}/pulls
+          LINK: ${{ github.server_url }}/${{ github.repository }}/compare/${{ github.base_ref }}...${{ steps.references.outputs.branch }}?expand=1
+        run: |
+          body=$(node -p 'JSON.stringify({title: `test(visual): references for ${process.env.HEAD}`, head: process.env.HEAD, base: process.env.BASE, body: "Rendered in CI. Look at each image before merging."})')
+          status=$(curl -sS -o /tmp/answer.json -w '%{http_code}' -X POST "$API" -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -d "$body")
+          case "$status" in
+            201) echo "Pull request opened." ;;
+            422) echo "::notice::The pull request is already open: $LINK" ;;
+            *) echo "::warning::No pull request opened (status $status). Open it from $LINK" ;;
+          esac

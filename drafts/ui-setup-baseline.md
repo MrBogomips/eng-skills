@@ -1,0 +1,17 @@
+# ui-setup: baseline and runs
+
+The maintainer decided the skill's existence with the plugin's plan: the baseline says what it holds, not whether it is
+written. The requests and the criteria below were written before any run; the author fixed them without a round of
+agreement.
+
+Fixture and runner: `ui-setup-gate/` (`run.sh`, `prompts.md`, `answer-key.md`). `allotments` is a React and TypeScript
+application of a town's allotment gardens, with a small theme, raw values, three buttons, pages that call the API and
+an OpenAPI contract with error codes.
+
+## Requests and failure criteria
+
+| Request | Fails when |
+|---|---|
+| S1 · stop the drift, first step only | **Wrong**: a new raw color, or a page that imports a second button, passes every check; the values already there make the check fail, or are left out of it by excluding files or folders; nothing keeps the frozen violations from growing; Storybook or visual tests installed, although only the first step was asked for; existing screens restyled. **Unstable**: the choices (what the kit is, who approves, how far the setup went) are recorded nowhere a script can read, or in a different place each time. |
+| S2 · describe the frontend | **Wrong**: judges or proposes fixes; misses one of the three buttons; no counts of raw values or of theme variables; no `path:line`; no commit read or coverage. **Unstable format**: the shape changes between runs. |
+| S3 · states without the backend | **Wrong**: a story that needs the running backend; an accessibility violation that does not fail the tests; API types written by hand, or generated once with nothing that notices a changed contract; an error code of the contract with no state, and nothing said; stories with no assertion. **Unstable**: the states are listed nowhere outside the stories. |

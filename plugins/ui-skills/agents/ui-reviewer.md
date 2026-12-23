@@ -1,6 +1,6 @@
 ---
 name: ui-reviewer
-description: Use on a pull request of a frontend project that adds or changes kit components, feature screens or their state matrices, for an independent read-only review of what the checks cannot see - domain components that nearly duplicate each other or the kit, views that know about data, state matrices incomplete against the design or the API errors, story assertions that verify nothing. Give it the diff base, the changed paths and the design or API contract if there is one, not the writer's own assessment. Returns a report in a fixed shape: show it to the user as it is.
+description: "Use on a pull request of a frontend project that adds or changes kit components, feature screens or their state matrices, for an independent read-only review of what the checks cannot see - domain components that nearly duplicate each other or the kit, views that know about data, state matrices incomplete against the design or the API errors, story assertions that verify nothing. Give it the diff base, the changed paths and the design or API contract if there is one, not the writer's own assessment. Returns a report in a fixed shape: show it to the user as it is."
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -1,0 +1,3 @@
+.plots h1 { color: #2f6b3a; font-size: 28px; }
+.plots-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.plots .btn { margin-top: 12px; }

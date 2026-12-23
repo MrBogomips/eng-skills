@@ -1,0 +1,3 @@
+.waiting h1 { color: var(--green); font-size: 26px; }
+.waiting td { padding: 6px 10px; border-bottom: 1px solid #ccc; }
+.export { background: transparent; border: 1px solid rgb(47, 107, 58); color: #2e6a39; padding: 7px 15px; }

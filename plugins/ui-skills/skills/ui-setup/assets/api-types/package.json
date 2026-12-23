@@ -1,0 +1,6 @@
+{
+  "name": "api-types",
+  "private": true,
+  "description": "Generator of the API types. It needs the JavaScript API of TypeScript 5, so it has a version of its own.",
+  "devDependencies": { "openapi-typescript": "7.13.0", "typescript": "5.9.3" }
+}

@@ -1,9 +1,14 @@
 ---
 name: ui-kit
-description: Adds a component to the UI kit of a frontend project, or changes a kit component in a way its users notice - new variant, state, prop or keyboard behaviour. Use when a screen needs a reusable component the kit does not have, or when a kit component's contract must change. On first use it creates `.ui-skills/ui-kit.md`. Not for composing existing components into a page (ui-feature).
+description: "Adds a component to the UI kit of a frontend project, or changes a kit component in a way its users notice - new variant, state, prop or keyboard behaviour. Use when a screen needs a reusable component the kit does not have, or when a kit component's contract must change. On first use it creates `.ui-skills/ui-kit.md`. Not for composing existing components into a page (ui-feature)."
 ---
 
 # ui-kit
+
+First, run `node "${CLAUDE_SKILL_DIR}/../../scripts/record-run.mjs" start --skill ui-kit`. If it prints a time, call the
+same script when you stop, for whatever reason: `end --skill ui-kit --started <that time> --outcome <outcome>`, where
+the outcome is `ok` when the work was done, `failed` when an error stopped it, `not_run` when it could not start. If it
+prints nothing, there is no run to record.
 
 Paths below are the settings in the front matter of `.ui-skills/ui-kit.md`. If the file is missing, create it
 from [assets/tailoring.md](assets/tailoring.md), and tell the user. If its settings are in a fenced `yaml settings`

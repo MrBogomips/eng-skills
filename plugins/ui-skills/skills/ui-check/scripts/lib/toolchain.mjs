@@ -6,6 +6,9 @@ import { finding } from './report.mjs'
 import { NotRunError } from './outcome.mjs'
 import { setting } from './project.mjs'
 
+const PREVIEWS = ['tsx', 'ts', 'jsx', 'js', 'mjs'].map((ext) => `.storybook/preview.${ext}`)
+const A11Y_ERROR = /\ba11y\s*:\s*\{[^}]*\btest\s*:\s*['"]error['"]/
+
 const SKILLS_SOURCE = 'storybookjs/skills'
 
 function installedVersion(root, name) {
@@ -17,10 +20,18 @@ function installedVersion(root, name) {
   }
 }
 
+/** Accessibility must fail the story tests: a preview that leaves it out only shows the violations. */
+function accessibilityFindings(root) {
+  const rel = PREVIEWS.find((p) => existsSync(path.join(root, p)))
+  if (!rel) return [finding('UI-A1', '.storybook', 'no preview file sets accessibility violations as errors')]
+  const text = readFileSync(path.join(root, rel), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+  return A11Y_ERROR.test(text) ? [] : [finding('UI-A1', `${rel}:1`, "accessibility violations do not fail the story tests: set parameters.a11y.test to 'error'")]
+}
+
 export function checkToolchain(root, settings) {
   const major = Number(setting(settings, 'storybook_major'))
   const version = installedVersion(root, 'storybook')
-  const out = []
+  const out = accessibilityFindings(root)
   const notes = [`Storybook ${version} installed; supported major version ${major}`]
   if (Number(version.split('.')[0]) !== major) {
     out.push(finding('UI-D6', 'package.json', `Storybook ${version} is outside the supported major version ${major}: the checks are not guaranteed`))

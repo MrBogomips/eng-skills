@@ -12,7 +12,7 @@ The guide stack is React, TypeScript, Storybook and Playwright. The rules of the
 | `filierai.yml` | Suite declaration: contract, principles and taxonomy versions, skills and their capabilities |
 | `PRINCIPLES.md` | Generated copy of the suite principles. Never edited by hand |
 | `skills/`, `agents/` | Plugin content. The check scripts and their tests are in `skills/ui-check/scripts/` |
-| `scripts/` | Repository CI helpers. Not part of the plugin |
+| `scripts/record-run.mjs` | Writes the execution trace of a skill's own run: each skill calls it first and when it stops |
 | `trial/` | Minimal React project used to try the toolchain the plugin configures. Not part of the plugin |
 
 ## Toolchain the plugin configures
@@ -24,6 +24,11 @@ The guide stack is React, TypeScript, Storybook and Playwright. The rules of the
   in a project. Change the plugin's scripts, then copy them; CI fails when the copy differs.
 - `trial/.ui-skills/ui-check.md` names files outside the trial by their path from the repository root, with a
   leading `/`.
+- `skills/ui-setup/assets/` holds the files the setup installs. Most equal a file of `trial/`, and a test keeps them
+  equal: change both.
+- `trial/tools/api-types/` holds the generator of the API types with its own TypeScript 5, whose JavaScript API it
+  needs. After a change to `trial/api/openapi.yaml`, run `api_types_command` of `trial/.ui-skills/ui-setup.md` with
+  the real path in place of `{out}`.
 - Visual references in `trial/ui/visual/` are rendered only by CI and reach `main` in a pull request of their own.
 
 ## Commands

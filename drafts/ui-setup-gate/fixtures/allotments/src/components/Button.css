@@ -1,0 +1,2 @@
+.btn { background: var(--green); color: #ffffff; border: 0; border-radius: var(--radius); padding: 8px 16px; }
+.btn:disabled { background: #9db8a2; }

@@ -1,9 +1,14 @@
 ---
 name: ui-tokens
-description: Changes the design tokens of a frontend project that keeps them in the DTCG format - adding or changing a color, spacing, radius or theme value, adding a theme, or fixing a contrast failure - and keeps the compiled outputs and the token checks in step. Use when a visual choice changes, when a component needs a value no semantic token gives, or when the token check fails. On first use it creates `.ui-skills/ui-tokens.md`. Not for choosing the design itself.
+description: "Changes the design tokens of a frontend project that keeps them in the DTCG format - adding or changing a color, spacing, radius or theme value, adding a theme, or fixing a contrast failure - and keeps the compiled outputs and the token checks in step. Use when a visual choice changes, when a component needs a value no semantic token gives, or when the token check fails. On first use it creates `.ui-skills/ui-tokens.md`. Not for choosing the design itself."
 ---
 
 # ui-tokens
+
+First, run `node "${CLAUDE_SKILL_DIR}/../../scripts/record-run.mjs" start --skill ui-tokens`. If it prints a time, call the
+same script when you stop, for whatever reason: `end --skill ui-tokens --started <that time> --outcome <outcome>`, where
+the outcome is `ok` when the work was done, `failed` when an error stopped it, `not_run` when it could not start. If it
+prints nothing, there is no run to record.
 
 Paths below are the settings in the front matter of `.ui-skills/ui-tokens.md`. If the file is missing, create it
 from [assets/tailoring.md](assets/tailoring.md) with the paths the project uses, and tell the user. If its settings

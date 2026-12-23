@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info: { title: Requests API, version: 1.0.0 }
+paths:
+  /requests:
+    get:
+      operationId: searchRequests
+      parameters:
+        - { name: query, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The requests whose subject or address holds the query.
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SupportRequest' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: submitRequest
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/NewRequest' } } }
+      responses:
+        '201':
+          description: The request as stored.
+          content: { application/json: { schema: { $ref: '#/components/schemas/SupportRequest' } } }
+        default: { $ref: '#/components/responses/Problem' }
+components:
+  responses:
+    Problem:
+      description: The call failed, for the reason in the code.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    NewRequest:
+      description: A support request, as the API receives it.
+      type: object
+      required: [email, subject]
+      properties:
+        email: { type: string, format: email }
+        subject: { type: string }
+    SupportRequest:
+      description: A support request, as the API stores and returns it.
+      allOf:
+        - $ref: '#/components/schemas/NewRequest'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: string }
+            status: { type: string, enum: [open, closed] }
+    Problem:
+      type: object
+      required: [code]
+      properties:
+        code: { $ref: '#/components/schemas/ErrorCode' }
+    ErrorCode:
+      description: Error codes the requests API declares.
+      type: string
+      enum: [REQUESTS_UNAVAILABLE, REQUEST_REJECTED]

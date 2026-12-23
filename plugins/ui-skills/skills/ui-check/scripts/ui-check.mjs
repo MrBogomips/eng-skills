@@ -3,25 +3,29 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, rmSync } from 'node:fs'
 import path from 'node:path'
-import { checkFeatures, checkKit } from './lib/coverage.mjs'
+import { apiTypesFindings } from './lib/api-types.mjs'
+import { checkFeatures, checkKit, checkProposals, FREEZABLE } from './lib/coverage.mjs'
 import { guardChange, toProjectPaths } from './lib/diff-guard.mjs'
 import { changedFiles, projectPrefix } from './lib/git.mjs'
-import { lintContext, lintProject } from './lib/lint.mjs'
+import { lintContext, lintProject, LINT_RULES } from './lib/lint.mjs'
 import { combine, EXIT, FAIL, NOT_RUN, NotRunError, outcomeOfExit, PASS, USAGE_ERROR } from './lib/outcome.mjs'
 import { loadSettings, setting } from './lib/project.mjs'
 import { applyBaseline, countViolations, readBaseline, writeBaseline } from './lib/ratchet.mjs'
 import { printCheck } from './lib/report.mjs'
 import { convertTailoring, inspectTailoring } from './lib/tailoring.mjs'
 import { checkToolchain } from './lib/toolchain.mjs'
-import { branchContext, CHANGED, levelDepth, partCommand, selectParts } from './lib/selection.mjs'
+import { branchContext, CHANGED, levelDepth, partCommand, partsAtStep, projectStep, selectParts, STEPS } from './lib/selection.mjs'
 import { startRun } from './lib/trace.mjs'
 import { compareReferences, existingReferences, visualContext, visualStories } from './lib/visual.mjs'
 
 const USAGE = `usage: ui-check.mjs <command> [options]
   ui-lint [--update-baseline] [files...]
                                style and boundary rules, inline disables, against the frozen baseline;
-                               with files, only those files
-  coverage                     contracts and state matrices covered by stories with assertions
+                               with files, only those files; the baseline also freezes the
+                               components and screens nothing is written about
+  api-types                    types of the API equal to those its contract generates
+  coverage                     step 1: new kit components have an approved proposal; from step 2: contracts
+                               and state matrices covered by stories with assertions
   diff [--base <ref>]          path of the feature and files a feature change may not touch
   toolchain                    supported Storybook version and its official skills
   tailoring [--convert]        form of the tailoring files; --convert rewrites an earlier form
@@ -54,22 +58,41 @@ function uiLint(settings, args) {
   const violations = lintProject(root, lintContext(settings), scope)
   const baselineRel = setting(settings, 'violations_baseline')
   if (args.includes('--update-baseline')) {
+    violations.push(...coverageFindings(settings).filter((f) => f.absent))
     writeBaseline(root, baselineRel, countViolations(violations))
     return printCheck('ui-lint', {
       outcome: PASS,
       notes: [`baseline ${baselineRel} rewritten with ${violations.length} violations: commit it in a change of its own`],
     })
   }
-  const { grown, shrunk } = applyBaseline(violations, readBaseline(root, baselineRel), scope)
+  const { grown, shrunk } = applyBaseline(violations, readBaseline(root, baselineRel), scope, LINT_RULES)
   const notes = [`${violations.length} violations, ${violations.length - grown.length} frozen in ${baselineRel}`]
   if (scope) notes.unshift(`files given: ${scope.size}; the others are not scanned`)
   if (shrunk.length) notes.push(`fewer violations than frozen, the baseline can be lowered: ${shrunk.join('; ')}`)
   return printCheck('ui-lint', { outcome: outcomeOf(grown), findings: grown, notes })
 }
 
+/** Step 1 asks new kit components for a proposal; from step 2 contracts, matrices and stories count. */
+function coverageFindings(settings) {
+  return projectStep(settings) < 2 ? checkProposals(root, settings) : [...checkKit(root, settings), ...checkFeatures(root, settings)]
+}
+
 function coverage(settings) {
-  const findings = [...checkKit(root, settings), ...checkFeatures(root, settings)]
-  return printCheck('coverage', { outcome: outcomeOf(findings), findings })
+  const all = coverageFindings(settings)
+  const baselineRel = settings.violations_baseline
+  const baseline = baselineRel && existsSync(path.join(root, baselineRel)) ? readBaseline(root, baselineRel) : {}
+  const missing = all.filter((f) => f.absent)
+  const { grown, shrunk } = applyBaseline(missing, baseline, null, FREEZABLE)
+  const findings = [...all.filter((f) => !f.absent), ...grown]
+  const notes = []
+  if (missing.length > grown.length) notes.push(`${missing.length - grown.length} components or screens older than the setup, with nothing written about them, frozen in ${baselineRel}`)
+  if (shrunk.length) notes.push(`fewer than frozen, the baseline can be lowered: ${shrunk.join('; ')}`)
+  return printCheck('coverage', { outcome: outcomeOf(findings), findings, notes })
+}
+
+function apiTypes(settings) {
+  const { findings, notes } = apiTypesFindings(root, settings)
+  return printCheck('api-types', { outcome: outcomeOf(findings), findings, notes })
 }
 
 function diff(settings, args) {
@@ -131,12 +154,13 @@ function visual(settings, args) {
 }
 
 const SKIPPED = 'skipped'
+const LATER = 'later'
 
 function writeSummary(name, rows, overall, notes) {
   const label = { [PASS]: 'passed', [FAIL]: 'failed', [NOT_RUN]: 'not run', [SKIPPED]: 'skipped' }
   const lines = [`## Level ${name}: ${label[overall]}`, '', ...notes.map((n) => `- ${n}`), ...(notes.length ? [''] : [])]
   lines.push('| Part | Outcome | Seconds |', '|---|---|---|')
-  for (const r of rows) lines.push(`| ${r.part} | ${label[r.outcome]} | ${r.seconds} |`)
+  for (const r of rows) lines.push(`| ${r.part} | ${r.outcome === LATER ? `not installed (step ${r.step})` : label[r.outcome]} | ${r.seconds} |`)
   const text = lines.join('\n')
   process.stdout.write(`\n${text}\n`)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`)
@@ -178,8 +202,16 @@ function planLevel(settings, name, parts, args) {
 
 function level(settings, args) {
   const name = args[0]
-  const parts = setting(settings, 'levels')[name]
-  if (!Array.isArray(parts) || parts.length === 0) throw new NotRunError(`level "${name}" has no parts in the tailoring`)
+  const declared = setting(settings, 'levels')[name]
+  if (!Array.isArray(declared) || declared.length === 0) throw new NotRunError(`level "${name}" has no parts in the tailoring`)
+  const step = projectStep(settings)
+  const { installed: parts, later } = partsAtStep(declared, step)
+  const laterRows = later.map((p) => ({ part: p.part, step: p.step, outcome: LATER, ms: 0, seconds: '0.0' }))
+  const stepNote = `step ${step} of 3: ${STEPS[step]}`
+  if (parts.length === 0) {
+    writeSummary(name, laterRows, NOT_RUN, [stepNote, `the ${name} level starts at step ${Math.min(...later.map((p) => p.step))}`])
+    return EXIT[NOT_RUN]
+  }
   const ciOnly = (settings.ci_only_levels ?? []).includes(name)
   const { notes, commands } = ciOnly && process.env.CI !== 'true'
     ? { notes: ['runs only in CI'], commands: new Map(parts.map((p) => [p.part, null])) }
@@ -195,7 +227,7 @@ function level(settings, args) {
   const ran = rows.filter((r) => r.outcome !== SKIPPED)
   const overall = combine(ran.map((r) => r.outcome))
   traceFields.phases = rows.map((r) => ({ name: r.part, duration_ms: r.ms, ...(r.outcome === SKIPPED ? {} : { outcome: traceOutcomeOf[r.outcome] }) }))
-  writeSummary(name, rows, overall, notes)
+  writeSummary(name, [...rows, ...laterRows], overall, [stepNote, ...notes])
   const budget = settings.level_budget_seconds?.[name]
   const total = rows.reduce((sum, r) => sum + Number(r.seconds), 0)
   if (budget && total > budget) console.warn(`Level ${name} took ${total.toFixed(0)} s, over its budget of ${budget} s.`)
@@ -203,7 +235,7 @@ function level(settings, args) {
 }
 
 const traceOutcomeOf = { [PASS]: 'ok', [FAIL]: 'failed', [NOT_RUN]: 'not_run' }
-const COMMANDS = { 'ui-lint': uiLint, coverage, diff, toolchain, visual, level }
+const COMMANDS = { 'ui-lint': uiLint, 'api-types': apiTypes, coverage, diff, toolchain, visual, level }
 const WITHOUT_SETTINGS = { tailoring }
 
 function main(argv) {

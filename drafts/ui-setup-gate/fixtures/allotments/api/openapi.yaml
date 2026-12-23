@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info: { title: Allotments API, version: 1.4.0 }
+paths:
+  /plots:
+    get:
+      operationId: listPlots
+      parameters:
+        - { name: free, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Plots, by name.
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Plot' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /plots/{id}/reservation:
+    post:
+      operationId: reservePlot
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Reserved for seven days. }
+        '409':
+          description: PLOT_TAKEN or RESERVATION_LIMIT.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /waiting-list:
+    get:
+      operationId: listWaiting
+      responses:
+        '200':
+          description: Applicants, oldest first.
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Entry' } } } }
+        default: { $ref: '#/components/responses/Problem' }
+  /waiting-list/{id}:
+    delete:
+      operationId: removeWaiting
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Removed. }
+        default: { $ref: '#/components/responses/Problem' }
+components:
+  responses:
+    Problem:
+      description: Any other failure.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Problem' } } }
+  schemas:
+    Plot:
+      type: object
+      required: [id, name, sizeSqm, reservedUntil]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        sizeSqm: { type: number }
+        reservedUntil: { type: [string, 'null'], format: date }
+    Entry:
+      type: object
+      required: [id, applicant, since]
+      properties:
+        id: { type: string }
+        applicant: { type: string }
+        since: { type: string, format: date }
+    Problem:
+      type: object
+      required: [code]
+      properties:
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        detail: { type: string }
+    ErrorCode:
+      type: string
+      enum: [SERVICE_UNAVAILABLE, PLOT_TAKEN, RESERVATION_LIMIT, NOT_SIGNED_IN]

@@ -15,10 +15,16 @@ export function traceOutcome(status) {
   return 'not_run'
 }
 
+/** The folder for the traces; null when the variable is unset or not an absolute path. */
+export function traceFolder(env = process.env) {
+  const dir = env[VARIABLE]
+  return dir && path.isAbsolute(dir) ? dir : null
+}
+
 /** Appends one event; returns whether it was written. Never throws. */
 export function writeTrace(event, env = process.env) {
-  const dir = env[VARIABLE]
-  if (!dir || !path.isAbsolute(dir)) return false
+  const dir = traceFolder(env)
+  if (!dir) return false
   try {
     mkdirSync(dir, { recursive: true })
     appendFileSync(path.join(dir, `${PLUGIN.name}.jsonl`), `${JSON.stringify(event)}\n`)

@@ -1,0 +1,9 @@
+:root {
+  --green: #2f6b3a;
+  --sand: #f4efe4;
+  --brick: #a63d2f;
+  --ink: #222222;
+  --gap: 8px;
+  --radius: 4px;
+}
+body { margin: 0; font-family: system-ui, sans-serif; color: var(--ink); background: var(--sand); }

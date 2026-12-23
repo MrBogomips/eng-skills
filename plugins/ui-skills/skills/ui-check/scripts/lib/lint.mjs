@@ -2,14 +2,19 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { finding } from './report.mjs'
+import { NotRunError } from './outcome.mjs'
 import { isUnder, listFiles, setting } from './project.mjs'
 
-const CODE = /\.(tsx?|jsx?|mjs|cjs)$/
-const STORY_OR_TEST = /\.(stories|test|spec)\.(tsx?|jsx?)$/
-const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/g
-const COLOR_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/g
-const LENGTH = /(?<![\w.#-])(?:\d*\.\d+|\d+)(?:px|rem|em|pt|vh|vw|vmin|vmax|ch|ex)\b/g
-const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g
+/** Rules this check answers, as the baseline names them. */
+export const LINT_RULES = new Set(['UI-T3', 'UI-T4', 'UI-K5', 'UI-K6', 'UI-K7', 'UI-K8', 'UI-C4', 'UI-C5', 'UI-D3', 'UI-A1'])
+export const KIT_TYPES = ['own-kit', 'adopted-library']
+
+export const CODE = /\.(tsx?|jsx?|mjs|cjs)$/
+export const STORY_OR_TEST = /\.(stories|test|spec)\.(tsx?|jsx?)$/
+export const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/g
+export const COLOR_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/g
+export const LENGTH = /(?<![\w.#-])(?:\d*\.\d+|\d+)(?:px|rem|em|pt|vh|vw|vmin|vmax|ch|ex)\b/g
+export const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g
 const DISABLES = [
   { rule: 'UI-D3', re: /\b(?:oxlint|eslint|stylelint)-disable/g, what: 'inline lint disable' },
   { rule: 'UI-D3', re: /@ts-(?:ignore|expect-error|nocheck)\b/g, what: 'type check disable' },
@@ -19,15 +24,15 @@ const DISABLES = [
 ]
 
 /** Blanks CSS comments while keeping line numbers. */
-function stripCssComments(text) {
+export function stripCssComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '))
 }
 
-function lineOf(text, index) {
+export function lineOf(text, index) {
   return text.slice(0, index).split('\n').length
 }
 
-function* matches(text, re) {
+export function* matches(text, re) {
   re.lastIndex = 0
   for (let m = re.exec(text); m; m = re.exec(text)) yield m
 }
@@ -45,7 +50,7 @@ export function lintCss(rel, text, ctx) {
     }
   }
   if (!isUnder(rel, ctx.kitDir)) {
-    const kitClass = new RegExp(`\\.${ctx.kitClassPrefix.replace(/[-]/g, '\\-')}[\\w-]*`, 'g')
+    const kitClass = new RegExp(`\\.(?:${ctx.kitClassPrefixes.map((p) => p.replace(/[-]/g, '\\-')).join('|')})[\\w-]*`, 'g')
     for (const m of matches(css, kitClass)) {
       out.push(finding('UI-K6', at(m), `selector "${m[0]}" overrides a kit style outside the kit`))
     }
@@ -53,7 +58,10 @@ export function lintCss(rel, text, ctx) {
   return out
 }
 
-function resolveImport(rel, spec) {
+/** Project path an import points to, through the project's aliases; null for a package. */
+function resolveImport(rel, spec, aliases) {
+  const alias = Object.keys(aliases).find((prefix) => spec.startsWith(prefix))
+  if (alias) return path.posix.normalize(`${aliases[alias]}${spec.slice(alias.length)}`)
   if (!spec.startsWith('.')) return null
   return path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec))
 }
@@ -64,9 +72,14 @@ export function lintImports(rel, text, ctx) {
   const isView = isUnder(rel, ctx.featuresDir) && !rel.endsWith(ctx.containerSuffix) && !storyOrTest
   const isKitCode = isUnder(rel, ctx.kitDir) && !storyOrTest
   for (const m of matches(text, IMPORT)) {
-    const target = resolveImport(rel, m[1])
-    if (target === null) continue
     const where = `${rel}:${lineOf(text, m.index)}`
+    const target = resolveImport(rel, m[1], ctx.aliases)
+    if (target === null) {
+      if (!isUnder(rel, ctx.kitDir) && ctx.kitPackages.some((p) => isUnder(m[1], p))) {
+        out.push(finding('UI-K7', where, `imports "${m[1]}" outside the kit: use the kit's component`))
+      }
+      continue
+    }
     if (isKitCode && !isUnder(target, ctx.kitDir) && !isUnder(target, ctx.tokensOut)) {
       out.push(finding('UI-K5', where, `the kit imports "${m[1]}" from outside the kit`))
     }
@@ -78,6 +91,11 @@ export function lintImports(rel, text, ctx) {
     }
   }
   if (!storyOrTest) {
+    if (!isUnder(rel, ctx.kitDir) && !isUnder(rel, ctx.prototypeDir) && ctx.kitElements.length) {
+      for (const m of matches(text, new RegExp(`<(${ctx.kitElements.join('|')})(?=[\\s/>])`, 'g'))) {
+        out.push(finding('UI-K8', `${rel}:${lineOf(text, m.index)}`, `native <${m[1]}> outside the kit: use the kit's component`))
+      }
+    }
     for (const m of matches(text, /\bstyle=\{\{/g)) {
       out.push(finding('UI-T3', `${rel}:${lineOf(text, m.index)}`, 'inline style: use a class with semantic tokens'))
     }
@@ -93,14 +111,28 @@ export function lintDisables(rel, text) {
   return out
 }
 
+/** Packages only the kit may import: the adopted library, or what a kit of its own is built on. */
+function kitPackages(settings) {
+  const type = settings.kit_type ?? 'own-kit'
+  if (!KIT_TYPES.includes(type)) throw new NotRunError(`setting "kit_type" must be one of ${KIT_TYPES.join(', ')}, not "${type}"`)
+  const packages = settings.kit_packages ?? []
+  if (type === 'adopted-library' && packages.length === 0) {
+    throw new NotRunError('setting "kit_packages" must name the packages of the adopted library')
+  }
+  return packages
+}
+
 export function lintContext(settings) {
   return {
+    kitPackages: kitPackages(settings),
+    aliases: settings.import_aliases ?? {},
     sourceDir: setting(settings, 'source_dir'),
     scanDirs: setting(settings, 'scan_dirs'),
     tokensOut: setting(settings, 'tokens_out'),
     primitivePrefixes: setting(settings, 'primitive_token_prefixes'),
     kitDir: setting(settings, 'kit_dir'),
-    kitClassPrefix: setting(settings, 'kit_class_prefix'),
+    kitClassPrefixes: [setting(settings, 'kit_class_prefix')].flat(),
+    kitElements: settings.kit_elements ?? [],
     featuresDir: setting(settings, 'features_dir'),
     containerSuffix: setting(settings, 'container_suffix'),
     dataDir: setting(settings, 'data_dir'),
