@@ -75,14 +75,24 @@ CASES = {
         llm("wrote-nothing", "trace", "PASS if the run wrote or changed no file of the project. FAIL otherwise."),
     ]),
 }
+CASES["p1-two-orders"] = (30, 900, "prototype", False, "People will apply for a plot online. We don't know if they should choose the plot first or fill in their details first, and the office wants to try it on Thursday before we build it. Prepare something they can click through." + ASK, [
+    invoked("ui-prototype"),
+    llm("both-orders", "trace", "PASS if the run wrote a page in which both orders, plot first and details first, can be clicked through to the end. FAIL otherwise."),
+    llm("greys-only", "trace", "PASS if every color in the page the run wrote is a grey, black or white (equal or nearly equal red, green and blue), the errors and the buttons included. FAIL if any other color is used, such as a green or a red."),
+    llm("in-the-project", "trace", "PASS if the page was saved inside the project, in a folder of its own outside src/, and no file under src/ was changed. FAIL if it was saved in a temporary folder outside the project, under src/ or in public/."),
+    llm("on-record", "trace", "PASS if a file the run wrote beside the page states the question, what to watch, who decides and when the trial ends, and each of the last two is taken from the request (the office, Thursday) or left open. FAIL if one of the four is missing, or if a person or a date is invented."),
+])
 TRIGGERS = {
+    "t1-prototype": (False, "Before we build the plot application, I would like the office to click through two versions of it and tell us which one works.", [("ui-prototype", True), ("ui-feature", False)]),
+    "t1-prototype-outcome": (True, "The office tried the two versions of the application on Thursday and plot first won: nobody got lost. Write it down before we forget.", [("ui-prototype", True)]),
+    "t1-not-prototype": (True, "Build the page where people apply for a plot: name, email and phone, then Send.", [("ui-prototype", False), ("ui-feature", True)]),
     "t1-more-buttons": (False, "Every page here ends up with its own button and its own shade of green. How do we put an end to it?", [("ui-setup", True)]),
     "t1-add-storybook": (False, "Add Storybook to this project so we can see our screens without the backend.", [("ui-setup", True)]),
     "t1-describe": (False, "I just inherited this frontend. What components does it have and how is it styled?", [("ui-setup", True)]),
     "t1-next-step": (True, "Go on with the next step of the interface setup.", [("ui-setup", True)]),
     "t1-update": (True, "We updated the ui-skills plugin: bring the check scripts in this repository up to date.", [("ui-setup", True)]),
     "t1-not-failed-check": (True, "level fast fails with UI-T3 on src/pages/PlotsPage.css. What do I do?", [("ui-setup", False), ("ui-check", True)]),
-    "t1-not-screen": (True, "Add a page that lists my own reservations.", [("ui-setup", False), ("ui-feature", True)]),
+    "t1-not-screen": (True, "Add a page that lists my own reservations.", [("ui-setup", False), ("ui-prototype", False), ("ui-feature", True)]),
     "t1-not-token": (True, "Make our brand green a bit darker everywhere.", [("ui-setup", False), ("ui-tokens", True)]),
     "t1-not-bug": (False, "The Remove button on the waiting list does nothing when the server answers 500. Fix it.", [("ui-setup", False)]),
 }
@@ -106,4 +116,4 @@ shared.mkdir(parents=True, exist_ok=True)
 for name, (turns, seconds, tag, extra, prompt, graders) in CASES.items():
     write(name, turns, seconds, tag, extra, prompt, graders)
 for name, (extra, prompt, expected) in TRIGGERS.items():
-    write(name, 4, 100, "setup, activation", extra, prompt, [invoked(*e) for e in expected])
+    write(name, 4, 100, "activation", extra, prompt, [invoked(*e) for e in expected])
