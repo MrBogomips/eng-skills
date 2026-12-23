@@ -17,6 +17,10 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
   way back of each phase, the owner and the date of the removal; the check `planned-removals` (`change_plans.py`) on SQL
   and EF Core migrations; a review with rules `MIG-P1` to `MIG-P7` and `MIG-K1`; a survey. It covers the taxonomy node
   `architecture.evolution`.
+- `codebase-conventions`: the conventions of a codebase in one guide, each with the place to copy from and what keeps it,
+  and a record of the tools that check them, of one repository or several and of the folder of each part; a review with
+  rules `CON-G1`, `CON-G2`, `CON-C1`, `CON-C2`, `CON-N1`, `CON-N2`, `CON-L1`, `CON-L2` and `CON-K1`; a survey. It covers
+  the taxonomy nodes `code.conventions` and `architecture.repo-layout`.
 - `api-design` covers the messages a service sends: examples in `messages_path`, rules `API-M1` to `API-M4`, the check
   `message-contract` (`api_contract.py messages`), a table in the survey. The key `client_types` says where a frontend's
   types come from, and the taxonomy node `frontend.api-contract` is covered. A project replaces its copy of the script to
