@@ -3,7 +3,7 @@
 set -euo pipefail
 skills="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../skills" && pwd)"
 mkdir -p .ui-skills/scripts/lib ui/violations
-for skill in setup check tokens kit feature; do
+for skill in setup check tokens kit feature prototype; do
   sed -e 's#^kit_dir: src/kit#kit_dir: src/components#' -e 's#^features_dir: src/features#features_dir: src/pages#' \
     -e 's#^base_ref: origin/main#base_ref: main#' "$skills/ui-$skill/assets/tailoring.md" > ".ui-skills/ui-$skill.md"
 done

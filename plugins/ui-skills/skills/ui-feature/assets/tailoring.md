@@ -3,7 +3,6 @@ features_dir: src/features
 matrices_dir: ui/features
 data_dir: src/data
 container_suffix: .container.tsx
-prototype_dir: src/prototype
 feature_approver: frontend-owner
 ---
 

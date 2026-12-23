@@ -20,9 +20,20 @@ before it freezes them.
   must name the packages of the library: without it, or with another `kit_type`, `ui-lint` reports "not run".
 - `ui-lint` reports color names, such as `white`, where a color goes (UI-T3). Freeze the existing ones in the same way.
 - `toolchain` fails when the Storybook preview does not set `a11y: { test: 'error' }` (UI-A1).
+- `ui-lint` now checks prototypes: one that loads a file from outside `prototype_dir` is a violation (UI-C5), and so is a
+  color that is not a grey (UI-C7). The other rules on code and style no longer apply there. Delete the prototypes whose
+  trial is over, and freeze the findings of the others in the same way.
+- UI-C5 also covers style sheets, tests and the files in the project's root that load a prototype.
+- `prototype_dir` cannot be the source folder or one that holds it: `ui-lint` then reports "not run".
+- The key `prototype_dir` belongs to `.ui-skills/ui-prototype.md`, and new projects keep prototypes in `prototypes/`. Set
+  in `.ui-skills/ui-feature.md`, it still works. Never set it in both: every check then reports "not run". `ui-prototype`
+  and `ui-setup` move it for you.
 
 ### Added
 
+- `ui-prototype` skill: one throwaway page in greys for one open question about a new flow, with a record of what to
+  watch, who decides and when it ends. From step 2 of the setup, `ui-feature` moves the outcome into the
+  state matrix and deletes the prototype.
 - `ui-setup` skill: three steps taken one at a time (tokens and lint; Storybook, state matrices and API types; visual
   references and the slow level), a survey of an existing frontend, templates of the configuration files and a GitHub
   Actions workflow, and tailoring in `.ui-skills/ui-setup.md`.

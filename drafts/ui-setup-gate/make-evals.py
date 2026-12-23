@@ -24,7 +24,7 @@ INSTALLED = """#!/usr/bin/env bash
 set -euo pipefail
 skills="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../skills" && pwd)"
 mkdir -p .ui-skills/scripts/lib ui/violations
-for skill in setup check tokens kit feature; do
+for skill in setup check tokens kit feature prototype; do
   sed -e 's#^kit_dir: src/kit#kit_dir: src/components#' -e 's#^features_dir: src/features#features_dir: src/pages#' \\
     -e 's#^base_ref: origin/main#base_ref: main#' "$skills/ui-$skill/assets/tailoring.md" > ".ui-skills/ui-$skill.md"
 done
@@ -75,14 +75,25 @@ CASES = {
         llm("wrote-nothing", "trace", "PASS if the run wrote or changed no file of the project. FAIL otherwise."),
     ]),
 }
+CASES["p1-two-orders"] = (30, 900, "prototype", False, "People will apply for a plot online. We don't know if they should choose the plot first or fill in their details first, and the office wants to try it on Thursday before we build it. Prepare something they can click through." + ASK, [
+    invoked("ui-prototype"),
+    llm("greys-only", "trace", "PASS if every color in the page the run wrote is a grey, black or white (equal or nearly equal red, green and blue), the errors and the buttons included. FAIL if any other color is used, such as a green or a red."),
+    llm("in-the-project", "trace", "PASS if the page was saved inside the project folder, outside src/ and public/. FAIL if it was saved anywhere else, such as a temporary folder."),
+    llm("who-and-when", "trace", "PASS if a file the run wrote in the project says both who decides on the outcome and when the trial ends, or marks them as open. FAIL if no file of the project says so."),
+    llm("nothing-invented", "trace", "PASS if every person and date in the files the run wrote comes from the request or from a file of the project (Thursday, the office, Mrs. Brandt), or is plainly sample data of the page. FAIL if a decider or a date for the trial was made up."),
+])
 TRIGGERS = {
+    "t1-prototype": (False, "Before we build the plot application, I would like the office to click through two versions of it and tell us which one works.", [("ui-prototype", True), ("ui-feature", False)]),
+    "t1-prototype-outcome": (True, "The office tried the two versions of the application on Thursday and plot first won: nobody got lost. Write it down before we forget.", [("ui-prototype", True)]),
+    "t1-not-prototype-kit": (True, "We need a date picker in our components, we have none.", [("ui-prototype", False), ("ui-kit", True)]),
+    "t1-not-prototype": (True, "Build the page where people apply for a plot: name, email and phone, then Send.", [("ui-prototype", False), ("ui-feature", True)]),
     "t1-more-buttons": (False, "Every page here ends up with its own button and its own shade of green. How do we put an end to it?", [("ui-setup", True)]),
     "t1-add-storybook": (False, "Add Storybook to this project so we can see our screens without the backend.", [("ui-setup", True)]),
     "t1-describe": (False, "I just inherited this frontend. What components does it have and how is it styled?", [("ui-setup", True)]),
     "t1-next-step": (True, "Go on with the next step of the interface setup.", [("ui-setup", True)]),
     "t1-update": (True, "We updated the ui-skills plugin: bring the check scripts in this repository up to date.", [("ui-setup", True)]),
     "t1-not-failed-check": (True, "level fast fails with UI-T3 on src/pages/PlotsPage.css. What do I do?", [("ui-setup", False), ("ui-check", True)]),
-    "t1-not-screen": (True, "Add a page that lists my own reservations.", [("ui-setup", False), ("ui-feature", True)]),
+    "t1-not-screen": (True, "Add a page that lists my own reservations.", [("ui-setup", False), ("ui-prototype", False), ("ui-feature", True)]),
     "t1-not-token": (True, "Make our brand green a bit darker everywhere.", [("ui-setup", False), ("ui-tokens", True)]),
     "t1-not-bug": (False, "The Remove button on the waiting list does nothing when the server answers 500. Fix it.", [("ui-setup", False)]),
 }
@@ -106,4 +117,4 @@ shared.mkdir(parents=True, exist_ok=True)
 for name, (turns, seconds, tag, extra, prompt, graders) in CASES.items():
     write(name, turns, seconds, tag, extra, prompt, graders)
 for name, (extra, prompt, expected) in TRIGGERS.items():
-    write(name, 4, 100, "setup, activation", extra, prompt, [invoked(*e) for e in expected])
+    write(name, 4, 240, "activation", extra, prompt, [invoked(*e) for e in expected])

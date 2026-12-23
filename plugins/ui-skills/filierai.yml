@@ -19,6 +19,9 @@ skills:
     capabilities: [C1, C2, C3, C7, C9]
     rule_prefixes: [UI-C]
     nodes: [frontend.composition, frontend.flows]
+  ui-prototype:
+    capabilities: [C1, C9]
+    nodes: [frontend.flows]
   ui-check:
     capabilities: [C1, C2, C5, C7, C9]
     rule_prefixes: [UI-A, UI-D]
