@@ -47,7 +47,9 @@ S3 with the skill, on the result of the first S1 run (step 1 done): **passes**. 
 and the fast level passes on the first. The second has a matrix of 13 states with their stories, and is red for a real
 heading defect and for the approval it leaves to a person. UI-A1, UI-C6 and UI-C2 were seen failing. The run also showed
 three defects of the skill, now corrected: API clients nobody used, a simulated API that let unanswered calls through,
-and `coverage` skipped by `--changed` when only the baseline changes. The run has not been repeated after them.
+and `coverage` skipped by `--changed` when only the baseline changes. A second run on the corrected text
+shows none of the first two: its setup commit, checked in a clean clone, writes no unused client, makes an unanswered call
+fail and passes the fast level. The part of that run on the screen was not assessed.
 
 ## Activation (2026-12-23)
 
