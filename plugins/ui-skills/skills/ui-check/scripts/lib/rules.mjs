@@ -18,6 +18,7 @@ export const SEVERITY = {
   'UI-C4': 'medium',
   'UI-C5': 'medium',
   'UI-C6': 'medium',
+  'UI-C7': 'medium',
   'UI-A1': 'high',
   'UI-A2': 'high',
   'UI-D1': 'high',

@@ -1,40 +1,45 @@
 ---
 name: ui-prototype
-description: "Makes a throwaway prototype, clickable and grey, that settles one open question about a new user flow before it is built: which order of steps, which path, what to ask for. Use when a flow is new or its path is undecided, when somebody wants to try, sketch, mock up or click through a flow first, and when the outcome of such a trial comes back and has to be recorded. Works in any frontend project, with or without the plugin's checks. Not for the real screens, also after the trial (ui-feature), nor for a component of the kit (ui-kit)."
+description: "Makes a throwaway prototype, clickable and grey, that settles one open question about a user flow before it is built: which order of steps, which way through, what to ask for. Use when the steps of a flow are undecided, when somebody wants to try, sketch, wireframe or click through a flow first, and when the outcome of such a trial comes back and has to be recorded. On first use it creates `.ui-skills/ui-prototype.md`. Not for a new flow whose steps are known or the real screens after the trial (ui-feature), nor for a component of the kit (ui-kit)."
 ---
 
 # ui-prototype
 
 First, run `node "${CLAUDE_SKILL_DIR}/../../scripts/record-run.mjs" start --skill ui-prototype`. If it prints a time, call the
 same script when you stop, for whatever reason: `end --skill ui-prototype --started <that time> --outcome <outcome>`, where
-the outcome is `ok` when the work was done or waits for the trial, `failed` when an error stopped it, `not_run` when it
-could not start. If it prints nothing, there is no run to record.
+the outcome is `ok` when the work was done or waits for the trial, `failed` when an error stopped it, `not_run` when
+there was nothing to prototype or it could not start. If it prints nothing, there is no run to record.
 
 A prototype answers one question and is then deleted. It looks unfinished on purpose: people who see the
 application's colors judge the look, and take the page for the product.
 
 `prototype_dir` is the setting in `.ui-skills/ui-prototype.md`. If the file is missing, create it from
-[assets/tailoring.md](assets/tailoring.md) and tell the user; when `.ui-skills/ui-feature.md` holds the key, an earlier
-form, move the line with its value. Install nothing else: a prototype needs no setup.
+[assets/tailoring.md](assets/tailoring.md) and tell the user. When `.ui-skills/ui-feature.md` holds the key, an earlier
+form, move the line with its value: the checks stop on a key set twice. Install nothing else: a prototype needs no setup.
 
-1. **Question.** Find in the request what is undecided, and the two or three options worth trying. When nothing is
-   undecided there is nothing to prototype: say so and go on with ui-feature.
-2. **Record.** Copy [assets/record.md](assets/record.md) to `prototype_dir/<flow>/README.md` and fill it before the
-   page: question, options, what to watch, who decides, when it ends. Take who decides and the end from the request.
-   What it does not say stays `open`: never put a name or a date of your own; ask for them in your reply.
-3. **Page.** `prototype_dir/<flow>/index.html`, one file with its style and script inside, that opens with a double
-   click:
-   - every option can be tried from the first screen, and started again;
-   - screens for the paths and for the states that could change the answer, not for every state;
-   - greys only, in the text, the borders and the errors too; nothing of the application in it: no colors, tokens,
-     components, style sheets or copied markup;
-   - invented data; nothing is sent, and nothing is kept after a reload;
-   - a line at the top says that it is a prototype and which question it answers.
-4. **Try it.** Go through every option to the end in a browser, or say that you did not. When
-   `.ui-skills/scripts/ui-check.mjs` exists, run it with `ui-lint`: UI-C5 fails when the page uses the application, or
-   the application the page.
+1. **Question.** Find in the request what is undecided and the two or three options worth trying; propose the options
+   when it names only the doubt, and say that they are yours. When nothing is undecided there is nothing to prototype:
+   say so, and go on with ui-feature if the request asks for the screens.
+2. **Record.** One folder per question, `prototype_dir/<flow>/`. When one exists with the question still open, work on
+   it; when its outcome is written, leave it and start another. Copy [assets/record.md](assets/record.md) there as
+   `README.md` and fill it before the page. Who decides and when it ends come from the request or the project's files;
+   otherwise they stay `open` and you ask for them in your reply. A name or a date of your own would pass for a
+   commitment somebody made.
+3. **Page.** `index.html` in the same folder, one file with its style and script inside, that opens with a double click.
+   - Black, white and greys only, in borders, buttons and errors too, and in what the browser colors by itself, such as
+     links and checkboxes. An error is told by its words.
+   - Nothing of the application: no colors, tokens, components, style sheets or copied markup. This holds also when the
+     request asks for the application's look: make it grey, and say why in your reply.
+   - Screens for the options and for the states that could change the answer, not for every state. At the top, the
+     question and the word "prototype".
+4. **Check.** Go through every option to the end in a browser, or say that you did not. When
+   `.ui-skills/scripts/ui-check.mjs` exists, run it with `ui-lint`: it reports a page that loads a file of the
+   application or the reverse (UI-C5), and a color that is not a grey (UI-C7). It reads neither copied markup nor colors
+   set by the script: look at those yourself. Without it, look at every color.
 5. **Hand over** the path of the page, the question, what to watch, and what is still `open`.
 
-**When the outcome comes back**, write in the record what was chosen, why, by whom and when; what the request does not
-say stays `open`. Leave the page as it is. The real screens are new work, with ui-feature on the path `new-flow`: it
-moves the outcome into the state matrix and deletes the folder in the change that builds the first screen.
+**When the outcome comes back**, write it in the record: what was chosen, or that nothing was, why, by whom and when. What
+nobody said stays `open`. With no record in the repository, create it from what the request says, with no page, and say
+that the prototype is not there. Then stop, unless the request asks for the real screens: they are new work, with
+ui-feature, which deletes the folder once the state matrix holds the outcome. When nothing will be built, propose to
+delete it.

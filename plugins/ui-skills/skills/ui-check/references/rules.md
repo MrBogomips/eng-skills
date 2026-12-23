@@ -8,7 +8,7 @@ Each rule has a stable ID and a fixed severity: **high** lets a defect reach use
 | UI-A2 | high | Critical flows pass a page accessibility scan at WCAG 2.1 AA. | end-to-end flows | — | level: `wcag-aa` | check `e2e` |
 | UI-D1 | high | Visual references are rendered only in CI and change in a pull request of their own. | `visual_dir` | — | — | checks `diff` and `visual` |
 | UI-D2 | high | A feature change does not touch the checks, their configuration, thresholds, baselines or references. | changes that touch a feature | changes that touch no feature | `protected_in_feature_changes` | check `diff` |
-| UI-D3 | medium | Frozen violations and inline rule disables, skipped tests and per-test thresholds do not grow. | `scan_dirs` | — | `violations_baseline` | check `ui-lint` |
+| UI-D3 | medium | Frozen violations and inline rule disables, skipped tests and per-test thresholds do not grow. | `scan_dirs` | the prototype | `violations_baseline` | check `ui-lint` |
 | UI-D4 | high | A level gives one outcome; a part that did not run makes it "not run", never passed. A part the change does not reach is reported as skipped, with where it runs in full, never as passed. | both levels | — | — | the level runner; reviewer reads `not_run` |
 | UI-D5 | medium | Kit stories and key pages match their approved visual references. | kit stories, stories tagged `key_page_tag` | other stories | — | check `visual` |
 | UI-D6 | low | Storybook is in the supported major version, and its official skills are installed for the installed version. | the project | — | `storybook_major` | check `toolchain` |

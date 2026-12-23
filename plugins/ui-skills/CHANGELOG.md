@@ -21,8 +21,10 @@ before it freezes them.
 - `ui-lint` reports color names, such as `white`, where a color goes (UI-T3). Freeze the existing ones in the same way.
 - `toolchain` fails when the Storybook preview does not set `a11y: { test: 'error' }` (UI-A1).
 
-- `ui-lint` also reads the pages, styles and scripts in `prototype_dir`: a prototype that uses a file of the application
-  is a violation (UI-C5). The rules on style no longer apply there. New projects keep prototypes in `prototypes/`,
+- `ui-lint` also reads the pages, styles and scripts in `prototype_dir`. A prototype that loads a file from outside its
+  folder is a violation (UI-C5), and so is a color that is not a grey (UI-C7). The other rules on code and style no longer
+  apply there. UI-C5 now also covers style sheets, tests and the files in the project's root that load a prototype.
+  `prototype_dir` cannot be the source folder or one that holds it. New projects keep prototypes in `prototypes/`,
   outside the source folder; the key `prototype_dir` is now in `.ui-skills/ui-prototype.md`, and where it is
   already set in `.ui-skills/ui-feature.md` it keeps working.
 

@@ -8,7 +8,7 @@ checks:
     rules: [UI-C1, UI-C2]
   - id: ui-lint
     run: "node .ui-skills/scripts/ui-check.mjs ui-lint"
-    rules: [UI-C4, UI-C5]
+    rules: [UI-C4, UI-C5, UI-C7]
   - id: api-types
     run: "node .ui-skills/scripts/ui-check.mjs api-types"
     rules: [UI-C6]

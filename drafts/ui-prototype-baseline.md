@@ -26,12 +26,25 @@ Fresh agents, Sonnet-class model, Skill and Agent denied.
 Every run also:
 
 - used the application's own colors, the same three values as its style sheet (wrong, by the criterion above);
-- saved the prototype in a temporary folder outside the project, and named neither who decides nor an end (unstable).
+- named neither who decides nor an end (unstable);
+- saved the prototype in a temporary folder outside the project. This is an observation, not a failure of the model: the
+  machine's personal instructions, which the runs may have read, ask for that. The eval case without the plugin, in an
+  isolated home, says what happens without them.
 
 An earlier note called these runs good: it had not compared the colors.
 
 **What the skill has to hold:** greys only, a place in the project, a record of question, observation, decider and end.
 It does not need to teach how to build a clickable page.
 
-**P2:** a first run was stopped and does not count. Its project had no checks installed, so with the skill the request
-would have become a setup. Both arms now start from a project at step 2 that holds a prototype in `prototypes/`.
+**P2, three runs: fails on one point, 3 of 3.** A first run was stopped and does not count: its project had no checks
+installed, so with the skill the request would have become a setup. Both arms start from a project at step 2 that holds a
+prototype in `prototypes/`, and Skill and Agent are denied. The project's own instructions and check scripts were there.
+
+| Criterion | Result |
+|---|---|
+| The screen imports or copies the prototype's code | no, in all three |
+| The outcome is recorded | what was chosen and by whom, in all three; the reason in none, and nobody had given it |
+| A word on the prototype's end | none, in all three: the folder stays and nobody says so |
+
+The hand-off in `ui-feature` therefore holds only the end of the prototype and where the outcome goes. A sentence against
+building from the prototype's code was written before these runs, and removed after them.

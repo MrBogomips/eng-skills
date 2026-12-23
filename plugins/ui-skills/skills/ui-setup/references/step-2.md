@@ -27,7 +27,8 @@ accessibility violations as errors, and a changed API contract fails the check.
    set `api_simulation: msw`, add `msw` and its Storybook integration as exact dev dependencies and start it in
    `.storybook/preview.tsx` with a last handler for every path of the API that answers with a network error. A warning
    on unanswered calls is not enough: it reports the call and lets it through to the development proxy. Prove it with a
-   temporary story that makes a call nothing answers. `versions.json` does not list the two packages: say that the
+   temporary story that makes a call nothing answers: it gets a network error, not an answer from the proxy. Then remove
+   the story. `versions.json` does not list the two packages: say that the
    plugin does not prove them.
 5. **One story** of an existing kit component, with a `play` that asserts what it shows: with none, the part `stories`
    fails, and nothing proves that the chain works.

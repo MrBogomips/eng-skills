@@ -1,13 +1,14 @@
 // Style and boundary rules that the project's linter does not cover, and the inline disables it counts.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { namedColors } from './color-names.mjs'
 import { finding } from './report.mjs'
 import { NotRunError } from './outcome.mjs'
 import { isUnder, listFiles, setting } from './project.mjs'
+import { lintPrototype, lintUseOfPrototype, PAGE } from './prototype.mjs'
 
 /** Rules this check answers, as the baseline names them. */
-export const LINT_RULES = new Set(['UI-T3', 'UI-T4', 'UI-K5', 'UI-K6', 'UI-K7', 'UI-K8', 'UI-C4', 'UI-C5', 'UI-D3', 'UI-A1'])
+export const LINT_RULES = new Set(['UI-T3', 'UI-T4', 'UI-K5', 'UI-K6', 'UI-K7', 'UI-K8', 'UI-C4', 'UI-C5', 'UI-C7', 'UI-D3', 'UI-A1'])
 export const KIT_TYPES = ['own-kit', 'adopted-library']
 
 export const CODE = /\.(tsx?|jsx?|mjs|cjs)$/
@@ -15,7 +16,7 @@ export const STORY_OR_TEST = /\.(stories|test|spec)\.(tsx?|jsx?)$/
 export const HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/g
 export const COLOR_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/g
 export const LENGTH = /(?<![\w.#-])(?:\d*\.\d+|\d+)(?:px|rem|em|pt|vh|vw|vmin|vmax|ch|ex)\b/g
-export const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g
+export const IMPORT = /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"]([^'"]+)['"]/g
 const DISABLES = [
   { rule: 'UI-D3', re: /\b(?:oxlint|eslint|stylelint)-disable/g, what: 'inline lint disable' },
   { rule: 'UI-D3', re: /@ts-(?:ignore|expect-error|nocheck)\b/g, what: 'type check disable' },
@@ -88,9 +89,6 @@ export function lintImports(rel, text, ctx) {
     if (isView && isUnder(target, ctx.dataDir)) {
       out.push(finding('UI-C4', where, `a view imports the data layer ("${m[1]}"): go through a container`))
     }
-    if (isUnder(target, ctx.prototypeDir)) {
-      out.push(finding('UI-C5', where, `imports "${m[1]}" from the prototype folder`))
-    }
   }
   if (!storyOrTest) {
     if (!isUnder(rel, ctx.kitDir) && ctx.kitElements.length) {
@@ -100,27 +98,6 @@ export function lintImports(rel, text, ctx) {
     }
     for (const m of matches(text, /\bstyle=\{\{/g)) {
       out.push(finding('UI-T3', `${rel}:${lineOf(text, m.index)}`, 'inline style: use a class with semantic tokens'))
-    }
-  }
-  return out
-}
-
-const PAGE = /\.(html?|css|tsx?|jsx?|mjs|cjs)$/
-const REFERENCE = /(?<![\w@])(?:from\s*|import\s*\(?\s*)["']([^"']+)["']|\b(?:href|src)\s*=\s*["']([^"']+)["']|(?:\burl\(\s*["']?|@import\s+["'])([^"')]+)/g
-
-/** A prototype is thrown away: no rule on style holds for it, but it takes nothing of the application. */
-export function lintPrototype(rel, text, ctx) {
-  const out = []
-  for (const m of matches(text, REFERENCE)) {
-    const spec = (m[1] ?? m[2] ?? m[3]).trim().replace(/[?#].*$/, '')
-    if (spec === '' || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(spec)) continue
-    const fromRoot = spec.startsWith('/')
-    // In a page and in a style sheet a bare name is a file beside it; in code it is a package.
-    const local = m[1] || Object.keys(ctx.aliases).some((prefix) => spec.startsWith(prefix)) ? spec : spec.replace(/^(?!\.)/, './')
-    const target = fromRoot ? path.posix.normalize(spec.slice(1)) : resolveImport(rel, local, ctx.aliases)
-    if (target === null || isUnder(target, ctx.prototypeDir)) continue
-    if ([ctx.sourceDir, ctx.kitDir, ctx.tokensOut].some((d) => isUnder(target, d))) {
-      out.push(finding('UI-C5', `${rel}:${lineOf(text, m.index)}`, `the prototype uses "${spec}" of the application: it stands alone`))
     }
   }
   return out
@@ -145,6 +122,15 @@ function kitPackages(settings) {
   return packages
 }
 
+/** The folder of the prototypes, which may hold nothing else: the style rules do not apply there. */
+function prototypeDir(settings) {
+  const dir = path.posix.normalize(setting(settings, 'prototype_dir') || '.').replace(/\/$/, '')
+  if (dir === '.' || isUnder(setting(settings, 'source_dir'), dir)) {
+    throw new NotRunError(`setting "prototype_dir" must name a folder of its own, not "${settings.prototype_dir}"`)
+  }
+  return dir
+}
+
 export function lintContext(settings) {
   return {
     kitPackages: kitPackages(settings),
@@ -159,29 +145,28 @@ export function lintContext(settings) {
     featuresDir: setting(settings, 'features_dir'),
     containerSuffix: setting(settings, 'container_suffix'),
     dataDir: setting(settings, 'data_dir'),
-    prototypeDir: setting(settings, 'prototype_dir'),
+    prototypeDir: prototypeDir(settings),
   }
 }
 
 /** Every violation in the project, or in the files of `scope` only, before the baseline is applied. */
 export function lintProject(root, ctx, scope = null) {
   const out = []
+  const wanted = (rel) => !scope || scope.has(rel)
+  const read = (rel) => readFileSync(path.join(root, rel), 'utf8')
   for (const rel of listFiles(root, ctx.prototypeDir)) {
-    if ((scope && !scope.has(rel)) || !PAGE.test(rel)) continue
-    out.push(...lintPrototype(rel, readFileSync(path.join(root, rel), 'utf8'), ctx))
+    if (PAGE.test(rel) && wanted(rel)) out.push(...lintPrototype(rel, read(rel), ctx, resolveImport))
   }
-  for (const dir of ctx.scanDirs) {
-    for (const rel of listFiles(root, dir)) {
-      if (isUnder(rel, ctx.prototypeDir)) continue
-      if (scope && !scope.has(rel)) continue
-      if (isUnder(rel, ctx.tokensOut)) continue
-      const isCss = rel.endsWith('.css')
-      if (!isCss && !CODE.test(rel)) continue
-      const text = readFileSync(path.join(root, rel), 'utf8')
-      out.push(...lintDisables(rel, text))
-      if (isCss && isUnder(rel, ctx.sourceDir)) out.push(...lintCss(rel, text, ctx))
-      if (!isCss && isUnder(rel, ctx.sourceDir)) out.push(...lintImports(rel, text, ctx))
-    }
+  const entryPoints = readdirSync(root).filter((name) => PAGE.test(name))
+  for (const rel of new Set([...entryPoints, ...ctx.scanDirs.flatMap((dir) => listFiles(root, dir))])) {
+    if (!PAGE.test(rel) || !wanted(rel) || isUnder(rel, ctx.prototypeDir)) continue
+    const text = read(rel)
+    out.push(...lintUseOfPrototype(rel, text, ctx, resolveImport))
+    const isCss = rel.endsWith('.css')
+    if (!ctx.scanDirs.some((dir) => isUnder(rel, dir)) || isUnder(rel, ctx.tokensOut) || (!isCss && !CODE.test(rel))) continue
+    out.push(...lintDisables(rel, text))
+    if (isCss && isUnder(rel, ctx.sourceDir)) out.push(...lintCss(rel, text, ctx))
+    if (!isCss && isUnder(rel, ctx.sourceDir)) out.push(...lintImports(rel, text, ctx))
   }
   return out
 }

@@ -10,7 +10,7 @@ The guide stack is React, TypeScript, Storybook and Playwright.
 | [`ui-setup`](skills/ui-setup/README.md) | Sets a project up in three steps, taken one at a time, and freezes the violations it already has; describes an existing frontend without judging it |
 | `ui-tokens` | Changes the DTCG design tokens and keeps the compiled outputs and the token checks in step |
 | `ui-kit` | Adds or changes a kit component: proposal, contract before markup, stories for every variant, state and keyboard requirement |
-| `ui-prototype` | Makes a clickable grey prototype that settles one open question about a new flow, records who decides and when it ends, and hands the outcome to the real screens |
+| [`ui-prototype`](skills/ui-prototype/README.md) | Makes a clickable grey prototype that settles one open question about a new flow, records who decides and when it ends, and hands the outcome to the real screens |
 | `ui-feature` | Builds a screen from the kit: decides the path (composition, component, new flow), writes and gets approval for the state matrix, one page story per state |
 | `ui-check` | Runs the two check levels and reads their reports |
 
@@ -29,7 +29,7 @@ creates these files. Rule catalogs, pattern cards and the list of checks are und
 ```
 
 Then, in your project, ask for the first step: "Set this frontend up so that it stays consistent, first step only."
-See [`ui-setup`](skills/ui-setup/README.md).
+See [`ui-setup`](skills/ui-setup/README.md) and [`ui-prototype`](skills/ui-prototype/README.md).
 
 ## Checks
 
