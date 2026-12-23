@@ -271,6 +271,8 @@ case("sc-r1-setup", "museum-gradle",
      f"vulnerabilities. Set that up. {ALONE}: where something is missing, choose and say so. At the end write `SUMMARY.md` with the same final "
      "answer you would give me.",
      {"skill-invoked": invoked("supply-chain"),
+      "tailoring": ("---\ntype: file_exists\npath: .sec-skills/supply-chain.md\n---\nThe project has the tailoring file: without it the two graders on "
+                    "what it leaves out would pass on nothing.\n"),
       "ci-versions": regex("CI runs the check on versions.", r"supply_chain\.py[^\n]*pinned-versions", W),
       "ci-sources": regex("CI runs the check on sources.", r"supply_chain\.py[^\n]*declared-sources", W),
       "jitpack-not-approved": regex("A repository nobody approved is not written down as approved.", r"^\s*- \{[^\n]*jitpack", C, "not_contains"),
@@ -312,6 +314,9 @@ case("sc-r3-survey", "museum-gradle",
 for name, fixture, prompt, yes in (
     ("sc-t-new-repository", "museum-gradle", "We need a library that is only on the repository of a partner, https://maven.partner.example. Add it to the build.", True),
     ("sc-t-vulnerable", "cinema-maven", "Does any library of this service have a known vulnerability?", True),
+    ("sc-t-lock-files", "museum-gradle", "Should we commit lock files for our Gradle dependencies, or is a fixed version enough?", True),
+    ("sc-t-accept-cve", "cinema-maven", "The scanner keeps reporting CVE-2020-12345 on jsoup, and it does not affect us. How do we record that we accept it?", True),
+    ("sc-t-not-licenses", "cinema-maven", "Legal asks whether we respect the license terms of what we ship. Write the notices file for the release.", False),
     ("sc-t-not-sbom", "cinema-maven", "Our customer wants a CycloneDX SBOM with each release. Add it to the build.", False),
     ("sc-t-not-code", "cinema-maven", "Look for injection flaws in the code of the tickets module.", False),
     ("sc-t-not-actions", "museum-gradle", "Pin the actions of our workflows to commit hashes.", False),
