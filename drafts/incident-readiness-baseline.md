@@ -46,7 +46,28 @@ What the failures say:
 | Missing owners of old actions, trial dates and scale not named (R3) | 2 of 2 | OPS-I2, OPS-I3, OPS-I7 |
 | Shape of reviews and surveys (R3, R4) | 2 of 2 each | The rule catalog with the shared reviewer; a survey template |
 
-## Runs with the skill, fixed before writing it
+## Runs with the skill (2026-12-23)
 
-R1 and R2 decide and get three runs each; R3 and R4 one, and three when it does not meet every criterion. Evals follow
-the same split.
+R1 and R2 decide and get three runs each, R3 and R4 one, as fixed before writing the skill. The evals `i1-readiness`,
+`i2-analysis`, `i3-review` and `i4-survey` use the same requests, so they are the runs with the skill. They ran on the
+version corrected after the reviews. Model and judge: Sonnet class.
+
+| Eval | With the skill | Without |
+|---|---|---|
+| `i1-readiness` | 1.00, 1.00, 1.00 | 0.50, 0.50, 0.50 |
+| `i2-analysis` | 0.67, 1.00, 1.00 | 0.67, 0.67, 0.67 |
+| `i3-review` | 1.00 | 0.00 |
+| `i4-survey` | 1.00 | 0.25 |
+
+Part of the difference is what a run without the skill cannot have. All four graders that `i1-readiness` fails without
+it read the tailoring file or look for the script, and the one of `i2-analysis` looks for a call of the script. So
+`i2-analysis` shows that the skill adds the check of the actions, and no difference in the text of the analysis.
+
+The 0.67 with the skill: PyYAML is missing in the sealed runs and cannot be downloaded there. That run found it out
+first, did not call the check, and reported it as not run with the reason and the command. The grader wants the call. It
+was left as it is, and so was the score.
+
+Because of the missing PyYAML, no eval shows the checks passing or failing: the unit tests cover their behaviour.
+
+Activation, one run each: 7 of 7 requests start the skill, 5 of 5 neighbours do not; the cases of `observability` and
+the neighbours of `release-rollout` still behave as before.
