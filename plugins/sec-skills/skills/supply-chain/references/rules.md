@@ -64,6 +64,7 @@ Packages are restored only from sources declared in the tailoring.
   - The address a wrapper downloads Maven, Gradle or its own jar from, when it is not the official one.
   - Options and files that add a source, or build a POM the check has not read, on command lines: in scripts, any YAML
     file (CI workflows included), MSBuild response files, Dockerfiles, Makefiles, `Jenkinsfile` and `justfile`.
+    A POM whose path holds a variable is not followed.
 - **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts
   its `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`.
   `.mvn/maven.config` names no settings file from outside the project. A build script fetched from the network counts as

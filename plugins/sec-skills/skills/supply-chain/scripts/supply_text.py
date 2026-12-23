@@ -78,25 +78,37 @@ SECRET_NAME = "(?:Password|Passwd|Passphrase|Pwd|Secret|Token|Api_?Key|Access_?K
 SECRETS = re.compile(rf"\b(?:\w*[cC]redentials|\w*{SECRET_NAME}|(?i:(?:\w*_)?{SECRET_NAME}))\b")
 
 
-def _hidden(code: str) -> str:
-    """The code without the strings that go with a password, a user or a token, up to the end of their statement."""
+SECRET_ITSELF = re.compile(rf"(?:set)?{SECRET_NAME}", re.IGNORECASE)
+GIVEN = re.compile(r"""["']?\s*\]?\s*(?:[:=,]|to\b)\s*""")
+
+
+def _hidden(code: str, everywhere: bool) -> str:
+    """The code without the strings that go with a password, a user or a token, up to the end of their statement.
+
+    Not everywhere: those given to one. `libToken('a')` and `libToken('b')` stay two declarations.
+    """
     mask, out, at = without_strings(code), "", 0
     while found := SECRETS.search(code, at):
-        end, depth = found.end(), 0
+        given = GIVEN.match(code, found.end())
+        if not (everywhere or given or SECRET_ITSELF.fullmatch(found.group(0))):
+            out, at = out + code[at:found.end()], found.end()
+            continue
+        end, depth = given.end() if given else found.end(), 0
         while end < len(mask) and depth >= 0:
             depth += (mask[end] in OPEN) - (mask[end] in CLOSE)
             carries_on = mask[:end].rstrip().endswith(("+", "=", ",", ":")) or mask[end:].lstrip().startswith((".", "+", "?", "{"))
-            if depth == 0 and mask[end] in "\n;" and not carries_on:
+            if depth == 0 and (mask[end] in "\n;" and not carries_on or mask[end] == "," and not everywhere):
                 break
             end += 1
-        out += code[at:found.start()] + STRING.sub("'***'", code[found.start():end])
+        value = given.end() if given else found.end()
+        out += code[at:value] + STRING.sub("'***'", code[value:end])
         at = end
     return out + code[at:]
 
 
 def short(code: str, secrets: bool = False) -> str:
     """A piece of a build file on one line, whole when it is short: an exception is given to this text and no other."""
-    text = without_secrets(" ".join((_hidden(code) if secrets else code).split()))
+    text = without_secrets(" ".join(_hidden(code, secrets).split()))
     return text if len(text) <= 160 else f"{text[:140]}... #{hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:8]}"
 
 

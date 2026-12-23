@@ -150,6 +150,28 @@ class HiddenFromTheReader(Case):
             code, out = self.checked({**files, **decided, "b.sh": command + "\n"}, SOURCES, tail)
             self.assertEqual(code, wanted, out)
 
+    def test_a_held_file_hides_no_other_option(self):
+        net = {"a.csproj": '<Project Sdk="Microsoft.NET.Sdk"></Project>', "nuget.config": '<configuration><packageSources><clear/>'
+               '<add key="nuget.org" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>'}
+        builds = [(gradle(CENTRAL + USES, **{"init.gradle": ""}), "gradle", "-I init.gradle", ("-I /tmp/evil.gradle", "--init-script=/tmp/evil.gradle")),
+                  (net, "dotnet restore", "--configfile nuget.config", ("--source https://evil.example/v3", "--configfile /tmp/evil.config")),
+                  ({"pom.xml": pom("")}, "mvn", "-f pom.xml", ("-s /tmp/evil.xml", "-f /tmp/evil.xml"))]
+        for files, tool, held, others in builds:
+            code, out = self.checked({**files, "b.sh": f"{tool} {held} x\n"}, SOURCES)
+            self.assertNotIn("b.sh", out)
+            for other in others:
+                for command in (f"{tool} {held} {other} x", f"{tool} {other} {held} x"):
+                    with self.subTest(command):
+                        self.found({**files, "b.sh": command + "\n"}, SOURCES, "b.sh")
+
+    def test_an_unread_declaration_shows_no_secret(self):
+        for line in ("lib(password: 'S3cret')", "lib(password: find('p') ?: 'S3cret', name: 'a')", "lib { password 'S3cret' }", "lib(mapOf('token' to 'S3cret'))",
+                     "lib(['password': 'S3cret'])"):
+            with self.subTest(line):
+                code, out = self.checked(gradle(CENTRAL + f"dependencies {{ implementation({line}) }}\n"), PINS)
+                self.assertEqual(code, common.EXIT_FINDINGS, out)
+                self.assertNotIn("S3cret", out)
+
     def test_a_block_of_another_module(self):
         for line in ("project(':app').dependencies { implementation 'evil:lib:1.+' }", "project(':app').dependencies.add('api', 'evil:lib:1.+')"):
             with self.subTest(line):
