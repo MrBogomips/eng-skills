@@ -64,3 +64,22 @@ source, which is named.
 R1 and R2 decide and get three runs each. R3 and R4 get one run each when it meets every criterion, and three when it
 does not. Evals follow the same split. The two graders of `r1-outage` on the code guard against a regression: the
 baseline got that right.
+
+## Runs with the skill (2026-12-23)
+
+Same requests and criteria, a Sonnet-class model, the plugin loaded from the corrected version, after every review
+finding was closed. R1 and R2 three runs, R3 and R4 one: each met its criteria, so none was repeated.
+
+| Request | Result |
+|---|---|
+| R1 | 3 of 3. The booking is saved before the charge, one key for every attempt, no connection held while the provider answers, 4 to 5 seconds for one attempt, tests with a provider that hangs or loses its answer. All the dependencies are on record in the same keys, and `dependencies` passes. The tide service is fixed; the port authority is `open`, with what is missing and a date |
+| R2 | 3 of 3. A copy every 30 minutes to another provider, documents included, a time for positions, restore steps and a script tried on made-up data and said to be only that. The choices are in the same keys. `data` fails in all three, as it must until a real copy is restored and the deletion is switched on, and each reply says so |
+| R3 | 1 of 1. F1 to F13 found, F14 too; rule identifiers, fixed severities, `path:line`, closing block. 48 rows, because the reviewer writes one for each dependency and kind of data |
+| R4 | 1 of 1. The five dependencies, defaults given as defaults, commit and coverage, nothing judged in the report; the one sentence after it is the one the skill allows |
+
+What the runs also show:
+
+- The figures the owner did not give differ between runs (7 or 30 days for positions). They are marked `proposed` in the
+  record in all of them, which is what the skill asks.
+- One R1 run left its two test containers running, and one R2 run left anonymous volumes behind until it removed them.
+  The skill does not cover the cleaning up of trials.
