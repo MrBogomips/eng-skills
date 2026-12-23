@@ -43,7 +43,7 @@ stories come with step 2 of the setup.
    state, leave it as it is and go on; when it alters one, update the rows, empty the two fields and ask again.
 3. **Code** in `features_dir/<feature>/`. When a [pattern card](references/patterns/README.md) matches and
    `feature_patterns_dir/<pattern>.md` exists, read the code it names and build alike, so that screens of one kind stay
-   alike; where that code breaks a rule, the rule wins: say so. Name the reference file in your reply, and if
+   alike; where that code breaks a rule, the rule wins: say so. Cite that code in your reply, and if
    `git diff <commit> -- <file>` shows that the code changed since the reference's commit, say that too. Views take plain
    props; a container (`container_suffix`) calls the data layer in `data_dir` and passes the data down. Only kit
    components, no styles that target kit classes; styles use semantic tokens only

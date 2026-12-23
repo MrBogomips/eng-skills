@@ -34,7 +34,7 @@ point 4 without stories, point 5 and point 6, and say that contract and stories 
    the minimum.
 4. **Component and stories** in `kit_dir/<Component>/`. When `patterns_dir/<pattern>.md` exists for the matching card, read
    the code it names and build alike, so that components of one kind stay alike; where that code breaks a rule, the rule
-   wins: say so. Name the reference file in your reply, and if `git diff <commit> -- <file>` shows that the code changed
+   wins: say so. Cite that code in your reply, and if `git diff <commit> -- <file>` shows that the code changed
    since the reference's commit, say that too. Styles use semantic tokens only
    (`node .ui-skills/scripts/ui-check.mjs token-list` prints them) and class names that start with `kit_class_prefix`, the
    last one when it is a list. Write the stories with the official skill `write-stories`: one per contract entry, each
