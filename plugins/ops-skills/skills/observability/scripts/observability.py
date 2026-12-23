@@ -168,7 +168,7 @@ CALLS = {
 NOT_SPANS = ("request", "req", "session", "model", "servletcontext", "element", "node")
 CLOSING = {"(": ")", "{": "}"}
 # What tells a logger in a chain of calls, `AUDIT_LOG.atInfo().log(...)`: its name, or a method only loggers have.
-LOGGER_WORDS = {"log", "logs", "logger", "loggers", "logging"}
+LOGGER_WORD = re.compile(r"(?!(?:cata|dia|b|back|ana)logs?$)[a-z]*log(?:s|gers?)?$")
 LOGGER_METHOD = re.compile(r"\.\s*(?:at(?:Trace|Debug|Info|Warn|Error|Level)|ForContext|setCause|setMessage)\s*[(<]")
 TYPE_ARGUMENTS = re.compile(r"<[\w\s,.?<>\[\]]*>\Z")
 LONGEST_CHAIN = 4000
@@ -287,7 +287,9 @@ def chain_before(masked: str, end: int) -> str:
 
 
 def is_logger(chain: str) -> bool:
-    return bool(LOGGER_METHOD.search(chain)) or any(LOGGER_WORDS & set(words(n)) for n in re.findall(r"\w+", chain))
+    """By a method only loggers have, or by the last word of a name: `auditLog` and `_serilog`, not `logEntries`."""
+    names = (words(n.rstrip("_0123456789")) for n in re.findall(r"\w+", chain))
+    return bool(LOGGER_METHOD.search(chain)) or any(n and LOGGER_WORD.match(n[-1]) for n in names)
 
 
 def calls_of(text: str, stack: str, path: str) -> list[Call]:

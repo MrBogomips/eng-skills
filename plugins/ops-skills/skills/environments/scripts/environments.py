@@ -187,7 +187,9 @@ class Picture:
             rows, active = [], {p.strip() for p in runtime.split(",")}
             for path, explicit in for_service(environment, "files", "path", name):
                 given = self.from_file(path, explicit, service, label)
-                if given and not any(profile_matches(g.profile, active) for g in given):
+                spring = stack == "java" and is_spring_file(path)  # with the rows `spring` leaves out
+                parts = {g.profile for g in (given_by(path, "java") if spring else given)}
+                if parts and not any(profile_matches(p, active) for p in parts):
                     self.notices.append(f"{path}: its parts are for other profiles than {runtime}; set `runtime_name`")
                 rows += given
             merged = [g for g in common + own + rows if profile_matches(g.profile, active)]

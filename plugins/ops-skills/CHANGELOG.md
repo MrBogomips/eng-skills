@@ -14,7 +14,8 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   work with any language.
 - Known limits of the checks: when two literals of one argument hold the same placeholder in the branches of a
   condition, the second is matched with the wrong value and can be a false finding; with `address` in `sensitive`,
-  technical fields such as `server.address` are findings too: write `email_address` or `home_address`.
+  technical fields such as `server.address` are findings too: write `email_address` or `home_address`. A
+  chain of log calls whose type argument is a tuple gives a notice, not a finding.
 
 ### environments
 

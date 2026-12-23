@@ -254,6 +254,15 @@ class SourceTest(Project):
         self.findings("source", code=0)
         self.assertLess(time.monotonic() - started, 6)
 
+    def test_the_last_word_of_a_name_tells_a_logger(self) -> None:
+        for receiver in ("_changeLogService.Find(id)", "logEntries.First()", "Result.Fail(logId)", "_auth.LogIn(user)", "_catalog.Find(id)",
+                         "Blogs.First()"):
+            with self.subTest(receiver=receiver):
+                self.assertEqual(self.rules(dotnet=f'{receiver}.Error("R {{Plate}}", plate);\n'), [])
+        for receiver in ("_serilog", "_nlog", "_auditlog", "auditLog", "AUDITLOG", "_logger1", "Logs", "my_log_2"):
+            with self.subTest(receiver=receiver):
+                self.assertEqual(self.rules(dotnet=f'{receiver}.With("a", 1).Error("R {{Plate}}", plate);\n'), ["OPS-O3"])
+
     def test_fluent_calls_on_any_logger(self) -> None:
         for line in ('AUDIT_LOG.atInfo().log("Paid {}", plate);', 'SECURITY_LOGGER.atWarn().setCause(e).log("No {}", plate);',
                      'AUDIT.atInfo().setMessage(() -> { f(); return "x"; }).log("No {}", plate);'):

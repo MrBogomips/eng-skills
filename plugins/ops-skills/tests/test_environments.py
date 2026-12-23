@@ -502,6 +502,8 @@ class FilesTest(Project):
         self.write("src/Gate/Card.cs", "")
         self.both(".yml", "card.url: x\n---\nspring.config.activate.on-profile: prod\ncard.url: y\n")
         self.assertNotIn("other profiles", self.run_script("settings").stdout)
+        self.both(".yml", "card.url: ${CARD_URL}\n---\nspring.config.activate.on-profile: prod\ncard.url: y\n")
+        self.assertNotIn("other profiles", self.run_script("settings").stdout)
 
     def test_a_password_that_begins_with_a_dollar(self) -> None:
         self.write("src/Gate/Card.cs", "")
