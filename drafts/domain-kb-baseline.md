@@ -90,3 +90,15 @@ The two cases then lost the shell, for both arms, so that every write is seen:
 | `kw-w1-notes` | 1 | 1.00 | 0.69 |
 | `kw-w2-start` | 1 | 1.00 | 0.71 |
 | `kw-t-*`, eight cases | 1, with only | 8 of 8 | not run |
+
+## domain-kb-read with the skill (2026-12-23, sonnet, judged by sonnet)
+
+| Case | Runs per arm | With | Without |
+|---|---|---|---|
+| `kr-r2-compare` | 3 | 1.00 | 0.67 |
+| `kr-r1-question` | 1 | 1.00 | 0.45 |
+| `kr-t-*`, six cases | 1, with only | 6 of 6 | not run |
+
+What the runs without the skill miss is the form: the entries that agree, the coverage, the line of the entry, the titles
+of the answer. The contradictions and the newer note are found in both arms, so the skill adds no discovery: it makes two
+answers comparable.
