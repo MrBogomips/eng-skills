@@ -1,5 +1,5 @@
 ---
-summary: Sets up a React and TypeScript frontend, one step at a time, so that a new hand-written color, a second button or an untested screen state makes a check fail, while the existing code stays as it is.
+summary: Sets up a React and TypeScript frontend, one step at a time, so that a new hand-written color, an unapproved component or a screen with no list of states fails a check, and existing screens stay as they are.
 ---
 
 # ui-setup
@@ -56,7 +56,8 @@ The plugin has a new version: update the check scripts.
 - **Project files**: dependencies and scripts in `package.json`, the tools' configuration, and a paragraph in `AGENTS.md`.
   Step 2 also downloads the official Storybook skills into the project.
 - **CI**: a GitHub Actions workflow. Another CI can call the same scripts. In step 3 one job may write to the
-  repository: it pushes the candidate images to a branch and opens a pull request.
+  repository: it pushes the candidate images to a branch and opens a pull request, or prints its link when the
+  repository does not let GitHub Actions create one. The first run has no references: it ends "not run".
 - **Decisions**: offered to the project's register; without one they stay open in the tailoring file.
 - **Survey**: a report on the terminal. It writes nothing in the project.
 
@@ -69,20 +70,23 @@ The plugin has a new version: update the check scripts.
 ## Limitations
 
 - React with TypeScript only. On another framework it surveys and stops. Steps 2 and 3 need Vite.
-- Styles are read in `.css` files and in inline styles. Values in Sass, Less, utility classes or CSS in JavaScript are
-  not seen; the survey says how many Sass, Less and Stylus files it left out.
-- The workflow is written for pnpm and GitHub Actions; with others, adapt it.
+- The checks read values in `.css` files only. In code, every `style={{…}}` is a violation, whatever its value; a style
+  object passed by name is not seen. Values in Sass, Less, utility classes or CSS in JavaScript are not checked. The
+  survey also counts hex colors and color functions in code, and says how many Sass, Less and Stylus files it left out.
+- The commands and the workflow are written for pnpm, and the workflow for GitHub Actions; with others, adapt them.
+- Step 2 needs Storybook 11: with an older version the setup asks before upgrading, with a newer one it stops.
+- API types need an OpenAPI contract in the repository: without one, nothing notices a changed API.
 - Existing violations are frozen, not fixed, and counted by file and rule: replacing a frozen value with another one in
-  the same file passes. Errors of the type checker are not frozen: that part stays out of the
-  level until they are fixed.
+  the same file passes. Errors of the type checker and of the linter are not frozen: type checking stays out of the level
+  until they are fixed, and the linter the setup installs starts without the rules the existing code breaks.
 - Simulated responses with `msw` are not proven by the plugin's CI.
 
 ## The three steps
 
 | Step | What fails from then on |
 |---|---|
-| 1. Tokens and lint | a raw value, a kit style overridden from a page, a native control where the kit has one, a view that imports the data layer, a new kit component nobody approved |
-| 2. Storybook and states | a kit component with no contract or story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract |
+| 1. Tokens and lint | a raw value or a primitive token in a style, a kit style overridden from a page, a native control where the kit has one, a view that imports the data layer, a new kit component nobody approved |
+| 2. Storybook and states | a new kit component with no contract, a contract entry with no story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract |
 | 3. Visual references | a kit component or key page that looks different, a broken critical flow |
 
 Each step works without the next, and is a pull request of its own.

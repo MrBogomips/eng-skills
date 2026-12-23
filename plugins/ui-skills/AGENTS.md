@@ -15,9 +15,13 @@ The guide stack is React, TypeScript, Storybook and Playwright. The rules of the
 | `scripts/record-run.mjs` | Writes the execution trace of a skill's own run: each skill calls it first and when it stops |
 | `trial/` | Minimal React project used to try the toolchain the plugin configures. Not part of the plugin |
 
-A skill reads only its own tailoring file, with two exceptions: `ui-setup` creates the files of the other skills and
-raises `step` in `ui-check.md`, which `ui-kit` and `ui-feature` read; `ui-feature` reads `api_simulation` in
-`ui-setup.md`. The scripts read them all as one set of settings.
+A skill reads only its own tailoring file, except that:
+
+- `ui-setup` creates the files of the other skills and raises `step` in `ui-check.md`;
+- `ui-kit` and `ui-feature` read that `step`;
+- `ui-feature` reads `api_simulation` in `ui-setup.md`.
+
+The scripts read them all as one set of settings.
 
 ## Toolchain the plugin configures
 
@@ -31,8 +35,7 @@ raises `step` in `ui-check.md`, which `ui-kit` and `ui-feature` read; `ui-featur
 - `skills/ui-setup/assets/` holds the files the setup installs. Most equal a file of `trial/`, and a test keeps them
   equal: change both.
 - `trial/tools/api-types/` holds the generator of the API types with its own TypeScript 5, whose JavaScript API it
-  needs. After a change to `trial/api/openapi.yaml`, run `api_types_command` of `trial/.ui-skills/ui-setup.md` with
-  the real path in place of `{out}`.
+  needs. After a change to `trial/api/openapi.yaml`, regenerate the types as `trial/AGENTS.md` says.
 - Visual references in `trial/ui/visual/` are rendered only by CI and reach `main` in a pull request of their own.
 
 ## Commands

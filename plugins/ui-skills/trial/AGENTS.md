@@ -6,9 +6,11 @@ official skills, story tests with accessibility checks, and design tokens compil
 - Run every command from this folder, with `pnpm`.
 - `tokens/` is the only source of the design tokens. `src/tokens/` is generated: change `tokens/` and run
   `pnpm run tokens:build`.
+- `src/data/api.d.ts` is generated from `api/openapi.yaml`: never edit it. After a change to the contract, run
+  `pnpm --silent --filter api-types exec openapi-typescript ../../api/openapi.yaml -o ../../src/data/api.d.ts`.
 - Components use semantic tokens (`--color-action-*`, `--space-control-*`), never palette or scale values.
 - `pnpm run check` runs the fast level: toolchain, tokens, lint, style and boundary rules, types, coverage of
-  contracts and state matrices, the path of the change, story tests. Exit 3 means a part did not run: it is
+  contracts and state matrices, API types, the path of the change, story tests. Exit 3 means a part did not run: it is
   not a pass. `pnpm run check:changed` runs only the parts the change reaches, on the changed files; CI runs the
   full fast level on every pull request. The slow level (`pnpm run check:slow`: visual regression and
   end-to-end) runs only in CI: on a pull request the parts the change reaches, on `main` every part.
@@ -21,8 +23,8 @@ official skills, story tests with accessibility checks, and design tokens compil
 - The skills in `.claude/skills/` and `.agents/skills/` are the official Storybook skills, installed for the
   Storybook version in `package.json` and recorded in `skills-lock.json`. Do not edit them. When Storybook
   changes version, reinstall them from this folder, with the new version in the tag:
-  `pnpm dlx skills@latest add 'storybookjs/skills#v<version>' --yes --agent claude-code universal --copy`,
-  then `pnpm dlx skills@latest remove storybook-init --yes`.
+  `pnpm dlx skills@1.12.2 add 'storybookjs/skills#v<version>' --yes --agent claude-code universal --copy`,
+  then `pnpm dlx skills@1.12.2 remove storybook-init --yes`.
 
 <!-- BEGIN:storybook-skills -->
 <!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
