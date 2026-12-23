@@ -22,4 +22,8 @@ skills:
     capabilities: [C1, C2, C4, C5, C7, C9]
     rule_prefixes: [OPS-R]
     nodes: [operations.resilience, operations.data-lifecycle]
+  release-rollout:
+    capabilities: [C1, C2, C4, C5, C7, C9]
+    rule_prefixes: [OPS-L]
+    nodes: [platform.rollout]
 decisions_register: adr

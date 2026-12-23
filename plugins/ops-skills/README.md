@@ -1,12 +1,12 @@
 ---
-summary: Claude Code skills for platform and operations work - delivery pipelines and branches, observability, environments, and resilience - each checked against what the project declared.
+summary: Claude Code skills for platform and operations work - delivery pipelines and branches, observability, environments, resilience, and how releases reach users - each checked against what the project declared.
 ---
 
 # ops-skills
 
 A Claude Code plugin for platform and operations work: how changes reach production, what the running services show,
-where they run and what it costs, and what happens when something fails. Each skill records the project's decisions in
-one file and brings checks that compare the repository with it.
+where they run and what it costs, what happens when something fails, and how a new version reaches its users. Each
+skill records the project's decisions in one file and brings checks that compare the repository with it.
 
 ## Why
 
@@ -25,10 +25,12 @@ read, and check them in CI. Reviews follow fixed rules with fixed severities, so
   environment gives the services.
 - [`resilience`](skills/resilience/README.md): what happens when a dependency stops, and how data is copied, restored
   and deleted.
+- [`release-rollout`](skills/release-rollout/README.md): who gets a new version first, what stops it, how it is taken
+  back, and which feature flags exist and until when.
 
 ## Agents
 
-- `delivery-reviewer`: reviews one of the four subjects independently, read-only, in a fixed report.
+- `delivery-reviewer`: reviews one of the five subjects independently, read-only, in a fixed report.
 
 ## Installation
 
@@ -37,7 +39,7 @@ read, and check them in CI. Reviews follow fixed rules with fixed severities, so
 /plugin install ops-skills@mrbogomips
 ```
 
-Install the whole plugin: the four skills hand their reviews to `delivery-reviewer`.
+Install the whole plugin: the five skills hand their reviews to `delivery-reviewer`.
 
 ## Quick start
 

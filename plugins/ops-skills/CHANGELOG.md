@@ -2,6 +2,15 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
+## Unreleased
+
+### release-rollout
+
+- New skill: how a version reaches its users, the signals that stop it, the way back and when it was last tried, and a
+  register of feature flags with owner and end date. Rules `OPS-L1` to `OPS-L9`, two executable checks (`flags`,
+  `release`), a survey, and tailoring in `.ops-skills/release-rollout.md`. It prepares releases and never runs one.
+- `delivery-reviewer` reviews this subject too, under the scope `release-rollout`.
+
 ## 0.3.0
 
 Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
