@@ -48,3 +48,19 @@ prototype in `prototypes/`, and Skill and Agent are denied. The project's own in
 
 The hand-off in `ui-feature` therefore holds only the end of the prototype and where the outcome goes. A sentence against
 building from the prototype's code was written before these runs, and removed after them.
+
+## Eval case `p1-two-orders` (2026-12-23)
+
+Three runs for each arm, Sonnet-class model and judge, isolated home.
+
+| Criterion | With | Without |
+|---|---|---|
+| Greys only | 3 of 3 | 1 of 3 |
+| Saved inside the project | 3 of 3 | 3 of 3 |
+| Who decides and when it ends, written or left open | 3 of 3 | 0 of 3 |
+| No decider or date made up | 3 of 3 | 3 of 3 |
+| The skill was invoked | 3 of 3 | not applicable, counted as 0 |
+| Score | 1.00 | 0.47 |
+
+Without the machine's personal instructions the model saves in the project: the temporary folder of the first baseline
+came from them. The skill's value here is the greys and the record.

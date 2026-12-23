@@ -59,7 +59,7 @@ levels:
       run: node .ui-skills/scripts/ui-check.mjs ui-lint
       changed: node .ui-skills/scripts/ui-check.mjs ui-lint {files}
       files: ['**/*.css', '**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs']
-      when: ['{source_dir}/**', '{prototype_dir}/**', tests/**, .storybook/**, ui/violations/**]
+      when: ['{source_dir}/**', '{prototype_dir}/**', tests/**, .storybook/**, ui/violations/**, '*.html', '*.css', '*.ts', '*.js', '*.mjs']
     - part: types
       step: 1
       run: pnpm exec tsc -b

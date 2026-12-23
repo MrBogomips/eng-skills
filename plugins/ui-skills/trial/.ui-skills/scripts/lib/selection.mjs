@@ -26,7 +26,7 @@ export function partsAtStep(parts, step) {
 
 /** Puts the project's folders into the `when` of the parts: `{kit_dir}` stands for the setting of that name. */
 export function expandWhen(parts, settings) {
-  const folder = (_, key) => String(setting(settings, key)).replace(/\/+$/, '')
+  const folder = (_, key) => String(setting(settings, key)).replace(/^\.\//, '').replace(/\/+$/, '')
   return parts.map((p) => (p?.when ? { ...p, when: p.when.map((glob) => glob.replace(/\{(\w+)\}/g, folder)) } : p))
 }
 

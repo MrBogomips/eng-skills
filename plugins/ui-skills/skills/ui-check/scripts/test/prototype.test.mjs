@@ -89,3 +89,53 @@ test('only the files asked for are read', () => {
   const files = { 'prototypes/a/index.html': '<link href="/src/theme.css">', 'prototypes/b/index.html': '<link href="/src/theme.css">' }
   assert.deepEqual(lint(files, APART, new Set(['prototypes/b/index.html'])), ['UI-C5 prototypes/b/index.html:1'])
 })
+
+test('comments of one language do not hide what another loads', () => {
+  const app = "// covers src/*\nconst m = import.meta.glob('./pages/*.tsx')\nconst A = lazy(() => import('./prototype/a'))\n/** doc */\n"
+  assert.deepEqual(lint({ 'src/App.tsx': app }, SETTINGS), ['UI-C5 src/App.tsx:3'])
+  const page = '<input accept="image/*"><link rel="stylesheet" href="/src/t.css"><style>p{color:red} /* x */</style>'
+  assert.deepEqual(lint({ 'prototypes/a/index.html': page }).sort(), ['UI-C5 prototypes/a/index.html:1', 'UI-C7 prototypes/a/index.html:1'])
+})
+
+test('aliases that start with # are followed, in imports only', () => {
+  const settings = { ...SETTINGS, import_aliases: { '#/': 'src/', 'assets/': 'src/assets/' } }
+  assert.deepEqual(lint({ 'src/App.tsx': "import { a } from '#/prototype/a'\n" }, settings), ['UI-C5 src/App.tsx:1'])
+  assert.deepEqual(lint({ 'src/prototype/a/x.js': "import '#/kit/a'\n", 'src/prototype/a/index.html': '<img src="assets/x.png">' }, settings), ['UI-C5 src/prototype/a/x.js:1'])
+})
+
+test('a page with a large embedded font, and a folder named like a script, are read', () => {
+  const font = `@font-face { src: url(data:font/woff2;base64,${'A'.repeat(400000)}) }`
+  assert.deepEqual(lint({ 'prototypes/a/index.html': `<style>${font}\np { color: red }</style>`, 'three.js/readme.txt': 'x' }), ['UI-C7 prototypes/a/index.html:2'])
+})
+
+test('what loads nothing and what is no color has no finding', () => {
+  const page = [
+    '<script>next.onclick = () => { location.href = "/orders" }; const color = "red"; el.style = "color: red"</script>',
+    '<a onclick="go(() => 1)" href="/orders">Today</a><option data-color="red">',
+    '<svg><rect fill="url(#fade)"/><use href="#bed"/></svg>',
+    '<style>a:hover #bed { margin: 0 } .x:not(#add) { fill: url(#fade) } p { color: ghostwhite; background: hsl(0 100% 100%) url(img/red.png) }</style>',
+  ].join('\n')
+  assert.deepEqual(lint({ 'prototypes/a/index.html': page }), [])
+  assert.deepEqual(lint({ 'src/App.tsx': 'export const A = () => <Link href="/prototypes/a/index.html">Try</Link>\n' }), [])
+})
+
+test('attributes without quotes, capitals and minified styles are read', () => {
+  for (const text of ['<link rel=stylesheet href=/src/theme.css>', '<script src=/src/x.js></script>', '<LINK HREF="/src/theme.css">', '<style>@import"../../src/theme.css";</style>']) {
+    assert.deepEqual(lint({ 'prototypes/a/index.html': text }), ['UI-C5 prototypes/a/index.html:1'], text)
+  }
+  const colors = ['oklch(0.6 0.2 30)', 'lch(50% 60 30)', 'hwb(0 0% 0%)', 'rgb(100% 0% 0%)', 'rgb(200.5 0 0)', 'hsl(0.5turn 80% 40%)', 'hsl(-20 80% 40%)']
+  for (const color of colors) assert.deepEqual(lint({ 'prototypes/a/a.css': `p{color:${color}}` }), ['UI-C7 prototypes/a/a.css:1'], color)
+  assert.deepEqual(lint({ 'prototypes/a/a.css': 'p{border:1px solid#f00}', 'prototypes/a/b.html': '<font color=red>' }).length, 2)
+})
+
+test('findings below a style block keep their line', () => {
+  const page = '<style>\np { margin: 0 }\n</style>\n<script>\nconst a = 1\n</script>\n<b style="color: red">x</b>\n<script src="/src/x.js"></script>'
+  assert.deepEqual(lint({ 'prototypes/a/index.html': page }).sort(), ['UI-C5 prototypes/a/index.html:8', 'UI-C7 prototypes/a/index.html:7'])
+})
+
+test('scanned folders written in other ways are read as before, and once', () => {
+  const files = { 'src/App.tsx': '// eslint-disable\n', 'v.config.ts': "import './prototypes/a/x'\n" }
+  for (const dir of ['', '.']) assert.equal(lint(files, { ...APART, scan_dirs: [dir] }).length, 2, `"${dir}"`)
+  const dotted = { ...SETTINGS, scan_dirs: ['./src'], source_dir: './src', prototype_dir: './src/prototype', kit_elements: ['button'] }
+  assert.deepEqual(lint({ 'src/prototype/a.tsx': 'export const A = () => <button>Go</button>\n' }, dotted), [])
+})

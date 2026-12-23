@@ -157,13 +157,16 @@ export function lintProject(root, ctx, scope = null) {
   for (const rel of listFiles(root, ctx.prototypeDir)) {
     if (PAGE.test(rel) && wanted(rel)) out.push(...lintPrototype(rel, read(rel), ctx, resolveImport))
   }
-  const entryPoints = readdirSync(root).filter((name) => PAGE.test(name))
-  for (const rel of new Set([...entryPoints, ...ctx.scanDirs.flatMap((dir) => listFiles(root, dir))])) {
-    if (!PAGE.test(rel) || !wanted(rel) || isUnder(rel, ctx.prototypeDir)) continue
+  const scanned = ctx.scanDirs.flatMap((dir) => listFiles(root, dir))
+  const known = new Set(scanned.map((rel) => path.posix.normalize(rel)))
+  const entryPoints = readdirSync(root, { withFileTypes: true }).filter((e) => e.isFile() && !known.has(e.name)).map((e) => e.name)
+  // The project's root holds the entry points: only their use of a prototype is checked there.
+  for (const [rel, isScanned] of [...entryPoints.map((name) => [name, false]), ...scanned.map((name) => [name, true])]) {
+    if (!PAGE.test(rel) || !wanted(rel) || isUnder(path.posix.normalize(rel), ctx.prototypeDir)) continue
     const text = read(rel)
     out.push(...lintUseOfPrototype(rel, text, ctx, resolveImport))
     const isCss = rel.endsWith('.css')
-    if (!ctx.scanDirs.some((dir) => isUnder(rel, dir)) || isUnder(rel, ctx.tokensOut) || (!isCss && !CODE.test(rel))) continue
+    if (!isScanned || isUnder(rel, ctx.tokensOut) || (!isCss && !CODE.test(rel))) continue
     out.push(...lintDisables(rel, text))
     if (isCss && isUnder(rel, ctx.sourceDir)) out.push(...lintCss(rel, text, ctx))
     if (!isCss && isUnder(rel, ctx.sourceDir)) out.push(...lintImports(rel, text, ctx))
