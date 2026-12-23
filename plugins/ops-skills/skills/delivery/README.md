@@ -13,10 +13,10 @@ and checks compare the pipeline and the settings on GitHub with it.
 A quick rewrite makes a pipeline look faster: a path filter runs nothing for a folder nobody listed, and nobody measured
 before or after. This skill measures the real runs first, and says where the full verification still happens.
 
-What was decided also wears away unseen. A check is switched off in the very change it would have stopped; the policy says
-two people read every change, and the setting was never applied. Here both are declared, and a check says when they no
-longer hold. In a public repository, moreover, a comment or an issue can be enough to reach a token: the review looks for
-the known ways in, one rule each.
+What was decided also stops being true without anyone noticing. A check is switched off in the very change it would
+have stopped; the policy says two people read every change, and the setting was never applied. Here both are declared,
+and a check says when they no longer hold. In a public repository a comment or an issue can be enough to reach a
+token: the review looks for the known ways in, one rule each.
 
 ## Use cases
 
@@ -50,8 +50,8 @@ Can someone from outside attack us through our workflows?
 How do we branch today, and what is protected?
 ```
 
-It waits for your approval before writing, except for a fix confined to one file. When it cannot ask you, it goes on and
-marks each open choice as an assumption.
+It creates its tailoring file on first use, then waits for your approval before changing anything else, except for a fix
+confined to one file. When it cannot ask you, it goes on and marks each open choice as an assumption.
 
 The skill copies its checks into the project. Run them from the project's root, with `--tailoring <path>` if the
 tailoring file is not in the default place:
@@ -70,9 +70,9 @@ python3 .github/scripts/delivery_gates.py protection --repo OWNER/NAME
 
   | Check | Fails when |
   |---|---|
-  | `map` | the declared gates, paths and branches do not match the workflows |
-  | `guard` | a change loosens a gate or a protection and touches more than the tailoring file and the workflows |
-  | `protection` | GitHub enforces less than declared on a branch; run it on a schedule |
+  | `map` (`delivery-map`) | the declared gates, paths and branches do not match the workflows |
+  | `guard` (`gate-guard`) | a change loosens a gate or a protection and touches more than the tailoring file and the workflows |
+  | `protection` (`branch-protection`) | GitHub enforces less than declared on a branch; run it on a schedule |
 
 - **Measures**: a report on the recent runs, to compare before and after.
 - **Review**: findings with [rules](references/rules.md) `OPS-D1` to `OPS-D23`, and a closing block a script can read. It
@@ -83,7 +83,8 @@ python3 .github/scripts/delivery_gates.py protection --repo OWNER/NAME
 
 - A model of Sonnet class or above.
 - Python 3.9 or later, and PyYAML for the checks.
-- The GitHub CLI `gh`, signed in, to measure runs and compare protections. Without it the gains are estimates.
+- The GitHub CLI `gh`, signed in, to measure runs and compare protections. Without it the gains are
+  estimates and protections are not compared.
 - Optional: [`zizmor`](https://docs.zizmor.sh/), a public scanner of workflows. Without it attacks are looked for by
   reading alone.
 
@@ -95,13 +96,13 @@ known value is left out. [Every key in detail](references/configuration.md).
 
 | Key | What it sets | When missing |
 |---|---|---|
-| `security_policy` | what happens to a security finding: `enforce` fixes it, `report` lists it, `ignore` skips the audit | `report` |
+| `security_policy` | what a design does with a security finding: `enforce` fixes it, `report` lists it, `ignore` does not look for it; a review reports them under every value | `report` |
 | `cost_context`, `visibility` | how much billed minutes weigh | read from the repository, or an assumption that is declared |
 | `required_checks` | the checks a merge needs | read from GitHub |
 | `platforms`, `integration_branch` | where the pipeline runs, and which branch pull requests target | read from the repository |
 | `scoping`, `safety_net` | how jobs are chosen by changed path, and where the ones left out still run | every change runs everything |
 | `branches` | role, depth of verification and protection of each branch | one integration branch |
-| `branching` | the branching model | branches and protections are not checked |
+| `branching` | the branching model | the model is not checked, nor whether every branch declares a protection; what is declared still is |
 | `gates`, `paths` | the blocking checks, and the path map | no gates: `map` fails; no paths: every change runs everything |
 | `pin_platform_actions` | how the platform's own actions are pinned: `sha` or `tag` | as the workflows do |
 
@@ -112,11 +113,11 @@ scripts adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 
 - Measures and checks work on GitHub only. Elsewhere the rules apply by reading, and every gain is an estimate.
 - No protection is in force until a person applies it: the skill does not change settings on GitHub.
-- `guard` sees a gate removed, loosened or allowed to fail, not a job emptied of its steps. It protects only if it is a
-  required check itself.
+- `guard` sees a gate or a protection removed or loosened, not a job emptied of its steps nor a branch given a lighter
+  `verification`. It protects only if it is a required check itself.
 - `protection` does not read who may bypass a ruleset, and only an administrator can read a branch's classic protection.
 - It does not diagnose why one run failed, and does not review the security of application code.
 
 ## Related skills
 
-- **Alternative**: [`cicd-pipelines`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/cicd-pipelines/README.md) is the earlier form of this skill, about to be removed; use this one, which moves the project's settings over on its first run.
+- **Alternative**: [`cicd-pipelines`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/cicd-pipelines/README.md) is the earlier form of this skill, kept in `eng-skills` 0.13 and 0.14 only. Use this one: on its first run it copies the settings from `.eng-skills/cicd-pipelines.md` and keeps that file.

@@ -534,7 +534,7 @@ class ProtectionTest(unittest.TestCase):
         weak[2]["parameters"].update(required_approving_review_count=0, require_code_owner_review=False,
                                      require_last_push_approval=False)
         self.branch("main", weak)
-        self.fails("main: 0 approvals required, 1 declared", "main: code owners do not have to approve",
+        self.fails("main: approvals: 0 required, 1 declared", "main: code owners do not have to approve",
                    "main: an approval survives later commits")
 
     def test_two_rulesets_add_up(self) -> None:

@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Migrates a `cicd-pipelines` tailoring file to the `delivery` tailoring file.
 
-Copies the YAML front matter of the old file as it is: the keys are the same. An older file, with bullet keys (`-
-Security policy: enforce`), gets the same values written as front matter. The old file's prose sections follow. A
-bullet value wrapped on indented lines is read whole. A key the skill does not know is kept, under its label in snake
-case. Keys with a placeholder value are left out. The old file is kept; an existing new file is never overwritten.
+Copies the YAML front matter of the old file as it is, placeholders included: the keys are the same. The prose follows.
+
+An older file has bullet keys (`- Security policy: enforce`): their values are written as front matter, and the prose
+from the first section heading on is kept. A bullet value wrapped on indented lines is read whole, a placeholder is
+left out, and a key the skill does not know is kept under its label in snake case.
+
+The old file is kept; an existing new file is never overwritten.
 
 Exit status: 0 migrated, 1 nothing migrated (no source, or the target exists). Standard library only.
 """

@@ -125,11 +125,11 @@ What a reduced verification left out runs later on the full change, where the ta
 - `scheduled-run`: the jobs selected for the changes since the last successful scheduled run, on a `light`
   development branch whose deferred suites can wait for the night.
 
-Before a promotion to a pre-production or production branch every job runs, whatever the safety net, and blocks
-(OPS-D13). A failure there or in the safety net that passed on the pull request is a scope miss (EFF-5): record it,
-fix the map and add the detector test case for the path. After the merge, the metrics script lists it under "Skipped
-in PR, failed after merge". In the merge queue and in the scheduled run it does not: the miss shows only as the failed
-queue entry or the failed scheduled run.
+Before a promotion to a pre-production or production branch, and on a change to a maintenance branch, every job runs,
+whatever the safety net, and blocks (OPS-D13); documentation alone follows OPS-D14. A failure there or in the safety
+net that passed on the pull request is a scope miss (EFF-5): record it, fix the map and add the detector test case for
+the path. After the merge, the metrics script lists it under "Skipped in PR, failed after merge". In the merge queue
+and in the scheduled run it does not: the miss shows only as the failed queue entry or the failed scheduled run.
 
 ## Scheduled run (OPS-D15)
 

@@ -16,9 +16,9 @@ holds what the repository cannot tell, plus the declared gates and path map that
 |---|---|---|---|
 | `security_policy` | `enforce`, `report`, `ignore` | nothing: it is the project's choice | what the audit does with each finding ([security-audit.md](security-audit.md)) |
 | `cost_context` | free text | the visibility and the runner labels in the workflows (hosted or self-hosted) | how much billed minutes weigh against feedback time |
-| `required_checks` | list of check names | `gh api repos/OWNER/NAME/rules/branches/<branch>` and, with admin rights, `gh api repos/OWNER/NAME/branches/<branch>/protection` | the check names the redesigned pipeline must keep producing |
+| `required_checks` | list of check names | `gh api repos/OWNER/NAME/rules/branches/<branch>` and, with admin rights, `gh api repos/OWNER/NAME/branches/<branch>/protection` | the check names the pipeline must keep producing; `branch-protection` compares them with GitHub |
 | `platforms` | list of `github-actions`, `gitlab-ci`, `azure-pipelines`, `jenkins`, `other` | the CI folders present (`.github/workflows/`, `azure-pipelines.yml`, `.gitlab-ci.yml`, …) | which mechanisms apply |
-| `integration_branch` | branch name | the branch pull requests target: default branch, branch rules | cache writes, the full run after merge, the guard's base |
+| `integration_branch` | branch name | the branch pull requests target: default branch, branch rules | cache writes, the full run after merge |
 | `visibility` | `public`, `private`, `internal` | `gh repo view --json visibility` | the public-repository flag; record it only when `gh` cannot read it |
 | `scoping` | `affected-graph`, `detector` | the build tool's project graph, an existing `changes` job | variant of OPS-D3; leave out when every change runs everything |
 | `safety_net` | `merge-queue`, `integration-branch`, `scheduled-run` | a `merge_group` trigger, a push trigger on the integration branch, a `schedule` trigger | variant of OPS-D6: where the jobs a pull request skipped run on the full change |
@@ -32,7 +32,8 @@ holds what the repository cannot tell, plus the declared gates and path map that
 
 - `enforce`: the security fixes are part of the design.
 - `report`: findings go into the proposal; the security configuration is left as it is.
-- `ignore`: no audit. For contexts where the pipeline's security is handled elsewhere or does not matter.
+- `ignore`: no audit when designing; a review still applies the security rules. For contexts where the pipeline's
+  security is handled elsewhere or does not matter.
 
 With no recorded policy, ask once, offering to record the answer. With no answer, use `report` and say so in the
 proposal; the fallback is applied, not written to the file. The policy follows the project's choice, not the
@@ -125,7 +126,7 @@ branches:
   `github-flow`, one branch and a short-lived one for each change; `gitflow`, a development and a production branch, with
   release and hotfix branches between them; `other`, with `why`.
 - `decision`: the record of the choice in the project's register, when it has one.
-- `protection.approvals`: approvals by somebody other than the author. `0` needs `protection.why`,
+- `protection.approvals`: required; how many people other than the author must approve. `0` needs `protection.why`,
   such as a single maintainer.
 - `protection.code_owners`: `true` when the owners in `CODEOWNERS` have to approve what they own.
 
@@ -155,14 +156,14 @@ The detector, or the build tool's affected graph, implements this map; its tests
 ## Migrating from `cicd-pipelines`
 
 A project tailored for the `cicd-pipelines` skill has `.eng-skills/cicd-pipelines.md`, with the keys in front matter or,
-in older files, as bullets. When
-that file exists and `.ops-skills/delivery.md` does not, migrate it with:
+in older files, as bullets. When that file exists and `.ops-skills/delivery.md` does not, migrate it with:
 
 ```sh
 python3 "${CLAUDE_SKILL_DIR}/scripts/migrate_tailoring.py"
 ```
 
-It writes the same values as front matter, keeps the notes and leaves the old file in place. `gates`, `paths` and the
+It carries the values over as front matter and leaves the old file in place. From a file with bullets it keeps the
+prose from the first `##` heading on: copy any earlier note by hand. `gates`, `paths` and the
 keys that file never had are then filled as on first use.
 
 ## Example

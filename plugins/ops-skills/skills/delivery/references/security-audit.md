@@ -57,9 +57,9 @@ secrets and a write token, on code the pull request author controls. Critical.
 
 Fix: build and test pull request code under `pull_request`, which gets no secrets from forks and a read-only token.
 Keep `pull_request_target` only for jobs that never check out or execute pull request code (labelling, comments); a
-public repository also needs an Actions policy that allows the event. A
-job that needs both untrusted output and a secret splits in two: the untrusted part under `pull_request` uploads an
-artifact, the trusted part under `workflow_run` reads it as data, never as code.
+public repository also needs an Actions policy that allows the event. A job that needs both untrusted output and a
+secret splits in two: the untrusted part under `pull_request` uploads an artifact, the trusted part under
+`workflow_run` reads it as data, never as code.
 
 ### 3. Secrets reaching fork pull requests (OPS-D11)
 
@@ -136,12 +136,12 @@ Fix: upload only the built files; build a release from a clean install, or from 
 GitHub narrowed some of these ways in during 2026. They lower the odds; they close no finding, because a setting, a
 pinned older version or another server brings them back.
 
-- Since June, runs that an outsider can start get a read-only cache on the default branch, unless the workflow declares
-  a `cache-mode` that writes.
+- Since June, runs started by events such as `pull_request_target`, `issue_comment` and `workflow_run` get a read-only
+  cache on the default branch, unless the workflow declares a `cache-mode` that writes.
 - Since June, and since July for the supported older majors when referenced by their moving tag, `actions/checkout`
   refuses the code of a fork under `pull_request_target` and `workflow_run`, unless `allow-unsafe-pr-checkout: true`.
   `issue_comment`, a fetch with `git` or `gh`, and downloaded artifacts are not covered.
 - Since 2 December, `pull_request_target` does not run in public repositories unless an Actions policy allows it.
-  Private repositories and GitHub Enterprise Server are not affected.
+  Private and internal repositories and GitHub Enterprise Server are not affected.
 
 Say in the finding when one of them probably stops the attack today.

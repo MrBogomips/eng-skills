@@ -31,7 +31,7 @@ concurrency:
 | `merge_group` | run everything: the queue is the full run before the merge | |
 | `push` | run everything (`github.event.before` is all zeros for a new branch), less the jobs a `light` branch defers | |
 | `schedule` | head of the workflow's last successful scheduled run (see "Incremental scheduled run") | `github.sha` |
-| `pull_request` to a `pre-production` or `production` branch | run everything: a promotion is verified in full | |
+| `pull_request` to a `pre-production`, `production` or `maintenance` branch | run everything, but for a change to documentation alone (OPS-D14) | |
 
 The checkout must contain both commits: `fetch-depth: 0`, or a shallow checkout plus `git fetch` of the base SHA.
 A detector that cannot resolve the base runs everything.

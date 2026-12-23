@@ -33,7 +33,7 @@ share, `delivery-reviewer`.
 
 ## Scope
 
-- Delivery pipelines, branches and approvals, and promotions between them.
+- Delivery pipelines and releases, branches, approvals and promotions.
 - Observability: logs, metrics, traces, alerting.
 - Environments and configuration, including where secrets live and how they rotate.
 - Resilience: backups, recovery, failure handling.

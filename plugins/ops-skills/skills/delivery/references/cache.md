@@ -55,7 +55,8 @@ Ask the tool for its cache directories instead of hard-coding them, and pass the
 ## Keys
 
 - Key: runner OS, tool version (read from the same file the setup step reads) and the hash of the lockfiles.
-- Restore keys: the same prefix without the lockfile hash, so a changed lockfile still gets a partial match.
+- Restore keys: the same prefix without the lockfile hash, so a changed lockfile still gets a partial match. Not in a
+  job that releases (OPS-D23).
 - Save only when the restore missed the exact key: cache entries are immutable, so saving an existing key is
   refused with a warning after the archive has already been built.
 
@@ -97,7 +98,8 @@ Ask the tool for its cache directories instead of hard-coding them, and pass the
 The image build of the same service reads the layer cache everywhere and writes it only when it publishes from the
 integration branch. Gate `push` and `cache-to` on the event and the branch, never on the event alone: a push trigger
 that also lists other branches or tags would publish and write the cache from them. `env` values are strings, so
-compare with `'true'`; an empty `cache-to` exports nothing:
+compare with `'true'`; an empty `cache-to` exports nothing. A layer is restored by the digest of what builds it, so
+OPS-D23 does not rule the layer cache out of a job that publishes:
 
 ```yaml
 image:

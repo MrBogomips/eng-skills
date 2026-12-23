@@ -33,12 +33,16 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
 - Attacks on workflows: rules `OPS-D19` to `OPS-D23`, a wider `OPS-D10`, and the check `workflow-attacks`, which runs
   the public scanner `zizmor` when it is installed.
 - The survey has a section on protection and approval, and can answer a question about one part.
-- `full` verification leaves documentation-only changes to OPS-D14, as the rules already said; a branch that integrates
-  and deploys can stay `scoped` when the deployment waits for the full run.
-- `migrate_tailoring.py` reads the front matter of `.eng-skills/cicd-pipelines.md`: it used to drop every key of a file
-  in that form and still report success.
+- On a branch verified in `full`, a change to documentation alone runs only the documentation's checks. `OPS-D13` also
+  covers `maintenance` branches. A branch that integrates and deploys can stay `scoped` when the deployment waits for the
+  full run.
+- A review can be limited to the security rules, and applies them whatever `security_policy` says.
+- `migrate_tailoring.py` now carries over the keys of a `.eng-skills/cicd-pipelines.md` that holds them in front matter.
+  Earlier versions dropped them all and reported success. **If you migrated such a file**, copy its keys into
+  `.ops-skills/delivery.md` by hand, or move that file away and migrate again.
 - **To do on upgrade**: replace the copy of `delivery_gates.py` in `.github/scripts/`. A tailoring without `branching`
-  passes as before. `gate-guard` now also fails a change that loosens a declared `protection` together with other code.
+  passes as before. `gate-guard` now also fails a change that loosens a declared `protection` together with other code. To
+  use `branch-protection`, add the scheduled workflow in `references/checks.md`.
 
 ### Reviewer and traces
 

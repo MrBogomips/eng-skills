@@ -28,12 +28,12 @@ it.
 `delivery-map` and `gate-guard` are cheap: they read the tailoring file and the workflows, never build or test, and run
 on every change. `branch-protection` reads the settings of GitHub, which change without a commit: it runs on a schedule.
 
-When the environment variable `HARNESS_TRACE_DIR` names a folder, each run appends one event to `ops-skills.jsonl`
-there, with the check's outcome and duration only; without the variable nothing is written.
+When `HARNESS_TRACE_DIR` holds the absolute path of a folder, each run appends one event to `ops-skills.jsonl` there:
+plugin, version, skill, script, start, duration and outcome.
 
-Exit status: `0` passed, `1` failed, `2` not run (no tailoring file, no workflows, PyYAML missing, a base that
-cannot be resolved). The reason is printed on the last line. A check that did not run is reported as not run, never
-as passed.
+Exit status: `0` passed, `1` failed, `2` not run (no tailoring file, no workflows, PyYAML missing, a base that cannot
+be resolved; for `protection`, no repository named, `gh` missing or refused, a protection it cannot read). The reason
+is printed on the last line. A check that did not run is reported as not run, never as passed.
 
 ## `delivery-map`
 
@@ -103,7 +103,11 @@ not exist, or is kept past its `until`, is a finding too.
 The settings may be stricter than declared. Who may bypass the rules is not read: the check says so each time. Classic
 protection is visible to an administrator only: a branch that relies on it, read by anyone else, is not compared, and
 the check is not run (exit 2) rather than failed. The token of a workflow run is enough for rulesets, so a scheduled
-check needs the protection written as rulesets. A branch named by a pattern is compared with the rulesets alone.
+check needs the protection written as rulesets.
+
+A branch named by a pattern is compared with the rulesets alone. When they give less than declared, it is reported as
+not compared, because classic protection may give the rest. A branch not compared makes the check not run, unless
+another one has a finding: then the check fails, and names the first in a notice.
 
 ```yaml
 name: Branch protection

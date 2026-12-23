@@ -16,8 +16,8 @@ Subcommands, run from the project root:
 Exit status: 0 passed, 1 failed, 2 not run. The last line states the outcome.
 Requires Python 3.9+ and PyYAML; `protection` also needs `gh`, signed in.
 
-When the environment variable HARNESS_TRACE_DIR names a folder, each run appends one event to
-`<plugin>.jsonl` there: names, times and the outcome only. The file is copied alone into projects, so
+When the environment variable HARNESS_TRACE_DIR holds the absolute path of a folder, each run appends one
+event to `<plugin>.jsonl` there: names, times and the outcome only. The file is copied alone into projects, so
 the writer is inline and the plugin's name and version are constants.
 """
 
@@ -237,7 +237,8 @@ def matches(pattern: str, branch: str) -> bool:
         return True
     parts = re.findall(r"\*\*|\*|\[[^\]]*\]|[?+]|.", pattern)
     expression = "".join({"**": "(?:.*)", "*": "(?:[^/]*)"}.get(part) or
-                         (part if part in "?+" or part[0] == "[" and len(part) > 1 else re.escape(part)) for part in parts)
+                         (part if part in "?+" or part[0] == "[" and len(part) > 1 else re.escape(part))
+                         for part in parts)
     try:
         return re.fullmatch(expression, branch) is not None
     except re.error:
@@ -476,7 +477,7 @@ def protection_loosenings(old: dict, new: dict) -> list[str]:
             out.append(f"protection of branch {name} removed")
             continue
         if after.approvals < before.approvals:
-            out.append(f"branch {name}: {after.approvals} approvals instead of {before.approvals}")
+            out.append(f"branch {name}: approvals: {after.approvals} instead of {before.approvals}")
         if before.code_owners and not after.code_owners:
             out.append(f"branch {name}: code owners no longer have to approve")
     if old.get("branching") is not None:
@@ -595,7 +596,7 @@ def gaps(name: str, declared: Protection, checks: list[str], found: Enforced) ->
     if not found.pull_request:
         out.append(f"{name}: a change needs no pull request (OPS-D17)")
     elif found.approvals < declared.approvals:
-        out.append(f"{name}: {found.approvals} approvals required, {declared.approvals} declared (OPS-D18)")
+        out.append(f"{name}: approvals: {found.approvals} required, {declared.approvals} declared (OPS-D18)")
     if found.pull_request and declared.approvals and not found.fresh:
         out.append(f"{name}: an approval survives later commits (OPS-D18)")
     if found.pull_request and declared.code_owners and not found.code_owners:
@@ -612,7 +613,8 @@ def compare_branch(repo: str, entry: dict, checks: list[str]) -> tuple[list[str]
     """Returns (findings, notices) on one branch. Raises NotRun when what GitHub enforces cannot be read."""
     name, declared = str(entry["name"]), protection_of(entry)
     if declared is None or not isinstance(entry["name"], str):
-        raise NotRun("its declaration is not valid: run `map`")
+        raise NotRun("its `protection` is not valid: `approvals` must be a number, 0 or more, `code_owners` true or "
+                     "false, and the branch name quoted when it looks like a number")
     if is_pattern(name):  # the rules of a branch that does not exist are the ones it would get
         example = re.sub(r"\[[^\]]*\]|[*?]+", "x", name)
         missing = gaps(name, declared, checks, read_rules(repo, example))
@@ -714,7 +716,8 @@ CHECKS = {"map": "delivery-map", "guard": "gate-guard", "protection": "branch-pr
 
 def run_checks(argv: list[str] | None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=list(CHECKS))
+    parser.add_argument("command", choices=list(CHECKS), help="map: the workflows against the tailoring file; "
+                        "guard: this change against its base; protection: GitHub against the tailoring file")
     parser.add_argument("--tailoring", default=TAILORING, help=f"tailoring file (default {TAILORING})")
     parser.add_argument("--base", help="base ref for guard (default origin/$GITHUB_BASE_REF or origin/HEAD)")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"),
