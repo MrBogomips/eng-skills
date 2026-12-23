@@ -175,7 +175,9 @@ def _in_commands(repo: Repo) -> list[Finding]:
                 match = module.COMMAND.search(line) if reader in present else None
                 named = match.groupdict() if match else {}
                 given = posixpath.normpath(named.get("file") or named.get("config") or "/")
-                if match and not (repo.files.has(given) and module.reads("declared-sources", posixpath.basename(given).lower(), given)):
+                held = any(p == given or p.endswith(f"/{given}") for r in repo.readers if r.name == "maven" for p in r.poms) if reader == "maven" \
+                    else repo.files.has(given) and module.reads("declared-sources", posixpath.basename(given).lower(), given)
+                if match and not held:
                     text, fix = module.COMMAND_FINDING
                     out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {without_secrets(' '.join(match.group(0).split()))}"))
     return out

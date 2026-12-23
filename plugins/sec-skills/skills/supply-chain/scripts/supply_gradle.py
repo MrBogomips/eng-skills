@@ -5,7 +5,6 @@ The build files are read, not run. A declaration that cannot be read is reported
 
 from __future__ import annotations
 
-import hashlib
 import posixpath
 import re
 from dataclasses import dataclass, replace
@@ -13,9 +12,9 @@ from pathlib import Path
 
 from sec_common import Finding, NotRun, Tailoring
 from supply_maven import pom_license, wrapper_findings
-from supply_model import (PINNED_FORMS, SECRET, Dependency, Project, Source, folder_of, folders_up, joined, norm, not_fixed, unique,
+from supply_model import (PINNED_FORMS, Dependency, Project, Source, folder_of, folders_up, joined, norm, not_fixed, unique,
                           without_secrets)
-from supply_text import Block, Script, Statement, Toml, arguments, closing, strings, without_strings
+from supply_text import Block, Script, Statement, Toml, arguments, closing, short, strings, without_strings
 from supply_values import Values
 
 WRAPPER = "gradle-wrapper.properties"
@@ -31,10 +30,12 @@ DISTRIBUTIONS = "https://services.gradle.org/distributions"
 COORDINATES = re.compile(r"([A-Za-z][\w.-]*):([\w.-]+)(?::([^:@\s]*))?(?::[\w.-]*)?(?:@\w+)?")
 LOCAL_CALLS = {"project", "files", "fileTree", "gradleApi", "gradleTestKit", "gradleKotlinDsl", "localGroovy", "embeddedKotlin"}
 WRAPPERS = {"platform", "enforcedPlatform", "testFixtures", "variantOf", "create", "listOf", "setOf", "arrayOf", "module", "constraint"}
-OUTSIDE = re.compile(r"\b(?:(force|useModule|useTarget|mavenBom)|(useVersion)|dependencies\.(add|\w*(?:mplementation|pi|nly|lasspath|rocessor)))\b\s*(?=[(\"'\w])")
-REPOSITORY = re.compile(r"(?<![\w.])((?:\w+\.)*)repositories\.(maven|ivy|flatDir|exclusiveContent|add(?:First|Last|All)?|mavenCentral|google"
+OUTSIDE = re.compile(r"\b(?:(force|useModule|useTarget|mavenBom)|(useVersion)"
+                     r"|(?:dependencies|getDependencies\(\))\.(add|create|\w*(?:mplementation|pi|nly|lasspath|rocessor)))\b\s*(?=[(\"'\w])")
+REPOSITORY = re.compile(r"(?<![\w.])((?:\w+\.)*)(?:repositories|getRepositories\(\))\.(maven|ivy|flatDir|exclusiveContent|add(?:First|Last|All)?|mavenCentral|google"
                         r"|gradlePluginPortal|jcenter|mavenLocal)\b")
 APPLY = re.compile(r"\bapply\s*(?:\(\s*|\{[^{}]*?)?\bfrom\b\s*[:=(]?\s*")
+APPLY_MORE = re.compile(r"""\bapply\s*\(\s*mapOf\s*\([^\n]*?["']from["']\s*to\s*|\bapply\s*\(?\s*(?!from\b)\w+\s*[:=][^\n{}]*?[,(]\s*from\s*[:=]\s*""")
 UPLOADS = {"publishing", "uploadArchives", "publications"}
 FIX = "write one exact version, e.g. 1.2.3"
 FIX_UNREAD = ("write the package and one version where the check can read them: a string, a property, the version catalog, "
@@ -44,8 +45,7 @@ COMMAND_FINDING = ("a command runs Gradle with a script the project does not hol
                    "commit the script, or declare the repository in the settings file and the tailoring")
 
 
-IN_CODE = re.compile(rf"""(\b\w*(?:{SECRET}|user(?:name)?)\w*\b["']?\s*\]?\s*(?:[=:,(]\s*|\s)["']).*?(["'])""", re.IGNORECASE)
-ASSIGNED_CALL = re.compile(r"([A-Za-z_][\w.]*)\s*(?=[({\"'])")
+ASSIGNED_CALL = re.compile(r"""[A-Za-z_][\w.]*(?=\s*[({"'])|["'](?=\s*\()""")            # a name, or a string, that is called
 ADDING = re.compile(r"\b(?:\w*(?:mplementation|[aA]pi|Only|lasspath|rocessor)|add)\b[ \t]*[(\"']")
 READ_CALLS = {"platform", "enforcedPlatform", "testFixtures", "project", "files", "fileTree", "kotlin", "get", "property", "findProperty",
               "hasProperty", "getProperty", "gradleProperty", "environmentVariable", "systemProperty", "getOrElse", "getOrNull", "orElse",
@@ -59,11 +59,11 @@ def _of_the_build(name: str) -> bool:
     return name.endswith((".kt", ".java", ".groovy")) and any(f"/{folder}/" in f"/{name}" for folder in ("buildSrc", "build-logic"))
 
 
-def _short(code: str) -> str:
-    """A piece of a build file on one line, whole when it is short: an exception is given to this text and no other."""
-    text = re.sub(r"(\bcredentials\s*(?:\([^()]*\)\s*)?\{)[^{}]*\}", r"\1 *** }", without_secrets(" ".join(code.split())))
-    text = IN_CODE.sub(r"\1***\2", text)
-    return text if len(text) <= 160 else f"{text[:140]}... #{hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:8]}"
+def _is_block_of(block: Block, word: str) -> bool:
+    """`dependencies { }`, and the same block as `dependencies.with { }` or `with(dependencies) { }`."""
+    getter = rf"(?:\b{word}|\bget{word.capitalize()}\(\))"
+    return block.name.rsplit(".", 1)[-1] == word or bool(re.search(
+        rf"{getter}\s*\.\s*(?:with|apply|run|also|let|tap|configure)\s*$|\b(?:with|run|apply|configure)\s*\(\s*(?:\w+\.)*{getter}\s*\)\s*$", block.header))
 
 
 def _words(block: Block) -> list[str]:
@@ -85,7 +85,7 @@ def version_form(version: str | None) -> str:
     """How a Gradle version is written. A bare one can only move when another package of the build asks for more."""
     if not version:
         return "none"
-    if "$" in version:
+    if "$" in version or "\\" in version:
         return "property"
     version = version.split("!!", 1)[0]
     if version.endswith("+") or version.startswith("latest.") or version.upper().endswith("-SNAPSHOT"):
@@ -297,7 +297,7 @@ class Gradle:
             for name in self.builds:
                 read_in = []
                 for block in self.script(name).top.iter():
-                    if block.name.rsplit(".", 1)[-1] in ("dependencies", "constraints") and not (UPLOADS | {"layered"}) & set(_words(block)):
+                    if (_is_block_of(block, "dependencies") or _is_block_of(block, "constraints")) and not (UPLOADS | {"layered"}) & set(_words(block)):
                         read_in.append((block.start, block.end))
                         found += self._in_dependencies(block, "plugin-package" if "buildscript" in block.path() else "package")
                     elif block.name == "plugins" and block.path()[:-1] in ([], ["pluginManagement"]):
@@ -370,7 +370,7 @@ class Gradle:
         return [self._note(d, target) for d in found]
 
     def _cannot_read(self, st: Statement, what: str, code: str) -> None:
-        shown = _short(code)
+        shown = short(code)
         self._unread.append(Finding("SEC-S1", f"{st.block.source.name}:{st.line}", f"{what} not read: {shown}", FIX_UNREAD, shown))
 
     def _packages(self, parts: list[str], st: Statement, kind: str) -> list[Dependency] | None:
@@ -488,7 +488,7 @@ class Gradle:
             block = _innermost(script, match.start())
             at = match.end()
             end = closing(script.code, at) if script.code[at] == "(" else (script.code.find("\n", at) + 1 or len(script.code) + 1) - 1
-            code = script.code[match.start():end].rstrip(" ;}")
+            code = script.code[match.start():end].rstrip(" ;}").replace("getDependencies()", "dependencies", 1)
             st = Statement(block, match.start(), code)
             if match.group(2):
                 versions = self._texts(code[len("useVersion"):].strip(" ()"), st)
@@ -515,8 +515,8 @@ class Gradle:
             script = self.script(name)
             for match in BUILD_FILE.finditer(script.mask):
                 given = script.code[match.end():].split("\n")[0].split(";")[0]
-                if not re.search(r"\.gradle(?:\.kts)?[\"']\s*\)*\s*\}*\s*$", given):
-                    shown = _short(script.code[match.start():match.end()] + given)
+                if not re.fullmatch(r"([\"'])[^\"']*\.gradle(?:\.kts)?\1\s*\)*\s*\}*\s*", given):
+                    shown = short(script.code[match.start():match.end()] + given)
                     out += [Finding(rule, script.where(match.start()), f"build file not read: {shown}",
                                     "give the build file a name that ends in .gradle or .gradle.kts", shown) for rule in ("SEC-S1", "SEC-S2")]
         return out
@@ -578,7 +578,7 @@ class Gradle:
             self._repositories = []
             for name in self.builds:
                 for block in self.script(name).top.iter():
-                    if block.name.rsplit(".", 1)[-1] == "repositories" and not UPLOADS & set(_words(block)):
+                    if _is_block_of(block, "repositories") and not UPLOADS & set(_words(block)):
                         self._repositories += self._in_repositories(block, self._scope(block), False)
                 self._repositories += self._one_by_one(self.script(name))
         return self._repositories
@@ -621,7 +621,7 @@ class Gradle:
             return [r for branch in st.inners() for r in self._in_repositories(branch, scope, exclusive)]
         urls = self._urls(st)
         if not urls:
-            shown = _short(st.text)
+            shown = short(st.text)
             self._unread.append(Finding("SEC-S2", f"{file}:{st.line}", f"repository not read: {shown}",
                                         "write its address where the check can read it, or have a person accept it in a decision", shown))
             return []
@@ -659,7 +659,7 @@ class Gradle:
             self._applied = []
             for name in self.builds:
                 script = self.script(name)
-                for match in APPLY.finditer(script.mask):
+                for match in [*APPLY.finditer(script.mask), *APPLY_MORE.finditer(script.code)]:
                     line = script.code[match.end():].split("\n")[0]
                     block, quote = _innermost(script, match.start()), re.search(r"[\"']", line)
                     text = next(strings(line[quote.start():]), (0, "${?}"))[1] if quote else f"${{{line.strip(' )}')}}}"
@@ -671,7 +671,7 @@ class Gradle:
                             self._downloaded.append(Finding("SEC-S2", script.where(match.start()), f"the build runs a script from {without_secrets(path)}",
                                                             "commit the script", without_secrets(path)))
                         else:
-                            shown = _short(script.code[match.start():match.end()] + line)
+                            shown = short(script.code[match.start():match.end()] + line)
                             self._unread += [Finding(rule, script.where(match.start()), f"script not read: {shown}",
                                                      "commit the script with a name that ends in .gradle or .gradle.kts, and apply it by its path",
                                                      shown) for rule in ("SEC-S1", "SEC-S2")]

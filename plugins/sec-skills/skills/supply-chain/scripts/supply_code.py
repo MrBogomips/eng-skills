@@ -87,14 +87,12 @@ class _Reader:
         return size
 
     def _comment_end(self, at: int) -> int:
+        if not self.kotlin:                                 # only Kotlin nests its comments
+            end = self.text.find("*/", at + 2)
+            return end + 2 if end >= 0 else self._stop(at, "a comment is not closed")
         depth = 0
         for mark in re.compile(r"/\*|\*/").finditer(self.text, at):
-            if mark.group(0) == "*/":
-                if mark.start() < at + 2:
-                    continue
-                depth -= 1
-            elif depth == 0 or self.kotlin:                 # only Kotlin nests its comments
-                depth += 1
+            depth += 1 if mark.group(0) == "/*" else -1
             if depth == 0:
                 return mark.end()
         return self._stop(at, "a comment is not closed")
@@ -130,7 +128,8 @@ class _Reader:
                 at = self._code(mark.end(), True)
                 templates.append((mark.start(), at))
             elif found == "$`":
-                at = max(self.text.find("`", mark.end()), mark.end()) + 1
+                name = re.compile(r"[^`\n]+`").match(self.text, mark.end())
+                at = name.end() if name else mark.end()
             else:
                 at = mark.end() + 1
         return self._stop(start, "a string is not closed")

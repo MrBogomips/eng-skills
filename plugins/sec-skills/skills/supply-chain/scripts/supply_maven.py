@@ -17,9 +17,13 @@ MOVING = ("RELEASE", "LATEST")
 FIX = "write one exact version, e.g. 1.2.3"
 FILTER = "-Daether.remoteRepositoryFilter.groupId"
 WRAPPER = "maven-wrapper.properties"
-COMMAND = re.compile(r"\bmvnw?\b[^;&|]*(?:\s(?:-s|--settings|-gs|--global-settings)[\s=]|-DremoteRepositories=|-Dmaven\.repo\.remote=)")
-COMMAND_FINDING = ("a command gives Maven repositories or settings that the build files do not declare",
+COMMAND = re.compile(r"\bmvnw?\b[^;&|]*(?:\s(?:-s|--settings|-gs|--global-settings)[\s=]|-DremoteRepositories=|-Dmaven\.repo\.remote="
+                     r"|\s(?:-f|--file)[\s=]*[\"']?(?P<file>[^\s\"'=][^\s\"']*\.(?:xml|pom)\b)(?<!\bpom\.xml))")
+COMMAND_FINDING = ("a command gives Maven repositories, settings or a POM that the build files do not declare",
                    "declare the repository in the POM and the tailoring, or name the settings file in .mvn/maven.config")
+
+
+POM_SHAPE = re.compile(r"<project\b[^>]*maven\.apache\.org/POM|<project\b[^>]*>(?:\s|<!--.*?-->)*<modelVersion>", re.DOTALL)     # whatever its name
 
 
 def _filter_file(name: str) -> bool:
@@ -62,6 +66,7 @@ class Maven:
     def __init__(self, project: Project):
         self.files = project
         self.poms = project.matching(lambda n: n == "pom.xml")
+        self.poms += [n for n in project.matching(lambda n: n.endswith(".xml") and n != "pom.xml") if POM_SHAPE.search(project.text(n))]
         self.extensions = [n for n in project.matching(lambda n: n == "extensions.xml") if n.endswith(".mvn/extensions.xml")]
         self.wrappers = project.matching(lambda n: n == WRAPPER)
         self.configs = [n for n in project.matching(lambda n: n == "maven.config") if n.endswith(".mvn/maven.config")]
@@ -79,10 +84,14 @@ class Maven:
         for config in self.configs:                         # `-f`: the POM the command builds
             words = self.files.text(config).split()
             for word, after in zip(words, [*words[1:], ""]):
-                given = re.fullmatch(r"(?:-f|--file)(?:=(.+))?", word)
-                path = joined(folder_of(folder_of(config)), given.group(1) or after) if given else ""
-                if path not in self.poms and self.files.has(path) and self.files.xml(path).tag == "project":
-                    self.poms.append(path)
+                given = re.fullmatch(r"(?:-f(?!ae$|f$|n$|ail-)|--file)=?(.+)?", word)
+                if not given:
+                    continue
+                named = given.group(1) or after
+                paths = [p for p in (joined(folder_of(folder_of(config)), n) for n in (named, f"{named}/pom.xml")) if self.files.has(p)]
+                self.poms += [p for p in paths if p not in self.poms and self.files.xml(p).tag == "project"]
+                if not paths:
+                    self._not_found(f"{config}:1", named)
         todo = list(self.poms)
         while todo:
             pom = todo.pop()
@@ -98,17 +107,23 @@ class Maven:
             for part in self._parts(pom):
                 for node in part.below("modules", "module"):
                     for name in self._module_names(pom, node):
-                        if "$" in name:
-                            self._unread += [Finding(rule, f"{pom}:{node.line}", f"module not read: {name}", "write the path of the module, "
-                                                     "or give its property a value in the POM", name) for rule in ("SEC-S1", "SEC-S2")]
+                        path = joined(folder_of(pom), name)
+                        if "$" in name or not {path, joined(path, "pom.xml")} & set(self.poms):
+                            self._not_found(f"{pom}:{node.line}", name)
+
+    def _not_found(self, where: str, name: str) -> None:
+        self._unread += [Finding(rule, where, f"module not read: {name}", "write the path of a POM the project holds, or give its property a value in "
+                                 "the POM", name) for rule in ("SEC-S1", "SEC-S2")]
 
     def _module_names(self, pom: str, node: Node) -> list[str]:
         written = re.sub(r"\$\{(?:project\.|pom\.)?basedir\}/?", "", node.text.strip())
         return [n for n in self._expand(written, self._properties(pom)) if n] if "$" in written else [written]
 
-    def _module_paths(self, pom: str) -> list[str]:
-        """The files a POM names as its modules: a file, or the pom.xml of a folder."""
-        names = [joined(folder_of(pom), n) for part in self._parts(pom) for m in part.below("modules", "module")
+    def _module_paths(self, pom: str, always: bool = False) -> list[str]:
+        """The files a POM names as its modules: a file, or the pom.xml of a folder. `always`: not those a profile has to be asked for."""
+        parts = [p for p in self._parts(pom) if not always or p.tag == "project"
+                 or any(a.text.strip() == "true" for a in p.below("activation", "activeByDefault"))]
+        names = [joined(folder_of(pom), n) for part in parts for m in part.below("modules", "module")
                  for n in self._module_names(pom, m) if "$" not in n]
         return [path for n in names for path in (n, joined(n, "pom.xml"))]
 
@@ -116,17 +131,22 @@ class Maven:
         """The POMs Maven builds together with this one: those an aggregator above it, or its parent, reaches through its modules."""
         if self._together is None:
             self._together = {p: {p} for p in self.poms}
-            links = {p: [m for m in self._module_paths(p) if m in self._together] for p in self.poms}
+            always, links = ({p: [m for m in self._module_paths(p, only) if m in self._together] for p in self.poms} for only in (True, False))
             for top in self.poms:
-                reached, todo = {top}, [top]
-                while todo:
-                    more = [m for m in links[todo.pop()] if m not in reached]
-                    reached.update(more)
-                    todo += more
+                surely, reached = self._reached(top, always), self._reached(top, links)
                 for one in reached if len(reached) > 1 else ():
                     if folder_of(top) in folders_up(folder_of(one)) or top in self._parents_by_path(one):
-                        self._together[one] |= reached
+                        self._together[one] |= surely if one in surely else reached     # without its profile, a module is not there
         return self._together[pom]
+
+    @staticmethod
+    def _reached(top: str, links: dict[str, list[str]]) -> set[str]:
+        out, todo = {top}, [top]
+        while todo:
+            more = [m for m in links[todo.pop()] if m not in out]
+            out.update(more)
+            todo += more
+        return out
 
     def _parents_by_path(self, pom: str) -> list[str]:
         out = [pom]

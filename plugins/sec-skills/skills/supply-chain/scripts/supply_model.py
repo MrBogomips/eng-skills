@@ -18,7 +18,7 @@ from typing import Callable, Iterator
 import sec_common as common
 from sec_common import Finding, NotRun
 
-OWN_FOLDER = ".sec-skills/"
+OWN_FOLDER, OWN_SUFFIXES = ".sec-skills/", (".py", ".pyc", ".md", ".seen")
 MACHINE = "(machine-level sources)"
 PINNED_FORMS = ("exact", "plain", "managed")
 FORM_REASONS = {"none": "no version", "property": "version from a property this check cannot resolve ({0})",
@@ -89,7 +89,7 @@ class Project:
 
     def __init__(self, root: Path):
         self.root = root
-        self.names = [n for n in common.project_files(root) if not n.startswith(OWN_FOLDER)]
+        self.names = [n for n in common.project_files(root) if not (n.startswith(OWN_FOLDER) and n.endswith(OWN_SUFFIXES))]
         self._known = set(self.names)
         self.opened: set[str] = set()
         self._parsed: dict = {}
@@ -227,7 +227,7 @@ class Dependency:
 
 
 SECRET = r"(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|signature|sig|credentials?|auth)"
-IN_ADDRESS = re.compile(r"""(\w://)[^\s/"'`|<>]*@""")
+IN_ADDRESS = re.compile(r"""(\w://)[^\s/?#\\"'`|<>]*@""")          # `?`, `#` and `\` end the host: what follows is no user
 IN_QUERY = re.compile(rf"""([?&;][\w.-]*{SECRET}[\w.-]*=)[^&\s"'`|<>#]+""", re.IGNORECASE)
 
 
