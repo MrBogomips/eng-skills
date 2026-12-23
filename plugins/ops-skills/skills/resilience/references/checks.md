@@ -58,8 +58,8 @@ Does not see:
 - whether the time limit is applied. A type of the project with the name of a client, such as an enumeration called
   `DataSource`, counts as one.
 
-Not run when no client is recognised in a C# or Java service and nothing new was found besides what `known` lists, when a folder is missing, or
-when `services`, `dependencies`, a `kind` or a `stack` is missing or not one of the values.
+Not run when no client is recognised in a C# or Java service and nothing new was found besides what `known` lists,
+when a folder is missing, or when `services`, `dependencies`, a `kind` or a `stack` is missing or not one of the values.
 
 ## `data`
 

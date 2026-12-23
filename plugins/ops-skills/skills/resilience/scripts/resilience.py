@@ -248,6 +248,7 @@ def clients_in(file: Path, stack: str) -> list[tuple[str, int]]:
 def clients(service: dict) -> tuple[list[tuple[str, str, str]], list[str]]:
     """(kind, file, file:line) of the first client of each kind in each source file of a service, and notices."""
     found, notices, stack = [], [], service["stack"]
+    listed = {Path(os.path.normpath(p)).as_posix() for p in paths(service.get("also"))}
     for folder in [service["path"], *paths(service.get("also"))]:
         root = Path(os.path.normpath(folder))
         if not root.is_dir():
@@ -258,7 +259,8 @@ def clients(service: dict) -> tuple[list[tuple[str, str, str]], list[str]]:
                 continue
             if is_production(parts, stack):
                 found += [(kind, file.as_posix(), f"{file.as_posix()}:{line}") for kind, line in clients_in(file, stack)]
-            elif stack == "dotnet" and (folder := doubtful(root, parts)) and clients_in(file, stack):
+            elif stack == "dotnet" and (folder := doubtful(root, parts)) and folder not in listed \
+                    and clients_in(file, stack):
                 notices.append(f"service {service['name']}: {folder} taken for test code by its name, and it holds a "
                                "client: if it runs in production, list it in `also`")
     return found, notices

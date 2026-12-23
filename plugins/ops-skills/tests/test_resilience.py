@@ -205,6 +205,8 @@ class DependenciesTest(Project):
         output = self.assert_finds("dependencies")
         self.assertIn("notice: service gate: src/Gate/BloodTests taken for test code", output)
         self.assertNotIn("DeskTests taken", output)
+        self.tailor(services=[{**TAILORING["services"][0], "also": ["./src/Gate/BloodTests"]}])
+        self.assertNotIn("taken for test code", self.assert_finds("dependencies", "OPS-R1 src/Gate/BloodTests/A.cs:mail"))
 
     def test_also_and_paths_written_another_way(self):
         self.write("src/Shared/Mail.cs", "SmtpClient s;")
