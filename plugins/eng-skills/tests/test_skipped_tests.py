@@ -3,6 +3,7 @@
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -48,6 +49,18 @@ class SkippedTestsTest(unittest.TestCase):
             '[Theory(DisplayName = "a", Skip = "x (y). Until 2027-01-31")]': (0, None),
             '[Test, Ignore("price list")]': (1, "no date"),
             '[TestMethod]\n    [Ignore]': (1, "no reason and no date"),
+            '[Test, Ignore("board", Until = "2026-01-31")]': (1, "past its date, 2026-01-31"),
+            '[Test, Ignore("board", Until = "2027-01-31 12:00:00Z")]': (0, None),
+            '[TestCase(1)]\n    [Ignore("board")]': (1, "no date"),
+            '[TestCase(1, Ignore = "board")]': (1, "no date"),
+            '[TestCaseSource(nameof(Cases))]\n    [Ignore("board")]': (1, "no date"),
+            '[SkippableFact(Skip = "board")]': (1, "no date"),
+            '[Property(Skip = "board")]': (1, "no date"),
+            '[Fact(Skip = "Only on Windows", SkipUnless = nameof(IsWindows))]': (0, None),
+            '[Fact(SkipWhen = nameof(NoQueue), Skip = "Needs the queue")]': (0, None),
+            '[Theory]\n    [InlineData(1, Skip = "board")]': (1, "no date"),
+            '[Fact(DisplayName = "a, b", Skip = "x, y. Until 2027-01-31")]': (0, None),
+            '#if DEBUG\n    [Fact(Skip = "board")]\n    #endif': (1, "no date"),
             '[Fact(Skip = @"price ""list"". Until 2027-01-31")]': (0, None),
         }
         for attribute, (status, reason) in cases.items():
@@ -75,6 +88,51 @@ class SkippedTestsTest(unittest.TestCase):
                 self.assertEqual(len(found[1]), 0 if reason is None else 1)
                 if reason:
                     self.assertTrue(found[1][0].startswith(reason), found)
+
+    def test_a_raw_string_does_not_hide_what_follows(self):
+        for opening in ('"""', '$"""', '$$"""', '"' * 5):
+            with self.subTest(opening=opening):
+                quotes = opening.lstrip("$")
+                status, reasons = self.outcome("ATests.cs", f'''class A {{
+    [Fact] public void B() {{ var s = {opening}
+        [Fact(Skip = "")] a " b
+        {quotes}; }}
+    [Fact(Skip = "flaky")] public void C() {{ }}
+    [Fact] public void D() {{ var s = {quotes}x{quotes}; }}
+}}
+''')
+                self.assertEqual((status, len(reasons)), (1, 1), reasons)
+
+    def test_a_java_text_block_does_not_hide_what_follows(self):
+        status, reasons = self.outcome("ATest.java", '''class A {
+    @Test void a() { var s = """
+        x \\""" y
+        """; }
+    @Disabled("flaky") @Test void b() {}
+    @Test void c() { var s = """
+        z"""; }
+}
+''')
+        self.assertEqual((status, len(reasons)), (1, 1), reasons)
+
+    def test_skips_are_found_in_a_file_with_no_test_it_knows(self):
+        self.write("ATests.cs", "class A { [Fact] public void B() { } }")
+        self.write("BTest.java", '@Disabled("flaky")\nclass B extends StoreContract { }')
+        result = self.run_script()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("BTest.java:1: TST-S7 low: no date", result.stdout)
+
+    def test_ignore_of_another_library_is_not_a_skip(self):
+        self.assertEqual(self.outcome("ATests.cs", """class A { [Fact] public void B() { } }
+record R { [Ignore] public int X { get; set; } [JsonIgnore] public int Y { get; set; } }
+""")[0], 0)
+
+    def test_a_large_file_takes_a_moment(self):
+        row = '    [Theory]\n    [InlineData(1, Skip = "x. Until 2027-01-31")]\n    public void B() { Go(new[] { 1 }); }\n'
+        self.write("ATests.cs", "class A {\n" + row * 5000 + "}\n")
+        started = time.monotonic()
+        self.assertEqual(self.run_script().returncode, 0)
+        self.assertLess(time.monotonic() - started, 10)
 
     def test_comments_and_strings_are_not_skips(self):
         status, reasons = self.outcome("ATests.cs", '''class A {
@@ -146,12 +204,16 @@ class SkippedTestsTest(unittest.TestCase):
 
     def test_counts_every_kind_of_test(self):
         self.write("ATests.cs", "class A {\n [Fact, Trait(\"a\", \"b\")] void A() {}\n [Theory]\n [InlineData(1)] void B() {}\n"
-                   " [Trait(\"a\", \"b\"), TestMethod] void C() {}\n [Xunit.Fact] void D() {}\n}")
+                   " [Trait(\"a\", \"b\"), TestMethod] void C() {}\n [Xunit.Fact] void D() {}\n"
+                   " [TestCase(1)]\n [TestCase(2)]\n void E() {}\n}")
         self.write("ATest.java", "class A {\n @Test void a() {}\n @ParameterizedTest void b() {}\n @TestFactory X c() {}\n"
                    " @TestMethodOrder(X.class) class I {}\n}")
-        self.assertIn("| Total | 7 | 0 |", self.run_script("--count").stdout)
+        self.assertIn("| Total | 8 | 0 |", self.run_script("--count").stdout)
 
     def test_a_disabled_class_is_named(self):
+        for kind in ("public class", "private sealed class", "public record"):
+            self.write("BTests.cs", f'[Ignore("board. Until 2027-01-31")]\n[TestFixture]\n{kind} B {{ [Test] public void A() {{ }} }}')
+            self.assertIn("notice: BTests.cs:1: a whole class is skipped", self.run_script("--count").stdout, kind)
         self.write("ATest.java", '@Disabled("board. Until 2027-01-31")\nclass A {\n @Test void a() {}\n @Test void b() {}\n}')
         self.assertIn("notice: ATest.java:1: a whole class is skipped", self.run_script("--count").stdout)
 

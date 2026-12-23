@@ -6,7 +6,7 @@ summary: Designs and optimizes CI/CD pipelines, GitHub Actions first, for faster
 
 **This skill is moving** to `delivery`, in the
 [`ops-skills`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/README.md) plugin. It stays here
-at least until 0.14, and the version that removes it will be announced in the changelog. Install the new one with
+at least through 0.14, and the version that removes it will be announced in the changelog. Install the new one with
 `/plugin install ops-skills@mrbogomips`; its `migrate_tailoring.py` script moves the project's tailoring file.
 
 Designs a new CI/CD pipeline or optimizes an existing one, GitHub Actions first, for pull request feedback

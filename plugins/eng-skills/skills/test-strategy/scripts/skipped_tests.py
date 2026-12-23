@@ -5,8 +5,8 @@
     skipped_tests.py --count [--root DIR]                         tests and skipped tests per file, nothing judged
 
 Reads the attributes that skip a test for good: `Skip = "..."` and `[Ignore]` in C#, `@Disabled` and `@Ignore` in
-Java. The date is written YYYY-MM-DD in the reason and is the last day the skip is good for. A skip under a condition
-(`@DisabledOnOs`, `SkipWhen`) and one decided while the test runs are not read.
+Java. The date is written YYYY-MM-DD in the reason, or in NUnit's `Until`, and is the last day the skip is good for.
+A skip under a condition (`@DisabledOnOs`, `SkipWhen`) and one decided while the test runs are not read.
 
 Exit status: 0 passed, 1 failed, 2 not run. Standard library only, Python 3.9 or later.
 """
@@ -19,25 +19,33 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
-from typing import NamedTuple
+from typing import Iterator, NamedTuple
 
 PASSED, FAILED, NOT_RUN = 0, 1, 2
 CHECK, RULE, SEVERITY = "skipped-tests", "TST-S7", "low"
 BUILD_OUTPUT = {"bin", "obj", "target", "build", "out", "node_modules"}
 
-TEXT = r'"""(?:.|\n)*?"""|\$?@\$?"(?:[^"]|"")*"|\$?"(?:\\.|[^"\\\n])*"'
-TOKEN = re.compile(rf"(?P<comment>//[^\n]*|/\*(?:.|\n)*?\*/)|(?P<text>{TEXT})|'(?:\\.[^'\n]*|[^'\\\n])'")
-TEXTS = re.compile(TEXT)
 DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
-CLASS_NEXT = re.compile(r"\s*(?:(?:\[[^\]]*\]|@\w+(?:\([^)]*\))?|public|internal|abstract|final|sealed|static|partial)\s*)*class\b")
-
-# In the code with its texts blanked. `skip` matches the name; the reason is in what follows.
-LANGUAGES = {
-    ".cs": (re.compile(r"(?<=[\[,\s.])(?:Fact|Theory|Test|TestMethod|DataTestMethod)(?:Attribute)?\s*(?=[\],(])"),
-            re.compile(r"(?<=[(,\s])Skip\s*=(?!=)|(?<=[\[,\s.])Ignore(?:Attribute)?\s*(?=[\],(])")),
-    ".java": (re.compile(r"@(?:[\w.]+\.)?(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b"),
-              re.compile(r"@(?:[\w.]+\.)?(?:Disabled|Ignore)\b")),
+ORDINARY = r'\$?"(?:\\.|[^"\\\n])*"'
+# Comments and texts, tried in this order at each place. A C# directive line, such as #if, is read as a comment.
+TOKENS = {
+    ".cs": re.compile(r"(?P<comment>//[^\n]*|/\*.*?\*/|^[ \t]*\#[^\n]*)"
+                      r'|(?P<text>\$*(?P<raw>"{3,}).*?(?P=raw)|(?:\$@|@\$?)"(?:[^"]|"")*"|' + ORDINARY + r")"
+                      r"|'(?:\\.[^'\n]*|[^'\\\n])'", re.DOTALL | re.MULTILINE),
+    ".java": re.compile(r"(?P<comment>//[^\n]*|/\*.*?\*/)"
+                        r'|(?P<text>"""(?:\\.|[^\\])*?"""|' + ORDINARY + r")"
+                        r"|'(?:\\.[^'\n]*|[^'\\\n])'", re.DOTALL),
 }
+TEST = {
+    ".cs": re.compile(r"\w*(?:Fact|Theory)|Test|TestMethod|DataTestMethod|TestCase|TestCaseSource|Property"),
+    ".java": re.compile(r"Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate"),
+}
+SKIP_NAMES = {".cs": {"Ignore"}, ".java": {"Disabled", "Ignore"}}
+UNDER_A_CONDITION = {"SkipWhen", "SkipUnless"}
+CLASS_NEXT = re.compile(r"\s*(?:(?:public|internal|protected|private|abstract|final|sealed|static|partial)\s+)*"
+                        r"(?:class|record|interface)\b")
+ANNOTATION = re.compile(r"@(?!interface\b)[\w.]+(?=\s*(\(?))")
+ARGUMENT = re.compile(r"\s*(?:(\w+)\s*=(?!=))?")
 
 
 class Skip(NamedTuple):
@@ -52,19 +60,19 @@ class TestFile(NamedTuple):
     skips: list[Skip]
 
 
-def blank(text: str) -> str:
-    """Spaces in place of every character, line breaks kept: offsets and line numbers stay the same."""
-    return re.sub(r"[^\n]", " ", text)
+class Attribute(NamedTuple):
+    start: int
+    name: str
+    arguments: list[tuple[str, int, int]]  # name, or "" when it has none, and where the value is
 
 
-def without(source: str) -> tuple[str, str]:
-    """(source without comments, source without comments and without the content of texts)."""
-    readable = TOKEN.sub(lambda m: blank(m[0]) if m["comment"] else m[0], source)
-    return readable, TOKEN.sub(lambda m: blank(m[0]), source)
+def blank(text: str, filler: str = " ") -> str:
+    """The filler in place of every character, line breaks kept: offsets and line numbers stay the same."""
+    return re.sub(r"[^\n]", filler, text)
 
 
 def closing(code: str, start: int) -> int:
-    """Offset of the bracket that ends the attribute the offset is in."""
+    """Offset of the bracket that closes the one before `start`."""
     depth = 0
     for i in range(start, len(code)):
         if code[i] in "([{":
@@ -76,65 +84,114 @@ def closing(code: str, start: int) -> int:
     return len(code)
 
 
-def reason_at(readable: str, code: str, start: int, named: bool) -> str | None:
-    """The text given as the reason, from the offset after the attribute's name or after `Skip =`."""
-    if named:
-        end = min(closing(code, start), *(i for i in [code.find(",", start)] if i >= 0), len(code))
+def parts(code: str, start: int, end: int) -> list[tuple[int, int]]:
+    """The stretches between the commas that are in no inner bracket."""
+    found, depth, first = [], 0, start
+    for i in range(start, end):
+        if code[i] in "([{":
+            depth += 1
+        elif code[i] in ")]}":
+            depth -= 1
+        elif code[i] == "," and depth == 0:
+            found.append((first, i))
+            first = i + 1
+    return [*found, (first, end)]
+
+
+def arguments(code: str, start: int, end: int) -> list[tuple[str, int, int]]:
+    found = []
+    for first, last in parts(code, start, end):
+        head = ARGUMENT.match(code, first, last)
+        found.append((head[1] or "", head.end(), last))
+    return [] if not code[start:end].strip() and len(found) == 1 else found
+
+
+def groups(code: str, extension: str) -> Iterator[tuple[list[Attribute], int]]:
+    """The attributes written on one declaration, and where they end."""
+    group: list[Attribute] = []
+    end = 0
+    if extension == ".java":
+        for match in ANNOTATION.finditer(code):
+            if match.start() < end:  # inside the arguments of another one
+                continue
+            if group and code[end:match.start()].strip():
+                yield group, end
+                group = []
+            end = match.end()
+            found: list[tuple[str, int, int]] = []
+            if match[1]:
+                opening = match.end(1)
+                end = closing(code, opening) + 1
+                found = arguments(code, opening, end - 1)
+            group.append(Attribute(match.start(), match[0].lstrip("@").rsplit(".", 1)[-1], found))
     else:
-        opening = re.compile(r"\s*\(").match(code, start)
-        if not opening:
-            return ""
-        start, end = opening.end(), closing(code, opening.end())
+        position = code.find("[")
+        before = 0
+        while position >= 0:
+            previous = code[before:position].rstrip()[-1:]
+            starts = previous in ("{", "}", ";") or (not previous and (bool(group) or before == 0))
+            if group and previous:
+                yield group, end
+                group = []
+            before = position + 1
+            if starts:
+                end = closing(code, position + 1) + 1
+                group += [attribute(code, *part) for part in parts(code, position + 1, end - 1)]
+                before = end
+            position = code.find("[", before)
+    if group:
+        yield group, end
+
+
+def attribute(code: str, start: int, end: int) -> Attribute:
+    """One C# attribute of a list."""
+    head = re.compile(r"\s*(?:\w+\s*:(?!:))?\s*([\w.:]*)(?:<[^()]*>)?\s*(\(?)").match(code, start, end)
+    name = re.split(r"[.:]", head[1])[-1].removesuffix("Attribute") if head else ""
+    inner = arguments(code, head.end(), closing(code, head.end())) if head and head[2] else []
+    return Attribute(head.start(1) if head else start, name, inner)
+
+
+def text_of(readable: str, extension: str, start: int, end: int) -> str | None:
+    """The text written there, joined when it is in pieces; None when it is a constant or an expression."""
     argument = readable[start:end]
-    if re.sub(r"\bvalue\s*=|[\s+]", "", TEXTS.sub("", argument)):
-        return None  # a constant or an expression
-    return "".join(text.lstrip("$@").strip('"') for text in TEXTS.findall(argument))
+    texts = [m for m in TOKENS[extension].finditer(argument) if m["text"]]
+    rest = argument
+    for m in reversed(texts):
+        rest = rest[:m.start()] + rest[m.end():]
+    return None if re.sub(r"[\s+]", "", rest) else "".join(m[0].lstrip("$@").strip('"') for m in texts)
 
 
-def attribute_end(code: str, start: int, extension: str) -> int:
-    """Where the attribute and the ones written with it end."""
-    if extension == ".cs":
-        while start < len(code) and code[start] != "]":  # leaves the parentheses, then the brackets
-            start = closing(code, start)
-            if start < len(code) and code[start] == "]":
-                break
-            start += 1
-        return start + 1
-    opening = re.compile(r"\s*\(").match(code, start)
-    return closing(code, opening.end()) + 1 if opening else start
+def reason_of(item: Attribute, on_a_test: bool, readable: str, extension: str) -> tuple[bool, str | None]:
+    """(whether the attribute skips for good, the reason given)."""
+    named = {name: (first, last) for name, first, last in item.arguments if name}
+    if extension == ".cs" and not UNDER_A_CONDITION & named.keys():
+        for name in ("Skip", "Ignore"):
+            if name in named and (name == "Skip" or item.name.startswith("TestCase")):
+                return True, text_of(readable, extension, *named[name])
+    if item.name not in SKIP_NAMES[extension] or not on_a_test:
+        return False, None
+    given = [(first, last) for name, first, last in item.arguments if name in ("", "value")][:1]
+    given += [named["Until"]] if "Until" in named else []
+    texts = [text_of(readable, extension, *place) for place in given]
+    return True, None if None in texts else " ".join(texts)
 
 
 def read(path: Path, name: str) -> TestFile:
-    readable, code = without(path.read_text(encoding="utf-8-sig", errors="replace"))
-    tests, skipped = LANGUAGES[path.suffix]
-    skips = []
-    for match in skipped.finditer(code):
-        if path.suffix == ".cs" and not in_attribute(code, match.start()):
-            continue
-        named = match[0].endswith("=")
-        end = attribute_end(code, match.end(), path.suffix)
-        skips.append(Skip(code.count("\n", 0, match.start()) + 1, reason_at(readable, code, match.end(), named),
-                          not named and bool(CLASS_NEXT.match(code, end))))
-    count = sum(1 for m in tests.finditer(code) if path.suffix == ".java" or in_attribute(code, m.start()))
-    return TestFile(name, count, skips if count else [])
-
-
-def in_attribute(code: str, start: int) -> bool:
-    """Whether the C# name at the offset is written in an attribute list that starts a line or follows another one."""
-    depth = 0
-    for i in range(start - 1, -1, -1):
-        if code[i] in ")]}":
-            depth += 1
-        elif code[i] in "([{":
-            if depth == 0:
-                if code[i] == "(":  # an argument: the attribute's own name comes before
-                    name = re.search(r"[\w.]+\s*$", code[:i])
-                    return bool(name) and code[start:start + 4] == "Skip" and in_attribute(code, name.start())
-                return code[i] == "[" and bool(re.search(r"(?:^|[\n;{}\]])[ \t]*$", code[:i]))
-            depth -= 1
-        elif code[i] == ";":
-            return False
-    return False
+    source = path.read_text(encoding="utf-8-sig", errors="replace")
+    extension = path.suffix
+    readable = TOKENS[extension].sub(lambda m: blank(m[0]) if m["comment"] else m[0], source)
+    code = TOKENS[extension].sub(lambda m: blank(m[0], " " if m["comment"] else '"'), source)
+    tests, skips, line, counted = 0, [], 1, 0
+    for group, end in groups(code, extension):
+        is_test = any(TEST[extension].fullmatch(item.name) for item in group)
+        on_class = bool(CLASS_NEXT.match(code, end))
+        tests += is_test
+        for item in group:
+            skipped, reason = reason_of(item, is_test or on_class or extension == ".java", readable, extension)
+            if skipped:
+                line, counted = line + code.count("\n", counted, item.start), item.start
+                skips.append(Skip(line, reason, on_class and item.name in SKIP_NAMES[extension]))
+    return TestFile(name, tests, skips)
 
 
 def problem(reason: str, today: date) -> str | None:
@@ -158,9 +215,9 @@ def collect(root: Path) -> list[TestFile]:
         folders[:] = sorted(f for f in folders if f not in BUILD_OUTPUT and not f.startswith("."))
         for name in sorted(names):
             path = Path(folder) / name
-            if path.suffix in LANGUAGES:
+            if path.suffix in TOKENS:
                 files.append(read(path, path.relative_to(root).as_posix()))
-    return sorted(f for f in files if f.tests)
+    return sorted(f for f in files if f.tests or f.skips)
 
 
 def notices(files: list[TestFile]) -> list[str]:
@@ -183,7 +240,7 @@ def block(findings: list[str], not_run: str = "") -> str:
 
 
 def show_count(files: list[TestFile]) -> None:
-    print("| File | Tests | Skipped |\n|---|---|---|")
+    print("| File | Tests | Skips |\n|---|---|---|")
     for file in files:
         print(f"| {file.path} | {file.tests} | {len(file.skips)} |")
     print(f"| Total | {sum(f.tests for f in files)} | {sum(len(f.skips) for f in files)} |\n")
@@ -213,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     found = [(f"{file.path}:{skip.line}", wrong) for file in files for skip in file.skips if skip.reason is not None
              for wrong in [problem(skip.reason, args.today or date.today())] if wrong]
     print(f"{CHECK}: {'failed' if found else 'passed'}, {sum(f.tests for f in files)} tests, "
-          f"{sum(len(f.skips) for f in files)} skipped")
+          f"{sum(len(f.skips) for f in files)} skips")
     for where, wrong in found:
         print(f"{where}: {RULE} {SEVERITY}: {wrong}")
     for line in notices(files):

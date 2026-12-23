@@ -1,11 +1,11 @@
 ---
-summary: Keeps on record how a project tests - levels, what stays real, what is replaced, test data, skipped tests - writes and reviews tests against that record, and fails when a skipped test has no reason or is past its date.
+summary: Keeps on record how a project tests, writes and reviews tests against that record, and flags skipped tests with no reason, no date or a past one.
 ---
 
 # test-strategy
 
 Settles how a project tests and keeps the answer in one file with fixed keys. New tests follow it, an independent
-reviewer judges against it, and a small check stops skipped tests from staying for ever.
+reviewer judges against it, and a small check flags skipped tests with no reason, no date or a past date.
 
 ## Why
 
@@ -21,7 +21,7 @@ be compared.
 - **Context:** the tests use an in-memory database, three are switched off, and nobody remembers why.
 - **Action:** ask to decide how the system is tested.
 - **Result:** the choices in a file, a short guide that says which test to write for which change, and each skipped test
-  enabled, deleted or dated.
+  enabled or dated. Existing tests may change; none is deleted without asking you.
 
 ### Write the tests of a change
 
@@ -34,13 +34,8 @@ be compared.
 
 - **Context:** the tests pass, and you want to know whether they prove anything.
 - **Action:** ask to review them before the merge.
-- **Result:** a report by a separate agent, which also breaks a copy of the code to see whether a test notices.
-
-### See what the tests replace
-
-- **Context:** a project is inherited.
-- **Action:** ask which tests there are and what they mock.
-- **Result:** a report in a fixed shape, with counts and `path:line`, that judges nothing.
+- **Result:** a report by a separate agent, which also breaks a copy of the code, when the
+  project's tools are available, to see whether a test notices.
 
 ## Usage
 
@@ -55,33 +50,36 @@ What do our tests replace with mocks?
 
 ## Inputs and outputs
 
-- **Tailoring file**: `.eng-skills/test-strategy.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. Its
-  keys hold the shape and the levels, what a unit is, what is real and what is replaced, isolation, clock, end-to-end
-  flows, test data, tools. Property-based testing and mutation testing are variants: on for the places you name, or
-  `none`. Values nobody confirmed yet are listed in `proposed`.
-- **Guide**: one document for people, the project's own when there is one.
-- **[Check](references/checks.md)** `skipped-tests`, a script copied into the project. It fails when a skipped test has
-  no reason, no date, or a date in the past. Exit 0 passed, 1 failed, 2 not run.
+- **Tailoring file**: `.eng-skills/test-strategy.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives: levels,
+  what a unit is, what is real and what is replaced, isolation, clock, end-to-end flows, test data, tools.
+  Property-based and mutation testing are on for the places you name, or `none`. Values nobody confirmed yet are listed
+  in `proposed`. Written when you settle the strategy or have tests written, never by a review.
+- **Guide**: one document for people, the project's own when there is one, and one line in `AGENTS.md` or `CLAUDE.md`
+  that sends to it.
+- **[Check](references/checks.md)** `skipped-tests`, a script copied to `.eng-skills/test-strategy/skipped_tests.py`. It
+  fails when a skipped test has no reason, no date, or a past one. The date goes in the reason, `YYYY-MM-DD`, the last
+  good day: `[Fact(Skip = "The scanner is being repaired. Until 2027-03-31")]`. Exit 0 passed, 1 failed, 2 not run.
 - **Review**: findings with [rules](references/rules.md) `TST-S1` to `TST-S9`, `TST-D1` and `TST-D2`, fixed severities,
-  and a closing block a script can read. It writes nothing in the project.
-- **Survey**: a report in a fixed shape, with no findings.
+  and a closing block a script can read; a defect of the code has no rule. It writes nothing in the project.
+- **Survey**: tests by level, skipped tests and what is replaced, with counts and `path:line`, and no findings.
 - **Decisions**: offered to the project's register; without one they stay in the tailoring file.
+
+## Requirements
+
+- A model of Sonnet class or above.
+- Python 3.9 or later, standard library only.
+- To run the tests: the project's toolchain, and Docker when its tests start containers.
+
+## Limitations
+
+- The check reads C# and Java. In a project with neither it exits 2, so the skill does not add it there.
+- A reason written as a constant is reported as a notice, not checked. A skipped class counts as one skip.
+- It does not see skips under a condition, or decided while the test runs.
+- It does not measure coverage and does not look into why one test fails.
+- Architecture tests belong to [`ddd-architect`](../ddd-architect/README.md) and
+  [`clean-architecture`](../clean-architecture/README.md); tests of the user interface are out of scope.
 
 ## Agents
 
 - `test-reviewer`: reviews tests in its own context. It runs and breaks only a copy of the project, in a temporary
   folder.
-
-## Requirements
-
-- A model of Sonnet class or above.
-- Python 3.9 or later for the check, standard library only.
-- To run the tests: the project's toolchain, and Docker when its tests start containers.
-
-## Limitations
-
-- The check reads C# and Java. Tests in other languages are written and reviewed, and their skips are not checked.
-- It does not see skips under a condition, or decided while the test runs.
-- It does not measure coverage, and does not install a mutation testing tool unless you ask for one.
-- Architecture tests belong to [`ddd-architect`](../ddd-architect/README.md) and
-  [`clean-architecture`](../clean-architecture/README.md); tests of the user interface are out of scope.

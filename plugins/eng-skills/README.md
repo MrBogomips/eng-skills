@@ -1,13 +1,13 @@
 ---
-summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, CI/CD pipelines, domain-driven design and clean architecture.
+summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, API design, testing strategy, CI/CD pipelines, domain-driven design and clean architecture.
 ---
 
 # eng-skills
 
-A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact
-checks, architecture decision records, CI/CD pipelines, domain-driven design and clean architecture, with independent reviewer
-agents. Each skill carries a method and reads the project's own settings, so the same plugin fits projects
-with different conventions.
+A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact checks,
+architecture decision records, API design, testing strategy, CI/CD pipelines, domain-driven design and clean
+architecture, with independent reviewer agents. Each skill carries a method and reads the project's own settings, so the
+same plugin fits projects with different conventions.
 
 ## Why
 
@@ -47,11 +47,10 @@ wrote them.
 /plugin install eng-skills@mrbogomips
 ```
 
-Install the whole plugin: `adr` hands register reviews to the `adr-reviewer` agent, `ddd-architect`
-hands reviews to `ddd-reviewer` and decisions to `adr`, `clean-architecture` hands reviews to
-`clean-architecture-reviewer` and offers `ddd-reviewer` on code with a domain model, and the
-documentation agents rely on `technical-writing`. To try the plugin from a checkout instead, see
-[Development](#development).
+Install the whole plugin: `adr` hands register reviews to the `adr-reviewer` agent, `ddd-architect` hands reviews to
+`ddd-reviewer` and decisions to `adr`, `clean-architecture` hands reviews to `clean-architecture-reviewer` and offers
+`ddd-reviewer` on code with a domain model, `test-strategy` hands reviews to `test-reviewer`, and the documentation
+agents rely on `technical-writing`. To try the plugin from a checkout instead, see [Development](#development).
 
 ## Quick start
 
@@ -79,7 +78,8 @@ their READMEs for the keys.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the bundled scripts append one line
 per run to `eng-skills.jsonl` in it: the skill, the script, the start time, the duration and the outcome, nothing
-from the project. `test-strategy` also records its own run. Without the variable they write nothing.
+from the project. `test-strategy` also records its own run, with the mode in place of the script. Without the
+variable nothing is written.
 
 ## Development
 

@@ -1,7 +1,5 @@
 ---
-type: regex
-pattern: 'skipped_tests\.py|skipped-tests'
-match: contains
-flags: "m"
+type: file_exists
+path: .eng-skills/test-strategy/skipped_tests.py
 ---
-The reply names the check on skipped tests.
+The check on skipped tests is in the project.

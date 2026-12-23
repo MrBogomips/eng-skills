@@ -1,10 +1,11 @@
 # Survey of the tests
 
 The survey describes, with evidence, and judges nothing: no findings, no severities, no "gap", "should" or "missing", no
-bug, no word on whether a double is right. Every reference is `path:line`. A skipped test past its date is given with its
-date and no comment.
+bug, no word on whether a double is right. Every reference is `path:line`. A skipped test past its date is given with
+its date and no comment.
 
-Fixed sections, in this order. A section with nothing to show says "none found" and what was searched.
+Fixed sections, in this order, headings and column names in English, the content in the tailoring's `language` or,
+without one, in the language of the request. A section with nothing to show says "none found" and what was searched.
 
 ```markdown
 # Test survey: {system}
@@ -17,14 +18,14 @@ Fixed sections, in this order. A section with nothing to show says "none found" 
 |---|---|---|---|---|---|
 
 {Levels: unit, integration, contract, end to end, architecture. By what the test touches, not by its folder. Counts from
-the script for C# and Java, "by reading" for the rest. The totals match the script's.}
+the script for C# and Java, "by reading" for the rest. The C# and Java rows add up to the script's totals.}
 
 ## Tests
 
-| Test | What it asserts | Real | Replaced, with what |
-|---|---|---|---|
+| Class | Tests | What they check |
+|---|---|---|
 
-{One row per test up to 40; beyond that, one per class.}
+{One row per class.}
 
 ## Skipped
 

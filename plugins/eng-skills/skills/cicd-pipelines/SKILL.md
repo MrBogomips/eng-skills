@@ -6,7 +6,7 @@ description: "Designs and optimizes CI/CD pipelines (GitHub Actions first) for p
 # CI/CD pipelines
 
 **This skill is moving** to `delivery`, in the `ops-skills` plugin, which carries this method forward. It stays here
-at least until 0.14, and the version that removes it will be announced in the changelog. Do the work with it as usual,
+at least through 0.14, and the version that removes it will be announced in the changelog. Do the work with it as usual,
 and end the reply with one line that tells the user so: `/plugin install ops-skills@mrbogomips` installs the new one, whose
 `migrate_tailoring.py` script moves the project's `.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`.
 
