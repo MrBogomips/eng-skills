@@ -54,7 +54,7 @@ Members can hold six loans now, not five. Correct the rule.
 - **Tailoring file**: `.eng-skills/domain-kb-write.md`, created on first use: the folder, the contexts, where one word can mean two
   things, who confirms what the domain says, the language.
 - **One line in `AGENTS.md`** (or `CLAUDE.md`), when a base is started: where it is, and that a change to a rule changes
-  its entry in the same pull request.
+  its entry in the same pull request. A project with neither file gets one.
 - **Reply**: the entries touched, what the code does differently, what was left out, what a person has to confirm.
 
 ## Requirements

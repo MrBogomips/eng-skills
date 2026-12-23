@@ -68,3 +68,25 @@ the newer note, with 72 and 24 hours, goes unmentioned; an existing contradictio
 
 R3 has no failure: the skill has nothing on changing the code, and its description does not claim it. For R2 it holds the
 report: entries that agree, coverage, the line of each entry.
+
+## domain-kb-write with the skill (2026-12-23, sonnet, judged by sonnet)
+
+The first series let the agent use the shell, and it wrote the files with it: the graders on `Write` saw nothing, so its
+scores (0.69 against 0.56, and 0.71 against 0.57) say little. The files of those eight runs were read by a script:
+
+| What the files show | With | Without |
+|---|---|---|
+| W1: `refund.md` says only what holds today | 3/3 | 0/3, history and state of the code in it |
+| W1: the vote is a `business-choice`, with reason and rejected option | 3/3 | 0/3, inside the rule |
+| W1: biscuit and glaze apart; no person, no queue note | 3/3 | 3/3 |
+| W1: `filierai-hub check domain-kb` | passed 3/3 | passed 3/3 |
+| W2: form of the base | 14 entries, passed | three pages without a type, failed |
+| W2: technical facts | none | in two pages of three |
+
+The two cases then lost the shell, for both arms, so that every write is seen:
+
+| Case | Runs per arm | With | Without |
+|---|---|---|---|
+| `kw-w1-notes` | 1 | 1.00 | 0.69 |
+| `kw-w2-start` | 1 | 1.00 | 0.71 |
+| `kw-t-*`, eight cases | 1, with only | 8 of 8 | not run |
