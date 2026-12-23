@@ -28,9 +28,16 @@ before it freezes them.
 - The key `prototype_dir` belongs to `.ui-skills/ui-prototype.md`, and new projects keep prototypes in `prototypes/`. Set
   in `.ui-skills/ui-feature.md`, it still works. Never set it in both: every check then reports "not run". `ui-prototype`
   and `ui-setup` move it for you.
+- `coverage` asks for a state for every error code the API contract lists (UI-C8), once `api_error_schema` in
+  `.ui-skills/ui-setup.md` names the schema that lists them. Freeze the codes of existing screens in the same way.
 
 ### Added
 
+- `references` check and rule UI-D12: the code recorded for a pattern exists, and its commit is in the history of the base
+  branch. A file changed since that commit is a recommendation, not a failure. `ui-feature` now records the screen that
+  realizes a pattern, as `ui-kit` does for components, and both skills read the recorded code before they write.
+- `ui-check.mjs token-list` prints the semantic tokens, the only ones a style may use.
+- `toolchain` notes a Storybook version outside the range the plugin is proved with, 11.0.2 to 11.1.0.
 - `ui-prototype` skill: one throwaway page in greys for one open question about a new flow, with a record of what to
   watch, who decides and when it ends. From step 2 of the setup, `ui-feature` moves the outcome into the
   state matrix and deletes the prototype.
@@ -56,7 +63,7 @@ before it freezes them.
 - `ui-check` no longer installs the checks: `ui-setup` does.
 - A component the baseline froze can get its contract with no proposal.
 - `kit_class_prefix` may be empty, and then no selector counts as a kit style.
-- `ui-reviewer` finds the rule catalogs in the plugin, reviews changes to the levels and to their workflow, and asks for
+- `ui-reviewer` runs on a Sonnet model with high effort. It finds the rule catalogs in the plugin, reviews changes to the levels and to their workflow, and asks for
   changes when a high or medium finding is open.
 
 ## 0.2.1
