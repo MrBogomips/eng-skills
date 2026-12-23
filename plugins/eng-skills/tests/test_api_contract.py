@@ -295,10 +295,10 @@ class MessagesTest(unittest.TestCase):
         git(self.root, "add", ".")
         git(self.root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "c")
 
-    def check(self):
+    def check(self, *args):
         out = io.StringIO()
         with redirect_stdout(out):
-            code = api_contract.main(["--root", str(self.root), "messages"])
+            code = api_contract.main(["--root", str(self.root), *args, "messages"])
         return code, out.getvalue()
 
     def test_a_new_example_beside_the_old_one_passes_without_an_http_contract(self):
@@ -329,6 +329,8 @@ class MessagesTest(unittest.TestCase):
         self.assertEqual(self.check()[0], 1)
 
     def test_an_example_added_on_main_after_the_branch_is_not_missing(self):
+        self.write("note.txt", "x")
+        self.commit()
         self.commit_on_main("contract/messages/loan.closed.v1.json")
         self.assertEqual(self.check()[0], 0, self.check()[1])
 
@@ -337,6 +339,57 @@ class MessagesTest(unittest.TestCase):
         self.write(rel, "{}")
         self.commit()
         git(self.root, "switch", "-q", "topic")
+
+    def test_a_changed_type_fails(self):
+        for before, after in (('{"n": 3}', '{"n": 3.0}'), ('{"n": 1}', '{"n": true}')):
+            with self.subTest(after=after):
+                git(self.root, "switch", "-q", "main")
+                self.write(self.OLD, before)
+                self.commit()
+                git(self.root, "switch", "-qC", "topic")
+                self.write(self.OLD, after)
+                self.assertEqual(self.check()[0], 1)
+
+    def test_moving_the_folder_hides_nothing(self):
+        text = (self.root / self.OLD).read_text(encoding="utf-8")
+        (self.root / self.OLD).unlink()
+        self.write(".eng-skills/api-design.md", "---\nmessages_path: ./messages/\nbase_ref: main\n---\n")
+        self.write("messages/loan.due.v1.json", text)
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+        self.write("messages/loan.due.v1.json", "{}")
+        self.assertEqual(self.check()[0], 1)
+
+    def test_on_the_integration_branch_it_needs_the_commit_before(self):
+        before = subprocess.run(["git", "rev-parse", "main"], cwd=self.root, capture_output=True, text=True).stdout
+        git(self.root, "switch", "-q", "main")
+        self.write(self.OLD, "{}")
+        self.commit()
+        self.assertEqual(self.check()[0], 2)
+        self.assertEqual(self.check("--base", before.strip())[0], 1)
+
+    def test_a_new_example_that_is_not_json_fails(self):
+        self.write("contract/messages/loan.due.v2.json", "{loanId: a}")
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("rule: API-M1", out)
+
+    def test_not_utf8_is_not_run(self):
+        (self.root / self.OLD).write_bytes(b'{"a": "\xe8"}')
+        self.assertEqual(self.check()[0], 2)
+
+    def test_the_last_example_can_be_retired(self):
+        (self.root / self.OLD).unlink()
+        self.tailoring("messages_retired: [loan.due.v1.json]\n")
+        self.commit()
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+        git(self.root, "branch", "-qf", "main")
+        self.write("contract/other.txt", "x")
+        self.tailoring("messages_retired: [loan.due.v1.json]  # all gone\n")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_config_reads_a_tailoring_with_messages_only(self):
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(api_contract.main(["--root", str(self.root), "config"]), 0)
 
     def test_not_run(self):
         for text in ("---\nbase_ref: main\n---\n", "---\nmessages_path: m\n---\n",
@@ -351,6 +404,7 @@ class MessagesTest(unittest.TestCase):
         git(self.root, "rm", "-q", self.OLD)
         self.commit()
         git(self.root, "branch", "-qf", "main")
+        self.tailoring("language: en\n")
         self.assertEqual(self.check()[0], 1)
 
 

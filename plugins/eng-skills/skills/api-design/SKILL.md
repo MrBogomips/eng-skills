@@ -36,12 +36,12 @@ checks change, and for API reviews."
 
 The tailoring chooses variants; it never waives a rule. A waiver is a decision, so it lives in an ADR.
 
-The checks are sized to the change (API-C5, EFF-1): a pull request runs them when its diff can change the contract,
-and the integration branch runs them on every push, so a selection that misses a path is caught there. The drift
-and compatibility checks are scripts, not model work (EFF-4).
+The checks are sized to the change (API-C5, EFF-1): a pull request runs them when its diff can change the contract, and
+the integration branch runs them on every push, so a selection that misses a path is caught there. The checks are
+scripts, not model work (EFF-4).
 
 `contract_source: file` (a hand-written contract the code is checked against) is not supported by this version:
-say so, apply the rules by reading, and run no check.
+say so, apply the rules by reading, and run none of the three checks of the HTTP contract.
 
 ## 2. Read the rules and the project's decisions
 
@@ -54,6 +54,15 @@ reads them in its own context.
 
 ## 3. Set up the contract
 
+Do the part the request is about: the HTTP contract, the messages, or both. Either way the project runs its own copy of
+[scripts/api_contract.py](scripts/api_contract.py), in an `api-design/` folder next to the tailoring file (by default
+`.eng-skills/api-design/api_contract.py`): add it, or replace an older one. The CI steps are those of
+[contract-checks-ci](references/patterns/contract-checks-ci.md), for the parts the project has; when the tailoring is
+not at its default path, every command gets `--config <its path>`. Show the CI and `AGENTS.md` changes as diffs; apply
+them on the user's yes, or at once when the user asked for them.
+
+### The HTTP contract
+
 When the project has no committed contract, or no checks:
 
 1. Make the build write the contract to `contract_path`, as
@@ -62,18 +71,13 @@ When the project has no committed contract, or no checks:
 2. List the error bodies outside the one format ([error-format](references/patterns/error-format.md)), with
    `path:line`. Moving them changes what existing clients receive: propose the migration, under the
    `version_policy`, or a waiver as a proposed ADR, and apply it on the user's yes.
-3. Copy [scripts/api_contract.py](scripts/api_contract.py) into an `api-design/` folder next to the tailoring
-   file (by default `.eng-skills/api-design/api_contract.py`) and wire the three checks into CI as
-   [contract-checks-ci](references/patterns/contract-checks-ci.md) shows; when the tailoring is not at its
-   default path, every command gets `--config <its path>`.
+3. Wire `drift`, `compat` and `errors` into CI.
 4. Run the tailoring's `generate` command twice and compare: the two files must be equal, or the drift check will fail
    on every pull request. Then run the three checks from the project root. Fix what fails and run them again; a check
    that does not run is fixed too, or its reason is reported to the user.
 5. Propose the project's references, one file per adopted pattern in `pattern_refs`, from
    [assets/pattern-reference.md](assets/pattern-reference.md): `pattern`, `rules`, `reference` (`path:line`),
    `commit`, `variant`.
-
-Show the CI and `AGENTS.md` changes as diffs; apply them on the user's yes.
 
 When a frontend calls the API, settle `client_types`: where its types come from. `generated-from-schema` generates them
 from `contract_path`, and the build of the frontend fails when they are out of date.
@@ -87,28 +91,31 @@ already in the queue break.
 1. Write one example for each message in `messages_path`, named `<message>.v1.json`, with invented values, from what the
    code sends today. When the two sides disagree, say so first, and take the form that the reader in production accepts;
    when the repository does not show it, ask, or choose and say so.
-2. The publisher has a test that produces the newest example from its real code. Every reader has one that reads all of
-   them: it ignores the fields it does not know and refuses a message without one it needs. A reader in another
-   repository gets the folder, and the reply says so.
+2. The publisher has a test that produces, from its real code, the example of the form it sends today, named in the
+   test. Every reader has one that reads all the examples: it ignores the fields it does not know and refuses a message
+   without one it needs. A reader in another repository gets the folder, and the reply says so.
 3. A changed message is a new example, `<message>.v2.json`, beside the old one, which is never edited. Readers accept
-   both before the publisher sends the new one.
+   both first. The publisher sends the new form, and its test names the new example, once those readers are released: in
+   a later change when the two sides are released apart. The reply gives that order.
 4. An old example goes, with its name in `messages_retired`, once no release in use sends it and no queue, retry or dead
-   letters included, can still hold it.
-5. Wire `api_contract.py messages` into CI, from the project's copy of the script. A project with no HTTP contract keeps
-   in its tailoring only `messages_path`, `base_ref`, `adr_dir` and `language`.
+   letters included, can still hold it. The change that adds the new form writes, in the notes of the tailoring, who
+   removes the old one and by which date.
+5. Wire `messages` into CI, with the full history. A project with no HTTP contract keeps in its tailoring only
+   `messages_path`, `messages_retired`, `base_ref`, `adr_dir` and `language`.
 
 ## 4. Review
 
-Run the three checks, and `messages` when `messages_path` is set, when the project has its copy of the script, or this
-skill's copy with `--root` when it does not, with `--restore` on `drift`: it rebuilds the contract file and puts it back
-as it was, so `compat` and `error-format` read the committed contract and the review leaves the tree as it found it.
-Keep each output and exit status. Then hand the review to the `api-reviewer` agent with: the commit (`git rev-parse
---short HEAD`) and today's date, the scope (paths; for a branch, also the output of `git diff <base_ref>...HEAD` on the
-API code and the contract, since the agent cannot run git), the tailoring file's path, the ADR folder, the check outputs
-and the absolute path of this skill's folder. Do not add your own assessment: the agent's value is a reading that is not
-anchored on yours. Give the user its report as it is, in the reply (a file, if the user wants one, comes in addition),
-headings, table and closing block included, without translating them. Your own remarks, if any, go after it, below a
-horizontal rule.
+Run the checks of the parts the project has, `drift`, `compat` and `errors` for the HTTP contract and `messages` for the
+messages, when the project has its copy of the script, or this skill's copy with `--root` when it does not, with
+`--restore` on `drift`: it rebuilds the contract file and puts it back as it was, so `compat` and `error-format` read
+the committed contract and the review leaves the tree as it found it. Keep each output and exit status. Then hand the
+review to the `api-reviewer` agent with: the commit (`git rev-parse --short HEAD`) and today's date, the scope (paths;
+for a branch, also the output of `git diff <base_ref>...HEAD` on the API code, the contract, the tailoring, the examples
+of the messages and the code and tests that send or read them, since the agent cannot run git), the tailoring file's
+path, the ADR folder, the check outputs and the absolute path of this skill's folder. Do not add your own assessment:
+the agent's value is a reading that is not anchored on yours. Give the user its report as it is, in the reply (a file,
+if the user wants one, comes in addition), headings, table and closing block included, without translating them. Your
+own remarks, if any, go after it, below a horizontal rule.
 
 ## 5. Survey
 

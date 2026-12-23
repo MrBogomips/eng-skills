@@ -18,7 +18,8 @@ version_policy: info-version
 error_media_type: application/problem+json
 error_schema: ProblemDetails
 error_code_field: code
-# Where a frontend's types come from: generated-from-schema, shared-types-package or hand-written.
+# Where a frontend's types come from: generated-from-schema, shared-types-package or hand-written. Without
+# a frontend, take the key away.
 client_types: generated-from-schema
 # Messages sent to a broker: the folder of their examples, one JSON file for each form of each message, and the examples
 # no longer in use, on one line. Without messages, take both keys away.

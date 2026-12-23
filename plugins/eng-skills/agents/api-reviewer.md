@@ -41,10 +41,10 @@ never write.
    them, what reads them, the settings of both serializers and their tests; rules on a part the service does not have,
    HTTP or messages, do not apply. On a large scope read the endpoint definitions in full, sample the handlers, and
    record both under Coverage.
-4. **Survey mode.** Fill the survey shape: one row per operation the code exposes, whether or not the contract
-   has it; every way the code builds an error body, with a count and its places; what is not present. Facts with
-   `path:line` only: no findings, no severities, no advice; the one proposal is the Proposed tailoring section.
-   Then stop.
+4. **Survey mode.** Fill the survey shape: one row per operation the code exposes, whether or not the contract has it;
+   one row per message the code sends; every way the code builds an error body, with a count and its places; what is not
+   present. Facts with `path:line` only: no findings, no severities, no advice; the one proposal is the Proposed
+   tailoring section. Then stop.
 5. **Review mode.** Apply every rule of the catalogue across the scope. A defect that repeats is one finding
    listing its places. For rules a check answers, take the check's findings as they are (`source: check`) and
    add only what the check cannot see, such as a body the code builds outside the format the contract declares.
@@ -69,7 +69,7 @@ tailoring's language, or the language of the request.
 
 - every endpoint definition of the scope was read, or is listed under Coverage as sampled or not read, with the
   reason;
-- every rule of the catalogue was applied (review) or every operation has a row (survey);
+- every rule of the catalogue was applied (review) or every operation and message has a row (survey);
 - every finding has a rule ID or `—`, a `path:line`, a quote, a Mentoring entry and a line in the YAML block;
-- every check is under Checks as passed, failed or not run;
+- every check is under Checks as passed, failed, not run or not applicable;
 - a survey holds no severity and no finding.

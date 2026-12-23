@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import shutil
 import subprocess
@@ -161,8 +162,10 @@ def run_migrate(config: Path, block: str) -> int:
     return 0
 
 
-def parse_config(text: str, required: tuple[str, ...] = REQUIRED) -> dict:
+def parse_config(text: str, command: str = "") -> dict:
     cfg = read_tailoring(text, CONFIG_BLOCK)
+    messages_only = command == "config" and cfg.get("messages_path") and not cfg.get("contract_path")
+    required = MESSAGE_KEYS if command == "messages" or messages_only else REQUIRED
     missing = [k for k in required if not cfg.get(k)]
     if missing:
         raise ConfigError(f"missing keys: {', '.join(missing)}")
@@ -333,48 +336,83 @@ def _git(root: Path, *args: str) -> str | None:
     return run.stdout if run.returncode == 0 else None
 
 
-def _same_message(before: str, after: str) -> bool:
-    try:
-        return json.loads(before) == json.loads(after)
-    except json.JSONDecodeError:
-        return before == after
+def _form(text: str) -> str:
+    """The message whatever its layout and key order; 1, 1.0 and true stay different. ValueError when not JSON."""
+    return json.dumps(json.loads(text), sort_keys=True)
 
 
-def messages(root: Path, cfg: dict) -> int:
-    """Every example the branch started from is still there, with the same content, or retired and gone."""
-    check, folder = "message-contract", cfg["messages_path"].strip("/")
+def _folder(cfg: dict) -> str:
+    return posixpath.normpath(cfg["messages_path"])
+
+
+def _fork(root: Path, cfg: dict, config: str) -> str:
+    """The commit the branch started from. NotRun when there is none, or nothing to compare with it."""
     if shutil.which("git") is None:
-        return not_run(check, "git not found on PATH")
+        raise NotRun("git not found on PATH")
+    head = (_git(root, "rev-parse", "HEAD") or "").strip()
     fork = (_git(root, "merge-base", "HEAD", cfg["base_ref"]) or "").strip()
     if not fork:
-        return not_run(check, f"no common commit with {cfg['base_ref']!r}: fetch it first (in CI, fetch-depth: 0)")
+        raise NotRun(f"no common commit with {cfg['base_ref']!r}: fetch it first (in CI, fetch-depth: 0)")
+    if fork == head and not _git(root, "status", "--porcelain", "--", _folder(cfg), config):
+        raise NotRun(f"HEAD is already in {cfg['base_ref']}: on a push, pass --base with the commit before it")
+    return fork
+
+
+def _published(root: Path, cfg: dict, config: str, fork: str) -> dict[str, str]:
+    """Examples at the fork commit, by name inside the folder the tailoring gave then."""
+    folder, before = _folder(cfg), _git(root, "show", f"{fork}:./{config}")
+    if before and split_front_matter(before)[0] is not None:
+        folder = posixpath.normpath(read_tailoring(before, CONFIG_BLOCK).get("messages_path") or folder)
     listed = _git(root, "ls-tree", "-r", "-z", "--name-only", fork, "--", f"{folder}/")
     if listed is None:
-        return not_run(check, f"git could not list {folder} at {fork[:9]}")
-    published = [name for name in listed.split("\0") if name.endswith(".json")]
-    if not published and not list((root / folder).rglob("*.json")):
-        print(f"FAILED {check}: no example of a message in {folder}")
-        print_block([("high", "API-M1", f"{folder}:1")], [])
-        return FAILED
-    retired = {name.strip().strip("'\"") for name in cfg.get("messages_retired", "").strip("[]").split(",")}
+        raise NotRun(f"git could not list {folder} at {fork[:9]}")
+    found = {}
+    for rel in listed.split("\0"):
+        if rel.endswith(".json"):
+            text = _git(root, "show", f"{fork}:./{rel}")
+            if text is None:
+                raise NotRun(f"git could not read {rel} at {fork[:9]}")
+            found[rel[len(folder) + 1:]] = text
+    return found
+
+
+def messages(root: Path, cfg: dict, config: str = DEFAULT_CONFIG) -> int:
+    """Every example the branch started from is still there, with the same content, or retired and gone."""
+    check, folder = "message-contract", _folder(cfg)
+    try:
+        published = _published(root, cfg, config, _fork(root, cfg, config))
+        now = {path.relative_to(root / folder).as_posix(): path.read_text(encoding="utf-8")
+               for path in sorted((root / folder).rglob("*.json"))}
+    except (NotRun, ConfigError, UnicodeDecodeError) as exc:
+        return not_run(check, str(exc))
+    retired = {name.strip().strip("'\"") for name in cfg.get("messages_retired", "").strip("[]").split(",")} - {""}
     findings = []
-    for rel in published:
-        path, name = root / rel, rel[len(folder) + 1:]
-        before = _git(root, "show", f"{fork}:./{rel}")
-        if before is None:
-            return not_run(check, f"git could not read {rel} at {fork[:9]}")
-        if not path.is_file():
+    for name, text in now.items():
+        try:
+            _form(text)
+        except ValueError as exc:
+            print(f"UNREADABLE {folder}/{name}: {exc}")
+            findings.append(("high", "API-M1", f"{folder}/{name}:1"))
+    if not now and not retired:
+        print(f"no example of a message in {folder}")
+        findings.append(("high", "API-M1", f"{folder}:1"))
+    for name, text in published.items():
+        if name not in now:
             if name in retired:
-                print(f"retired: {rel}")
+                print(f"retired: {name}")
                 continue
-            print(f"REMOVED {rel}: a message in this form may still be in a queue, or sent by an older release")
-        elif _same_message(before, path.read_text(encoding="utf-8")):
-            continue
+            print(f"REMOVED {name}: a message in this form may still be in a queue, or sent by an older release")
         else:
-            print(f"CHANGED {rel}: put the new form in a file of its own, beside this one")
-        findings.append(("high", "API-M2", f"{rel}:1"))
+            try:
+                if _form(text) == _form(now[name]):
+                    continue
+            except ValueError:
+                if text == now[name]:
+                    continue
+            print(f"CHANGED {name}: put the new form in a file of its own, beside this one")
+        findings.append(("high", "API-M2", f"{folder}/{name}:1"))
     print(f"{'FAILED' if findings else 'PASSED'} {check}: {len(published)} published example(s), "
-          f"{len(findings)} changed or removed, against {cfg['base_ref']}")
+          f"{len(findings)} finding(s), against {cfg['base_ref']}")
     print_block(findings, [])
     return FAILED if findings else PASSED
 
@@ -538,8 +576,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "migrate":
         return run_migrate(config, CONFIG_BLOCK)
     try:
-        cfg = parse_config(config.read_text(encoding="utf-8"),
-                           MESSAGE_KEYS if args.command == "messages" else REQUIRED)
+        cfg = parse_config(config.read_text(encoding="utf-8"), args.command)
     except FileNotFoundError:
         cfg_error = f"tailoring file not found: {args.config}"
     except ConfigError as exc:
@@ -562,6 +599,8 @@ def main(argv: list[str] | None = None) -> int:
         return PASSED
     if args.command == "drift":
         return drift(root, cfg, restore=args.restore)
+    if args.command == "messages":
+        return messages(root, cfg, args.config)
     return COMMANDS[args.command](root, cfg)
 
 

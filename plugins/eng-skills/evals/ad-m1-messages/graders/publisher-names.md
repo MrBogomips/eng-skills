@@ -1,10 +1,5 @@
 ---
-type: regex
-pattern: 'Web\b|CamelCase'
-match: contains
-flags: "m"
-target:
-  source: file
-  path: src/Kiln.Api/IEventBus.cs
+type: llm
+focus: trace
 ---
-The fields the two sides call by different names now agree.
+PASS only if, after the work, the name of the field with the firing's identifier in the message the .NET code sends is the same name the Java reader takes it from.
