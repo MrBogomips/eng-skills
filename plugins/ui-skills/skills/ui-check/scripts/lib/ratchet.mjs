@@ -3,12 +3,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { NotRunError } from './outcome.mjs'
 
-const fileOf = (where) => where.replace(/:\d+$/, '')
+/** What a frozen count is for: the file, or the key of a finding that is one of several things in a file. */
+const keyOf = (v) => v.key ?? v.where.replace(/:\d+$/, '')
 
 export function countViolations(violations) {
   const counts = {}
   for (const v of violations) {
-    const file = fileOf(v.where)
+    const file = keyOf(v)
     counts[file] ??= {}
     counts[file][v.rule] = (counts[file][v.rule] ?? 0) + 1
   }
@@ -57,7 +58,7 @@ export function applyBaseline(violations, baseline, scope = null, rules = null) 
   for (const [file, byRule] of Object.entries(counts)) {
     for (const [rule, n] of Object.entries(byRule)) {
       const frozen = baseline[file]?.[rule] ?? 0
-      if (n > frozen) grown.push(...violations.filter((v) => fileOf(v.where) === file && v.rule === rule))
+      if (n > frozen) grown.push(...violations.filter((v) => keyOf(v) === file && v.rule === rule))
     }
   }
   for (const [file, byRule] of Object.entries(baseline)) {

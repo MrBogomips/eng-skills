@@ -32,7 +32,7 @@ test('a color name is reported only where a color goes', () => {
 })
 
 const contract = (schemas) => ({ 'api/openapi.yaml': JSON.stringify({ openapi: '3.1.0', components: { schemas } }) })
-const codes = (schemas, name) => checkErrorCodes(project(contract(schemas)), { ...SETTINGS, api_contract: 'api/openapi.yaml', api_error_schema: name }).findings.map((f) => f.where.split('#')[1])
+const codes = (schemas, name) => checkErrorCodes(project(contract(schemas)), { ...SETTINGS, api_contract: 'api/openapi.yaml', api_error_schema: name }).findings.map((f) => f.key.split('#')[1])
 
 test('the codes are read from constants, inherited fields and names with dots', () => {
   assert.deepEqual(codes({ E: { oneOf: [{ const: 'A' }, { const: 'B' }] } }, 'E'), ['A', 'B'])

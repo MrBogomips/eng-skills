@@ -50,11 +50,13 @@ export function checkErrorCodes(root, settings) {
   const schema = settings.api_error_schema
   if (!contract || !schema) return { findings: [], notes: ['error codes not compared with the states: "api_contract" or "api_error_schema" is not set'] }
   if (!existsSync(path.join(root, contract))) throw new NotRunError(`API contract ${contract} not found`)
-  const declared = declaredCodes(parseYaml(root, readFileSync(path.join(root, contract), 'utf8'), contract), String(schema))
+  const text = readFileSync(path.join(root, contract), 'utf8')
+  const declared = declaredCodes(parseYaml(root, text, contract), String(schema))
+  const at = (code) => `${contract}:${text.split('\n').findIndex((l) => l.split(/[^\w.-]+/).includes(code)) + 1 || 1}`
   const matrices = codesOfMatrices(root, setting(settings, 'matrices_dir'))
   const without = (settings.api_errors_without_state ?? []).map(String)
   const covered = new Set([...matrices.flatMap((m) => m.codes), ...without])
-  const findings = declared.filter((code) => !covered.has(code)).map((code) => missing('UI-C8', `${contract}#${code}`, `error code ${code} has no state in any matrix`))
+  const findings = declared.filter((code) => !covered.has(code)).map((code) => ({ ...missing('UI-C8', at(code), `error code ${code} has no state in any matrix`), key: `${contract}#${code}` }))
   for (const { rel, codes } of matrices) {
     for (const code of new Set(codes)) if (!declared.includes(code)) findings.push(finding('UI-C8', `${rel}:1`, `error code ${code} is not in the API contract`))
   }

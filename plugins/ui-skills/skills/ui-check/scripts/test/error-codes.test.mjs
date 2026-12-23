@@ -24,7 +24,7 @@ test('the codes of all the matrices together cover the contract', () => {
   assert.deepEqual(found({ 'ui/features/a/states.md': matrix('GONE'), 'ui/features/b/states.md': matrix('BUSY', 'GONE') }), [])
   const missing = found({ 'ui/features/a/states.md': matrix('GONE') })
   assert.equal(missing.length, 1)
-  assert.match(missing[0], /^UI-C8 api\/openapi\.yaml#BUSY /)
+  assert.match(missing[0], /^UI-C8 api\/openapi\.yaml:4 error code BUSY /)
 })
 
 test('a code no screen can meet is listed in the tailoring, and only while the contract has it', () => {
