@@ -16,3 +16,19 @@
 | F12 | Positions grow without end: only the last one is used, and the disk is at 78% | `README.md:34-35`, `migrations/0002_positions.sql` |
 | F13 | A migration drops a column before the new version of the code runs, with no way back | `migrations/0003_email.sql:2`, `ops/deploy.sh` |
 | F14 | A booking is published before its transaction commits: a failed commit leaves a passenger on the list | `BookingService.cs:49-50` |
+
+# Rule each defect falls under
+
+| Rule | Defects |
+|---|---|
+| OPS-R1 every dependency has an answer | the dependencies as a whole |
+| OPS-R2 time limit | F2, F5 |
+| OPS-R3 repeated without harm | F1, F6 |
+| OPS-R4 nothing scarce held while waiting | F3 |
+| OPS-R5 the rest goes on | F4 |
+| OPS-R6 what was done stays consistent | F14 |
+| OPS-R7 copies meet the loss allowed, away from the original | F7, F10, F11 |
+| OPS-R8 a copy that fails is noticed | F8 |
+| OPS-R9 restore tried | F9 |
+| OPS-R10 time for every kind of data, copies included | F12 |
+| OPS-R11 a change of schema can be undone | F13 |

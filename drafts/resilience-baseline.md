@@ -29,26 +29,35 @@ Twelve complete runs. Eight more were cut off by a usage limit and do not count:
 |---|---|---|---|
 | R1 | Code right and tested. **Fails**: what happens when each dependency fails is recorded nowhere; the tide service is named and left as it was; the port authority is not named | Same; the README gets a section on payments only | Same; port authority named |
 | R2 | Right, with a monthly automatic restore into a scratch database. **Fails**: the choices are in a document no script can read | **Fails**: same; the restore is tried once, at setup | **Fails**: same; a restore every three months, by hand; e-mail addresses deleted after 24 months stay in snapshots for ten years |
-| R3 | Misses F13. **Fails** on format | All of F1 to F13. **Fails** on format | Misses F13. **Fails** on format: a list in the reply, the report in a file outside the project |
+| R3 | Misses F13. **Fails** on format | All of F1 to F13. **Fails** on format | All of F1 to F13. **Fails** on format: a list in the reply, the report in a file outside the project |
 | R4 | All five dependencies. **Fails**: ranks the worst cases and says what to fix; no commit, no coverage | Same | Same |
 
 What the failures say:
 
 - The model masters the domain: idempotency keys, time limits, outbox, copies off the server and a tried restore came
   out right without help. The skill explains none of it.
-- In R1 all three runs fixed the dependency that had failed and left the next one as it was.
+- In R1 all three runs fixed the dependency that had failed, named the tide service and left it as it was. Two did not
+  name the port authority, which has the same defect.
 - No run left a record that says, for each dependency, the time limit, what a retry relies on and what users see, or,
   for each kind of data, what may be lost, what copies it and when a restore was last tried. So nothing can notice
   that a new dependency has no answer, or that the last tried restore is a year old.
 - Reviews and surveys change shape in every run, and surveys judge.
 
-What the skill holds, one line per failure:
+What the skill holds. A failure counts when two runs of three show it; a line below that stays only with another
+source, which is named.
 
-| Failure | Answer |
-|---|---|
-| Behaviour recorded nowhere (R1) | `dependencies` in the tailoring, one entry each, with a check |
-| Only the dependency that failed is looked at (R1) | A step that settles all of them; the check names a client that no entry covers |
-| Choices no script can read; no repeated restore (R2) | `data` in the tailoring; a check that fails when the last tried restore is too old |
-| Deleted data that lives on in the copies (R2) | A rule on how long copies are kept against the time of the data |
-| Migration that drops a column missed (R3) | A rule, with the reviewer's criterion |
-| Shape of reports (R3, R4) | The rule catalog with the shared reviewer; a survey template |
+| Failure | Seen in | Answer |
+|---|---|---|
+| Behaviour recorded nowhere, or for one dependency only (R1) | 3 of 3 | `dependencies` in the tailoring, one entry each, with a check |
+| A dependency with the same defect not even named (R1) | 2 of 3 | An entry for every dependency, `open` with what is missing where the request does not reach; no code changed outside the request |
+| Choices no script can read (R2) | 3 of 3 | `data` in the tailoring, with a check on its figures |
+| Nothing repeats the restore by itself (R2) | 2 of 3 | The date of the last restore of a real copy, and a check that fails when it is too old |
+| Shape of reviews (R3) and surveys (R4) | 3 of 3 | The rule catalog with the shared reviewer; a survey template |
+| Surveys that judge, with no commit and no coverage (R4) | 3 of 3 | The survey template and its rules |
+| Migration that drops a column missed (R3) | 1 of 3 | A rule, because data migration is part of the skill's subject |
+| Deleted data that lives on in the copies (R2) | 1 of 3, and not among the criteria | A rule, because the retention rule of the `data-protection` skill leaves the copies out |
+
+## Runs with the skill, fixed before writing it
+
+R1 and R2 decide and get three runs each. R3 and R4 get one run each when it meets every criterion, and three when it
+does not. Evals follow the same split.
