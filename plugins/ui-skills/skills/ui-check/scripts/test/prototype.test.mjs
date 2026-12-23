@@ -128,6 +128,23 @@ test('attributes without quotes, capitals and minified styles are read', () => {
   assert.deepEqual(lint({ 'prototypes/a/a.css': 'p{border:1px solid#f00}', 'prototypes/a/b.html': '<font color=red>' }).length, 2)
 })
 
+test('elements in code and aliases in styles are followed', () => {
+  const settings = { ...SETTINGS, import_aliases: { '@/': 'src/' } }
+  assert.deepEqual(lint({
+    'src/App.tsx': 'export const A = () => <iframe title="t" src="/src/prototype/a/index.html"/>\nexport const n: Array<string> = a < b ? [] : []\n',
+    'src/index.css': '@import "@/prototype/look.css";',
+    'src/prototype/a/A.tsx': 'export const A = () => <img alt="" src="/src/logo.svg"/>\n',
+    'src/prototype/a/look.css': '@import "@/theme.css";',
+  }, settings).filter((f) => f.startsWith('UI-C5')).sort(), ['UI-C5 src/App.tsx:1', 'UI-C5 src/index.css:1', 'UI-C5 src/prototype/a/A.tsx:1', 'UI-C5 src/prototype/a/look.css:1'])
+})
+
+test('text that looks like an attribute, entities and links between pages are left alone', () => {
+  const page = `<p>Write color=red in the box</p><p style="font-family: &#039;Arial&#039;">x</p><link rel="canonical" href="/orders"><p style="color: honeydew">`
+  assert.deepEqual(lint({ 'prototypes/a/index.html': page }), [])
+  assert.deepEqual(lint({ 'prototypes/a/a.css': ':root { --_brand: #f00; --1: #0f0 }' }).length, 2)
+  assert.deepEqual(lint({ 'prototypes/a/index.html': '<b style=color:red>x</b>\n<track src="/src/a.vtt">' }), ['UI-C5 prototypes/a/index.html:2', 'UI-C7 prototypes/a/index.html:1'])
+})
+
 test('findings below a style block keep their line', () => {
   const page = '<style>\np { margin: 0 }\n</style>\n<script>\nconst a = 1\n</script>\n<b style="color: red">x</b>\n<script src="/src/x.js"></script>'
   assert.deepEqual(lint({ 'prototypes/a/index.html': page }).sort(), ['UI-C5 prototypes/a/index.html:8', 'UI-C7 prototypes/a/index.html:7'])

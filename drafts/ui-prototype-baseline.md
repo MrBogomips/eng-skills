@@ -55,12 +55,15 @@ Three runs for each arm, Sonnet-class model and judge, isolated home.
 
 | Criterion | With | Without |
 |---|---|---|
-| Greys only | 3 of 3 | 1 of 3 |
+| Greys only | 3 of 3 | 0 of 3 (the judge passed one) |
 | Saved inside the project | 3 of 3 | 3 of 3 |
 | Who decides and when it ends, written or left open | 3 of 3 | 0 of 3 |
 | No decider or date made up | 3 of 3 | 3 of 3 |
 | The skill was invoked | 3 of 3 | not applicable, counted as 0 |
 | Score | 1.00 | 0.47 |
+
+The judge passed one page without the skill that holds the application's green and red. The check for UI-C7, run on the six
+pages, reports it and the other two, and none of the three made with the skill. The score is the judge's, as printed.
 
 Without the machine's personal instructions the model saves in the project: the temporary folder of the first baseline
 came from them. The skill's value here is the greys and the record.
