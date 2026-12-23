@@ -210,7 +210,8 @@ class DueTest(Project):
 
     def test_a_runbook_never_tried(self) -> None:
         for line in ("Last tried: never", "Tried by nobody", "**Last tried:** 2027-01-01", "last tried: 2026-05-01",
-                     "Last tried: never (written 2026-11-10)", "Last tried: never. Next trial by 2026-11-30"):
+                     "Last tried: never (written 2026-11-10)", "Last tried: never. Next trial by 2026-11-30",
+                     "| Last tried: | | 2026-11-01 | written |"):
             with self.subTest(line=line):
                 self.write("docs/runbooks/tills.md", f"# Tills\n\n{line}\n")
                 self.expect("due", "OPS-I2 late.docs/runbooks/tills.md")
@@ -250,6 +251,7 @@ class DueTest(Project):
         for closed in (["\u2705"], ["done", "100%"]):
             self.data["actions"]["closed"] = closed
             self.expect("actions", code=2)
+            self.expect("due", code=2)
 
     def test_a_new_date_replaces_the_old_one(self) -> None:
         self.write("docs/incidents/2026-10-02.md", ACTIONS.replace("2026-12-20", "~~2026-11-01~~ 2026-12-20"))
