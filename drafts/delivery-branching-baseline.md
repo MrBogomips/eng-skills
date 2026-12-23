@@ -91,3 +91,8 @@ The five older cases on pipelines, one run each, are all below 1.00:
 
 `c5` was repeated: 1 pass in 3 with this version, 2 in 3 with the version before the change. The text on the subject is
 the same in both, so the instability was there already, but three runs cannot rule out a small effect.
+
+The cause was a gap: nothing said that a cache of task results does not replace the selection of the projects, nor that
+a script must not rebuild the graph the tool already knows. Section 5 of the skill and `change-scope.md` now say both.
+After the fix `c5` passes 3 times in 3, and selects the packages with `turbo --affected`. The scores in the table are
+those before it.
