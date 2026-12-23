@@ -22,6 +22,7 @@ ENTRY_POINTS = {
     "api-design": ["skills/api-design/scripts/api_contract.py"],
     "cicd-pipelines": ["skills/cicd-pipelines/scripts/ci_metrics.py"],
     "docs-impact": ["skills/docs-impact/scripts/docs_impact.py"],
+    "safe-migration": ["skills/safe-migration/scripts/change_plans.py"],
     "test-strategy": ["skills/test-strategy/scripts/skipped_tests.py"],
     "technical-writing": ["skills/technical-writing/scripts/scan_leaks.py",
                           "skills/technical-writing/scripts/check_fidelity.py"],

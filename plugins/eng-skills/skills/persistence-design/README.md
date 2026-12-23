@@ -70,7 +70,8 @@ How does this service store its data?
 - No automatic check: the review reads the code and the migrations, it connects to no database and measures nothing.
 - Tried on ASP.NET Core with EF Core and on Spring Boot with JPA and Flyway, both on PostgreSQL. Document stores have
   not been tried.
-- It decides the target, not the steps that take a running system there.
+- It decides the target; the steps that take a running system there belong to
+  [`safe-migration`](../safe-migration/README.md).
 - Aggregates, repositories and versions belong to [`ddd-architect`](../ddd-architect/README.md), data that leaves for
   another system to [`integration-design`](../integration-design/README.md). Backups, how long data is kept, permissions
   and the tuning of one query are not covered.
