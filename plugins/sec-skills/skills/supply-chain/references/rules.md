@@ -66,14 +66,16 @@ Packages are restored only from sources declared in the tailoring.
   - Options and files that add a source, or build a POM the project does not hold, on command lines: in scripts, any
     YAML file (CI workflows included), MSBuild response files, Dockerfiles, Makefiles, `Jenkinsfile` and `justfile`. A
     POM whose path holds a variable, or that a Dockerfile names and the project does not hold there, is not followed:
-    "Coverage" names the command.
+    "Coverage" names the command. A command is split as its shell splits it: an option in quotes nested inside the same
+    kind of quotes is not seen.
 - **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts
   its `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`.
   `.mvn/maven.config` names no settings file from outside the project. A build script fetched from the network counts as
   an undeclared source, and so does code in `buildSrc` or `build-logic` that adds repositories, because the check does
   not follow it.
 - **Not seen:** a Gradle command that builds another project or build file (`-p`, `-b`, `--include-build`), and a
-  repository added through a variable that holds the list of repositories.
+  repository added through a variable that holds the list of repositories. Properties that multiply one another can hold
+  a check for minutes: run it with a time limit on a project you do not trust.
 - **Does not apply to:** the offline folders the .NET SDK adds by itself; credentials for a source, which belong to the
   project's secrets; the `settings.xml` and init scripts of the machine, which the repository cannot switch off; the
   repositories that the POM of a package adds for its own dependencies, which Maven ignores with `-itr`.

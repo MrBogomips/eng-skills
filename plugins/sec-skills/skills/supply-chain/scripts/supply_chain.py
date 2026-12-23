@@ -35,7 +35,7 @@ import supply_maven
 import supply_nuget
 import supply_scan
 from sec_common import EXIT_CLEAN, EXIT_NOT_RUN, Finding, NotRun, Tailoring, cell, one_line, yaml_text
-from supply_commands import OPTIONS, commands, is_script
+from supply_commands import OPTIONS, commands, is_script, subject
 from supply_model import Dependency, Project, norm, unique, without_secrets
 
 SKILL, SCRIPT = "supply-chain", "skills/supply-chain/scripts/supply_chain.py"
@@ -175,14 +175,14 @@ def _in_commands(repo: Repo) -> list[Finding]:
         if command.tool not in present:
             continue
         module = {"nuget": supply_nuget, "maven": supply_maven, "gradle": supply_gradle}[command.tool]
-        adds, named = OPTIONS[command.tool](command)
+        given = OPTIONS[command.tool](command)
         if command.tool == "maven":
-            adds = adds or command in present["maven"].not_held
-        elif not adds:                              # a file the project holds hides no other option
-            adds = any(not _held(repo, module, file) for file in named)
+            adds = any(not g.file for g in given) or command in present["maven"].not_held
+        else:                                       # a file the project holds hides no other option
+            adds = any(not g.file or not _held(repo, module, g.file) for g in given)
         if adds:
-            text, fix = module.COMMAND_FINDING
-            out.append(Finding("SEC-S2", f"{command.file}:{command.line}", text, fix, f"{command.file}: {command.shown()}"))
+            (text, fix), shown = module.COMMAND_FINDING, subject(command, given)
+            out.append(Finding("SEC-S2", f"{command.file}:{command.line}", f"{text}: {shown}", fix, f"{command.file}: {shown}"))
     return out
 
 

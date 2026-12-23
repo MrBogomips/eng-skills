@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from sec_common import Finding, NotRun, Tailoring
-from supply_forms import (ADDING, ASSIGNED_CALL, OUTSIDE, READ_CALLS, applied_scripts, is_block_of, other_build_files,
+from supply_forms import (ADDING, ASSIGNED_CALL, OUTSIDE, READ_CALLS, applied_scripts, is_block_of, is_upload, other_build_files,
                           repositories_one_by_one)
 from supply_maven import pom_license, wrapper_findings
 from supply_model import (PINNED_FORMS, Dependency, Project, Source, folder_of, folders_up, joined, norm, not_fixed, unique,
@@ -32,7 +32,6 @@ DISTRIBUTIONS = "https://services.gradle.org/distributions"
 COORDINATES = re.compile(r"([A-Za-z][\w.-]*):([\w.-]+)(?::([^:@\s]*))?(?::[\w.-]*)?(?:@\w+)?")
 LOCAL_CALLS = {"project", "files", "fileTree", "gradleApi", "gradleTestKit", "gradleKotlinDsl", "localGroovy", "embeddedKotlin"}
 WRAPPERS = {"platform", "enforcedPlatform", "testFixtures", "variantOf", "create", "listOf", "setOf", "arrayOf", "module", "constraint"}
-UPLOADS = {"publishing", "uploadArchives", "publications"}
 FIX = "write one exact version, e.g. 1.2.3"
 FIX_UNREAD = ("write the package and one version where the check can read them: a string, a property, the version catalog, "
               "or have a person accept it in a decision")
@@ -276,7 +275,8 @@ class Gradle:
             for name in self.builds:
                 read_in = []
                 for block in self.script(name).top.iter():
-                    if (is_block_of(block, "dependencies") or is_block_of(block, "constraints")) and not (UPLOADS | {"layered"}) & set(_words(block)):
+                    if (is_block_of(block, "dependencies") or is_block_of(block, "constraints")) and not (
+                            "layered" in _words(block) or is_upload(block)):
                         read_in.append((block.start, block.end))
                         found += self._in_dependencies(block, "plugin-package" if "buildscript" in block.path() else "package")
                     elif block.name == "plugins" and block.path()[:-1] in ([], ["pluginManagement"]):
@@ -558,7 +558,7 @@ class Gradle:
             self._repositories = []
             for name in self.builds:
                 for block in self.script(name).top.iter():
-                    if is_block_of(block, "repositories") and not UPLOADS & set(_words(block)):
+                    if is_block_of(block, "repositories") and not is_upload(block):
                         self._repositories += self._in_repositories(block, self._scope(block), False)
                 self._repositories += self._one_by_one(self.script(name))
         return self._repositories
@@ -571,9 +571,9 @@ class Gradle:
             for opening in "({":
                 found = re.compile(rf"[ \t]*\{opening}").match(script.mask, end)
                 end = closing(script.code, found.end() - 1) if found else end
-            if not UPLOADS & {*_words(block), *before}:
+            if not is_upload(block, before):
                 st = Statement(block, match.start(1), script.code[match.start(1):end])
-                out += self._repository(st, self._scope(block, before), False)
+                out += self._repository(st, self._scope(block, re.findall(r"\w+", re.sub(r"\([^()]*\)", "", before))), False)
         return out
 
     @staticmethod

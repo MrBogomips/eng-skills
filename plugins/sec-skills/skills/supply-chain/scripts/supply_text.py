@@ -75,8 +75,9 @@ def closing(code: str, at: int) -> int:
 
 
 WORD = re.compile(r"[\w-]+")
+SECRET_TEXT = re.compile(r"(?<![\w.-])([\w.-]+)\s*(?:=|:\s)\s*")          # `user=ci;password=x`, `Authorization: x`
 CALLED = re.compile(r"[ \t]*\]?(?:\s*\??\.\s*\w+|\(\s*\))*[ \t]*")
-GIVEN = re.compile(r"(?:=|:(?!:)|\?:|to\b)")
+GIVEN = re.compile(r"(?:\+?=|:(?!:)|\?:|to\b)")
 STEP = re.compile(r"[\n;,()\[\]{}]")
 
 
@@ -115,8 +116,9 @@ def _value_end(mask: str, pairs: dict[int, int], start: int, commas: bool) -> in
 
 def hidden(code: str) -> str:
     """The code without the values given to a password, a user or a token, however they are written: in doubt, more is hidden."""
-    mask, out, done, closed = without_strings(code), [], 0, -1
-    pairs = _pairs(mask)
+    mask, out, done = without_strings(code), [], 0
+    pairs, texts, text = _pairs(mask), STRING.finditer(code), None
+    ahead, passed = next(texts, None), 0
 
     def hide(start: int, end: int, by: str = "***") -> None:
         nonlocal done
@@ -125,19 +127,22 @@ def hidden(code: str) -> str:
         done = max(end, start)
 
     for word in WORD.finditer(code):
-        if word.start() < done or not SECRET.search(word.group(0)):
+        while ahead and ahead.start() < word.start():
+            text, ahead = ahead, next(texts, None)
+        if word.start() < max(done, passed) or not SECRET.search(word.group(0)):
             continue
-        at, key = word.end(), mask[word.start()] == " "
+        at, key = word.end(), bool(text and word.start() < text.end())
         if key:                                     # in a string: the name of an entry, or text that holds a secret itself
-            closed = closed if closed >= at else re.compile(r"\s*").match(mask, at).end()
-            if closed > at or code[word.start() - 1] not in "\"'" or mask[word.start() - 1] == " ":
-                given = re.compile(r"[\w.-]*\s*(?:=|:\s)\s*").match(code, at, closed)
-                if given:
-                    hide(given.end(), closed)
+            at = passed = text.end()
+            content = text.group(0).strip("\"'")
+            close = at - (3 if text.group(0)[:3] in ('"""', "'''") and len(text.group(0)) > 5 else 1)
+            given = next((m for m in SECRET_TEXT.finditer(code, text.start(), close) if SECRET.search(m.group(1))), None)
+            if given:
+                hide(given.end(), close)
+            if given or not re.fullmatch(r"[\w. -]+", content):
                 continue
-            at = closed + 1
         called = False
-        while (at := CALLED.match(mask, at).end()) < len(mask) and mask[at] in "({":
+        while (at := CALLED.match(mask, at).end()) < len(mask) and mask[at] in "({[":
             end = pairs.get(at, len(mask))
             hide(at + 1, end, " *** " if mask[at] == "{" else "***")
             at, called = min(end + 1, len(mask)), True

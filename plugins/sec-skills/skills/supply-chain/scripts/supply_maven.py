@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Iterable
 
 from sec_common import Finding, NotRun, Tailoring
-from supply_commands import IMAGE_NAMES, VARIABLE, Command, maven_options
+from supply_commands import IMAGE_NAMES, VARIABLE, Command, maven_options, subject
 from supply_model import (PINNED_FORMS, Dependency, Node, Project, Source, folder_of, folders_up, joined, licenses_in, norm,
                           not_fixed, parse_xml, unique)
 
@@ -65,7 +65,7 @@ class Maven:
         self.poms = project.matching(lambda n: n == "pom.xml")
         self._roots = [p for p in self.poms if not any(joined(f, "pom.xml") in self.poms for f in folders_up(folder_of(p))[1:])]
         self._notes: list[str] = []
-        self.not_held: list[Command] = []                   # commands that build a POM the project does not hold
+        self.not_held: set[Command] = set()                 # commands that build a POM the project does not hold
         self._add_from_commands(commands)
         self.extensions = [n for n in project.matching(lambda n: n == "extensions.xml") if n.endswith(".mvn/extensions.xml")]
         self.wrappers = project.matching(lambda n: n == WRAPPER)
@@ -81,22 +81,27 @@ class Maven:
 
     def _add_from_commands(self, commands: Iterable[Command]) -> None:
         """The POMs a command names with `-f`, from a folder nobody knows here: every one the path can be."""
+        known: dict[str, list[str]] = {}
         for command in commands:
-            for given in maven_options(command)[1] if command.tool == "maven" else ():
-                path = re.sub(r"^(?:\.\.?/)+", "", posixpath.normpath(given.replace("\\", "/")) + "/").rstrip("/")
-                ends = (path, f"{path}/pom.xml") if path else ("pom.xml",)
-                found = [n for n in self.files.names if any(n == e or n.endswith(f"/{e}") for e in ends) and self._is_pom(n)]
-                self._start_from(found)
-                if found:
+            for given in maven_options(command) if command.tool == "maven" else ():
+                if not given.file:
                     continue
-                if VARIABLE.search(given) or posixpath.basename(command.file).lower().startswith(IMAGE_NAMES):
-                    self._notes.append(f"{command.file}:{command.line}: not followed, so the POM it builds may be one not read: {command.shown()}")
+                path = re.sub(r"^(?:\.\.?/)+", "", posixpath.normpath(given.file.replace("\\", "/")) + "/").rstrip("/")
+                if path not in known:
+                    ends = (path, f"{path}/pom.xml") if path else ("pom.xml",)
+                    known[path] = [n for n in self.files.names if any(n == e or n.endswith(f"/{e}") for e in ends) and self._is_pom(n)]
+                    self._start_from(known[path])
+                if known[path]:
+                    continue
+                if VARIABLE.search(given.file) or posixpath.basename(command.file).lower().startswith(IMAGE_NAMES):
+                    self._notes.append(f"{command.file}:{command.line}: not followed, so the POM it builds may be one not read: {subject(command, [given])}")
                 else:
-                    self.not_held.append(command)
+                    self.not_held.add(command)
 
     def _start_from(self, poms: list[str]) -> None:
+        """Reads these POMs. A build starts from the nearest to the root: `-f pom.xml` says no more than that."""
         self.poms += [p for p in poms if p not in self.poms]
-        self._roots += [p for p in poms if p not in self._roots]
+        self._roots += [p for p in poms if p not in self._roots and p.count("/") == min(n.count("/") for n in poms)]
 
     def _is_pom(self, name: str) -> bool:
         try:

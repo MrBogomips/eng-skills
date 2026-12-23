@@ -7,7 +7,7 @@ from typing import Iterator
 
 from sec_common import Finding
 from supply_model import folder_of, joined
-from supply_text import Block, Script, short, strings
+from supply_text import Block, Script, short, strings, without_strings
 
 DEPENDENCIES, REPOSITORIES = (rf"(?:{word}|get{word.capitalize()}\(\))" for word in ("dependencies", "repositories"))
 DOT = r"\s*\??\.\s*"
@@ -15,8 +15,11 @@ OUTSIDE = re.compile(r"\b(?:(force|useModule|useTarget|mavenBom)|(useVersion)"
                      rf"|{DEPENDENCIES}{DOT}(add|create|\w*(?:mplementation|pi|nly|lasspath|rocessor)))\b\s*(?=[(\"'\w])")
 REPOSITORY = re.compile(rf"(?<!\w){REPOSITORIES}{DOT}(maven|ivy|flatDir|exclusiveContent|add(?:First|Last|All)?|mavenCentral|google"
                         r"|gradlePluginPortal|jcenter|mavenLocal)\b")
-BEFORE = re.compile(rf"((?:\w+(?:\([^()\n]*\))?{DOT})+)$")
+BEFORE = re.compile(rf"((?:\w+(?:<[^<>\n]*>)?(?:\([^()\n]*\))?{DOT})+)$")
 FROM = re.compile(r"\bfrom\b\s*[:=(]?\s*")
+COMPONENTS = re.compile(r"\s*(?:\w+\.)*components\s*[\[.]")          # `create<MavenPublication>("m").apply { from(components["java"]) }`
+UPLOADS = {"publishing", "uploadArchives", "publications", "nexusPublishing"}
+PUBLISHING = re.compile(r"\b(?:configure|the|getByType|withType)\s*[<(]\s*[\w.]*\bPublishingExtension\b")
 QUOTED_FROM = re.compile(r"""["']from["']\s*(?::|to\b)\s*""")
 ASSIGNED_CALL = re.compile(r"""(?<![\w.])[A-Za-z_][\w.]*(?=\s*[({"'])|["'](?=\s*\()""")            # a name, or a string, that is called
 ADDING = re.compile(r"\b(?:\w*(?:mplementation|[aA]pi|Only|lasspath|rocessor)|add)\b[ \t]*[(\"']")
@@ -38,11 +41,22 @@ def is_block_of(block: Block, word: str) -> bool:
         rf"|\b(?:with|run|apply|configure)\s*\(\s*(?:\w+\.)*{getter}\s*\)\s*$", block.header))
 
 
-def repositories_one_by_one(mask: str) -> Iterator[tuple[re.Match, list[str]]]:
-    """Each `repositories.maven`, and the names before it, as in `project(":a").buildscript.`, without what their brackets hold."""
+def is_upload(block: Block, before: str = "") -> bool:
+    """Whether what is here is where the build publishes, not where its packages come from."""
+    texts = [before]
+    while block.parent is not None:
+        texts.append(without_strings(block.header))
+        if UPLOADS & set(block.name.split(".")):
+            return True
+        block = block.parent
+    return bool(UPLOADS & set(re.findall(r"\w+", re.sub(r"\([^()]*\)", "", before)))) or any(PUBLISHING.search(text) for text in texts)
+
+
+def repositories_one_by_one(mask: str) -> Iterator[tuple[re.Match, str]]:
+    """Each `repositories.maven`, and the names before it, as in `project(":a").buildscript.`."""
     for match in REPOSITORY.finditer(mask):
         before = BEFORE.search(mask[max(match.start() - 200, 0):match.start()])
-        yield match, re.findall(r"\w+", re.sub(r"\([^()]*\)", "", before.group(1))) if before else []
+        yield match, before.group(1) if before else ""
 
 
 def applied_scripts(script: Script) -> Iterator[tuple[int, int]]:
@@ -58,7 +72,7 @@ def applied_scripts(script: Script) -> Iterator[tuple[int, int]]:
             if ch in "{}" or depth < 0 or ended:
                 end = step.start()
                 break
-        yield from ((start, m.end()) for m in FROM.finditer(mask, body, end))
+        yield from ((start, m.end()) for m in FROM.finditer(mask, body, end) if not COMPONENTS.match(mask, m.end()))
         yield from ((start, m.end()) for m in QUOTED_FROM.finditer(script.code, body, end) if mask[m.start()] != " ")
 
 
