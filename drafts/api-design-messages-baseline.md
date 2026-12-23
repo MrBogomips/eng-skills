@@ -29,3 +29,15 @@ nothing says when the old form goes.
 
 The skill keeps the mechanism of the runs, one example read by both sides, and adds what makes it hold over time: a
 published example never changes, a new form is a new file, and one check compares them with the integration branch.
+
+## With the skill (2026-12-23, sonnet, judged by sonnet)
+
+| Case | Runs per arm | With | Without |
+|---|---|---|---|
+| `ad-m1-messages` | 3 | 1.00 | 0.40 |
+| `ad-m3-change` | 3 | 1.00 | 0.58 |
+| `ad-m2-rename` (review) | 3 | 0.89 | 0.33 |
+| `ad-t-message`, `ad-t-not-exchange` | 1, with only | 2 of 2 | not run |
+
+The point lost is a closing block with two keys indented by mistake, which no script can read; the reviewer's closing
+list now names it, and that line was not run again.

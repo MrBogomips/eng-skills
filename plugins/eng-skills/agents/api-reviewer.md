@@ -70,6 +70,7 @@ tailoring's language, or the language of the request.
 - every endpoint definition of the scope was read, or is listed under Coverage as sampled or not read, with the
   reason;
 - every rule of the catalogue was applied (review) or every operation and message has a row (survey);
-- every finding has a rule ID or `—`, a `path:line`, a quote, a Mentoring entry and a line in the YAML block;
+- every finding has a rule ID or `—`, a `path:line`, a quote, a Mentoring entry and a line in the YAML block,
+  whose keys `findings`, `verdict` and `not_run` all start at the first column;
 - every check is under Checks as passed, failed, not run or not applicable;
 - a survey holds no severity and no finding.
