@@ -31,3 +31,6 @@ Commands run from the project root. Exit status: 0 passed, 1 failed, 3 not run.
   that lists no codes is "not run".
 - `api-types` generates the types from `api_contract` into a temporary folder and compares them with `api_types`. A
   generator that fails is "not run".
+- `node .ui-skills/scripts/ui-check.mjs references` checks the pattern references in `feature_patterns_dir` (UI-D12, of ui-check). A
+  recommendation in it does not fail the check.
+- A code that no screen can meet goes in `api_errors_without_state` of `.ui-skills/ui-setup.md`, in a change of its own.

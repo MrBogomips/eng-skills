@@ -4,6 +4,9 @@ The maintainer decided the skill's existence with the plugin's plan: the baselin
 written. The requests and the criteria below were written before any run; the author fixed them without a round of
 agreement.
 
+Outcome: go. Without the skill every run takes the application's colors and says neither who decides nor when the trial
+ends; the steps of making the page itself are left out, because the model does them well alone.
+
 Fixture and runner: `ui-setup-gate/`, shared with `ui-setup`: requests P1 and P2.
 
 ## Requests and failure criteria

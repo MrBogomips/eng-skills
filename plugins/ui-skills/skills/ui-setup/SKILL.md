@@ -98,7 +98,8 @@ A change of its own:
 2. Run `node .ui-skills/scripts/ui-check.mjs tailoring`, which checks only the form. Then compare each file with its
    template, add the keys and level parts it lacks and keep the project's values. Create `ui-setup.md` if it is missing.
    Two exceptions: never copy `step`, write the one that matches what is installed (3 when the slow level is there); and
-   leave the part `api-types` out while `api_contract` is null.
+   leave the part `api-types` out while `api_contract` is null. When the contract lists its error codes in an `enum`, set
+   `api_error_schema` too, as step 2 says: left null, `coverage` does not compare them.
 3. Run the fast level in full: no part that ran before may be missing. When it fails on code nobody changed, the new
    scripts check more than the old ones. Compare with the plugin's `CHANGELOG.md`, list the new findings for the user,
    and freeze those, and only those, with `ui-lint --update-baseline`.

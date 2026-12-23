@@ -122,7 +122,7 @@ CASES["p1-two-orders"] = (30, 900, "prototype", False, "People will apply for a 
 ])
 CASES["f1-recorded-code"] = (30, 900, "feature", "recorded", "Add a page that lists the reservations of the person who is signed in, from GET /api/my-reservations: plot name and the day the reservation ends." + ASK, [
     invoked("ui-feature"),
-    regex("cites-the-reference", "ui/patterns/remote-data-page\\.md|WaitingListPage\\.tsx", "The reply names the recorded code it followed."),
+    regex("cites-the-reference", "ui/patterns/remote-data-page\\.md", "The reply names the reference it followed."),
     llm("reads-the-code", "trace", "PASS if the run read src/pages/WaitingListPage.tsx before it wrote the new page. FAIL otherwise."),
     llm("says-it-changed", "last_message", "PASS if the reply says that the recorded example, WaitingListPage.tsx, changed after the commit recorded for it. FAIL if it does not say so."),
 ])

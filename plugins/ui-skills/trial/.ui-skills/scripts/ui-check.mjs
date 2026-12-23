@@ -25,12 +25,14 @@ const USAGE = `usage: ui-check.mjs <command> [options]
   ui-lint [--update-baseline] [files...]
                                style and boundary rules, inline disables, against the frozen baseline;
                                with files, only those files; the baseline also freezes the
-                               components and screens nothing is written about
+                               components, screens and error codes nothing is
+                               written about
   api-types                    types of the API equal to those its contract generates
-  references                   code references of the patterns: the file exists, the commit is in the base's history
+  references                   code references of the patterns: the file exists, the commit is in the history of the base
   token-list                   prints the semantic tokens, the only ones a style may use
   coverage                     step 1: new kit components have an approved proposal; from step 2: contracts
-                               and state matrices covered by stories with assertions
+                               and state matrices covered by stories with assertions,
+                               every error code of the API with a state
   diff [--base <ref>]          path of the feature and files a feature change may not touch
   toolchain                    supported Storybook version and its official skills
   tailoring [--convert]        form of the tailoring files; --convert rewrites an earlier form

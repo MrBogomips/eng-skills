@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: 'ui/patterns/remote-data-page\.md|WaitingListPage\.tsx'
+pattern: 'ui/patterns/remote-data-page\.md'
 flags: "im"
 arm: both
 ---
-The reply names the recorded code it followed.
+The reply names the reference it followed.

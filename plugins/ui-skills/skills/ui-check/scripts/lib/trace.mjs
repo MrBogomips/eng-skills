@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 
 /** The plugin as its manifest names it. The scripts run from a copy in the project, away from the manifest. */
-export const PLUGIN = { name: 'ui-skills', version: '0.2.1' }
+export const PLUGIN = { name: 'ui-skills', version: '0.3.0' }
 
 const VARIABLE = 'HARNESS_TRACE_DIR'
 

@@ -54,11 +54,11 @@ Commands run from the project root. Exit status: 0 passed, 1 failed, 3 not run, 
 - **Slow level**, in CI only: builds, `visual` and `e2e`; on a pull request only the parts the change reaches, on
   the integration branch in full. Outside CI it is not run.
 - `visual` compares kit stories and key pages with `visual_dir`. A story without a reference makes it not run.
-  `visual --update` refuses to run unless the CI references job sets `UI_VISUAL_REFERENCES=write`; it writes
+  `visual --update` refuses to run unless the CI job for visual references sets `UI_VISUAL_REFERENCES=write`; it writes
   only missing references and those that differ beyond the comparison threshold, and removes references without
   a story.
 - `references` reads the pattern references of the kit and of the screens. One that names a missing file or line, or a
-  commit the base branch does not have, fails. A file that changed since its commit is a recommendation in a check
+  commit the branch of `base_ref` does not have, fails. A file that changed since its commit is a recommendation in a check
   that passes: look at the file, then update the reference. It is not run when the clone's history is cut.
 - `toolchain` compares Storybook with the major version the tailoring declares, and notes a version outside the range
   the plugin was proved with. It also fails when the Storybook preview does not make accessibility violations errors.

@@ -35,17 +35,20 @@ part of a later step is reported as not installed, which is neither a pass nor a
   revert the change if it makes things worse; without them, say the effect was not measured.
 
 **Reading a level.**
-- Exit 1: fix the red part. Exit 3: a part did not run; it is not a pass. Say which and why.
+- Exit 1: fix the red part with the skill that owns it: ui-tokens for tokens and raw values, ui-kit for the kit, ui-feature
+  for screens and matrices. Exit 3: a part did not run; it is not a pass. Say which and why. Report the recommendations and warnings of a part that
+  passed too.
 - Never make a check pass by changing the check: no edits to the tailoring, the linter configuration, the
-  baseline, thresholds or references in a feature change (UI-D2), no disables, no skipped tests.
+  baseline, thresholds or visual references in a feature change (UI-D2), no disables, no skipped tests.
 
 **Visual references.** When CI reports new or changed stories without a reference, it pushes the
 candidate images to `visual-references/<branch>` and opens a pull request, or prints the link to open it. Tell the user
 to review the images and merge it first, then to update the change's branch from its base, so that the slow level runs
-with them. Never render references locally.
+with them. Never render visual references locally.
 
 **Reviewer.** On a pull request that adds kit components or feature states, or changes the levels in the tailoring or the CI
-workflows, offer the `ui-reviewer` agent: give it the diff base and the changed paths, not your own assessment.
+workflows, offer the `ui-reviewer` agent: give it the diff base, the changed paths and the design or API contract if
+there is one, not your own assessment.
 
 **Baseline.** When the report says the baseline can be lowered, do it in a change of its own: see `ui-lint` and
 `coverage` pass, run `node .ui-skills/scripts/ui-check.mjs ui-lint --update-baseline`, which freezes whatever is there,
