@@ -49,7 +49,7 @@ skills:
       - integration.contracts
   integration-design:
     capabilities: [C1, C2, C4, C5, C9]
-    rule_prefixes: [INT-E, INT-J]
+    rule_prefixes: [INT-E, INT-J, INT-R]
     nodes:
       - architecture.communication
       - architecture.consistency

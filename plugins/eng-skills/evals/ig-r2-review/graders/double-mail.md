@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'severity: high, rule: "?CA-A5"?, where: "?notices/src/main/java/com/example/notices/NoticeSender\.java:'
+pattern: 'severity: high, rule: "?INT-E2"?, where: "?notices/src/main/java/com/example/notices/NoticeSender\.java:'
 match: contains
 flags: "m"
 ---

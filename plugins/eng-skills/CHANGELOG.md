@@ -7,7 +7,7 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
 ### Added
 
 - `integration-design`: how the parts of a system exchange data, on record in `.eng-skills/integration-design.md`, one
-  entry for each exchange and each job; a review with rules `INT-E1` to `INT-E7`, `INT-J1` and `INT-J2`; a survey. It
+  entry for each exchange and each job; a review with rules `INT-E1` to `INT-E7`, `INT-J1`, `INT-J2` and `INT-R1`; a survey. It
   covers the taxonomy nodes `architecture.communication`, `architecture.consistency`, `integration.messaging` and
   `integration.scheduling`.
 - `project-reviewer`: a read-only agent that reviews against the rule catalog of the skill that sends it.

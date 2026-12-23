@@ -33,7 +33,8 @@ error stopped it, `not_run` when it could not start. If it prints nothing, there
 Read `.eng-skills/integration-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
 keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
 [assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The first time, it lists
-every exchange and job the code has, not only the new ones.
+every exchange and job the code has, not only the new ones: each as the code behaves today, `state: built`, defects
+included. One that this work decides to change gets the target and `state: planned`.
 
 Take what is already decided from the project's documents, its accepted decisions and its code. Ask the user, in one
 message, for what only a person knows: how late a receiver may be before somebody is harmed, what another team can
@@ -45,9 +46,9 @@ and whose text allows what the rule forbids.
 ## 2. Design
 
 1. List the facts that must be true at the same moment, in `together`. They are changed by one owner, in one
-   transaction. Everything else may lag: say how long.
-2. Give every exchange and every job an entry with all its keys. `lost`, `repeat` and `missed` say what happens in this
-   system, naming the table, the key or the query that makes it so; "the broker guarantees it" is no answer.
+   transaction; with a domain model, one aggregate. Everything else may lag: say how long.
+2. Give every exchange and every job an entry with all its keys. `lost`, `repeat`, `fails` and `missed` say what happens in
+   this system, naming the table, the key or the query that makes it so; "the broker guarantees it" is no answer.
 3. Prefer what is already running. A broker, a scheduler or a workflow engine that is not there yet needs an exchange
    that the ones in place cannot serve.
 4. Keep the reasons and the flow for people in one document, `guide`, the project's own when there is one. It sends to
@@ -55,7 +56,7 @@ and whose text allows what the rule forbids.
 5. An entry whose code does not do yet what it says has `state: planned`, and the reply lists the difference. Write code
    only when the user asked for it; then the entry becomes `built` in the same change.
 6. Hand over what belongs to others: the fields of a message or of an API to `api-design`, the time limits and retries of
-   a call and the product that hosts the broker to whoever decides operations. Offer the choices that are hard to take
+   a call, the alerts and the product that hosts the broker to whoever decides operations. Offer the choices that are hard to take
    back to the project's decision register, through the `adr` skill when it is installed.
 7. Read the record again: valid YAML, no example left, every rule held or said open. A defect of the code you met is
    reported, not fixed, and the reply opens with it.

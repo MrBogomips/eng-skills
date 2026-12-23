@@ -53,8 +53,8 @@ What runs on a schedule here?
   style, consistency, delivery guarantee, broker, scheduler, the facts that must be true together, `exchanges` and
   `jobs`. Values nobody confirmed yet are listed in `proposed`. Written by a design, never by a review or a survey.
 - **Guide**: one document for people, the project's own when there is one.
-- **Review**: findings with [rules](references/rules.md) `INT-E1` to `INT-E7`, `INT-J1` and `INT-J2`, or with a rule of
-  `clean-architecture` or `ddd-architect` where the subject is theirs, and a closing block a script can read.
+- **Review**: findings with [rules](references/rules.md) `INT-E1` to `INT-E7`, `INT-J1`, `INT-J2` and `INT-R1`, and a
+  closing block a script can read.
 - **Survey**: a [fixed report](references/survey.md) with `path:line` and no findings.
 - **Decisions**: offered to the project's register; without one they stay in the tailoring file.
 

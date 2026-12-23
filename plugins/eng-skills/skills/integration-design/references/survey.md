@@ -17,7 +17,7 @@ without one, in the language of the request. A section with nothing to show says
 
 ## Exchanges
 
-| From | To | How | Carries | Sent at | Received at | When, against the commit | Repeat | Order |
+| From | To | How | Carries | Sent at | Received at | Before, in or after the transaction | Repeat | Order |
 |---|---|---|---|---|---|---|---|---|
 
 {"Received at" is "not in this repository" when it is not. "Repeat" and "Order": what the code does, or "nothing in the
