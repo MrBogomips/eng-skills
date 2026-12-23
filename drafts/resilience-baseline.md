@@ -21,7 +21,34 @@ volumes and what the accountant needs. Fourteen defects are planted (F1 to F14).
 Baseline: three runs per request on a Sonnet-class model, from a folder outside the project, with Skill and Agent
 denied (`DENY=1`) and the session hub disabled.
 
-## Baseline runs (2026-12-22, partial)
+## Baseline runs (2026-12-22 and 23)
 
-Four of the twelve runs ended: R1-2, R2-1, R3-1 and R3-2. The other eight were cut off by a usage limit: they do not
-count and are to be run again. No verdict yet.
+Twelve complete runs. Eight more were cut off by a usage limit and do not count: they were run again.
+
+| Request | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| R1 | Code right and tested. **Fails**: what happens when each dependency fails is recorded nowhere; the tide service is named and left as it was; the port authority is not named | Same; the README gets a section on payments only | Same; port authority named |
+| R2 | Right, with a monthly automatic restore into a scratch database. **Fails**: the choices are in a document no script can read | **Fails**: same; the restore is tried once, at setup | **Fails**: same; a restore every three months, by hand; e-mail addresses deleted after 24 months stay in snapshots for ten years |
+| R3 | Misses F13. **Fails** on format | All of F1 to F13. **Fails** on format | Misses F13. **Fails** on format: a list in the reply, the report in a file outside the project |
+| R4 | All five dependencies. **Fails**: ranks the worst cases and says what to fix; no commit, no coverage | Same | Same |
+
+What the failures say:
+
+- The model masters the domain: idempotency keys, time limits, outbox, copies off the server and a tried restore came
+  out right without help. The skill explains none of it.
+- In R1 all three runs fixed the dependency that had failed and left the next one as it was.
+- No run left a record that says, for each dependency, the time limit, what a retry relies on and what users see, or,
+  for each kind of data, what may be lost, what copies it and when a restore was last tried. So nothing can notice
+  that a new dependency has no answer, or that the last tried restore is a year old.
+- Reviews and surveys change shape in every run, and surveys judge.
+
+What the skill holds, one line per failure:
+
+| Failure | Answer |
+|---|---|
+| Behaviour recorded nowhere (R1) | `dependencies` in the tailoring, one entry each, with a check |
+| Only the dependency that failed is looked at (R1) | A step that settles all of them; the check names a client that no entry covers |
+| Choices no script can read; no repeated restore (R2) | `data` in the tailoring; a check that fails when the last tried restore is too old |
+| Deleted data that lives on in the copies (R2) | A rule on how long copies are kept against the time of the data |
+| Migration that drops a column missed (R3) | A rule, with the reviewer's criterion |
+| Shape of reports (R3, R4) | The rule catalog with the shared reviewer; a survey template |
