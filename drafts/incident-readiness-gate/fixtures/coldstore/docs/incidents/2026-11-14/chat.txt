@@ -1,0 +1,18 @@
+Channel #coldstore, exported 16 November 2026. Times are local (Rome).
+
+[14/11 03:52] warden: room 7 display says 6 degrees, did nobody get a call?
+[14/11 03:58] anna: no call. looking
+[14/11 04:06] anna: dashboard shows nothing for ANY room since before 3
+[14/11 04:11] anna: queue has 41000 messages. readings is running but does nothing
+[14/11 04:14] anna: restarted readings
+[14/11 04:16] anna: no change, still nothing
+[14/11 04:31] tomas: awake now. look at the db connections, i changed the prefetch yesterday
+[14/11 04:33] anna: 100 of 100 used
+[14/11 04:35] tomas: put PREFETCH back to 50 and restart
+[14/11 04:38] anna: done, queue going down
+[14/11 04:44] warden: moved the fish of room 7 to 34. about 300 kg have to go
+[14/11 05:02] anna: queue empty, all rooms on the dashboard
+[14/11 09:20] tomas: my fault, i put 500 on friday evening to make the reports faster and went home
+[14/11 09:26] anna: why did ReadingsMissing not go off??
+[14/11 09:41] tomas: the time of the last reading is written by readings itself. it stopped, so the metric went away
+[14/11 09:43] anna: tomas should have asked before touching production on a friday

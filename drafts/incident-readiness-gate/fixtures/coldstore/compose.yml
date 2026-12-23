@@ -1,0 +1,21 @@
+services:
+  intake:
+    image: registry.example.org/coldstore/intake:2.8
+    restart: unless-stopped
+  readings:
+    image: registry.example.org/coldstore/readings:2.8
+    restart: unless-stopped
+    environment:
+      PREFETCH: "50"
+  billing:
+    image: registry.example.org/coldstore/billing:1.4
+    restart: unless-stopped
+  db:
+    image: postgres:16
+    volumes: ["db:/var/lib/postgresql/data"]
+  queue:
+    image: rabbitmq:3-management
+    volumes: ["queue:/var/lib/rabbitmq"]
+volumes:
+  db:
+  queue:

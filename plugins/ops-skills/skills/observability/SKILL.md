@@ -1,6 +1,6 @@
 ---
 name: observability
-description: "Makes services observable: one declared log contract, one identifier that follows a request across services and queues, no personal data or secrets in telemetry, service objectives (SLOs) with error budgets and alerts. Use to set up or review logging, tracing, metrics, SLOs or alerts, when a request cannot be followed across services, or to describe what a system logs and measures today. Creates `.ops-skills/observability.md` on first use. Not for finding the cause of one bug or incident, runbooks and post-mortems, load tests and performance tuning, or a site's web analytics."
+description: "Makes services observable: one declared log contract, one identifier that follows a request across services and queues, no personal data or secrets in telemetry, service objectives (SLOs) with error budgets and alerts. Use to set up or review logging, tracing, metrics, SLOs or alerts, when a request cannot be followed across services, or to describe what a system logs and measures today. Creates `.ops-skills/observability.md` on first use. Not for finding the cause of one bug or incident, runbooks (incident-readiness), load tests and performance tuning, or a site's web analytics."
 metadata:
   minimum-model: Sonnet class or above
 ---

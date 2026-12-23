@@ -1,0 +1,17 @@
+route:
+  receiver: mail
+  group_by: [alertname]
+  routes:
+    - matchers: [severity="page"]
+      receiver: duty-phone
+      repeat_interval: 15m
+    - matchers: [severity="ticket"]
+      receiver: mail
+      repeat_interval: 24h
+receivers:
+  - name: duty-phone
+    webhook_configs:
+      - url: http://sms-gateway.example.org/duty
+  - name: mail
+    email_configs:
+      - to: coldstore@example.org

@@ -120,4 +120,4 @@ scripts adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 
 ## Related skills
 
-- **Alternative**: [`cicd-pipelines`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/cicd-pipelines/README.md) is the earlier form of this skill, kept in `eng-skills` 0.13 and 0.14 only. Use this one: on its first run it copies the settings from `.eng-skills/cicd-pipelines.md` and keeps that file.
+- **Alternative**: [`cicd-pipelines`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/cicd-pipelines/README.md) is the earlier form of this skill, still in `eng-skills`, whose changelog will announce the version that removes it. Use this one: on its first run it copies the settings from `.eng-skills/cicd-pipelines.md` and keeps that file.
