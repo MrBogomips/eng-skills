@@ -56,20 +56,21 @@ What runs on a schedule here?
 - **Review**: findings with [rules](references/rules.md) `INT-E1` to `INT-E7`, `INT-J1`, `INT-J2` and `INT-R1`, and a
   closing block a script can read.
 - **Survey**: a [fixed report](references/survey.md) with `path:line` and no findings.
-- **Decisions**: offered to the project's register; without one they stay in the tailoring file.
+- **Decisions**: offered to the project's register; without one the values stay in the tailoring file
+  and the reasons in the guide.
 
 ## Requirements
 
 - A model of Sonnet class or above.
-- Python 3 for the optional record of runs, standard library only.
+- Python 3.9 or later for the optional record of runs, standard library only.
 
 ## Limitations
 
 - No automatic check: the review reads the code, it does not run it.
 - Tried on ASP.NET Core with RabbitMQ and on Spring Boot with Spring Modulith. The rules do not depend on the stack, but
   others have not been tried.
-- The fields of a message and the contract of an API belong to [`api-design`](../api-design/README.md); idempotent
-  consumers and processes with compensation to [`clean-architecture`](../clean-architecture/README.md); events between
+- The fields of a message and the contract of an API belong to [`api-design`](../api-design/README.md); how to build
+  an idempotent consumer or a process with compensation to [`clean-architecture`](../clean-architecture/README.md); events between
   aggregates to [`ddd-architect`](../ddd-architect/README.md). Time limits and retries of a call, and the choice of the
   product that hosts a broker, are not covered.
 

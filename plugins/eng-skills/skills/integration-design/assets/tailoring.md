@@ -10,35 +10,36 @@ broker: none                         # the one in use, with its version, or none
 scheduler: in-process-scheduler      # in-process-scheduler | external-scheduler | workflow-engine | none
 # Facts that must be true at the same moment: one owner, one transaction; with a domain model, one aggregate.
 together:
-  - {facts: a packet has one borrower at a time, owner: catalog}
+  - facts: a copy in the shop is sold once
+    owner: sales
 # One entry for each kind of data that goes from one sender to one receiver, between systems, processes or modules.
 # id: <what>-to-<receiver>.
 exchanges:
-  - id: catalog-to-portal
-    from: catalog
-    to: regional portal
-    how: poll                        # call | message | event (in the process) | webhook | poll | file
-    carries: packets that can be lent, by change number
-    lag: 1 day                       # how late the receiver may be before somebody is harmed; none for a call
-    alarm: the portal's last request is older than 2 days    # who or what notices that the lag is passed
-    lost: nothing is sent; the portal asks again from the last number it stored
-    repeat: same number, same content; the portal keeps one row for each packet
-    fails: the portal keeps the last number it stored and asks again    # where what cannot be processed goes
-    order: by change number          # what an older one arriving later does, or: does not matter, because …
-    state: planned                   # built | planned
+  - id: prices-to-shop
+    from: publishers' price service
+    to: shop
+    how: file                        # call | message | event (in the process) | webhook | poll | file
+    carries: new prices, by title
+    lag: before the shop opens at 09:00    # how late the receiver may be before somebody is harmed; none for a call
+    alarm: no file loaded today at 08:30    # the condition that shows the lag is passed, and who sees it
+    lost: every file holds all the prices, so the next one makes up for it
+    repeat: the price of a title is replaced, and the file's number is stored with the prices
+    fails: a file that cannot be read is kept in `rejected/`, and the prices stay as they were
+    order: a file with a lower number than the last one loaded is skipped    # or: does not matter, because …
+    state: built                     # built | planned
 jobs:
-  - id: loan-due
-    does: queues a mail for each loan due tomorrow
-    when: every hour from 08:00, Europe/Rome    # or: on <what starts it>
-    lag: the morning of the day it is due
-    alarm: a loan due today and not told, on the daily report
-    missed: the next run finds the same loans, until they are returned
-    twice: marked as told in the transaction that queues the mail
+  - id: load-prices
+    does: loads the price files
+    when: every 15 minutes from 05:00, Europe/Rome    # or: on <what starts it>
+    lag: before the shop opens at 09:00
+    alarm: the same as prices-to-shop
+    missed: the next run loads whatever file has no row in `price_file`
+    twice: the file's number goes in a unique column, in the transaction that loads the prices
     # resumes: for work that takes long, where its progress is stored and what a restart does
     state: planned
 guide: docs/integration.md           # the document for people: the flow and the reasons
 adr_dir: docs/adr                    # decisions; take it away when there is none
-proposed: [catalog-to-portal]        # keys, or ids of entries, whose value nobody confirmed yet
+proposed: [prices-to-shop]        # keys, or ids of entries, whose value nobody confirmed yet
 language: en                         # of the guide, the reviews and the surveys
 ---
 

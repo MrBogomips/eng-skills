@@ -34,11 +34,15 @@ Read `.eng-skills/integration-design.md`, or the path the project's `AGENTS.md` 
 keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
 [assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The first time, it lists
 every exchange and job the code has, not only the new ones: each as the code behaves today, `state: built`, defects
-included. One that this work decides to change gets the target and `state: planned`.
+included. One that this work decides to change gets the target and `state: planned`. The list of what to look for is in
+[references/survey.md](references/survey.md); the reply says what was not read.
 
 Take what is already decided from the project's documents, its accepted decisions and its code. Ask the user, in one
 message, for what only a person knows: how late a receiver may be before somebody is harmed, what another team can
 receive. When nobody can answer, choose, name the entry in `proposed` until somebody confirms it, and say so.
+
+A question, such as whether a broker is needed, is answered first, from the code and the load; the record is then
+offered, not written.
 
 The tailoring chooses variants; it never waives a rule. A waiver is an accepted decision whose `realizes` names the rule
 and whose text allows what the rule forbids.
@@ -56,12 +60,15 @@ and whose text allows what the rule forbids.
 5. An entry whose code does not do yet what it says has `state: planned`, and the reply lists the difference. Write code
    only when the user asked for it; then the entry becomes `built` in the same change.
 6. Hand over what belongs to others: the fields of a message or of an API to `api-design`, the time limits and retries of
-   a call, the alerts and the product that hosts the broker to whoever decides operations. Offer the choices that are hard to take
-   back to the project's decision register, through the `adr` skill when it is installed.
-7. Read the record again: valid YAML, no example left, every rule held or said open. A defect of the code you met is
-   reported, not fixed, and the reply opens with it.
+   a call, the alerts and the product that hosts the broker to whoever decides operations. Offer the choices that are
+   hard to take back to the project's decision register, through the `adr` skill when it is installed.
+7. Read the record again: valid YAML, no example left, every rule held, or named in the reply when it is not. A
+   defect of the code you met is reported and, unless the user asked, not fixed; the reply opens with it.
 
 ## 3. Review
+
+Read the tailoring at the path section 1 gives, and never create it here. With no scope named, take the whole project;
+take the branch, against its merge base with the default branch, when the user speaks of a branch or a change.
 
 Hand the review to the `project-reviewer` agent with: the absolute path of this skill's folder, the repository root, the
 commit and the date, the scope (paths, or the base of a branch and the output of its diff, since the agent has no
@@ -71,14 +78,16 @@ nothing in the project.
 
 ## 4. Survey
 
-Fill the report of [references/survey.md](references/survey.md): it describes, with `path:line`, and judges nothing. The
-report is the reply, and nothing is written in the project. A defect met on the way goes in no section: add, below a
+With the tailoring found as in section 3, and the whole project unless the user names paths, fill the report of
+[references/survey.md](references/survey.md): it describes, with `path:line`, and judges nothing. The report is the
+reply, and nothing is written in the project. A defect met on the way goes in no section: add, below a
 horizontal line, one sentence that says where there is something to look at, and offers a review.
 
 ## Example
 
-A seed library wants a mail when a loan is due, and its catalog in a regional portal run by others. The record gets one
-job and one exchange. The job reads the loans that are due and not yet told, so a night when it does not run is made up
-the next morning, and it marks each loan in the transaction that queues the mail, so two copies do not send two. The
-portal fetches the catalog by change number; it may lag a day, `proposed` until the portal's team confirms. No broker is
-added: one mail a day does not need it.
+A bookshop gets a file of prices from its publishers every night, and wants the website to show what is in stock. The
+record gets two exchanges and a job. The job loads any file it has no row for, so a night when it is off costs nothing,
+and it inserts the file's number, in a unique column, in the transaction that loads the prices, so two copies do not
+load it twice and a run stopped halfway leaves nothing behind. The website
+asks for the titles that changed since its last number and may be ten minutes behind, `proposed` until the shop
+confirms. That a copy is sold once is in `together`. No broker is added: nothing here needs one.
