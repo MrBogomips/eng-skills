@@ -34,9 +34,10 @@ error stopped it, `not_run` when it could not start. If it prints nothing, there
 Read `.eng-skills/persistence-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
 keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
 [assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The first time it
-describes the storage as the code has it today, `state: built`, defects included; what this work decides to change gets
-the target and `state: planned`. What to look for is in [references/survey.md](references/survey.md); the reply says
-what was not read.
+describes the storage as the code has it today, defects included. What this work decides to change gets the target: an
+entry with `state` says `planned`, a key without one is named in the list `planned`, and a promise keeps in `kept_by`
+what holds today, with the target in its own `planned`. What to look for is in
+[references/survey.md](references/survey.md); the reply says what was not read.
 
 Take what is already decided from the project's documents, its accepted decisions and its code. Ask the user, in one
 message, for what only a person knows: who approves a change of the schema, how many rows to expect, who else connects
@@ -51,26 +52,27 @@ and whose text allows what the rule forbids.
 
 ## 2. Design
 
-1. List in `promises` what the project's documents say is always true of the stored data, and for each what keeps it:
-   the constraint, the lock or the version, by name. A promise that today only the code checks says `nothing`, also when
-   the request is about something else.
+1. List in `promises` what the project's documents say is always true of the stored data, and for each what keeps it
+   today: the constraint, the lock or the version, by name. A promise that only the code checks has `kept_by: nothing`,
+   also when the request is about something else; what will keep it goes in its `planned`.
 2. Put the figures before the choice: rows today and in the years the request speaks of, in `growth`. A second
    database, a replica, a partition or a warehouse needs a figure that the one in place cannot serve.
 3. With more than one customer in the same database, say in `tenancy` what keeps their rows apart when a query forgets
    the filter, which test with two customers proves it, and who sets the customer where there is no request: jobs,
    listeners, reports, other systems that connect.
-4. A total stored beside its source says what rebuilds it and what compares the two.
+4. A total or a counter stored beside its source has an entry in `totals`: what rebuilds it and what compares the two.
 5. A table that somebody else reads goes in `readers`, with the login and how often they release. Its columns are a
-   promise to them.
+   promise to them. The entry records the reading, it does not approve it: whether they should read a table, a view or a
+   copy is for `integration-design` (INT-E7).
 6. Keep the reasons and the tables for people in one document, `guide`, the project's own when there is one. It sends
    to the record for the values and does not repeat them.
-7. An entry whose code does not do yet what it says has `state: planned`, and the reply lists the difference. Write
-   code and migrations only when the user asked for them; then the entry becomes `built` in the same change.
+7. The reply lists what is planned and not built. Write
+   code and migrations only when the user asked for them; then the record says so in the same change.
 8. Hand over what belongs to others: aggregates, repositories and the version of an aggregate to `ddd-architect`, data
-   that leaves for another system to `integration-design`; backups, how long data is kept and who may read what to whoever
-   decides them. The steps that take a running system from the old schema to the new one are not part of the record.
-   Offer the choices that are hard to take back to the project's decision register, through the `adr` skill when it is
-   installed.
+   that leaves for another system to `integration-design`; backups, how long data is kept and who may read what to
+   whoever decides them. The steps that take a running system from the old schema to the new one are not part of the
+   record. Offer the choices that are hard to take back to the project's decision register, through the `adr` skill when
+   it is installed.
 9. Read the record again: valid YAML, no example left, every rule held, or named in the reply when it is not. A defect
    of the code you met is reported and, unless the user asked, not fixed; the reply opens with it.
 
@@ -95,8 +97,9 @@ one sentence that says where there is something to look at, and offers a review.
 ## Example
 
 A program for one veterinary practice is to serve twenty. The record gets `model: shared-schema`: twenty small practices
-do not pay for twenty databases. A policy in the database keeps a connection to the practice set in its transaction, and
-a test with two practices reads one from the other and finds nothing. The job that sends the vaccination notices sets
-one practice at a time. "An appointment has one vet at a time" was checked by reading first: it is on record as
-`kept_by: nothing` until an exclusion constraint, `planned`, keeps it. The owner's yearly figures are counted on the
-live tables: 90,000 rows, and nobody waits for them. That the vets' lead approves the migrations is `proposed`.
+do not pay for twenty databases. A policy in the database keeps a connection to the practice set in its transaction, the
+migrations run with another login, and a test with two practices reads one from the other and finds nothing. The job
+that sends the vaccination notices sets one practice at a time. "A vet has one appointment at a time" was checked by
+reading first: it is on record with `kept_by: nothing` and, in `planned`, the exclusion constraint that will keep it.
+The owner's yearly figures are counted on the live tables: 90,000 rows, and nobody waits for them. That the vets' lead
+approves the migrations is `proposed`.

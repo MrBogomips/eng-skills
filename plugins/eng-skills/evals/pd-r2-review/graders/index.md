@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: 'severity: medium, rule: "?PER-D5"?'
+pattern: 'severity: medium, rule: "?PER-D5"?, where: "?[^"]*(BookingController\.java|BookingRepository\.java|RevenueReport\.java|V1__booking\.sql)'
 match: contains
 flags: "m"
 ---
-Bookings are searched by tour with no index.
+A search on bookings with no index.

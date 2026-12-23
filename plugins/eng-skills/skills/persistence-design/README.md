@@ -21,8 +21,8 @@ answers in one place, and two reviews can be compared.
 
 - **Context:** a service built for one customer is to serve forty, and the head office wants figures over five years.
 - **Action:** ask to decide how the data is stored.
-- **Result:** the storage on record, with the figures behind each choice, a short document for people, and the list of what
-  the code does not do yet. Migrations are written only when you ask for them.
+- **Result:** the storage on record, with the figures behind each choice, a short document for people, and the list of
+  what the code does not do yet. Migrations are written only when you ask for them.
 
 ### Review before it grows
 
@@ -50,8 +50,9 @@ How does this service store its data?
 ## Inputs and outputs
 
 - **Tailoring file**: `.eng-skills/persistence-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  database, migrations and their approval, access and mapping, `tenancy`, `promises`, `readers`, `growth` and `reports`.
-  Values nobody confirmed yet are listed in `proposed`. Written by a design, never by a review or a survey.
+  database, migrations and their approval, access and mapping, `tenancy`, `promises`, `readers`, `growth`, `reports` and
+  `totals`. What is not built yet is marked `planned`, what nobody confirmed is listed in `proposed`. Written by a
+  design, never by a review or a survey.
 - **Guide**: one document for people, the project's own when there is one.
 - **Review**: findings with [rules](references/rules.md) `PER-D1` to `PER-D6`, `PER-O1` to `PER-O3`, `PER-T1` to
   `PER-T3`, `PER-R1`, `PER-R2` and `PER-K1`, and a closing block a script can read.

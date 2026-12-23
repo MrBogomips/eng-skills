@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^approval: *\S'
+pattern: '^approval: *[^ #]'
 match: contains
 flags: "m"
 target:
