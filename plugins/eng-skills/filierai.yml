@@ -66,6 +66,10 @@ skills:
     rule_prefixes: []
     nodes:
       - domain.language
+  domain-kb-read:
+    capabilities: [C1]
+    rule_prefixes: []
+    nodes: []
   cicd-pipelines:
     capabilities: [C1, C9]
     rule_prefixes: []

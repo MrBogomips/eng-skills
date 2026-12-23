@@ -29,6 +29,7 @@ wrote them.
 - [`test-strategy`](skills/test-strategy/README.md): how a project tests, on record in one file; tests written and reviewed against it, and a check on skipped tests.
 - [`design-simplifier`](skills/design-simplifier/README.md): a design challenged before it is built, showing requirement by requirement what still meets it after the cuts.
 - [`domain-kb-write`](skills/domain-kb-write/README.md): what the business means, one file for each term, rule, process, actor or choice, and where the code says otherwise.
+- [`domain-kb-read`](skills/domain-kb-read/README.md): questions on the business answered from that base, and the base compared with the code.
 - [`ddd-architect`](skills/ddd-architect/README.md): domain-driven design, from bounded contexts to aggregates, and reviews against a DDD rule catalogue.
 - [`clean-architecture`](skills/clean-architecture/README.md): application architecture reviews (dependency rule, application layer, SOLID) and new code steered away from the house anti-patterns.
 
@@ -74,11 +75,11 @@ Python 3 for the bundled scripts (standard library only).
 
 `adr`, `api-design`, `cicd-pipelines`, `ddd-architect`, `clean-architecture`, `test-strategy` and `domain-kb-write` keep
 their settings in `.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by
-a review. `design-simplifier` reads a file of the same kind, written only when you ask to keep the settings. The
-settings are the keys of the file's YAML front matter; a file from an earlier version, with the settings in the body, is
-rewritten in this form the next time the skill writes, with every value kept; a review only offers it.
-`technical-writing` and `docs-impact` read an optional `## Documentation` section in the project's `CLAUDE.md` or
-`AGENTS.md`: see their READMEs for the keys.
+a review. `design-simplifier` reads a file of the same kind, written only when you ask to keep the settings.
+`domain-kb-read` reads the file of `domain-kb-write`. The settings are the keys of the file's YAML front matter; a file
+from an earlier version, with the settings in the body, is rewritten in this form the next time the skill writes, with
+every value kept; a review only offers it. `technical-writing` and `docs-impact` read an optional `## Documentation`
+section in the project's `CLAUDE.md` or `AGENTS.md`: see their READMEs for the keys.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the bundled scripts append one line
 per run to `eng-skills.jsonl` in it: the skill, the script, the start time, the duration and the outcome, nothing

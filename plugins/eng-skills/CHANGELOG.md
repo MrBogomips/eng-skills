@@ -16,6 +16,7 @@ Follows version 0.5 of the shared plugin interface contract (principles 0.5, tax
   the cuts. Asked to simplify, it applies them to the design. Its settings file is optional.
 - `domain-kb-write`: a domain knowledge base in `docs/domain/`, one Markdown file for each entry, in the form of
   capability C10 of the contract. It covers the taxonomy node `domain.language`.
+- `domain-kb-read`: answers questions from that base, and compares it with the code in a fixed report.
 - With `HARNESS_TRACE_DIR` set, `test-strategy` also records each run of the skill: mode, duration and outcome.
 - `ddd-architect` covers the taxonomy node `domain.approach`: the strategic design document says, for each subdomain,
   whether it is built with DDD, transaction scripts or CRUD.
