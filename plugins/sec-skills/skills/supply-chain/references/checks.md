@@ -19,8 +19,9 @@ checks:
 Contents: outcomes · the vulnerability tool · exceptions and decisions · selection on a pull request · execution traces.
 
 Each check runs with one command from the project root. The commands use the copy of the skill's scripts in
-`.sec-skills/scripts/`, so that they run in CI without the plugin. They need Python 3.9 or later. The first three only
-read files, and need no network; `known-vulnerabilities` starts the tool the tailoring names, which usually does.
+`.sec-skills/scripts/`, so that they run in CI without the plugin. They need Python 3.9 or later and, in a git checkout,
+git. The first three only read files, and need no network; `known-vulnerabilities` starts the tool the tailoring names,
+which usually does.
 
 | Exit status | Outcome printed | Meaning |
 |-------------|-----------------|---------|
@@ -44,7 +45,8 @@ the code comes from, not whether it can be trusted.
 ## The vulnerability tool
 
 `vulnerability_command` is any program that writes a SARIF report. It runs from the project root, without a shell: no
-pipes, variables or `&&`, and `{report}` stands for the path the report must be written to. For example:
+pipes, variables or `&&`. It is stopped after 15 minutes, and then the outcome is `not run`; `{report}` stands for the
+path the report must be written to. For example:
 
 ```yaml
 vulnerability_command: "osv-scanner scan source --recursive --format sarif --output-file {report} ."
@@ -66,9 +68,10 @@ project's own way. Without it, the outcome is `not run`.
 | reports advisories | `failed`, one finding each, whatever the tool's exit status |
 | reports nothing, exit status 0, with a proof | `no findings on the rules verified` |
 | reports nothing, without a proof | `not run` |
-| is missing, fails, writes no report, or says it did not complete | `not run`, with the last line it printed |
+| is missing, fails, writes no report, or says it did not complete | `not run`, with the reason, and the last line it printed when there is one |
 
-"Coverage" repeats what the tool printed about files it could not read, and names its ignore files.
+"Coverage" repeats what the tool printed about files it could not read, and names the ignore files the check knows
+(SEC-S6 in [rules.md](rules.md)).
 
 In CI, let exit status 2 fail the step like 1: a tool that could not reach its advisories has verified nothing. A team
 that does not want a pull request to wait for that runs this check on the schedule alone.
@@ -97,11 +100,21 @@ The subject is what the finding names:
 | Rule | Subject |
 |---|---|
 | SEC-S1 | the package; for a Gradle declaration that cannot be read, its text as the finding shows it |
-| SEC-S2 | the source's key; `machine-level sources`; `mavenLocal()`; the address of a build script fetched from the network; the text of a repository or a script that cannot be read, as the finding shows it; `<file>: <command>` for a command; the path of the build's code |
+| SEC-S2 | one of those below |
 | SEC-S3 | the source's key |
 | SEC-S4 | the keys the finding lists, in its order; `<keys>: <pattern>` for a pattern two sources share |
 | SEC-S5 | `.NET SDK`, `Maven` or `Gradle`; `Maven: <folder>` or `Gradle: <folder>` for a build in a folder |
 | SEC-S6 | the advisory's identifier |
+
+For SEC-S2:
+
+- the source's key, for one that is not declared; `machine-level sources`; `mavenLocal()`;
+- the address of a build script fetched from the network;
+- the text of a repository or a script that cannot be read, as the finding shows it;
+- `<file>: <command>`, for a command;
+- the path of the build's code that adds repositories;
+- the settings file as `.mvn/maven.config` writes it, or the file `RestoreConfigFile` names;
+- the build file, such as `app/build.gradle`, when no repository was found for its packages.
 
 An exception whose subject matches no finding is listed under "Coverage", and so is an MSBuild import that could not be
 followed. An exception whose decision is missing, not accepted, out of date or silent on the rule waives nothing, and is
@@ -124,7 +137,7 @@ reason=3 files changed since origin/main, 1 read by the checks
 | Check | Runs when one of these changed |
 |-------|--------------------------------|
 | `pinned-versions` | every file that declares packages or sources, and the lock files |
-| `declared-sources` | the same files without the lock files, scripts (`.sh`, `.ps1`, `.cmd`, `.bat`, `.rsp`), CI workflows (`.yml`, `.yaml`), Dockerfiles, Makefiles |
+| `declared-sources` | the same files without the lock files, scripts (`.sh`, `.ps1`, `.cmd`, `.bat`, `.rsp`), any `.yml` or `.yaml` file (CI workflows included), Dockerfiles, `Containerfile`, Makefiles, `Jenkinsfile`, `justfile` |
 | `toolchain` | `global.json`, the wrappers' scripts and settings, `pom.xml` and the Gradle build files |
 | `known-vulnerabilities` | any file but source code, images and documentation, because the tool may read it |
 

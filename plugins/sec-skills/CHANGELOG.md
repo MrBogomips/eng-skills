@@ -11,8 +11,8 @@
 - New skill `threat-modeling`: one file with boundaries, threats, invariants, accepted risks and the findings reviewers
   report or leave out; text an agent reads counts as outside data. An open threat is named first and fails no check.
   Four rules (SEC-T1 to SEC-T4), two checks, of which one fails when a way in appears or changes, and a survey.
-- `supply-chain` reads Maven and Gradle projects too: dependencies, plugins, version catalogs, repositories and wrappers.
-  A Gradle declaration it cannot read is a finding, not a gap. `pinning` can differ by ecosystem.
+- `supply-chain` reads Maven and Gradle projects too: dependencies, plugins, version catalogs, repositories and
+  wrappers. A Gradle declaration it cannot read is a finding, not a gap. `pinning` can differ by ecosystem.
 - `supply-chain`: new rule SEC-S6 and check `known-vulnerabilities`, which runs the tool the project chose and repeats
   its SARIF report. A tool that is missing, fails, or reports nothing without ever having been seen to report, is
   `not run`.
@@ -22,11 +22,13 @@
 - `supply-chain`: its scripts are now several files and share `sec_common.py` with the other skills. A project with the
   single script of 0.2 gets a proposal to update. The survey names the ecosystem of each row, and the skill records its
   own run.
+- `supply-chain`, updating a project from 0.2: let the skill copy all the scripts again; set `decisions_dir` if a source
+  has `origin: added`; declare the sources of the Maven or Gradle builds the repository also holds; have git in CI.
 - New agent `security-design-reviewer`: a read-only review against the catalog of the skill it is given. It reads the
   project's threat model first, when there is one.
-- `access-control` and `threat-modeling` take the project's files from git, whatever their folder is called, read them
-  in the encoding their first bytes declare, and stop at a symbolic link to source they do not read. `access-control`
-  leaves hidden folders out.
+- `access-control`, `threat-modeling` and `supply-chain` take the project's files from git, whatever their folder is
+  called, read them in the encoding their first bytes declare, and stop at a symbolic link to source they do not read.
+  `access-control` leaves hidden folders out.
 - Follows contract 0.5 and taxonomy 0.7 of `filierai-hub` 0.4.0; `PRINCIPLES.md` regenerated.
 
 ## 0.2.1

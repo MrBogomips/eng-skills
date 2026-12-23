@@ -23,13 +23,18 @@ TROUBLE = re.compile(r"\b(?:fail(?:ed|ure)?|errors?|skipp(?:ed|ing)|unsupported|
 FIX = "update the package, or have a person accept the advisory in a decision with a date in `until`"
 
 
-def reported(root: Path, tail: Tailoring, ecosystems: list[str]) -> tuple[list[Finding], list[str]]:
-    """What the tool found, one finding per advisory and place, and what to say about the tool under Coverage."""
-    command, where = tail.text("vulnerability_command"), tail.at("vulnerability_command")
+def command_of(tail: Tailoring) -> str:
+    command = tail.text("vulnerability_command")
     if not command:
         raise NotRun("no vulnerability tool chosen: vulnerability_command is not set in the tailoring")
     if PLACE not in command:
-        raise NotRun(f"{where}: vulnerability_command does not say where the tool writes its SARIF report (write {PLACE})")
+        raise NotRun(f"{tail.at('vulnerability_command')}: vulnerability_command does not say where the tool writes its SARIF report (write {PLACE})")
+    return command
+
+
+def reported(root: Path, tail: Tailoring, ecosystems: list[str]) -> tuple[list[Finding], list[str]]:
+    """What the tool found, one finding per advisory and place, and what to say about the tool under Coverage."""
+    command, where = command_of(tail), tail.at("vulnerability_command")
     with tempfile.TemporaryDirectory() as folder:
         report, output = Path(folder, "report.sarif"), Path(folder, "output.txt")
         code = _launch(root, command, report, output)
@@ -40,7 +45,7 @@ def reported(root: Path, tail: Tailoring, ecosystems: list[str]) -> tuple[list[F
         tools, findings = _read(root, report, where)
     if not findings and code:
         raise NotRun(f"{command}: exit status {code}, and nothing reported{said}")
-    unproven = [e for e in ecosystems if e not in _proven(tail, command)]
+    unproven = [e for e in ecosystems if e not in proven(tail, command)]
     if not findings and unproven:
         raise NotRun(f"{', '.join(tools)} reported nothing, and nothing shows that this command reads the {' and '.join(unproven)} packages of "
                      "this project: run it on a copy that declares one with a known vulnerability, and record it in vulnerability_proof")
@@ -49,7 +54,7 @@ def reported(root: Path, tail: Tailoring, ecosystems: list[str]) -> tuple[list[F
     return findings, [note] + unread + [f"The tool said: {line[:300]}" for line in lines if TROUBLE.search(line)][:10]
 
 
-def _proven(tail: Tailoring, command: str) -> set[str]:
+def proven(tail: Tailoring, command: str) -> set[str]:
     """The ecosystems this same command was seen to report a planted package for."""
     out = set()
     for index, entry in enumerate(tail.items("vulnerability_proof")):
@@ -66,7 +71,9 @@ def _launch(root: Path, command: str, report: Path, output: Path) -> int:
         words = [w.replace(PLACE, str(report)) for w in shlex.split(command)]
         with output.open("wb") as said:
             return subprocess.run(words, cwd=root, stdin=subprocess.DEVNULL, stdout=said, stderr=said, timeout=MINUTES * 60).returncode
-    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+    except subprocess.TimeoutExpired as exc:
+        raise NotRun(f"{command}: stopped after {MINUTES} minutes") from exc
+    except (OSError, ValueError) as exc:
         raise NotRun(f"{command}: {exc}") from exc
 
 

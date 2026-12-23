@@ -237,6 +237,29 @@ class AsTheToolsResolve(Case):
         self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertIn("maven { url = two() }", out)
 
+    def config(self, tail: str) -> tuple[int, str]:
+        self.judged(net(FIXED), PINS)
+        self.write(".sec-skills/supply-chain.md", HEAD + tail + "---\n")
+        return self.run_cli("config")
+
+    def test_config_refuses_what_a_check_could_not_use(self):
+        added = '  - {key: x, url: "https://x.example", origin: added, decision: A1}\n'
+        for tail in ("sdk_roll_forward: banana\n", 'vulnerability_command: "scan ."\n', "vulnerability_proof:\n  - {ecosystem: nuget}\n", added):
+            with self.subTest(tail):
+                self.assertEqual(self.config(tail)[0], common.EXIT_NOT_RUN)
+
+    def test_config_names_the_sdk_value_nobody_chose(self):
+        self.config("")
+        self.write(".sec-skills/supply-chain.md", HEAD.replace("sdk_roll_forward: latestFeature\n", "") + "---\n")
+        self.assertRegex(self.run_cli("config")[1], "not chosen yet:.*sdk_roll_forward")
+
+    def test_the_subject_of_a_wrapper_names_its_folder(self):
+        files = {"sub/build.gradle": "", "sub/gradlew": "", "sub/gradle/wrapper/gradle-wrapper.properties": WRAPPER.split("\n")[0] + "\n"}
+        waived = 'decisions_dir: docs\nexceptions:\n  - {rule: SEC-S5, subject: "Gradle: sub", decision: A1}\n'
+        decision = {"docs/1.md": "---\nid: A1\nstatus: accepted\nrealizes: [SEC-S5]\n---\n"}
+        self.assertEqual(self.judged(files, TOOL)[0], common.EXIT_FINDINGS)
+        self.assertEqual(self.judged({**files, **decision}, TOOL, waived)[0], common.EXIT_CLEAN)
+
     def test_a_file_that_cannot_be_handled_is_not_run(self):
         """A traceback exits with 1, which would say findings."""
         for name, texts in BROKEN.items():

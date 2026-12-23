@@ -14,8 +14,8 @@ input to the machine that runs it.
 
 This version covers NuGet, Maven and Gradle.
 
-On a pull request a check runs only when a file it reads changed; every check runs in full on a schedule and on the
-integration branch.
+On a pull request a check runs only when a file it reads, or that the vulnerability tool may read, changed; every check
+runs in full on a schedule and on the integration branch.
 
 ## SEC-S1 · medium
 
@@ -52,12 +52,16 @@ Every direct dependency resolves to one version fixed in the repository.
 
 Packages are restored only from sources declared in the tailoring.
 
-- **Applies to:** `nuget.config`, `RestoreSources`, `RestoreAdditionalProjectSources` and `RestoreConfigFile` in project
-  files and the MSBuild files they import; `repositories` and `pluginRepositories` of every POM and profile, the
-  settings files the project commits, and Maven Central, which Maven always asks; every repository of Gradle except
-  those that publish, the source repositories of `sourceControl`, and the Gradle Plugin Portal when no block replaces
-  it; the address a wrapper downloads Maven, Gradle or its own jar from, when it is not the official one; options and
-  files that add a source on command lines in scripts, CI workflows, Dockerfiles and Makefiles.
+- **Applies to:**
+  - NuGet: `nuget.config`; `RestoreSources`, `RestoreAdditionalProjectSources` and `RestoreConfigFile` in project files
+    and the MSBuild files they import.
+  - Maven: `repositories` and `pluginRepositories` of every POM and profile, the settings files the project commits, and
+    Maven Central, which Maven always asks.
+  - Gradle: every repository except those that publish; also the source repositories of `sourceControl`, and the Gradle
+    Plugin Portal when no block replaces it.
+  - The address a wrapper downloads Maven, Gradle or its own jar from, when it is not the official one.
+  - Options and files that add a source on command lines: in scripts, any YAML file (CI workflows included), MSBuild
+    response files, Dockerfiles, Makefiles, `Jenkinsfile` and `justfile`.
 - **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts
   its `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`.
   `.mvn/maven.config` names no settings file from outside the project. A build script fetched from the network counts as
@@ -126,8 +130,9 @@ What the project's vulnerability tool reports is fixed, or accepted by a person.
 - **What counts:** each advisory is a finding, with the identifier, the level and the score the tool gives it. The
   severity of the rule says only that nobody decided about it: how serious an advisory is, is for the tool and the
   person who reads it. Which advisories count (all of them, or from a level up) is an option of the tool, written in the
-  command where a reviewer sees it. A file the tool reads to ignore advisories hides them with no decision: the check
-  names it under "Coverage", and `exceptions` is the place for them.
+  command where a reviewer sees it. A file the tool reads to ignore advisories hides them with no decision:
+  `exceptions` is the place for them. The check names under "Coverage" the ones it knows (`.trivyignore`,
+  `.trivyignore.yaml`, `osv-scanner.toml`, `.grype.yaml`, `.snyk`); look in the command for any other.
 - **Variants:** the tool, chosen by the project.
 - **Verified by:** check `known-vulnerabilities`, run on a schedule because new advisories appear without any change in
-  the repository, and on a pull request that changes a dependency.
+  the repository, and on a pull request that changes a file the tool may read.

@@ -66,11 +66,13 @@ recommendation, write it under "To confirm" in the file and list it in your repl
   and list it as an open step.
 - `decisions_dir`: the project's decision register, when it has one.
 
-Copy the `.py` files of [scripts/](scripts/) into `.sec-skills/scripts/`. If that folder holds a `sec_common.py` with
-another `SCRIPT_VERSION`, or a `supply_chain.py` with no `sec_common.py` beside it, propose updating the scripts of
-every sec-skills skill the project uses, and copy nothing until the person agrees: they share the folder, and scripts of
-different releases stop. When nobody can answer, run the checks from this skill's folder and list the update as open.
-Then run `config` until it accepts the file: it fails on a value it cannot use and lists what nobody chose yet.
+Show the person what you will add, the tailoring and the scripts, and write it once they agree; when nobody can answer,
+go on and list it in your reply. Copy the `.py` files of [scripts/](scripts/) into `.sec-skills/scripts/`. If that
+folder holds a `sec_common.py` with another `SCRIPT_VERSION`, or a `supply_chain.py` with no `sec_common.py` beside it,
+propose updating the scripts of every sec-skills skill the project uses, and copy nothing until the person agrees: they
+share the folder, and scripts of different releases stop. When nobody can answer, run the checks from this skill's
+folder and list the update as open. Then run `config` until it accepts the file: it fails on a value it cannot use and
+lists what nobody chose yet.
 
 Then run the checks, and correct what the request covers. Asked to fix the versions, take each one from the project's
 own build (`dotnet list package`, `mvn dependency:tree`, `gradle dependencies`), which changes nothing in what runs, and
@@ -80,15 +82,21 @@ upgrade, a removed package or a removed repository is a change of its own: propo
 checks again, and report the findings that stay open.
 
 For CI, propose one step per check, through the project's own CI conventions or skill when it has one, so that each
-keeps its own exit status. On a pull request a step runs when `select` says so; on every push to the integration branch
-and on a schedule (for example nightly) all of them run. Do not filter the workflow with `paths:`: a required check
-would then wait forever on a pull request that touches none of them. Add `known-vulnerabilities` only once a tool is
-chosen, its CI step installs one fixed version of it, and the proof is written: until then it would fail every run. Say
-that an advisory published tomorrow turns it red with no change in the project: a team can keep it on the schedule
-alone. Findings that stay open would block every pull request: say it, and let the person choose between fixing them
-first and adding the step later. When CI was asked for and nobody can answer, add the steps and list those findings
-first in your reply. Propose required owners for `.sec-skills/`, the decisions and the tool's own ignore files: who
-changes them changes the checks.
+keeps its own exit status:
+
+- **When.** On a pull request a step runs when `select` says so; on every push to the integration branch and on a
+  schedule (for example nightly) all of them run.
+- **No `paths:` filter** on the workflow: a required check would wait forever on a pull request that touches none of
+  them.
+- **git** and the history back to the base of the pull request must be there: the scripts ask git for the files.
+- **`known-vulnerabilities`** only once a tool is chosen, its CI step installs one fixed version of it, and the proof is
+  written: until then it would fail every run. Say that an advisory published tomorrow turns it red with no change in
+  the project: a team can keep it on the schedule alone.
+- **Findings that stay open** would block every pull request: say it, and let the person choose between fixing them
+  first and adding the step later. When CI was asked for and nobody can answer, add the steps and list those findings
+  first in your reply.
+- **Owners.** Propose required owners for `.sec-skills/`, the decisions and the tool's own ignore files: who changes
+  them changes the checks.
 
 The tailoring chooses variants; it never silences a rule. When a finding is unwelcome, the way out is a fix, or a
 decision that a person accepted and the tailoring cites: never a looser variant, or a source nobody allowed.

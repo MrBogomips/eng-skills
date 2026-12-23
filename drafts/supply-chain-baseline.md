@@ -48,3 +48,12 @@ Outcome: **go, narrow**. The existence of the extension was already decided; the
 Native features compared before writing: dependency locking, dependency verification and repository filters of the build
 tools, and the update bots of the code hosts. The skill asks for the first and the third and reads whether they are in place;
 none of them says which repository a person allowed, or that a scan did not run.
+
+## Checks with the real tools (2026-12-23)
+
+- OSV-Scanner 2.8.1, with the command of `references/checks.md`: on `cinema-maven` it reports 20 advisories and the check is
+  `failed`; on `museum-gradle`, which commits no lock file, it stops with exit status 128 and the check is `not run`.
+- Gradle 8.14, Maven 3.9 and the .NET SDK 10 resolved about a hundred small projects built to get past the first version of
+  the scripts. Every case that did is now in `tests/supply_chain/test_as_the_tools_resolve.py` or beside it.
+- Ten public repositories were read without a crash, the slowest in about ten seconds a check. What a build computes in code
+  stays unread and is reported as such: 113 findings in `kafka`, which keeps its versions in maps chosen by conditions.

@@ -27,6 +27,7 @@ COMMAND = re.compile(
     r"|\b(?:dotnet|nuget(?:\.exe)?)\s[^;&|]*?\s--?configfile[\s=:]+[\"']?(?P<file>[^\s\"']+)"
     rf"|\b(?:dotnet|msbuild(?:\.exe)?)\s(?:[^;&|]*?\s)?{PROPERTY}"
     r"|\b(?:dotnet|msbuild(?:\.exe)?)\s(?:[^;&|]*?\s)?[-/](?:p|property)[:\s=][^\s&|]*\bRestoreConfigFile=[\"']?(?P<config>[^\s\"';]+)", re.IGNORECASE)
+ROLL_FORWARD = ("patch", "feature", "minor", "major", "latestPatch", "latestFeature", "latestMinor", "latestMajor", "disable")
 COMMAND_FINDING = ("a command adds a package source outside nuget.config", "declare the source in nuget.config and the tailoring")
 
 
@@ -350,7 +351,7 @@ class NuGet:
     # ------------------------------------------------------------------------ SEC-S5
 
     def toolchain(self, tail: Tailoring) -> list[Finding]:
-        expected = tail.text("sdk_roll_forward")
+        expected = roll_forward(tail)
         if not expected:
             raise NotRun("sdk_roll_forward: not recorded in the tailoring")
         name, subject = self.global_json, ".NET SDK"
@@ -384,6 +385,13 @@ class NuGet:
             return licenses_in(parse_xml(path.read_bytes(), path.name)) or "none declared"
         except NotRun:
             return "not read (nuspec not readable)"
+
+
+def roll_forward(tail: Tailoring) -> str | None:
+    value = tail.text("sdk_roll_forward")
+    if value and value not in ROLL_FORWARD:
+        raise NotRun(f"{tail.at('sdk_roll_forward')}: sdk_roll_forward is {value} (use {', '.join(ROLL_FORWARD)})")
+    return value
 
 
 def sources_for(package: str, eff: Effective) -> list[str]:

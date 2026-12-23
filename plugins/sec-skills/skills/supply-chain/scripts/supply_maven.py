@@ -410,14 +410,16 @@ def wrapper_findings(files: Project, wrappers: list[str], builds: list[str], too
                            f"add the wrapper ({command}) with distributionSha256Sum", f"{tool}: {folder}" if folder else tool))
     for name in wrappers:
         top = joined(folder_of(name), "../..")
-        if not any(files.has(joined("" if top == "." else top, s)) for s in (script, f"{script}.cmd", f"{script}.bat")):
+        top = "" if top == "." else top
+        subject = f"{tool}: {top}" if top else tool
+        if not any(files.has(joined(top, s)) for s in (script, f"{script}.cmd", f"{script}.bat")):
             out.append(Finding("SEC-S5", f"{name}:1", f"{script} is missing: nothing uses these settings, and the build runs with whatever {tool} "
-                               "is installed", f"add the wrapper's scripts ({command}) and call them in CI", tool))
+                               "is installed", f"add the wrapper's scripts ({command}) and call them in CI", subject))
         values = files.properties(name)
         url, line = values.get("distributionUrl", ""), files.line_of(name, "distributionUrl")
         if not re.search(r"\d+\.\d+", posixpath.basename(url)) or "SNAPSHOT" in url or "latest" in url:
-            out.append(Finding("SEC-S5", f"{name}:{line}", f"distributionUrl does not name one {tool} release", "name one release", tool))
+            out.append(Finding("SEC-S5", f"{name}:{line}", f"distributionUrl does not name one {tool} release", "name one release", subject))
         elif not re.fullmatch(r"[0-9a-fA-F]{64}", values.get("distributionSha256Sum", "")):
             out.append(Finding("SEC-S5", f"{name}:{line}", f"the wrapper downloads {tool} without a checksum",
-                               "add distributionSha256Sum with the checksum the project publishes", tool))
+                               "add distributionSha256Sum with the checksum published for that release", subject))
     return out

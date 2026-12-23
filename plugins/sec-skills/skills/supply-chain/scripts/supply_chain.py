@@ -3,7 +3,7 @@
 
 Part of the sec-skills plugin, skill supply-chain. The skill copies the files of this folder into the project at
 .sec-skills/scripts/, so that the checks run in CI without the plugin installed. Standard library only, Python 3.9 or
-later. Only known-vulnerabilities starts another program: the tool the tailoring names.
+later. Besides git, only known-vulnerabilities starts another program: the tool the tailoring names.
 
     supply_chain.py survey [--packages-dir DIR] [--maven-repo DIR] [--gradle-cache DIR] [--out FILE]
     supply_chain.py check <pinned-versions|declared-sources|toolchain|known-vulnerabilities>
@@ -327,7 +327,7 @@ def changed_files(root: Path, since: str) -> list[str] | None:
 
 
 def select(root: Path, since: str, tail: Tailoring | None, tailoring: str) -> dict:
-    """Which checks the change since a ref needs (EFF-1). Anything uncertain selects every check."""
+    """Which checks the change since a ref needs. Anything uncertain selects every check."""
     changed = changed_files(root, since)
     if changed is None:
         return {**{c: True for c in CHECKS}, "reason": f"diff not computed against {one_line(since)}: every check runs"}
@@ -343,15 +343,22 @@ def select(root: Path, since: str, tail: Tailoring | None, tailoring: str) -> di
 # ---------------------------------------------------------------------------- command line
 
 def config(root: Path, tail: Tailoring) -> str:
-    """Every value, after the validation the checks make, then what nobody chose yet."""
+    """Every value, after the validation the checks make of them, then what nobody chose yet."""
+    readers = [r.name for r in Repo(root).readers]
     pinning(tail)
-    declared(tail)
+    open_sources = [f"{where}: source {e['key']} {problem}\n" for e, where in declared(tail) if e["origin"] == "added"
+                    for problem in [_undecided(root, tail, e)] if problem]
+    supply_nuget.roll_forward(tail)
+    if tail.values.get("vulnerability_command"):
+        supply_scan.command_of(tail)
+    supply_scan.proven(tail, "")
     _exceptions_well_formed(tail)
     ineffective = common.exceptions_without_effect(root, tail, list(RULES))
-    missing = [k for k in ("pinning", "vulnerability_command") if not tail.values.get(k)]
+    needed = ("pinning", "vulnerability_command", *(["sdk_roll_forward"] if "nuget" in readers else []))
+    missing = [k for k in needed if not tail.values.get(k)]
     missing += ["vulnerability_proof"] if tail.values.get("vulnerability_command") and not tail.values.get("vulnerability_proof") else []
     out = json.dumps({k: v for k, v in tail.values.items()}, indent=2, ensure_ascii=False) + "\n"
-    return common.harmless(out) + ineffective + (f"not chosen yet: {', '.join(missing)}\n" if missing else "")
+    return common.harmless(out) + ineffective + "".join(open_sources) + (f"not chosen yet: {', '.join(missing)}\n" if missing else "")
 
 
 def parse(argv: list[str] | None) -> argparse.Namespace:
@@ -369,7 +376,7 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
     g = sub.add_parser("config", help="print the tailoring's values, and fail on one it cannot use")
     for p in (s, c, e, g):
         p.add_argument("--root", default=".", help="project root (default: current folder)")
-        p.add_argument("--tailoring", default=TAILORING, help=f"tailoring file, relative to the root (default: {TAILORING})")
+        p.add_argument("--tailoring", default=TAILORING, help=f"tailoring file, absolute or relative to the root (default: {TAILORING})")
     run_ = sub.add_parser("skill-run", help="record the skill's own run: once to open it, once to close it")
     run_.add_argument("--since", help="the stamp the opening call printed")
     run_.add_argument("--outcome", choices=("ok", "failed", "not_run"), default="ok")

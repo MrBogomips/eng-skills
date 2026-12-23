@@ -531,9 +531,9 @@ class Gradle:
         return False
 
     def _held(self, lock: str) -> set[str]:
+        """The packages a lock file fixes. A snapshot is not one: its content changes under the same version."""
         if not self.files.has(lock):
             return set()
-        """The packages a lock file fixes. A snapshot is not one: its content changes under the same version."""
         rows = [line.split("=")[0].split(":") for line in self.files.text(lock).splitlines() if "=" in line and not line.startswith(("#", "empty="))]
         return {":".join(row[:2]) for row in rows if len(row) == 3 and not row[2].upper().endswith("-SNAPSHOT")}
 
@@ -710,7 +710,7 @@ class Gradle:
             script = self.script(name)
             for match in re.finditer(r"\bgitRepository\s*\(", script.mask):
                 given = next((t for _, t in strings(script.code[match.end():closing(script.code, match.end() - 1)])), "address not read")
-                out.append(Source("source repository", given, script.where(match.start())))
+                out.append(Source("sourceControl", given, script.where(match.start())))
         return list(dict.fromkeys(out))
 
     def source_findings(self) -> list[Finding]:
