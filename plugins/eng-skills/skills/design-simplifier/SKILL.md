@@ -43,4 +43,4 @@ line. Remove the temporary files at the end, after section 3 when it applies.
 Asked for a review, stop at the report. Asked to simplify the design, apply every correction except those of SIM-F1, in
 the design's own files or, for a design that is only in the conversation, in the reply. "Decisions needed" and the
 requirements nothing meets go to the user. Then read the table of requirements against the new text: a correction that
-leaves without a part a requirement that had one is taken back.
+leaves a requirement without the part or the number that met it is taken back.
