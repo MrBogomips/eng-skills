@@ -48,8 +48,10 @@ and the fast level passes on the first. The second has a matrix of 13 states wit
 heading defect and for the approval it leaves to a person. UI-A1, UI-C6 and UI-C2 were seen failing. The run also showed
 three defects of the skill, now corrected: API clients nobody used, a simulated API that let unanswered calls through,
 and `coverage` skipped by `--changed` when only the baseline changes. A second run on the corrected text
-shows none of the first two: its setup commit, checked in a clean clone, writes no unused client, makes an unanswered call
-fail and passes the fast level. The part of that run on the screen was not assessed.
+writes no unused client, and its setup commit passes the fast level in a clean clone. That commit
+still let unanswered calls through: it only reported them, and a probe story got the development proxy's 502. The run
+corrected it in a later commit with a last handler that answers with a network error; with it the same probe gets a
+network error. The instruction now asks for that handler and for the probe. The screen of that run was not assessed.
 
 ## Activation (2026-12-23)
 

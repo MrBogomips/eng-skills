@@ -35,8 +35,8 @@ Every direct dependency resolves to one version fixed in the repository.
 - **What counts as not fixed:** a range, `1.+`, `1.*`, `latest.release`, `RELEASE`, `LATEST`, a `-SNAPSHOT` or changing
   module, a Maven plugin with no version, a property with no value in the project. When a name can have several values,
   each one counts, and so does each value a condition chooses between. In Gradle, a declaration the check cannot read,
-  because code builds it, or a build file or a Maven module it cannot find, is a finding too: nobody can say that it is
-  fixed.
+  because code builds it, or a build file or a Maven module the project does not hold, is a finding too: nobody can say
+  that it is fixed.
 - **Variants** (tailoring key `pinning`, one for the project or one for each ecosystem, as in `{nuget: bracketed}`):
   - `exact-version` (default): one version, `1.2.3` or `[1.2.3]`. NuGet restores the lowest version that satisfies the
     reference, so a bare one holds as long as the source still has it. Maven takes a bare version as it is. Gradle can
@@ -57,19 +57,27 @@ Packages are restored only from sources declared in the tailoring.
 - **Applies to:**
   - NuGet: `nuget.config`; `RestoreSources`, `RestoreAdditionalProjectSources` and `RestoreConfigFile` in project files
     and the MSBuild files they import.
-  - Maven: `repositories` and `pluginRepositories` of every POM, whatever its file name, and of every profile, the
-    settings files the project commits, and Maven Central, which Maven always asks.
+  - Maven: `repositories` and `pluginRepositories` of every `pom.xml`, of the POMs with another name that a module, a
+    parent, `.mvn/maven.config` or a command names, and of every profile, the settings files the project commits, and
+    Maven Central, which Maven always asks.
   - Gradle: every repository except those that publish; also the source repositories of `sourceControl`, and the Gradle
     Plugin Portal when no block replaces it.
   - The address a wrapper downloads Maven, Gradle or its own jar from, when it is not the official one.
-  - Options and files that add a source, or build a POM the check has not read, on command lines: in scripts, any YAML
-    file (CI workflows included), MSBuild response files, Dockerfiles, Makefiles, `Jenkinsfile` and `justfile`.
-    A POM whose path holds a variable is not followed.
+  - Options and files that add a source, or build a POM the project does not hold, on command lines: in scripts, any
+    YAML file (CI workflows included), MSBuild response files, Dockerfiles, Makefiles, `Jenkinsfile` and `justfile`. A
+    POM whose path holds a variable, or that a Dockerfile names and the project does not hold there, is not followed:
+    "Coverage" names the command. A command is split as its shell splits it: an option after quotes nested inside the
+    same kind of quotes, or after a quoted path that ends in `\`, can be missed. A word that is the name of a tool
+    counts as the tool: `docker build -t acme/mvn -f Dockerfile .` is a finding.
 - **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts
   its `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`.
   `.mvn/maven.config` names no settings file from outside the project. A build script fetched from the network counts as
   an undeclared source, and so does code in `buildSrc` or `build-logic` that adds repositories, because the check does
   not follow it.
+- **Not seen:** a Gradle command that builds another project or build file (`-p`, `-b`, `--include-build`), an option
+  with an empty value, a repository added through a variable that holds the list of repositories, and one added inside
+  `.let` or `.also` on the repositories the build publishes to. Properties that multiply one another can hold a check
+  for minutes: run it with a time limit on a project you do not trust.
 - **Does not apply to:** the offline folders the .NET SDK adds by itself; credentials for a source, which belong to the
   project's secrets; the `settings.xml` and init scripts of the machine, which the repository cannot switch off; the
   repositories that the POM of a package adds for its own dependencies, which Maven ignores with `-itr`.

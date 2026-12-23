@@ -50,7 +50,7 @@ test('import boundaries: kit, views, containers, stories and prototype', () => {
   })
   assert.deepEqual(
     findings.map((f) => `${f.rule} ${f.where}`).sort(),
-    ['UI-C5 src/App.tsx:1', 'UI-K5 src/kit/Button/Button.tsx:1'],
+    ['UI-C5 src/App.tsx:1', 'UI-C5 src/prototype/Sketch.tsx:1', 'UI-K5 src/kit/Button/Button.tsx:1'],
   )
 })
 

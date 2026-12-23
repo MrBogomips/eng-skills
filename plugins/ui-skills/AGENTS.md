@@ -20,7 +20,9 @@ A skill reads only its own tailoring file, except that:
 
 - `ui-setup` creates the files of the other skills and raises `step` in `ui-check.md`;
 - `ui-kit` and `ui-feature` read that `step`;
-- `ui-feature` reads `api_simulation` in `ui-setup.md`.
+- `ui-feature` reads `api_simulation` in `ui-setup.md`;
+- `ui-feature` and the scripts read `prototype_dir` in `ui-prototype.md`; an older project may still hold it in
+  `ui-feature.md`, and `ui-prototype` and `ui-setup` move it.
 
 The scripts read them all as one set of settings.
 

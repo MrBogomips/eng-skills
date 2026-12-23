@@ -106,15 +106,21 @@ The subject is what the finding names:
 | SEC-S5 | `.NET SDK`, `Maven` or `Gradle`; `Maven: <folder>` or `Gradle: <folder>` for a build in a folder |
 | SEC-S6 | the advisory's identifier |
 
-The reports show addresses without the user, the password and the tokens they carry (`***`): a source is declared, and
-an exception written, in that form.
+The reports show `***` in place of the user, the password and the tokens an address carries, and of any value given to a
+name that sounds like a secret (`password`, `apiKey`, `authHeader`, `credentials { }`): in doubt it is hidden. A secret
+written in another way, such as in the middle of a path, can still be shown: keep secrets out of build files. A source
+is declared, and an exception written, in that form. An exception does not compare what is under `***`: read the line
+before you accept it.
 
 For SEC-S2:
 
 - the source's key, for one that is not declared; `machine-level sources`; `mavenLocal()`;
 - the address of a build script fetched from the network;
 - the text of a repository, a script, a build file or a module that cannot be read, as the finding shows it;
-- `<file>: <command>`, for a command;
+- `<file>: <what the command gives the build> #<mark>`, for a command, as the finding shows it, from the name of the
+  tool to the mark, such as `ci/build.sh: mvn -s ci/settings.xml #1a2b3c4d`. The mark stands for the whole command: when
+  a word of it changes, other than the value in `password=...`, the exception has to be given again. Who knows the rest
+  of the command can use the mark to test a guess at a password written as a word of its own;
 - the path of the build's code that adds repositories;
 - the settings file as `.mvn/maven.config` writes it, or the file `RestoreConfigFile` names;
 - the build file, such as `app/build.gradle`, when no repository was found for its packages.
@@ -139,9 +145,9 @@ reason=3 files changed since origin/main, 1 read by the checks
 
 | Check | Runs when one of these changed |
 |-------|--------------------------------|
-| `pinned-versions` | every file that declares packages or sources, and the lock files |
+| `pinned-versions` | every file that declares packages or sources, the lock files, and the scripts of the next row, which can name a POM |
 | `declared-sources` | the same files without the lock files, scripts (`.sh`, `.ps1`, `.cmd`, `.bat`, `.rsp`), any `.yml` or `.yaml` file (CI workflows included), Dockerfiles, `Containerfile`, Makefiles, `Jenkinsfile`, `justfile` |
-| `toolchain` | `global.json`, the wrappers' scripts and settings, `pom.xml` and the Gradle build files |
+| `toolchain` | `global.json`, the wrappers' scripts and settings, `pom.xml`, the Gradle build files and the same scripts |
 | `known-vulnerabilities` | any file but source code, images and documentation, because the tool may read it |
 
 The files that declare packages or sources: project files, `*.props`, `*.targets`, `packages.config`, `nuget.config`,

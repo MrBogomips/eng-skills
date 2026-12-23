@@ -20,8 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterator
 
-SCRIPT_VERSION = "0.5.0"
-PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.3.0"
+SCRIPT_VERSION = "0.5.1"
+PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.3.1"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 EXIT_CLEAN, EXIT_FINDINGS, EXIT_NOT_RUN = 0, 1, 2
 SEVERITIES = ("high", "medium", "low")
@@ -497,7 +497,7 @@ def git_state(root: Path) -> str:
 
 def one_line(text) -> str:
     """Text of the project on one line of a report, so that it cannot write lines of its own."""
-    return harmless(re.sub(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+", " ", str(text))).encode("utf-8", "replace").decode("utf-8")
+    return harmless(re.sub(r"[\x00-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb\U000e0001-\U000e007f]+", " ", str(text))).encode("utf-8", "replace").decode("utf-8")
 
 
 def harmless(text: str) -> str:
