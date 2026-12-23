@@ -18,8 +18,9 @@ LOCK_FILE = "packages.lock.json"
 SOURCE_PROPERTIES = ("RestoreSources", "RestoreAdditionalProjectSources")
 COMMAND = re.compile(
     r"dotnet\s+nuget\s+(?:add|update)\s+source"
-    r"|dotnet\s+(?:restore|build|publish|run|add|package|tool|new)\b.*\s--(?:add-)?source\b"
-    r"|dotnet\s+(?:restore|add|package)\b.*\s-s\s", re.IGNORECASE)
+    r"|dotnet\s+(?:restore|build|publish|run|add|package|tool|new)\b[^;&|]*\s--(?:add-)?source\b"
+    r"|dotnet\s+(?:restore|add|package)\b[^;&|]*\s-s\s"
+    r"|(?:dotnet|msbuild)\b[^;&|]*[-/]p(?:roperty)?:Restore(?:AdditionalProject)?Sources=", re.IGNORECASE)
 COMMAND_FINDING = ("a command adds a package source outside nuget.config", "declare the source in nuget.config and the tailoring")
 
 
@@ -63,7 +64,9 @@ class NuGet:
     def __init__(self, project: Project):
         self.files = project
         self.projects = project.matching(lambda n: n.endswith(PROJECT_SUFFIXES))
-        self.msbuild = project.matching(lambda n: n.endswith(MSBUILD_SUFFIXES))
+        self.skipped: list[str] = []            # they end like MSBuild files and are something else
+        self.msbuild = [n for n in project.matching(lambda n: n.endswith(MSBUILD_SUFFIXES)) if self._is_msbuild(n)] if self.projects else []
+        self._chains: dict[str, list[str]] = {}
         self.old_lists = project.matching(lambda n: n == "packages.config")
         self.configs = project.matching(lambda n: n == "nuget.config")
         self.tools = project.matching(lambda n: n == "dotnet-tools.json")
@@ -75,8 +78,23 @@ class NuGet:
 
     # ------------------------------------------------------------------------ MSBuild
 
+    def _is_msbuild(self, name: str) -> bool:
+        try:
+            if self.files.xml(name).tag == "Project":
+                return True
+        except NotRun:
+            if posixpath.basename(name).lower().startswith("directory."):
+                raise
+        self.skipped.append(name)
+        return False
+
     def chain(self, name: str) -> list[str]:
         """The files that set the properties of a project, in the order MSBuild reads them."""
+        if name not in self._chains:
+            self._chains[name] = self._chain(name)
+        return self._chains[name]
+
+    def _chain(self, name: str) -> list[str]:
         before, after = [], []
         for base, out in (("directory.build.props", before), ("directory.packages.props", before),
                           ("directory.build.targets", after)):
@@ -104,6 +122,8 @@ class NuGet:
             if node.tag == "Import" and node.attr("Project"):
                 path = re.sub(r"\$\(MSBuild(?:ThisFile|Project)Directory\)[\\/]?", "", node.attr("Project"))
                 target = joined(folder_of(name), path)
+                if target in self.skipped:
+                    raise NotRun(f"{name}:{node.line} imports {target}, which is not an MSBuild file this check can read")
                 if target in self.msbuild and target not in seen:
                     out += self._imported(target, seen)
         return out + [name]
@@ -128,15 +148,26 @@ class NuGet:
 
     def dependencies(self) -> list[Dependency]:
         if self._deps is None:
-            self._deps = [d for name in self.projects + self.msbuild for d in self._declared(name)]
+            self._deps = [d for name in self.projects for d in self._declared(name, name)]
+            self._deps += [d for name in self.msbuild for d in self._shared(name)]
             self._deps += [d for name in self.old_lists for d in self._old_list(name)]
             self._deps += self._global_json() + self._local_tools()
         return self._deps
 
-    def _declared(self, name: str) -> list[Dependency]:
-        props, out = self.values(name), []
+    def _shared(self, name: str) -> list[Dependency]:
+        """What a shared file declares, once for every version it takes in the projects that read it."""
+        found: dict[tuple, Dependency] = {}
+        for project in [p for p in self.projects if name in self.chain(p)] or [name]:
+            for dep in self._declared(name, project):
+                same = found.setdefault((dep.kind, dep.name, dep.version, dep.where), dep)
+                same.sources += [s for s in dep.sources if s not in same.sources]
+        return list(found.values())
+
+    def _declared(self, name: str, project: str) -> list[Dependency]:
+        """The packages a file declares, with the properties and the sources of the project that reads it."""
+        props, out = self.values(project), []
         central = str(props.get("managepackageversionscentrally", "")).lower() == "true"
-        effective = self.effective(name)
+        effective = self.effective(project)
         for node in self.files.xml(name).iter():
             if node.tag in ("Project", "Sdk"):
                 out += self._sdk(node, name, props, effective)
@@ -149,7 +180,7 @@ class NuGet:
                 continue            # metadata of a reference declared elsewhere
             where = f"{name}:{node.line}"
             if not version and central:
-                version, place = self._central(name, package)
+                version, place = self._central(project, package)
                 where = f"{where} (version at {place})" if place else where
             version = self.expand(version, props)
             kind = "global-package" if node.tag == "GlobalPackageReference" else "package"
@@ -244,6 +275,11 @@ class NuGet:
                 elif not held.get(dep.name.lower()):
                     out.append(Finding("SEC-S1", dep.where, f"{dep.name}: {lock} holds no resolved version and hash for it",
                                        "restore with --force-evaluate and commit the lock file", dep.name))
+        read = {file for project in self.projects for file in self.chain(project)}
+        out += [Finding("SEC-S1", d.where, f"{d.name}: no project is seen to import this file, so no lock file is known to hold it",
+                        "import the file by a path relative to the project, or remove it", d.name)
+                for d in self.dependencies() if d.kind in ("package", "global-package") and not self._from_old_list(d)
+                and re.sub(r":\d+( .*)?$", "", d.where) not in read]
         return unique(out)
 
     def _held(self, lock: str) -> dict:
@@ -324,6 +360,12 @@ class NuGet:
             if len({norm(s.url) for s in eff.sources}) > 1 and missing:
                 out.append(Finding("SEC-S4", label, f"{len(eff.sources)} sources and no package source mapping for {', '.join(missing)}",
                                    "add <packageSourceMapping> to the root nuget.config", ", ".join(missing)))
+            keys = {s.key: norm(s.url) for s in eff.sources}
+            for pattern in sorted({p.lower() for k in keys for p in eff.mapping.get(k, [])}):
+                both = [k for k in keys if pattern in (p.lower() for p in eff.mapping.get(k, []))]
+                if len({keys[k] for k in both}) > 1:
+                    out.append(Finding("SEC-S4", label, f"{', '.join(both)} all serve {pattern}: a package it covers can come from any of them",
+                                       "give each pattern to one source", f"{', '.join(both)}: {pattern}"))
         return unique(out)
 
     # ------------------------------------------------------------------------ SEC-S5

@@ -13,9 +13,8 @@ from typing import Iterator
 from sec_common import NotRun
 
 OPEN, CLOSE = "([{", ")]}"
-STRING = re.compile(r'"""(.*?)"""|\'\'\'(.*?)\'\'\'|"((?:\\.|[^"\\\n])*)"|\'((?:\\.|[^\'\\\n])*)\'', re.DOTALL)
+STRING = re.compile(r'"""(.*?)"""|\'\'\'(.*?)\'\'\'|"((?:\\.|\$\{[^{}\n]*\}|[^"\\\n])*)"|\'((?:\\.|[^\'\\\n])*)\'', re.DOTALL)
 TOKEN = re.compile(STRING.pattern + r"|//[^\n]*|/\*.*?\*/", re.DOTALL)
-JOINED = re.compile(r"\s*\+\s*([A-Za-z_][\w.]*)(?![\w.]|\s*\()")
 
 
 def _blank(text: str) -> str:
@@ -33,12 +32,48 @@ def without_strings(code: str) -> str:
 
 
 def strings(code: str) -> Iterator[tuple[int, str]]:
-    """Every string with its offset. A string joined with a name becomes one with the name inside it."""
-    for match in STRING.finditer(code):
-        text = next(g for g in match.groups() if g is not None)
-        single = match.group(0).startswith("'")
-        text, more = text.replace("$", "\0") if single else text, JOINED.match(code, match.end())
-        yield match.start(), f"{text}${{{more.group(1)}}}" if more else text
+    """Every string with its offset. Strings and names joined with `+` are one string, with the names as `${name}`."""
+    at = 0
+    while match := STRING.search(code, at):
+        text, at = _content(match), match.end()
+        while plus := re.compile(r"\s*\+\s*").match(code, at):
+            more = STRING.match(code, plus.end())
+            word = re.compile(r"[A-Za-z_][\w.]*").match(code, plus.end())
+            if more:
+                text, at = text + _content(more), more.end()
+            elif word:
+                at = closing(code, word.end()) if code[word.end():word.end() + 1] == "(" else word.end()
+                at = (tail.end() if (tail := re.compile(r"(?:\.\w+(?:\(\))?)+").match(code, at)) else at)
+                text += "${" + code[word.start():at] + "}"
+            else:
+                text, at = text + "${?}", plus.end()
+        yield match.start(), text
+
+
+def _content(match: re.Match) -> str:
+    text = next(g for g in match.groups() if g is not None)
+    return text.replace("$", "\0") if match.group(0).startswith("'") else text
+
+
+def closing(code: str, at: int) -> int:
+    """The offset after the bracket that closes the one at this offset, or the end of the code."""
+    mask, depth = without_strings(code), 0
+    for i in range(at, len(mask)):
+        depth += (mask[i] in OPEN) - (mask[i] in CLOSE)
+        if depth == 0:
+            return i + 1
+    return len(code)
+
+
+def arguments(code: str) -> list[str]:
+    """The parts of a list of arguments, split at its own commas."""
+    mask, out, depth, begin = without_strings(code), [], 0, 0
+    for i, ch in enumerate(mask + ","):
+        depth += (ch in OPEN) - (ch in CLOSE)
+        if ch == "," and (depth <= 0 or i == len(mask)):
+            out.append(code[begin:i].strip())
+            begin = i + 1
+    return [part for part in out if part]
 
 
 @dataclass
@@ -55,7 +90,7 @@ class Block:
     @property
     def name(self) -> str:
         """The word the block answers to: `maven`, `dependencies`, `commonMain.dependencies`."""
-        words = re.findall(r"[A-Za-z_][\w.]*", without_strings(re.sub(r"^.*?(?:=|\bby\b)\s*(?=\w)", "", self.header)))
+        words = re.findall(r"[A-Za-z_][\w.]*", without_strings(re.sub(r"^\s*(?:val|var|def)\s+\w+\s*(?::[^=]*)?(?:=|\bby\b)\s*", "", self.header)))
         return words[0] if words else ""
 
     def path(self) -> list[str]:
@@ -103,8 +138,12 @@ class Statement:
         inner = self.inner()
         return self.text if inner is None else self.block.source.code[self.start:inner.start - 1].strip()
 
+    def inners(self) -> list[Block]:
+        """The blocks of the statement: more than one for `if { } else { }`."""
+        return [c for c in self.block.children if self.start <= c.start <= self.start + len(self.text)]
+
     def inner(self) -> Block | None:
-        return next((c for c in self.block.children if self.start <= c.start <= self.start + len(self.text)), None)
+        return next(iter(self.inners()), None)
 
     @property
     def word(self) -> str:
@@ -145,11 +184,12 @@ class Script:
 
     def _header(self, parent: Block, at: int) -> str:
         begin, depth = at - 1, 0
-        floor = parent.children[-1].end + 1 if parent.children else parent.start
-        while begin >= floor:
+        while begin >= parent.start:
             ch = self.mask[begin]
+            if depth == 0 and (ch in "}{" or (ch in "\n;" and self.mask[begin + 1:at].strip())):
+                break
             depth += (ch in CLOSE) - (ch in OPEN)
-            if depth < 0 or (depth == 0 and ch in "\n;"  and self.mask[begin + 1:at].strip()):
+            if depth < 0:
                 break
             begin -= 1
         return self.code[begin + 1:at].strip()

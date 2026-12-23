@@ -24,7 +24,7 @@ reports that open with what they do not cover.
 - [`threat-modeling`](skills/threat-modeling/README.md): where outside data gets in, what could go wrong, what stops it
   and which risks were accepted, in one file reviewers read.
 - [`supply-chain`](skills/supply-chain/README.md): which packages a .NET, Maven or Gradle project uses, from
-  which sources, whether versions are fixed, and what the project's vulnerability scanner reports.
+  which sources, whether versions are fixed, and what the project's vulnerability tool reports.
 
 ## Agents
 
@@ -53,7 +53,7 @@ section on what the survey does not cover. Nothing in the project changes.
 ## Requirements
 
 - Python 3.9 or later for the bundled scripts (standard library only). They use no network of their own; a
-  scanner or a test you name in the settings may.
+  tool or a test you name in the settings may.
 - A model of Sonnet class or above.
 - `access-control` reads .NET and Spring projects, `supply-chain` NuGet, Maven and Gradle ones; `threat-modeling` works on any stack, and
   `data-protection` on any data layer with a test you adapt. Each skill's README says more.

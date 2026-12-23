@@ -178,5 +178,46 @@ class Licenses(MavenCase):
         self.assertEqual(re.findall(r'name: "org.a:\w+".*license: "([^"]+)"', out), ["MIT", "Apache-2.0", "none declared"])
 
 
+class Inherited(MavenCase):
+    PARENT = "<parent><groupId>org.example</groupId><artifactId>top</artifactId><version>1.0</version></parent>"
+
+    def family(self, top: str, child: str) -> list[str]:
+        self.write("pom.xml", pom(top, "top"))
+        self.write("a/pom.xml", pom(child, "a", self.PARENT))
+        return [f"{where} {text}" for _, where, text in self.found("pinned-versions")]
+
+    def test_a_child_that_changes_the_property_of_a_managed_version(self):
+        managed = f"<dependencyManagement><dependencies>{dep('q:z', '${v}')}</dependencies></dependencyManagement>"
+        found = self.family(f"<properties><v>1.0</v></properties>{managed}",
+                            f"<properties><v>RELEASE</v></properties><dependencies>{dep('q:z')}</dependencies>")
+        self.assertEqual(len(found), 1)
+        self.assertIn("a/pom.xml", found[0])
+        found = self.family(f"<properties><v>RELEASE</v></properties>{managed}", f"<dependencies>{dep('q:z')}</dependencies>")
+        self.assertEqual(len(found), 1)             # once, where it is managed
+
+    def test_a_plugin_whose_version_is_in_the_plugins_of_the_parent(self):
+        plugins = "<build><plugins>{}</plugins></build>"
+        self.assertEqual(self.family(plugins.format(dep("q:z", "1.0", "plugin")), plugins.format(dep("q:z", "", "plugin"))), [])
+
+
+class Commands(MavenCase):
+    def sources(self, line: str, name: str = "ci.sh") -> list:
+        self.write("pom.xml", pom(""))
+        self.write(name, line)
+        return self.found("declared-sources")
+
+    def test_one_command_over_several_lines(self):
+        self.assertEqual([w for _, w, _ in self.sources("echo\nmvn verify \\\n  -s /tmp/x.xml\n")], ["ci.sh:2"])
+
+    def test_the_option_of_another_command(self):
+        for line in ("mvn verify && curl -s https://x", "mvn verify; grep -s x y", "mvn verify | tee -s x"):
+            self.assertEqual(self.sources(line), [], line)
+
+    def test_other_files_that_hold_commands(self):
+        for name in ("Dockerfile", "docker/Dockerfile.ci", "Makefile", "Jenkinsfile"):
+            self.assertEqual(len(self.sources("RUN mvn -s /tmp/other.xml verify\n", name)), 1, name)
+            (self.root / name).unlink()
+
+
 if __name__ == "__main__":
     unittest.main()

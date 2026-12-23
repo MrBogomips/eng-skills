@@ -145,7 +145,10 @@ class Selection(Case):
         cases = {"src/App/packages.lock.json": {"pinned-versions", "known-vulnerabilities"},
                  "global.json": {"pinned-versions", "declared-sources", "toolchain", "known-vulnerabilities"},
                  "nuget.config": {"pinned-versions", "declared-sources", "known-vulnerabilities"},
-                 "build/restore.sh": {"declared-sources"}}
+                 "build/restore.sh": {"declared-sources", "known-vulnerabilities"},
+                 "Dockerfile": {"declared-sources", "known-vulnerabilities"},
+                 "web/package-lock.json": {"known-vulnerabilities"}, ".trivyignore": {"known-vulnerabilities"},
+                 "gradlew": {"toolchain", "known-vulnerabilities"}, "a/pom.xml": set(c for c in sc.CHECKS)}
         for rel, expected in cases.items():
             with self.subTest(rel=rel):
                 self.git("reset", "-q", "--hard")

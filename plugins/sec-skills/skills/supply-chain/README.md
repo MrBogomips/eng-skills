@@ -5,13 +5,13 @@ summary: Describes the direct dependencies of a NuGet, Maven or Gradle project, 
 # supply-chain
 
 Lists what a .NET, Maven or Gradle project depends on (version, source, license, where each is declared), and checks in
-CI that versions and package sources are the ones somebody decided. It also runs the vulnerability scanner you chose and
+CI that versions and package sources are the ones somebody decided. It also runs the vulnerability tool you chose and
 repeats its findings, or says that it did not run.
 
 ## Why
 
 A capable model finds an open version or an unexpected repository when asked. But each answer has its own shape and
-scale, each setup writes its own checker, and a scanner that found no file to read looks the same as one that found
+scale, each setup writes its own checker, and a tool that found no file to read looks the same as one that found
 nothing wrong. The skill gives fixed rules and severities, one script for the three ecosystems, and reports in which a
 check that did not do its work never counts as clean.
 
@@ -19,8 +19,8 @@ check that did not do its work never counts as clean.
 
 - **You approve the sources.** At setup only the public home of each ecosystem is written down. Any other repository in
   the build stays a finding until you allow it.
-- **The scanner is yours.** Any program that writes a SARIF report works. An empty report counts only after the scanner
-  was seen to find a vulnerable package planted in a copy of your project.
+- **The vulnerability tool is yours.** Any program that writes a SARIF report works. An empty report counts only after
+  that command was seen to find a vulnerable package planted in a copy of your project.
 - **Gradle files are read, not run.** A declaration the script cannot make out is a finding with its line, not a gap.
 - **Exceptions need a decision** that a person accepted, with an end date when you want one.
 
@@ -47,7 +47,7 @@ python3 .sec-skills/scripts/supply_chain.py check declared-sources
   - `declared-sources`: undeclared repositories, sources no accepted decision covers, and builds with several
     repositories that do not say what each one serves;
   - `toolchain`: the SDK in `global.json`, the Maven or Gradle wrapper with its checksum;
-  - `known-vulnerabilities`: what your scanner reports.
+  - `known-vulnerabilities`: what your vulnerability tool reports.
 - **Selection**: on a pull request, `select --since <base>` says which checks the change needs. Run them all on a
   schedule and on the integration branch.
 - **Survey report**: the direct dependencies and the package sources, with no findings.
@@ -56,8 +56,8 @@ python3 .sec-skills/scripts/supply_chain.py check declared-sources
 
 - A model of Sonnet class or above.
 - Python 3.9 or later.
-- For `known-vulnerabilities`, a scanner that writes SARIF; tried with OSV-Scanner 2.8. OSV-Scanner and Trivy read lock
-  files and `pom.xml`, not Gradle build files: a Gradle project needs its lock files committed.
+- For `known-vulnerabilities`, a tool that writes SARIF and reads your files; tried with OSV-Scanner 2.8. Such tools
+  usually do not read Gradle build files: a Gradle project needs its lock files committed.
 - Restore or build the project first to see licenses.
 
 ## Configuration
@@ -67,20 +67,23 @@ python3 .sec-skills/scripts/supply_chain.py check declared-sources
 | Key | Default | Meaning |
 |---|---|---|
 | `sources` | the public home of each ecosystem | the repositories packages may come from |
-| `pinning` | `exact-version` | or `bracketed` (NuGet), or `lock-file` (NuGet and Gradle) |
+| `pinning` | `exact-version` | or `bracketed` (NuGet), or `lock-file` (NuGet and Gradle); one for all, or one for each ecosystem |
 | `sdk_roll_forward` | the value in `global.json` | .NET only |
-| `vulnerability_command` | none | how to run the scanner, with `{report}` where it writes |
-| `vulnerability_proof` | none | when the scanner was seen to report a planted package |
+| `vulnerability_command` | none | how to run the vulnerability tool, with `{report}` where it writes |
+| `vulnerability_proof` | empty | for each ecosystem, the command that was seen to report a planted package |
 | `decisions_dir` | none | where the project's decisions are |
 | `exceptions` | empty | accepted decisions that waive a rule for one package, source or advisory |
 
 ## Limitations
 
-- It has no vulnerability data of its own, produces no SBOM, judges no license and does not check CI actions or
+- It has no vulnerability data of its own. Asked about vulnerable packages with no tool chosen, the skill can look them
+  up in a public advisory database: it says so first, and sends only names and versions of public packages.
+- It produces no SBOM, judges no license and does not check CI actions or
   container images.
 - Transitive dependencies are covered only by a lock file.
-- It does not see what the building machine adds (Maven `settings.xml`, Gradle init scripts), nor what a Gradle plugin's
-  own code adds.
+- It does not see what the building machine adds (Maven `settings.xml`, Gradle init scripts), nor the packages that
+  the code of a Gradle plugin, or of your own `buildSrc`, adds.
+- It does not look inside the wrapper's own scripts and jar.
 - It does not verify who accepted a decision, or that CI calls the wrapper. Require owners' review on `.sec-skills/` and
   the decisions.
 

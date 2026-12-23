@@ -13,8 +13,8 @@
   Four rules (SEC-T1 to SEC-T4), two checks, of which one fails when a way in appears or changes, and a survey.
 - `supply-chain` reads Maven and Gradle projects too: dependencies, plugins, version catalogs, repositories and wrappers.
   A Gradle declaration it cannot read is a finding, not a gap.
-- `supply-chain`: new rule SEC-S6 and check `known-vulnerabilities`, which runs the scanner the project chose and repeats
-  its SARIF report. A scanner that is missing, fails, or reports nothing without ever having been seen to report, is
+- `supply-chain`: new rule SEC-S6 and check `known-vulnerabilities`, which runs the tool the project chose and repeats
+  its SARIF report. A tool that is missing, fails, or reports nothing without ever having been seen to report, is
   `not run`.
 - `supply-chain`, for .NET: `packages.config`, the shared MSBuild files and the content of the lock file are read; the
   decision of an added source must exist and be accepted, in the new `decisions_dir`; an accepted decision can waive a

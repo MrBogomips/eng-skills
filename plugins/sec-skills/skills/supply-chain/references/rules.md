@@ -1,5 +1,8 @@
 # Supply chain rule catalog
 
+Contents: SEC-S1 fixed versions · SEC-S2 declared sources · SEC-S3 decision for an added source · SEC-S4 who serves
+what · SEC-S5 build tool · SEC-S6 reported vulnerabilities.
+
 Rules of the `supply-chain` skill, prefix `SEC-S`. Each rule has a stable identifier and a fixed severity: a review
 or a check cites them and never changes the severity. The tailoring file chooses a rule's variant; it never waives a
 rule. An exception is a decision accepted by a person in the project's decision register, listed under `exceptions`
@@ -11,12 +14,8 @@ input to the machine that runs it.
 
 This version covers NuGet, Maven and Gradle.
 
-The checks realize the efficiency patterns EFF-1 (selection by blast radius) and EFF-4 (repetitive work goes to
-scripts): on a pull request a check runs only when a file it reads changed, and every check runs in full on a
-schedule and on the integration branch.
-
-Contents: SEC-S1 fixed versions · SEC-S2 declared sources · SEC-S3 decision for an added source · SEC-S4 who serves
-what · SEC-S5 build tool · SEC-S6 reported vulnerabilities.
+On a pull request a check runs only when a file it reads changed; every check runs in full on a schedule and on the
+integration branch.
 
 ## SEC-S1 · medium
 
@@ -33,9 +32,10 @@ Every direct dependency resolves to one version fixed in the repository.
   of the same project; a dependency without a version that a BOM, a platform or a parent manages: the version of that
   BOM, platform or parent is what must be fixed.
 - **What counts as not fixed:** a range, `1.+`, `1.*`, `latest.release`, `RELEASE`, `LATEST`, a `-SNAPSHOT` or changing
-  module, a Maven plugin with no version, a property with no value in the project. In Gradle, a declaration the check
-  cannot read, because code builds it, is a finding too: nobody can say that it is fixed.
-- **Variants** (tailoring key `pinning`):
+  module, a Maven plugin with no version, a property with no value in the project. When a name can have several values,
+  each one counts. In Gradle, a declaration the check cannot read, because code builds it, is a finding too: nobody can
+  say that it is fixed.
+- **Variants** (tailoring key `pinning`, one for the project or one for each ecosystem, as in `{nuget: bracketed}`):
   - `exact-version` (default): one version, `1.2.3` or `[1.2.3]`. NuGet restores the lowest version that satisfies the
     reference, so a bare one holds as long as the source still has it. Maven takes a bare version as it is. Gradle can
     raise one only when another package of the same build asks for more, which does not change from one day to the next.
@@ -45,8 +45,7 @@ Every direct dependency resolves to one version fixed in the repository.
     direct dependency with its version, and the build uses it: `RestorePackagesWithLockFile` and `RestoreLockedMode` in
     NuGet, `lockAllConfigurations()` in Gradle. It fixes transitive dependencies too, so a declaration may float.
     Gradle's plugins and the packages of its build scripts are not in that file, and still need one version.
-- **Verified by:** check `pinned-versions`, selected by the diff on a pull request and run in full on a schedule
-  (EFF-1, EFF-4).
+- **Verified by:** check `pinned-versions`.
 
 ## SEC-S2 · medium
 
@@ -56,15 +55,17 @@ Packages are restored only from sources declared in the tailoring.
   MSBuild files; `repositories` and `pluginRepositories` of every POM and profile, the settings files the project
   commits, and Maven Central, which Maven always asks; every `repositories` block of Gradle except those that publish,
   and the Gradle Plugin Portal when no block replaces it; the address a wrapper downloads Maven or Gradle from, when it
-  is not the official one; options and files that add a source on command lines in scripts and CI workflows.
-- **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts its
-  `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`. A
-  build script fetched from the network counts as an undeclared source.
+  is not the official one; options and files that add a source on command lines in scripts, CI workflows, Dockerfiles
+  and Makefiles.
+- **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts
+  its `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`.
+  A build script fetched from the network counts as an undeclared source, and so does code in `buildSrc` or
+  `build-logic` that adds repositories, because the check does not follow it.
 - **Does not apply to:** the offline folders the .NET SDK adds by itself; credentials for a source, which belong to the
-  project's secrets; the `settings.xml` and init scripts of the machine, which the repository cannot switch off.
+  project's secrets; the `settings.xml` and init scripts of the machine, which the repository cannot switch off; the
+  repositories that the POM of a package adds for its own dependencies, which Maven ignores with `-itr`.
 - **Variants:** none.
-- **Verified by:** check `declared-sources`, selected by the diff on a pull request and run in full on a
-  schedule (EFF-1, EFF-4).
+- **Verified by:** check `declared-sources`.
 
 ## SEC-S3 · medium
 
@@ -75,7 +76,7 @@ A source added after setup cites the decision that accepted it.
 - **What counts:** the decision exists in `decisions_dir`, its status is accepted, its `realizes` lists `SEC-S3` and its
   `until`, when it has one, is not in the past.
 - **Variants:** none.
-- **Verified by:** check `declared-sources` (EFF-1, EFF-4). For the person who reviews the change: an entry that a pull
+- **Verified by:** check `declared-sources`. For the person who reviews the change: an entry that a pull
   request adds with `origin: setup` is a source added after setup.
 
 ## SEC-S4 · high
@@ -85,13 +86,17 @@ With more than one source, the build says which packages each source may serve.
 - **Applies to:** every project, module or plugin set whose effective sources are two or more.
 - **Does not apply to:** a build with a single source, such as one mirror in front of the others.
 - **What counts:**
-  - NuGet: every effective source has an entry in `<packageSourceMapping>`.
-  - Gradle: a repository is reserved with `exclusiveContent`, or lists its groups in `content`. The last one asked may
-    serve what the others do not.
-  - Maven: Remote Repository Filtering is on in `.mvn/maven.config`, with a list of groups for every repository but the
-    last one asked. It needs Maven 3.9. One repository manager in front of the others is the simpler way.
+  - NuGet: every effective source has an entry in `<packageSourceMapping>`, and no two share a pattern.
+  - Gradle: a repository is reserved with `exclusiveContent`, or `content` lists the groups it serves; excluding some
+    says nothing of the others. The last one asked may serve the rest.
+  - Maven: `.mvn/maven.config` has `-Daether.remoteRepositoryFilter.groupId=true` and
+    `-Daether.remoteRepositoryFilter.groupId.basedir=${session.rootDirectory}/.mvn/rrf`, and that folder a file
+    `groupId-<repository id>.txt`, one group a line, for every repository but the last one asked. It needs Maven 3.9.
+    One repository manager in front of the others is the simpler way.
+- **What stays open:** the last repository is still asked for a package the others were expected to have and do not. For
+  the groups of internal packages use `exclusiveContent` in Gradle, or a filter that leaves them out of the last one.
 - **Variants:** none.
-- **Verified by:** check `declared-sources` (EFF-1, EFF-4).
+- **Verified by:** check `declared-sources`.
 - **Why high:** without it a source can serve a package it should not, so a package published on a public source under
   an internal package's name can replace it.
 
@@ -106,8 +111,8 @@ The build tool is fixed in the repository, as the tailoring records.
 - **Variants** (tailoring key `sdk_roll_forward`, .NET only): any `rollForward` value of `global.json` (`patch`,
   `feature`, `minor`, `major`, `latestPatch`, `latestFeature`, `latestMinor`, `latestMajor`, `disable`). Without
   `rollForward`, `global.json` means `patch`.
-- **Verified by:** check `toolchain`, selected by the diff on a pull request and run in full on a schedule
-  (EFF-1, EFF-4). That CI calls the wrapper, and not an installed `mvn` or `gradle`, is for the person who reviews it.
+- **Verified by:** check `toolchain`. That CI calls the wrapper, and not an installed `mvn` or `gradle`, is for the
+  person who reviews it.
 
 ## SEC-S6 · medium
 
@@ -118,7 +123,8 @@ What the project's vulnerability tool reports is fixed, or accepted by a person.
 - **What counts:** each advisory is a finding, with the identifier, the level and the score the tool gives it. The
   severity of the rule says only that nobody decided about it: how serious an advisory is, is for the tool and the
   person who reads it. Which advisories count (all of them, or from a level up) is an option of the tool, written in the
-  command where a reviewer sees it.
+  command where a reviewer sees it. A file the tool reads to ignore advisories hides them with no decision: the check
+  names it under "Coverage", and `exceptions` is the place for them.
 - **Variants:** the tool, chosen by the project.
 - **Verified by:** check `known-vulnerabilities`, run on a schedule because new advisories appear without any change in
-  the repository, and on a pull request that changes a dependency (EFF-1, EFF-4).
+  the repository, and on a pull request that changes a dependency.

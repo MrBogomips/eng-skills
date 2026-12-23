@@ -48,16 +48,18 @@ pipes, variables or `&&`, and `{report}` stands for the path the report must be 
 
 ```yaml
 vulnerability_command: "osv-scanner scan source --recursive --format sarif --output-file {report} ."
-vulnerability_command: "trivy fs --scanners vuln --format sarif --output {report} ."
+vulnerability_proof:
+  - {ecosystem: maven, command: "osv-scanner scan source --recursive --format sarif --output-file {report} .", reported: "2030-01-31: org.example:rooms 1.0, CVE-2020-12345"}
 ```
 
-Both read `packages.lock.json`, `pom.xml` and `gradle.lockfile`, and **no Gradle build file**: a Gradle project needs
-its lock files committed, or the tool finds no package. NuGet projects need `packages.lock.json` in the same way. Other
-tools, such as OWASP dependency-check, read other files: their documentation says which.
+That form was tried with OSV-Scanner 2.8; the help of the installed tool has the options of its release. Its documentation
+says which files it reads, and it must read the ones this project commits: tools of this kind read lock files and
+`pom.xml`, and **not the Gradle build files**, so a Gradle project needs its lock files committed.
 
 An empty report proves nothing by itself, because a tool that finds no file it knows can also report nothing. So the
-check counts "nothing reported" only when `vulnerability_proof` says that the tool was seen to report a vulnerable
-package declared in this project's own way. Without it, the outcome is `not run`.
+check counts "nothing reported" only when `vulnerability_proof` has an entry for each ecosystem of the project (`nuget`,
+`maven`, `gradle`), made with the same command: the tool was seen to report a vulnerable package declared in this
+project's own way. Without it, the outcome is `not run`.
 
 | The tool | Outcome of the check |
 |---|---|
@@ -66,7 +68,10 @@ package declared in this project's own way. Without it, the outcome is `not run`
 | reports nothing, without a proof | `not run` |
 | is missing, fails, writes no report, or says it did not complete | `not run`, with the last line it printed |
 
-What the tool printed about files it could not read is repeated under "Coverage".
+"Coverage" repeats what the tool printed about files it could not read, and names its ignore files.
+
+In CI, let exit status 2 fail the step like 1: a tool that could not reach its advisories has verified nothing. A team
+that does not want a pull request to wait for that runs this check on the schedule alone.
 
 ## Exceptions and decisions
 
@@ -87,10 +92,18 @@ realizes: [SEC-S6]
 until: 2030-01-31      # optional: after this day the exception stops working
 ```
 
-The subject is what the finding names: the package for SEC-S1; the source's key, `machine-level sources`,
-`mavenLocal()` or the script's path for SEC-S2; the keys the finding lists, in its order, for SEC-S4; `.NET SDK`,
-`Maven` or `Gradle` for SEC-S5; the advisory's identifier for SEC-S6; for a Gradle declaration that cannot be read, its
-text as the finding shows it. An exception whose decision is missing, not accepted, out of date or silent on the rule
+The subject is what the finding names:
+
+| Rule | Subject |
+|---|---|
+| SEC-S1 | the package; for a Gradle declaration that cannot be read, its text as the finding shows it |
+| SEC-S2 | the source's key; `machine-level sources`; `mavenLocal()`; the address of a build script fetched from the network; `<file>: <command>` for a command; the path of the build's code |
+| SEC-S3 | the source's key |
+| SEC-S4 | the keys the finding lists, in its order; `<keys>: <pattern>` for a pattern two sources share |
+| SEC-S5 | `.NET SDK`, `Maven` or `Gradle` |
+| SEC-S6 | the advisory's identifier |
+
+An exception whose subject matches no finding is listed under "Coverage". An exception whose decision is missing, not accepted, out of date or silent on the rule
 waives nothing, and is a finding of that rule. A source with `origin: added` needs a decision with the same keys, which
 lists `SEC-S3`.
 
@@ -111,13 +124,14 @@ reason=3 files changed since origin/main, 1 read by the checks
 | Check | Runs when one of these changed |
 |-------|--------------------------------|
 | `pinned-versions` | every file that declares packages or sources, and the lock files |
-| `declared-sources` | the same files without the lock files, and scripts (`.sh`, `.ps1`, `.cmd`, `.bat`) and CI workflows (`.yml`, `.yaml`) |
-| `toolchain` | `global.json`, `maven-wrapper.properties`, `gradle-wrapper.properties` |
-| `known-vulnerabilities` | the files of `pinned-versions` |
+| `declared-sources` | the same files without the lock files, scripts (`.sh`, `.ps1`, `.cmd`, `.bat`), CI workflows (`.yml`, `.yaml`), Dockerfiles, Makefiles |
+| `toolchain` | `global.json`, the wrappers' scripts and settings, `pom.xml` and the Gradle build files |
+| `known-vulnerabilities` | any file but source code, images and documentation, because the tool may read it |
 
 The files that declare packages or sources: project files, `*.props`, `*.targets`, `packages.config`, `nuget.config`,
 `global.json`, `dotnet-tools.json`; `pom.xml`, `settings.xml` and what Maven reads in `.mvn/`; `*.gradle`,
-`*.gradle.kts`, `*.versions.toml`, `gradle.properties` and the Kotlin code of `buildSrc` and `build-logic`.
+`*.gradle.kts`, `*.versions.toml`, `gradle.properties` and the code of `buildSrc` and `build-logic`; the settings of the
+Maven and Gradle wrappers.
 
 Anything under `.sec-skills/` (the tailoring and the script copy) or in `decisions_dir`, an unknown ref or a diff git
 cannot compute selects every check. `select` always exits with 0: it chooses, it does not verify. The full run of every

@@ -23,7 +23,7 @@ TROUBLE = re.compile(r"\b(?:fail(?:ed|ure)?|errors?|skipp(?:ed|ing)|unsupported|
 FIX = "update the package, or have a person accept the advisory in a decision with a date in `until`"
 
 
-def reported(root: Path, tail: Tailoring) -> tuple[list[Finding], list[str]]:
+def reported(root: Path, tail: Tailoring, ecosystems: list[str]) -> tuple[list[Finding], list[str]]:
     """What the tool found, one finding per advisory and place, and what to say about the tool under Coverage."""
     command, where = tail.text("vulnerability_command"), tail.at("vulnerability_command")
     if not command:
@@ -40,11 +40,24 @@ def reported(root: Path, tail: Tailoring) -> tuple[list[Finding], list[str]]:
         tools, findings = _read(root, report, where)
     if not findings and code:
         raise NotRun(f"{command}: exit status {code}, and nothing reported{said}")
-    if not findings and not tail.text("vulnerability_proof"):
-        raise NotRun(f"{', '.join(tools)} reported nothing, and nothing shows that it reads this project's packages: run it on a copy "
-                     "that declares a package with a known vulnerability, and record what it reported in vulnerability_proof")
+    unproven = [e for e in ecosystems if e not in _proven(tail, command)]
+    if not findings and unproven:
+        raise NotRun(f"{', '.join(tools)} reported nothing, and nothing shows that this command reads the {' and '.join(unproven)} packages of "
+                     "this project: run it on a copy that declares one with a known vulnerability, and record it in vulnerability_proof")
+    unread = [f"no proof that the tool reads the {e} packages: that it reported none there says nothing" for e in unproven]
     note = f"{', '.join(tools)}, with `{command}`: {len(findings)} reported. What it reads and how it rates is the tool's, not this check's."
-    return findings, [note] + [f"The tool said: {line[:300]}" for line in lines if TROUBLE.search(line)][:10]
+    return findings, [note] + unread + [f"The tool said: {line[:300]}" for line in lines if TROUBLE.search(line)][:10]
+
+
+def _proven(tail: Tailoring, command: str) -> set[str]:
+    """The ecosystems this same command was seen to report a planted package for."""
+    out = set()
+    for index, entry in enumerate(tail.items("vulnerability_proof")):
+        if not isinstance(entry, dict) or not all(entry.get(k) for k in ("ecosystem", "command", "reported")):
+            raise NotRun(f"{tail.at(('vulnerability_proof', index))}: an entry of vulnerability_proof needs ecosystem, command and reported")
+        if entry["command"] == command:
+            out.add(entry["ecosystem"])
+    return out
 
 
 def _launch(root: Path, command: str, report: Path, output: Path) -> int:
@@ -68,7 +81,7 @@ def _read(root: Path, report: Path, fallback: str) -> tuple[list[str], list[Find
             tools.append(" ".join(str(driver[k]) for k in ("name", "version") if driver.get(k)))
             if any(i.get("executionSuccessful") is False for i in run.get("invocations") or []):
                 raise NotRun(f"{tools[-1]} says in its report that it did not complete")
-            rules = {r.get("id"): r for r in driver.get("rules") or []}
+            rules = {r.get("id") or f"rule {n}": r for n, r in enumerate(driver.get("rules") or [])}
             for result in run.get("results") or []:
                 if result.get("kind", "fail") not in ("fail", "review", "open"):
                     continue                # the tool says it looked and found nothing
@@ -79,8 +92,17 @@ def _read(root: Path, report: Path, fallback: str) -> tuple[list[str], list[Find
     return tools, sorted(found, key=lambda f: -found[f])         # the tool's highest scores first
 
 
+def _advisory(result: dict, rules: dict) -> str:
+    """The identifier, written in the result or taken from the rule it points to."""
+    rule = result.get("rule") or {}
+    index = result.get("ruleIndex", rule.get("index"))
+    listed = list(rules)
+    pointed = listed[index] if isinstance(index, int) and 0 <= index < len(listed) else None
+    return str(result.get("ruleId") or rule.get("id") or pointed or "no identifier")
+
+
 def _finding(root: Path, result: dict, rules: dict, fallback: str) -> Finding:
-    advisory = str(result.get("ruleId") or (result.get("rule") or {}).get("id") or "no identifier")
+    advisory = _advisory(result, rules)
     rule = rules.get(advisory) or {}
     score = (rule.get("properties") or {}).get("security-severity")
     level = result.get("level") or (rule.get("defaultConfiguration") or {}).get("level") or "warning"

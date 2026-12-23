@@ -17,7 +17,7 @@ MOVING = ("RELEASE", "LATEST")
 FIX = "write one exact version, e.g. 1.2.3"
 FILTER = "-Daether.remoteRepositoryFilter.groupId"
 WRAPPER = "maven-wrapper.properties"
-COMMAND = re.compile(r"\bmvnw?\b.*(?:\s(?:-s|--settings|-gs|--global-settings)[\s=]|-DremoteRepositories=|-Dmaven\.repo\.remote=)")
+COMMAND = re.compile(r"\bmvnw?\b[^;&|]*(?:\s(?:-s|--settings|-gs|--global-settings)[\s=]|-DremoteRepositories=|-Dmaven\.repo\.remote=)")
 COMMAND_FINDING = ("a command gives Maven repositories or settings that the build files do not declare",
                    "declare the repository in the POM and the tailoring, or name the settings file in .mvn/maven.config")
 
@@ -28,7 +28,7 @@ def _filter_file(name: str) -> bool:
 
 def reads(check: str, name: str, _path: str = "") -> bool:
     if check == "toolchain":
-        return name == WRAPPER
+        return name in (WRAPPER, "mvnw", "mvnw.cmd", "pom.xml")
     return name in ("pom.xml", "extensions.xml", "settings.xml", "maven.config", WRAPPER) or _filter_file(name)
 
 
@@ -153,8 +153,8 @@ class Maven:
     def _declared(self, pom: str) -> list[Dependency]:
         props = self._properties(pom)
         libraries, plugins = ([s.key for s in self.effective(pom, tag)] for tag in ("repositories", "pluginRepositories"))
-        managed = self._managed(pom, "dependencyManagement", "dependencies", "dependency", props=props)
-        managed_plugins = self._managed(pom, "build", "pluginManagement", "plugins", "plugin", props=props)
+        managed = self._managed(pom, props, ("dependencyManagement", "dependencies", "dependency"))
+        managed_plugins = self._managed(pom, props, ("build", "pluginManagement", "plugins", "plugin"), ("build", "plugins", "plugin"))
         out = []
         parent = self.files.xml(pom).child("parent")
         if parent is not None and self._parent(pom) is None:
@@ -178,13 +178,13 @@ class Maven:
                 out += self._rows("maven-extension", node, pom, props, {}, plugins)
         return out
 
-    def _managed(self, pom: str, *path: str, props: dict) -> dict[str, list[Managed]]:
-        """Versions the POM and its parents fix for the declarations that write none."""
+    def _managed(self, pom: str, props: dict, *paths: tuple[str, ...]) -> dict[str, list[Managed]]:
+        """Versions the POM and its parents give to the declarations that write none: the nearest one that gives any."""
         out: dict[str, list[Managed]] = {}
         for file in self.lineage(pom):
             here = {}
             for part in self._parts(file):
-                for node in part.below(*path):
+                for node in (n for path in paths for n in part.below(*path) if n.value("version")):
                     here.setdefault(self._name(node, props), []).append(Managed(node.value("version"), f"{file}:{node.line}"))
             out.update({k: v for k, v in here.items() if k not in out})
         return out
@@ -223,11 +223,11 @@ class Maven:
     def pinned(self, _variant: str) -> list[Finding]:
         """Maven has no lock file and never upgrades a bare version: every variant asks for one exact version."""
         fixes = {"parent": "name one released parent"}
-        out = []
+        out, managed = [], {(d.name, d.version, d.where) for d in self.dependencies()}
         for dep in self.dependencies():
             if dep.form not in PINNED_FORMS:
                 place = re.search(r"\(version at (.+)\)$", dep.where)
-                if place and dep.kind != "plugin":
+                if place and (dep.name, dep.version, place.group(1)) in managed:
                     continue                            # reported once, where the version is managed
                 out.append(not_fixed(dep, fixes.get(dep.kind, FIX)))
         return unique(out)

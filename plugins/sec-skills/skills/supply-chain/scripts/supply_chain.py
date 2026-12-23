@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import posixpath
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -40,6 +41,10 @@ TAILORING = ".sec-skills/supply-chain.md"
 PINNING_VARIANTS = ("exact-version", "bracketed", "lock-file")
 READERS = (supply_nuget, supply_maven, supply_gradle)
 SCRIPT_SUFFIXES = (".sh", ".ps1", ".cmd", ".bat", ".yml", ".yaml")
+SCRIPT_NAMES = ("dockerfile", "containerfile", "makefile", "jenkinsfile", "justfile")
+SCANNER_IGNORES = (".trivyignore", ".trivyignore.yaml", "osv-scanner.toml", ".grype.yaml", ".snyk")
+NOT_SCANNED_SUFFIXES = (".md", ".adoc", ".java", ".cs", ".fs", ".vb", ".kt", ".groovy", ".scala", ".ts", ".tsx", ".js", ".jsx", ".css", ".scss",
+                        ".html", ".cshtml", ".razor", ".sql", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf")
 NOT_READ = {
     "package.json": "npm", "requirements.txt": "pip", "pyproject.toml": "python", "pipfile": "pipenv", "go.mod": "go",
     "cargo.toml": "cargo", "gemfile": "bundler", "composer.json": "composer", "build.sbt": "sbt", "ivy.xml": "ivy",
@@ -69,10 +74,11 @@ NOT_COVERED = [
 NOT_SCANNED = "known vulnerabilities: only the check `known-vulnerabilities` asks a tool about them"
 OF_READER = {
     "nuget": ["packages a C# file declares by itself, with `#:package`"],
-    "maven": ["the settings.xml of the machine that builds, which can add repositories and mirrors",
+    "maven": ["repositories that the POM of a package adds for its own dependencies, unless Maven runs with `-itr` or behind one mirror",
+              "the settings.xml of the machine that builds, which can add repositories and mirrors",
               "plugins Maven adds by itself, whose version comes with the Maven release"],
     "gradle": ["the init scripts and the Gradle home of the machine that builds",
-               "packages and repositories that a plugin's own code adds: the build files are read, not run"],
+               "packages that code adds, a plugin's or the project's own in buildSrc: the build files are read, not run"],
 }
 
 
@@ -89,14 +95,26 @@ class Repo:
     def not_covered(self) -> list[str]:
         out = [f"{NOT_READ[posixpath.basename(n).lower()]} dependencies declared in `{n}`: ecosystem not supported, not read"
                for n in self.files.names if posixpath.basename(n).lower() in NOT_READ]
+        out += [f"`{n}`: not an MSBuild file, not read" for r in self.readers if r.name == "nuget" for n in r.skipped]
         return [line for r in self.readers for line in OF_READER[r.name]] + out + [common.files_note(self.files.root)]
 
 
 # ---------------------------------------------------------------------------- checks
 
+def pinning(tail: Tailoring) -> dict[str, str]:
+    """The variant of each ecosystem: one for all of them, or one each."""
+    value = tail.values.get("pinning", PINNING_VARIANTS[0])
+    if not isinstance(value, dict):
+        value = {name: tail.choice("pinning", PINNING_VARIANTS) if "pinning" in tail.values else value for name in OF_READER}
+    wrong = [f"{k}: {v}" for k, v in value.items() if k not in OF_READER or v not in PINNING_VARIANTS]
+    if wrong:
+        raise NotRun(f"{tail.at('pinning')}: pinning has {', '.join(wrong)} (use {', '.join(OF_READER)}, each with {', '.join(PINNING_VARIANTS)})")
+    return {name: value.get(name, PINNING_VARIANTS[0]) for name in OF_READER}
+
+
 def check_pinned(repo: Repo, tail: Tailoring) -> list[Finding]:
-    variant = tail.choice("pinning", PINNING_VARIANTS) if "pinning" in tail.values else PINNING_VARIANTS[0]
-    return [f for r in repo.readers for f in r.pinned(variant)]
+    variants = pinning(tail)
+    return [f for r in repo.readers for f in r.pinned(variants[r.name])]
 
 
 def declared(tail: Tailoring) -> list[tuple[dict, str]]:
@@ -140,16 +158,31 @@ def _undecided(root: Path, tail: Tailoring, entry: dict) -> str | None:
     return f"and its decision does not hold: {problem}" if problem else None
 
 
+def _is_script(name: str) -> bool:
+    return name.endswith(SCRIPT_SUFFIXES) or name.startswith(SCRIPT_NAMES)
+
+
 def _in_commands(repo: Repo) -> list[Finding]:
     """Scripts and CI workflows that give the build a source on the command line."""
     out, present = [], {r.name for r in repo.readers}
-    for name in repo.files.matching(lambda n: n.endswith(SCRIPT_SUFFIXES)):
-        for number, line in enumerate(repo.files.text(name).splitlines(), start=1):
+    for name in repo.files.matching(_is_script):
+        for number, line in _commands(repo.files.text(name)):
             for module, reader in ((supply_nuget, "nuget"), (supply_maven, "maven"), (supply_gradle, "gradle")):
                 match = module.COMMAND.search(line) if reader in present else None
                 if match and not repo.files.has(posixpath.normpath(match.groupdict().get("file") or "/")):
                     text, fix = module.COMMAND_FINDING
-                    out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, name))
+                    out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {' '.join(match.group(0).split())}"))
+    return out
+
+
+def _commands(text: str) -> list[tuple[int, str]]:
+    """The lines of a script, each joined with those that continue it, with the number of the first."""
+    out: list[tuple[int, str]] = []
+    going_on = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        ended = re.sub(r"\s*[\\`^]\s*$", " ", line)
+        out = [*out[:-1], (out[-1][0], out[-1][1] + ended)] if going_on else [*out, (number, ended)]
+        going_on = ended != line
     return out
 
 
@@ -161,6 +194,15 @@ CHECKS = {"pinned-versions": check_pinned, "declared-sources": check_sources, "t
           "known-vulnerabilities": None}       # answered by the project's tool, not by a reader
 
 
+def _exceptions_well_formed(tail: Tailoring) -> None:
+    """An expiry date written here would do nothing: it belongs to the decision."""
+    for index, entry in enumerate(tail.items("exceptions")):
+        extra = sorted(set(entry) - {"rule", "subject", "decision"}) if isinstance(entry, dict) else []
+        if extra:
+            raise NotRun(f"{tail.at(('exceptions', index))}: an exception has rule, subject and decision, not {', '.join(extra)} "
+                         "(`until` goes in the decision's front matter)")
+
+
 def _check(name: str, root: Path, label: str) -> int:
     findings, reason, coverage, uncovered = None, "", [], list(NOT_COVERED)
     try:
@@ -169,12 +211,18 @@ def _check(name: str, root: Path, label: str) -> int:
         tail = common.load_tailoring(root, label)
         if not repo.readers:
             raise NotRun("no NuGet, Maven or Gradle project found")
+        _exceptions_well_formed(tail)
         if name == "known-vulnerabilities":
-            findings, coverage = supply_scan.reported(root, tail)
+            findings, coverage = supply_scan.reported(root, tail, [r.name for r in repo.readers])
+            coverage += [f"{n} can hide advisories from the report: read it, because nothing here says who accepted them"
+                         for n in repo.files.matching(lambda n: n in SCANNER_IGNORES)]
         else:
             findings = CHECKS[name](repo, tail)
         if name == "pinned-versions":
             coverage = [line for r in repo.readers if r.name == "maven" for line in r.unsure()]
+        subjects = {(f.rule, f.subject) for f in findings}
+        coverage += [f"exception {e['rule']}, {e['subject']}: no finding has this subject, so it waives nothing" for e in tail.items("exceptions")
+                     if isinstance(e, dict) and e.get("subject") and e.get("rule") in CHECK_RULES[name] and (e["rule"], e["subject"]) not in subjects]
         findings = common.apply_exceptions(root, tail, findings, CHECK_RULES[name])
     except NotRun as exc:
         findings, reason = None, str(exc)
@@ -234,9 +282,9 @@ def survey(repo: Repo, tailoring: str, caches: dict) -> str:
 def _reads(check: str, rel: str) -> bool:
     """Whether a check reads this path: the checks read nothing else, so other paths cannot change their outcome."""
     name = posixpath.basename(rel).lower()
-    if check == "known-vulnerabilities":            # the tool may read any of them
-        return any(m.reads(c, name, rel) for m in READERS for c in ("pinned-versions", "declared-sources"))
-    return any(m.reads(check, name, rel) for m in READERS) or (check == "declared-sources" and name.endswith(SCRIPT_SUFFIXES))
+    if check == "known-vulnerabilities":            # nobody knows here what the tool reads, its own settings included
+        return not name.endswith(NOT_SCANNED_SUFFIXES) or any(m.reads("declared-sources", name, rel) for m in READERS)
+    return any(m.reads(check, name, rel) for m in READERS) or (check == "declared-sources" and _is_script(name))
 
 
 def _git_names(root: Path, *args: str) -> list[str]:
@@ -260,9 +308,9 @@ def select(root: Path, since: str, tail: Tailoring | None, tailoring: str) -> di
     changed = changed_files(root, since)
     if changed is None:
         return {**{c: True for c in CHECKS}, "reason": f"diff not computed against {one_line(since)}: every check runs"}
-    decisions = (tail.values.get("decisions_dir") if tail else None) or ""
-    settings = (".sec-skills/", *([decisions.strip("/") + "/"] if isinstance(decisions, str) and decisions.strip("/") else []))
-    if any(f.startswith(settings) or f == tailoring for f in changed):
+    decisions = tail.values.get("decisions_dir") if tail else None
+    folder = posixpath.normpath(decisions) if isinstance(decisions, str) and decisions else ".sec-skills"
+    if folder == "." or any(f.startswith((".sec-skills/", f"{folder}/")) or f == posixpath.normpath(tailoring) for f in changed):
         return {**{c: True for c in CHECKS}, "reason": "tailoring, decisions or script copy changed: every check runs"}
     chosen = {c: any(_reads(c, f) for f in changed) for c in CHECKS}
     read = sum(1 for f in changed if any(_reads(c, f) for c in CHECKS))
@@ -273,9 +321,9 @@ def select(root: Path, since: str, tail: Tailoring | None, tailoring: str) -> di
 
 def config(root: Path, tail: Tailoring) -> str:
     """Every value, after the validation the checks make, then what nobody chose yet."""
-    if "pinning" in tail.values:
-        tail.choice("pinning", PINNING_VARIANTS)
+    pinning(tail)
     declared(tail)
+    _exceptions_well_formed(tail)
     ineffective = common.exceptions_without_effect(root, tail, list(RULES))
     missing = [k for k in ("pinning", "vulnerability_command") if not tail.values.get(k)]
     missing += ["vulnerability_proof"] if tail.values.get("vulnerability_command") and not tail.values.get("vulnerability_proof") else []
