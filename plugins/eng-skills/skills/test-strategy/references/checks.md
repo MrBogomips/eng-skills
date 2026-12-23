@@ -33,8 +33,8 @@ Does not see:
 - folders named `bin`, `obj`, `target`, `build`, `out`, `node_modules`, and those that start with a dot.
 
 A reason that is a constant is a `notice:` line, not verified. So is a whole class skipped, which counts as one. Skips
-count attributes: three skipped rows of one test are three. `[Ignore]` of another library on a type of a test file can
-be taken for a skip.
+count attributes: three skipped rows of one test are three. `[Ignore]` of another library on a type or a method
+can be taken for a skip, and `@Ignore` on a `void` method too.
 
 ## In CI
 

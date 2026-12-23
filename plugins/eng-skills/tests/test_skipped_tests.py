@@ -136,6 +136,22 @@ record R { [Ignore] public int X { get; set; } [JsonIgnore] public int Y { get; 
         self.write("User.java", "@Entity class User {\n @Ignore Bitmap picture;\n @Ignore public User(String n) { }\n}")
         self.assertEqual(self.run_script().returncode, 0)
 
+    def test_ignore_on_a_member_with_a_tuple_or_an_enum_value_is_not_a_skip(self):
+        self.assertEqual(self.outcome("ATests.cs", """class A { [Fact] public void B() { } }
+class R { [Ignore] public (double Lat, double Lng) P { get; set; } [Ignore] public List<(int, int)> L { get; set; }
+  [Ignore] private (int a, int b) _r; }
+enum E { [Ignore] None, A }
+class S { public void M() { } }
+""")[0], 0)
+
+    def test_ignore_beside_other_java_test_annotations(self):
+        for source in ('class A { @Theory @Ignore("x") public void m(int a) {} }',
+                       'class A { @Property @Ignore("x") public void m(int a) {} }',
+                       '@Test\npublic class A { public void m() {} @Ignore("x") public void n() {} }'):
+            with self.subTest(source=source):
+                status, reasons = self.outcome("ATest.java", source)
+                self.assertEqual((status, len(reasons)), (1, 1), reasons)
+
     def test_a_property_of_a_class_is_not_a_test(self):
         self.write("ATests.cs", '[Property("Area", "x")]\nclass A { [Test] public void B() { } }')
         self.assertIn("| Total | 1 | 0 |", self.run_script("--count").stdout)

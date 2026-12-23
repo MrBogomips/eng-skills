@@ -38,14 +38,14 @@ TOKENS = {
 }
 TEST = {
     ".cs": re.compile(r"\w*(?:Fact|Theory|TestMethod)|Test|TestCase|TestCaseSource|Property"),
-    ".java": re.compile(r"Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate"),
+    ".java": re.compile(r"Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate|Theory|Property"),
 }
 SKIP_NAMES = {".cs": {"Ignore"}, ".java": {"Disabled", "Ignore"}}
 UNDER_A_CONDITION = {"SkipWhen", "SkipUnless"}
 CLASS_NEXT = re.compile(r"\s*(?:(?:public|internal|protected|private|abstract|final|sealed|static|partial|file|unsafe|new|readonly)\s+)*"
                         r"(?:class|record|interface)\b")
-# A method or constructor, not a property or a field.
-METHOD_NEXT = re.compile(r"[^({;=]*\(")
+# A method, not a property, a field or an enum value: a tuple type also opens a bracket.
+METHOD_NEXT = {".cs": re.compile(r"[^(){};=]*[\w>]\("), ".java": re.compile(r"[^(){};=]*\bvoid\s+\w+\s*\(")}
 ANNOTATION = re.compile(r"@(?!interface\b)[\w.]+(?=\s*(\(?))")
 ARGUMENT = re.compile(r"\s*(?:(\w+)\s*=(?!=))?")
 
@@ -188,8 +188,8 @@ def read(path: Path, name: str) -> TestFile:
     tests, skips, line, counted = 0, [], 1, 0
     for group, end in groups(code, extension):
         on_class = bool(CLASS_NEXT.match(code, end))
-        is_test = not on_class and any(TEST[extension].fullmatch(item.name) for item in group)
-        on_method = extension == ".cs" and bool(METHOD_NEXT.match(code, end))
+        is_test = not (on_class and extension == ".cs") and any(TEST[extension].fullmatch(item.name) for item in group)
+        on_method = bool(METHOD_NEXT[extension].match(code, end))
         tests += is_test
         for item in group:
             skipped, reason = reason_of(item, is_test or on_class or on_method or item.name == "Disabled", readable,
