@@ -53,12 +53,16 @@ and `approved_on` in that file: a yes in the chat is not enough. A change that a
 
 ## Limitations
 
+- The checks see that the approval fields are filled, not who filled them.
+- Error codes are compared with the states only when `.ui-skills/ui-setup.md` names the API contract and the schema that
+  lists its codes.
 - The simulated data says how the screen reacts to the backend, not that the backend answers so.
 - A screen older than the setup gets its matrix the first time a change touches it.
 
 ## Related skills
 
 - **Alternative**: [`ui-prototype`](../ui-prototype/README.md): when the steps of the flow are still undecided.
-- **Alternative**: [`ui-kit`](../ui-kit/README.md): when the change is to a component of the kit.
+- **Alternative**: [`ui-kit`](../ui-kit/README.md): when the change is only to a component of the kit.
+- **Pairs with**: [`ui-tokens`](../ui-tokens/README.md): when the screen needs a value no token gives.
 - **Pairs with**: [`ui-check`](../ui-check/README.md): runs the checks and reads their reports.
 - **Pairs with**: [`ui-setup`](../ui-setup/README.md): installs the checks this skill relies on.

@@ -4,7 +4,8 @@ summary: Makes a clickable grey page that settles one open question about a new 
 
 # ui-prototype
 
-Lets people try two or three versions of a flow before anyone builds it. The page is thrown away; the answer is kept.
+Lets people try two or three versions of a flow on a clickable grey page before anyone builds it, and records who decides
+and when the trial ends. The page is thrown away; the answer is kept.
 
 ## Why
 
@@ -48,6 +49,11 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 - A browser to open the page. The skill needs no setup and no installed checks.
 - With the scripts that [`ui-setup`](../ui-setup/README.md) installs, the check `ui-lint` also reports a prototype that
   shares files with the application (UI-C5) and a color that is not a grey (UI-C7).
+
+## Configuration
+
+`.ui-skills/ui-prototype.md`, in its front matter: `prototype_dir`, `prototypes` by default, is the folder of the
+prototypes. It cannot be empty, nor the source folder or one that holds it.
 
 ## Limitations
 

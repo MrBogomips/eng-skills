@@ -48,13 +48,13 @@ changes no variant, state, prop or key needs no proposal.
 | `kit_packages` | none | packages only the kit may import; needed with an adopted library |
 | `kit_elements` | none | native elements a screen may not use, because the kit has a component for them |
 | `kit_dir` | `src/kit` | where the components are |
-| `kit_class_prefix` | `kit-` | how the kit's class names start |
+| `kit_class_prefix` | `kit-` | how the kit's class names start; with a list, new components take the last |
 | `contracts_dir`, `proposals_dir`, `patterns_dir` | `ui/contracts`, `ui/proposals`, `ui/patterns` | where the files above go |
 | `kit_approver` | `interface-owner` | who approves a proposal |
 
 ## Limitations
 
-- It does not design the component: with no design, it follows the kit and asks the approver.
+- The checks see that the approval fields are filled, not who filled them.
 - A new component has no reference image until CI makes one and a person merges it.
 
 ## Related skills

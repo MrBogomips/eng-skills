@@ -4,9 +4,9 @@ summary: Claude Code skills and checks that keep a React and TypeScript frontend
 
 # ui-skills
 
-A Claude Code plugin for the frontend flow: design tokens, a kit of components, screens with their states, throwaway
-prototypes, and the checks that hold them together. The checks are scripts copied into your project, so they run in CI
-without the plugin.
+A Claude Code plugin that keeps a React and TypeScript frontend consistent while coding agents and people change it:
+design tokens, a kit of components, screens with their states, throwaway prototypes, and the checks that hold them
+together, which run in CI without the plugin.
 
 ## Why
 
@@ -26,7 +26,7 @@ is already there, and make the next violation fail. A person still approves the 
 
 ### Build a screen with every state
 
-**Context:** You need a page that loads data, and empty and error states are usually seen in production.
+**Context:** The setup is at its second step. You need a page that loads data, and empty and error states are usually seen in production.
 
 **Action:** Ask for the page.
 
@@ -42,9 +42,12 @@ is already there, and make the next violation fail. A person still approves the 
 
 ## How
 
-A change cannot turn its own checks green. A feature that also edits the checks, their configuration, the frozen
+A change to a screen cannot turn its own checks green. One that also edits the checks, their configuration, the frozen
 violations or the reference images fails, and reference images are made only in CI, in a pull request of their own. The
 cost is one more pull request when a check has to change.
+
+The check scripts are a copy in your project: they do not follow an update of the plugin until you ask for it, and new
+scripts may find more.
 
 ## Included components
 
@@ -77,18 +80,19 @@ cost is one more pull request when a check has to change.
 Describe this frontend: components, values written by hand, use of the theme variables.
 ```
 
-You get counts, each with its files and lines, and nothing in the project changes. To start the setup, ask: "Set this
+You get counts, with the first files and lines of each, and nothing in the project changes. To start the setup, ask: "Set this
 frontend up so that it stays consistent, first step only."
 
 ## Requirements
 
-- Node.js 22.12 or later, and a frontend in React and TypeScript.
+- Node.js 22.12 or later. The setup needs a frontend in React and TypeScript; a prototype needs no setup.
 - Steps 2 and 3 of the setup use Vite and Storybook 11, proved from 11.0.2 to 11.1.0.
 
 ## Configuration
 
 Each skill keeps the project's choices in `.ui-skills/<skill>.md`, in the YAML front matter: commit these files and edit
-them by hand. The setup creates them. A comment in the file, or the skill's README, explains each setting.
+them by hand. The setup creates them. The skill's README lists its settings. Never set one
+key in two files: every check then reports "not run".
 
 The environment variable `HARNESS_TRACE_DIR`, unset by default, names an absolute folder. Each run of a skill or of a
 script then appends one event to `ui-skills.jsonl` there: names, times and outcomes only.

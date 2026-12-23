@@ -33,7 +33,7 @@ so nobody has to fix it first, and only a new violation fails.
 
 - **Context:** a frontend is inherited.
 - **Action:** ask to describe it.
-- **Result:** components, native controls, variables and hand-written values, with counts and `path:line`, and no
+- **Result:** components, native controls, variables and hand-written values, with counts and the first `path:line` of each, and no
   judgement.
 
 ## Usage
@@ -66,6 +66,20 @@ The plugin has a new version: update the check scripts.
 - Node.js 22.12 or later; React with TypeScript. The versions the plugin proves together are in
   [assets/versions.json](assets/versions.json).
 
+## Configuration
+
+`.ui-skills/ui-setup.md`, in its front matter. The setup fills it:
+
+| Setting | Default | What it changes |
+|---|---|---|
+| `stack` | React, TypeScript, Vite, Vitest | nothing in the scripts: it tells people and agents what the project uses |
+| `api_contract`, `api_types`, `api_types_command` | none | the OpenAPI file, the types made from it, and the command that makes them |
+| `api_error_schema` | none | the schema that lists the error codes; without it they are not compared with the states |
+| `api_errors_without_state` | none | error codes no screen can meet |
+| `api_simulation` | `fake-client` | `msw` for screens that call the API themselves |
+| `decisions_dir` | none | the project's decision records, for the reviewer |
+| `open_choices` | none | choices nobody has confirmed yet |
+
 ## Limitations
 
 - React with TypeScript only. On another framework it surveys and stops. Steps 2 and 3 need Vite.
@@ -84,7 +98,7 @@ The plugin has a new version: update the check scripts.
 | Step | What fails from then on |
 |---|---|
 | 1. Tokens and lint | a raw value or a primitive token in a style, a kit style overridden from a page, a native control where the kit has one, a view that imports the data layer, a new kit component nobody approved |
-| 2. Storybook and states | a new kit component with no contract, a contract entry with no story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract |
+| 2. Storybook and states | a new kit component with no contract, a contract entry with no story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract, an API error code with no state |
 | 3. Visual references | a kit component or key page that looks different, a broken critical flow |
 
 Each step works without the next, and is a pull request of its own.

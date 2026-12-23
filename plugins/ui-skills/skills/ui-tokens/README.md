@@ -4,7 +4,7 @@ summary: Changes a frontend's design tokens - a color, a spacing, a theme, a con
 
 # ui-tokens
 
-Changes a color, a spacing, a radius or a theme in the one file that defines them, and rebuilds the style sheets that use
+Changes a color, a spacing, a radius or a theme in the token files that define them, and rebuilds the style sheets that use
 it. You get the new value in every theme, with the contrast of text and background checked in each.
 
 ## Why
@@ -45,19 +45,20 @@ node .ui-skills/scripts/ui-check.mjs token-list
 
 | Setting | Default | What it changes |
 |---|---|---|
-| `tokens_tool` | `terrazzo` | the compiler of the tokens |
-| `tokens_resolver` | `tokens/tokens.resolver.json` | the source, with its themes |
-| `tokens_out` | `src/tokens` | where the compiled files go |
+| `tokens_tool` | `terrazzo` | the name of the compiler, for people and agents: no script reads it |
+| `tokens_resolver` | `tokens/tokens.resolver.json` | where the checks find the source; keep it equal to `tokens` in `terrazzo.config.ts` |
+| `tokens_out` | `src/tokens` | where the checks find the compiled files; keep it equal to `outDir` in `terrazzo.config.ts` |
 | `primitive_token_prefixes` | `[color-palette-, space-scale-]` | tokens that only other tokens may use |
 
 ## Limitations
 
 - Terrazzo is the only compiler the checks support.
 - Contrast is checked for the pairs of text and background listed in `terrazzo.config.ts`: a pair nobody listed is not.
-- It does not choose the design: it asks for the value, or proposes one for you to accept.
+- It does not choose the design.
 
 ## Related skills
 
 - **Pairs with**: [`ui-kit`](../ui-kit/README.md): when a component needs a value no token gives.
+- **Pairs with**: [`ui-feature`](../ui-feature/README.md): when a screen needs a value no token gives.
 - **Pairs with**: [`ui-check`](../ui-check/README.md): runs the checks and reads their reports.
 - **Pairs with**: [`ui-setup`](../ui-setup/README.md): brings the tokens into an existing project.
