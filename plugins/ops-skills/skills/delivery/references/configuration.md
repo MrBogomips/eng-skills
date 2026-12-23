@@ -1,5 +1,7 @@
 # Configuration
 
+Contents: Keys · Migrating from `cicd-pipelines` · Example.
+
 The project's tailoring file is `.ops-skills/delivery.md` at its root, committed with the project, or the path its
 `AGENTS.md` / `CLAUDE.md` gives. On first use the skill creates it from `assets/delivery.md`, fills what the
 repository shows, asks for the rest and tells the user. Only the skill writes it; a reviewer reads it.
@@ -82,23 +84,24 @@ branches:
   - {name: production, role: production, verification: full}
 ```
 
-- `name`: the branch.
+- `name`: the branch, quoted when it looks like a number (`"1.10"`), or a pattern such as `"release/*"`.
 - `role`: `development`, `acceptance`, `pre-production`, `production`, or `maintenance` for an older version that only
-  gets fixes. A branch with more than one role takes the last one its changes reach: `production` when a merge deploys.
+  gets fixes. A single branch that also deploys is `production` when the merge deploys at once, `development` when the
+  deployment waits for the full run that follows the merge.
 - `verification`, for a change that targets the branch:
-  - `full`: every job, on every change, blocking;
+  - `full`: every job, blocking, on every change but one to documentation alone (OPS-D14);
   - `scoped`: the jobs the change scoping selects; the rest runs in the `safety_net`;
   - `light`: as `scoped`, and the jobs in `deferred` do not run on the change at all: they run in the scheduled run
     (OPS-D15) and before the next promotion. For quick same-day integrations, a style fix for instance, whose slow
     suites can wait for the night.
 - `deferred`: identifiers of workflow jobs; only with `light`.
-
-- `until`: the date on which a `maintenance` branch ends. Required for that role.
+- `until`: the date on which a `maintenance` branch ends (`YYYY-MM-DD`). With `branching`, that role requires it.
 - `protection`: what the branch asks of a change (OPS-D17, OPS-D18), below.
 
-`pre-production`, `production` and `maintenance` are always `full`: tailoring chooses a variant, it does not waive OPS-D13. For
-`acceptance` the team decides; the skill advises `scoped` or `full`, by what reaches the acceptance environment. The
-`delivery-map` check fails a declaration that breaks these constraints or names a job that does not exist.
+`pre-production`, `production` and `maintenance` are always `full`: tailoring chooses a variant, it does not waive
+OPS-D13. For `acceptance` the team decides; the skill advises `scoped` or `full`, by what reaches the acceptance
+environment. The `delivery-map` check fails a declaration that breaks these constraints or names a job that does not
+exist.
 
 ### `branching` and `protection`
 
@@ -106,24 +109,24 @@ Which branches live, what protects them and who approves:
 
 ```yaml
 required_checks: [ci-passed]
-branching: {model: github-flow, decision: "0004"}
+branching: {model: gitflow, decision: "0004"}
 branches:
+  - name: develop
+    role: development
+    verification: scoped
+    protection: {approvals: 0, why: "one maintainer until the summer"}
   - name: main
     role: production
     verification: full
-    protection: {approvals: 1, code_owners: true}
-  - name: "station-2.x"
-    role: maintenance
-    verification: full
-    until: 2028-03-31
-    protection: {approvals: 1, code_owners: true}
+    protection: {approvals: 2, code_owners: true}
 ```
 
 - `model`: `trunk-based`, small changes merged into one branch at least daily, unfinished work behind a switch;
   `github-flow`, one branch and a short-lived one for each change; `gitflow`, a development and a production branch, with
   release and hotfix branches between them; `other`, with `why`.
 - `decision`: the record of the choice in the project's register, when it has one.
-- `protection.approvals`: approvals by somebody other than the author. `0` needs `why`, such as a single maintainer.
+- `protection.approvals`: approvals by somebody other than the author. `0` needs `protection.why`,
+  such as a single maintainer.
 - `protection.code_owners`: `true` when the owners in `CODEOWNERS` have to approve what they own.
 
 Pull requests, no force push, no deletion, a new approval after a new commit, and the checks in `required_checks` hold
@@ -151,7 +154,8 @@ The detector, or the build tool's affected graph, implements this map; its tests
 
 ## Migrating from `cicd-pipelines`
 
-A project tailored for the `cicd-pipelines` skill has `.eng-skills/cicd-pipelines.md`, with the keys as bullets. When
+A project tailored for the `cicd-pipelines` skill has `.eng-skills/cicd-pipelines.md`, with the keys in front matter or,
+in older files, as bullets. When
 that file exists and `.ops-skills/delivery.md` does not, migrate it with:
 
 ```sh
@@ -182,6 +186,7 @@ gates:
   - {id: ci-passed, stage: ci-passed, blocking: true, rules: [OPS-D4]}
   - {id: ingest-test, stage: ingest-test, blocking: true}
   - {id: forecast-test, stage: forecast-test, blocking: true}
+  - {id: delivery-gates, stage: delivery-gates, blocking: true, rules: [OPS-D1, OPS-D2]}
 paths:
   - {when: ["ingest/**", "db/migrations/**"], stages: [ingest-test]}
   - {when: ["forecast/**", "stations/calibration/**"], stages: [forecast-test]}

@@ -1,6 +1,10 @@
 # Caches
 
-Rule: every run restores; only runs triggered by a push to the integration branch (after a merge) save.
+Contents: Inventory every writer · Paths once the built-in cache is off · Keys · Example: the ingest service of a
+weather telemetry platform.
+
+Rule: every run restores; only runs triggered by a push to the integration branch (after a merge) save. A job that
+releases restores by exact key only (OPS-D23).
 
 Why, on GitHub Actions: a cache saved by a pull request run is scoped to that pull request's ref. Other pull requests
 and the integration branch cannot read it, yet it counts against the repository's cache quota, and the eviction it

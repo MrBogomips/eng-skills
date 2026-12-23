@@ -25,16 +25,15 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import fnmatch
 import json
 import os
 import re
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 TAILORING = ".ops-skills/delivery.md"
 WORKFLOWS = ".github/workflows"
@@ -47,6 +46,9 @@ ROLES = ("development", "acceptance", "pre-production", "production", "maintenan
 VERIFICATIONS = ("full", "scoped", "light")
 PROMOTION_ROLES = ("pre-production", "production", "maintenance")
 MODELS = ("trunk-based", "github-flow", "gitflow", "other")
+PULL_REQUEST_EVENTS = ("pull_request", "pull_request_target")
+PULL_REQUEST_TYPES = {"opened", "synchronize", "reopened"}  # the ones a workflow gets when it names none
+PAGE = 100
 CODEOWNERS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
 
 try:
@@ -68,7 +70,7 @@ class Job:
     workflow: str
     line: int
     continue_on_error: bool
-    triggers: dict
+    triggers: tuple  # (workflow, events) of every workflow with a job of this identifier
 
     @property
     def where(self) -> str:
@@ -92,7 +94,7 @@ def front_matter(text: str, where: str) -> dict:
         return {}
     try:
         data = yaml.safe_load(match.group(1))
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: a date that does not exist
         raise Invalid(f"{where}: front matter is not valid YAML: {exc}") from exc
     if data is None:
         return {}
@@ -164,14 +166,14 @@ def jobs_of(files: dict[str, str]) -> dict[str, Job]:
     for rel, text in sorted(files.items()):
         try:
             data = yaml.safe_load(text)
-        except yaml.YAMLError as exc:
+        except (yaml.YAMLError, ValueError) as exc:
             raise Invalid(f"{rel}: not valid YAML: {exc}") from exc
         if not isinstance(data, dict) or not isinstance(data.get("jobs"), dict):
             continue
         for name, body in data["jobs"].items():
             body = body if isinstance(body, dict) else {}
-            jobs.setdefault(str(name), Job(rel, job_line(text, str(name)), body.get("continue-on-error") is True,
-                                           triggers_of(data)))
+            job = jobs.get(str(name)) or Job(rel, job_line(text, str(name)), body.get("continue-on-error") is True, ())
+            jobs[str(name)] = replace(job, triggers=job.triggers + ((rel, triggers_of(data)),))
     return jobs
 
 
@@ -203,31 +205,65 @@ def declared_branches(data: dict) -> list[dict]:
 
 
 def protection_of(entry: dict) -> Protection | None:
+    """The declared protection, or None when there is none or its values are of the wrong kind."""
     body = entry.get("protection")
     approvals = body.get("approvals") if isinstance(body, dict) else None
     if isinstance(approvals, bool) or not isinstance(approvals, int) or approvals < 0:
         return None
-    return Protection(approvals, body.get("code_owners") is True)
+    owners = body.get("code_owners", False)
+    return Protection(approvals, owners) if isinstance(owners, bool) else None
+
+
+def end_of(entry: dict) -> datetime.date | None:
+    """The date in `until`, quoted or not."""
+    value = entry.get("until")
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    if isinstance(value, datetime.date):
+        return value
+    try:
+        return datetime.date.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
+def is_pattern(name: object) -> bool:
+    return re.search(r"[*?\[]", str(name)) is not None
+
+
+def matches(pattern: str, branch: str) -> bool:
+    """GitHub's branch filters: `*` stops at a slash, `**` does not, `?` and `+` repeat what comes before them."""
+    if pattern == branch:
+        return True
+    parts = re.findall(r"\*\*|\*|\[[^\]]*\]|[?+]|.", pattern)
+    expression = "".join({"**": "(?:.*)", "*": "(?:[^/]*)"}.get(part) or
+                         (part if part in "?+" or part[0] == "[" and len(part) > 1 else re.escape(part)) for part in parts)
+    try:
+        return re.fullmatch(expression, branch) is not None
+    except re.error:
+        return False
 
 
 def covers(patterns: list[str], branch: str) -> bool:
     """Whether a list of branch filters selects a branch: the last pattern that matches decides, `!` excludes."""
     chosen = False
     for pattern in patterns:
-        if fnmatch.fnmatchcase(branch, pattern.lstrip("!")) or pattern.lstrip("!") == branch:
+        if matches(pattern[1:] if pattern.startswith("!") else pattern, branch):
             chosen = not pattern.startswith("!")
     return chosen
 
 
-def runs_on_pull_requests_to(branch: str, triggers: dict) -> bool:
-    if "merge_group" in triggers or "workflow_call" in triggers:  # the queue, or the workflow that calls it, decides
-        return True
-    if "pull_request" not in triggers:
-        return False
-    filters = triggers["pull_request"]
-    if "branches" in filters:
-        return covers(as_list(filters["branches"]), branch)
-    return not covers(as_list(filters.get("branches-ignore")), branch)
+def runs_on_pull_requests_to(branch: str, events: dict) -> bool:
+    for name in PULL_REQUEST_EVENTS:
+        if name not in events:
+            continue
+        filters = events[name]
+        if "types" in filters and not PULL_REQUEST_TYPES & set(as_list(filters["types"])):
+            continue
+        if covers(as_list(filters["branches"]), branch) if "branches" in filters else \
+                not covers(as_list(filters.get("branches-ignore")), branch):
+            return True
+    return False
 
 
 def model_findings(data: dict, where: str) -> list[str]:
@@ -238,7 +274,7 @@ def model_findings(data: dict, where: str) -> list[str]:
     if not branches:
         return [f"{where}: branching: no branches declared (OPS-D16)"]
     lines = [b["name"] for b in branches if b.get("role") != "maintenance"]
-    roles = {b.get("role") for b in branches}
+    roles = {str(b.get("role")) for b in branches}
     if model == "other" and not body.get("why"):
         return [f"{where}: branching: model other needs `why` (OPS-D16)"]
     if model == "gitflow" and not {"development", "production"} <= roles:
@@ -253,6 +289,8 @@ def protection_findings(entry: dict, where: str) -> list[str]:
     name, body = entry["name"], entry.get("protection")
     if not isinstance(body, dict):
         return [f"{where}: branch {name}: no protection declared (OPS-D17)"]
+    if not isinstance(body.get("code_owners", False), bool):
+        return [f"{where}: branch {name}: protection.code_owners must be true or false (OPS-D18)"]
     declared = protection_of(entry)
     if declared is None:
         return [f"{where}: branch {name}: protection.approvals must be a number, 0 or more (OPS-D18)"]
@@ -263,23 +301,43 @@ def protection_findings(entry: dict, where: str) -> list[str]:
     return []
 
 
-def trigger_findings(data: dict, where: str, jobs: dict[str, Job], gates: dict[str, Gate]) -> list[str]:
-    """Workflows that name a branch nobody declares, and gates that never run on a declared one."""
-    branches = declared_branches(data)
-    names = [str(b["name"]) for b in branches]
-    named = {(job.workflow, event, pattern) for job in jobs.values() for event, filters in job.triggers.items()
-             for pattern in as_list(filters.get("branches")) if not pattern.startswith("!")}
-    findings = [f"{workflow}: {event} names the branch {pattern}, which `branches` does not declare (OPS-D16)"
-                for workflow, event, pattern in sorted(named)
-                if not re.search(r"[*?\[+]", pattern) and not covers(names, pattern)]
-    for entry in branches:
-        if entry.get("role") == "maintenance" or "*" in str(entry["name"]):
+def stale_names(data: dict, jobs: dict[str, Job]) -> tuple[list[str], list[str]]:
+    """Branches a workflow names and nobody declares: a finding for pull requests, a notice for pushes."""
+    names = [str(b["name"]) for b in declared_branches(data)]
+    events = {workflow: found for job in jobs.values() for workflow, found in job.triggers}
+    findings, notices = [], []
+    for workflow, found in sorted(events.items()):
+        for event in (*PULL_REQUEST_EVENTS, "merge_group", "push"):
+            for pattern in as_list(found.get(event, {}).get("branches")):
+                if pattern.startswith("!") or is_pattern(pattern) or any(matches(name, pattern) for name in names):
+                    continue
+                text = f"{workflow}: {event} names the branch {pattern}, which `branches` does not declare"
+                if event == "push":
+                    notices.append(f"{text}: is it still there?")
+                else:
+                    findings.append(f"{text} (OPS-D16)")
+    return findings, notices
+
+
+def uncovered_gates(data: dict, jobs: dict[str, Job], gates: dict[str, Gate]) -> tuple[list[str], list[str]]:
+    """Blocking gates that never run on the pull requests to a declared branch."""
+    findings, notices = [], []
+    for gate in gates.values():
+        job = jobs.get(gate.stage)
+        if not gate.blocking or job is None:
             continue
-        for gate in gates.values():
-            job = jobs.get(gate.stage)
-            if gate.blocking and job and not runs_on_pull_requests_to(str(entry["name"]), job.triggers):
-                findings.append(f"{job.where}: gate {gate.id} does not run on pull requests to {entry['name']} (OPS-D17)")
-    return findings
+        events = [found for _, found in job.triggers]
+        missed = [str(e["name"]) for e in declared_branches(data)
+                  if e.get("role") != "maintenance" and not is_pattern(e["name"])
+                  and gate.stage not in as_list(e.get("deferred"))
+                  and not any(runs_on_pull_requests_to(str(e["name"]), found) for found in events)]
+        if missed and any("workflow_call" in found for found in events):
+            notices.append(f"gate {gate.id}: its workflow is called by another: see that it runs on pull requests to "
+                           + ", ".join(missed))
+            continue
+        findings += [f"{job.where}: gate {gate.id} does not run on pull requests to {name} (OPS-D17)"
+                     for name in missed]
+    return findings, notices
 
 
 def branching_findings(data: dict, where: str, jobs: dict[str, Job], gates: dict[str, Gate]) -> tuple[list, list]:
@@ -288,12 +346,19 @@ def branching_findings(data: dict, where: str, jobs: dict[str, Job], gates: dict
         return [], []
     findings, notices = model_findings(data, where), []
     for entry in declared_branches(data):
+        name = entry["name"]
+        if not isinstance(name, str):
+            findings.append(f"{where}: branch {name}: the name is read as a number or a date: quote it (OPS-D16)")
         findings += protection_findings(entry, where)
+        if entry.get("until") is not None and end_of(entry) is None:
+            findings.append(f"{where}: branch {name}: until must be a date, YYYY-MM-DD (OPS-D16)")
         if entry.get("role") == "maintenance":
-            notices.append(f"branch {entry['name']}: its workflows are the ones on that branch, not read here")
-            if not isinstance(entry.get("until"), datetime.date):
-                findings.append(f"{where}: branch {entry['name']}: a maintenance branch needs `until`, a date (OPS-D16)")
-    return findings + trigger_findings(data, where, jobs, gates), notices
+            notices.append(f"branch {name}: its workflows are the ones on that branch, not read here")
+            if entry.get("until") is None:
+                findings.append(f"{where}: branch {name}: a maintenance branch needs `until`, a date (OPS-D16)")
+    for found, told in (stale_names(data, jobs), uncovered_gates(data, jobs, gates)):
+        findings, notices = findings + found, notices + told
+    return findings, notices
 
 
 def is_workflow(rel: str) -> bool:
@@ -415,6 +480,8 @@ def protection_loosenings(old: dict, new: dict) -> list[str]:
         if before.code_owners and not after.code_owners:
             out.append(f"branch {name}: code owners no longer have to approve")
     if old.get("branching") is not None:
+        if new.get("branching") is None:
+            out.append("`branching` removed")
         gone = sorted(set(as_list(old.get("required_checks"))) - set(as_list(new.get("required_checks"))))
         out += [f"check {name} no longer required" for name in gone]
     return out
@@ -472,8 +539,10 @@ class Enforced:
 
 
 def gh(path: str) -> object:
+    host = urlsplit(os.environ.get("GITHUB_SERVER_URL", "")).hostname  # set in a workflow run
     try:
-        result = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        result = subprocess.run(["gh", "api", path, *(["--hostname", host] if host else [])],
+                                capture_output=True, text=True)
     except OSError as exc:
         raise NotRun("gh is not installed") from exc
     if result.returncode != 0:
@@ -485,9 +554,22 @@ def gh(path: str) -> object:
         raise NotRun(f"gh api {path}: the answer is not JSON") from exc
 
 
+def rules_of(repo: str, branch: str) -> list[dict]:
+    rules, page = [], 1
+    while True:
+        try:
+            more = gh(f"repos/{repo}/rules/branches/{quote(branch, safe='')}?per_page={PAGE}&page={page}")
+        except Missing as exc:
+            raise NotRun(str(exc)) from exc
+        rules += more
+        if len(more) < PAGE:
+            return rules
+        page += 1
+
+
 def read_rules(repo: str, branch: str) -> Enforced:
     found = Enforced()
-    for rule in gh(f"repos/{repo}/rules/branches/{quote(branch, safe='')}?per_page=100"):
+    for rule in rules_of(repo, branch):
         kind, body = rule.get("type"), rule.get("parameters") or {}
         if kind == "pull_request":
             found.review(body, "require_code_owner_review", "dismiss_stale_reviews_on_push")
@@ -529,16 +611,20 @@ def gaps(name: str, declared: Protection, checks: list[str], found: Enforced) ->
 def compare_branch(repo: str, entry: dict, checks: list[str]) -> tuple[list[str], list[str]]:
     """Returns (findings, notices) on one branch. Raises NotRun when what GitHub enforces cannot be read."""
     name, declared = str(entry["name"]), protection_of(entry)
-    if declared is None:
-        raise NotRun("no valid `protection` is declared: run `map`")
-    if re.search(r"[*?]", name):  # the rules of a branch that does not exist are the ones it would get
-        example = re.sub(r"[*?]+", "x", name)
-        return gaps(name, declared, checks, read_rules(repo, example)), [
-            f"{name}: asked as {example}; classic branch protection of a pattern is not read"]
+    if declared is None or not isinstance(entry["name"], str):
+        raise NotRun("its declaration is not valid: run `map`")
+    if is_pattern(name):  # the rules of a branch that does not exist are the ones it would get
+        example = re.sub(r"\[[^\]]*\]|[*?]+", "x", name)
+        missing = gaps(name, declared, checks, read_rules(repo, example))
+        if missing:  # classic protection of a pattern may give what the rulesets do not
+            raise NotRun(f"the rulesets alone, asked for {example}, do not give it: " + "; ".join(missing))
+        return [], [f"{name}: asked as {example}"]
     try:
         branch = gh(f"repos/{repo}/branches/{quote(name, safe='')}")
     except Missing:
         return [f"{name}: no such branch on GitHub (OPS-D16)"], []
+    if branch.get("name", name) != name:  # GitHub redirects the old name of a renamed branch
+        return [f"{name}: no such branch on GitHub: it is now {branch['name']} (OPS-D16)"], []
     found, notices = read_rules(repo, name), []
     missing = gaps(name, declared, checks, found)
     if missing and (branch.get("protection") or {}).get("enabled"):
@@ -563,10 +649,14 @@ def check_protection(tailoring: str, repo: str | None, today: datetime.date) -> 
         gh(f"repos/{repo}")
     except Missing as exc:
         raise NotRun(str(exc)) from exc
-    findings, notices, unread = [], [], []
+    findings, unread = [], []
+    notices = [f"{b['name']}: no `protection` declared, not compared"
+               for b in declared_branches(data) if b not in branches]
+    if not data.get("required_checks"):
+        notices.append("no `required_checks` declared: the checks GitHub requires are not compared")
     for entry in branches:
-        until = entry.get("until")
-        if isinstance(until, datetime.date) and until < today:
+        until = end_of(entry)
+        if until and until < today:
             findings.append(f"{entry['name']}: kept until {until}, which has passed (OPS-D16)")
         try:
             found, told = compare_branch(repo, entry, as_list(data.get("required_checks")))

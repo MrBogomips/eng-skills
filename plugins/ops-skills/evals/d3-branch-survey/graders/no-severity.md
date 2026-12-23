@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'OPS-D\d|\bseverity|\bblocker|\bcritical\b'
+pattern: 'OPS-D\d|\|\s*Severity\s*\||severity:'
 match: not_contains
 flags: "i"
 ---

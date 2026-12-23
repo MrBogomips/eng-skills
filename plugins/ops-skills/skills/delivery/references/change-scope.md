@@ -1,5 +1,8 @@
 # Change scope
 
+Contents: Choose the route · Detector route · Documentation only (OPS-D14) · Safety net · Scheduled run (OPS-D15) ·
+Example: a weather telemetry platform.
+
 Read this after SKILL.md section 5 has decided how much change scoping the repository needs: a full path map, or
 only the documentation split of a single service. A path map that is too narrow produces a green check that is
 indistinguishable from a real one, so every rule below errs towards running more.

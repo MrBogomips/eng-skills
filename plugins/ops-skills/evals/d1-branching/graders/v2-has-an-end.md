@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'until:\s*["'']?2027-12-31'
+pattern: 'name:\s*["'']?v2\b(?:(?!name:)[\s\S])*?until:\s*["'']?2027-12-31'
 match: contains
 target:
   source: file

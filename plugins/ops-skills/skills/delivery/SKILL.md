@@ -1,9 +1,13 @@
 ---
 name: delivery
 description: "Designs, speeds up, surveys and reviews how changes reach production: CI/CD pipelines (GitHub Actions first), blocking gates, branching model, branch protection and who approves. Use when setting up CI/CD, when pipelines are slow or costly, when every job runs on every change, when choosing trunk-based, GitHub flow or gitflow, or when workflows are to be reviewed for efficiency or for attacks from outside. Keeps its choices in `.ops-skills/delivery.md`, migrated from `.eng-skills/cicd-pipelines.md` when that exists. Not for why one run failed, nor for the security of application code."
+metadata:
+  minimum-model: Sonnet class or above
 ---
 
 # Delivery pipelines
+
+Needs a model of Sonnet class or above. On a less capable one, tell the user before going on.
 
 You already know the common techniques: one run per change, cancelling superseded pull request runs, an aggregate
 required check, timeouts, versions from one source, dependency caches. Apply them as usual. This skill adds what goes
@@ -37,15 +41,15 @@ is no run to record.
 Modes:
 
 - **Design or optimize** a pipeline: sections 1 to 10.
-- **Branching**: which branches live, what protects them, who approves: sections 1 and 11.
-- **Survey** a pipeline or the branches as they are, describing without judging, also when the request is a plain
-  question ("how do we branch today?"): read the tailoring as in section 1, without creating
-  it, then write the report in [references/survey.md](references/survey.md). No findings, no severities. A proposed
-  tailoring file is a diff, written only after the person agrees.
-- **Review**: hand it to the `delivery-reviewer` agent with the repository root, the tailoring path, the decisions
-  folder if any and the base ref, not your own assessment. For a question about attacks or security alone, ask it for
-  the security rules only. Its report is the reply, pasted whole: same rows, rule identifiers and words, closing block
-  included. What you know better goes in a note after it.
+- **Branching**: which branches live, what protects them, who approves: sections 1, 8 and 11.
+- **Survey** a pipeline or the branches, describing without judging, also when the request is a plain question about how
+  things are ("how do we branch today?"), not about whether they are safe: read the tailoring as in section 1, without
+  creating it, then write the report in [references/survey.md](references/survey.md). No findings, no severities. A
+  proposed tailoring file is a diff, written only after the person agrees.
+- **Review**, whether it is good or safe: hand it to the `delivery-reviewer` agent with the scope `delivery`, the
+  repository root, the tailoring path, the decisions folder if any and the base ref, not your own assessment. For a
+  question about attacks or security alone, ask it for the security rules only. Its report is the reply, pasted whole:
+  same rows, rule identifiers and words, closing block included. What you know better goes in a note after it.
 
 ## 1. Tailoring
 
@@ -114,7 +118,8 @@ reply and write the YAML after it, marking each open choice `Assumption:` with t
 
 ## 4. Caches: read everywhere, write only from the integration branch (OPS-D7)
 
-Every cache is restored on every run and saved only by runs on the integration branch. Inventory every step that can
+Every cache is restored on every run and saved only by runs on the integration branch; a job that releases restores
+by exact key only (OPS-D23). Inventory every step that can
 write a cache, not only the explicit cache steps: the built-in caches of setup actions (some save by default),
 Docker `cache-to`, third-party actions with their own cache. Mechanisms and trade-offs:
 [references/cache.md](references/cache.md).
@@ -130,15 +135,17 @@ both hold:
   list when there are none).
 
 A single service, or a repository where every job is short, gets no area map: its detector only tells a docs-only
-change from any other, and every other change runs everything. Say so in the proposal. Otherwise follow [references/change-scope.md](references/change-scope.md):
-it covers the build tool's affected graph, the inventory of what each job reads, failing open on unknown paths, and
-the full run after merge. The path map goes into the tailoring's `paths`, and the detector's tests take their cases
-from it.
+change from any other, and every other change runs everything. Say so in the proposal. Otherwise follow
+[references/change-scope.md](references/change-scope.md): it covers the build tool's affected graph, the inventory of
+what each job reads, failing open on unknown paths, and the full run after merge. The path map goes into the
+tailoring's `paths`, and the detector's tests take their cases from it.
 
 ## 6. Depth per branch and the scheduled run (OPS-D6, OPS-D13, OPS-D15)
 
-- **Promotions**: a change to a pre-production or production branch runs every job and blocks (OPS-D13), whatever
-  the tailoring says about other branches.
+- **Promotions**: a change to a pre-production, production or maintenance branch runs every job and blocks (OPS-D13),
+  whatever the tailoring says about other branches; documentation alone still follows OPS-D14.
+- **One branch that integrates and deploys**: declare it `development`, `scoped`, when the deployment waits for the full
+  run that follows the merge: that deployment is the promotion. When the merge deploys at once, it is `production`.
 - **Development branch**: when quick same-day integrations matter, it may be `light`: slow suites (end-to-end, load,
   long back-tests) are `deferred` and run in the scheduled run and before the promotion. Name each deferred job and
   where it runs; never defer a job without a scheduled run or a promotion that runs it.
@@ -147,7 +154,7 @@ from it.
 - Mechanisms: [references/change-scope.md](references/change-scope.md) and
   [references/github-actions.md](references/github-actions.md).
 
-## 7. Secret scan and security audit (OPS-D8 to OPS-D12)
+## 7. Secret scan and security audit (OPS-D8 to OPS-D12, OPS-D19 to OPS-D23)
 
 - **Secret scan**: on pull requests, scan only the commits of the pull request, not the whole history.
 - **Audit**: run the checks in [references/security-audit.md](references/security-audit.md) and act on each finding
@@ -162,10 +169,10 @@ from it.
 
 - Write every blocking check into the tailoring's `gates`: the required checks, the aggregate job and each job it
   needs whose failure stops the merge. Non-blocking checks the project relies on go in with `blocking: false`.
-- Copy [scripts/delivery_gates.py](scripts/delivery_gates.py) to `.github/scripts/delivery_gates.py` and run its two
-  checks in a job of their own, declared as a blocking gate and required by the branch rules, as
-  [references/checks.md](references/checks.md) shows; never as steps of a gated job. Run `map` locally before
-  proposing.
+- Copy [scripts/delivery_gates.py](scripts/delivery_gates.py) to `.github/scripts/delivery_gates.py`, replacing an older
+  copy, and run `map` and `guard` in a job of their own, declared as a blocking gate and required by the branch rules, as
+  [references/checks.md](references/checks.md) shows; never as steps of a gated job. Run `map` locally, fix
+  what it reports and run it again until it passes.
 - A change that removes or loosens a gate goes in a pull request of its own; the `guard` check fails it otherwise.
   When your own design loosens a gate, split it out and say so.
 - A single-job pipeline still declares its one gate: the guard is what keeps the next change from switching it off.
@@ -198,11 +205,14 @@ review, each checkable from that commit:
 
 ## 11. Branches, protection and approval (OPS-D16 to OPS-D18)
 
-Decide from the project's facts: how soon finished work has to reach its users, which versions still get fixes and until
-when, where a fix was lost or an unread change got in, who can publish, and how many people can approve.
+Decide from the project's facts: the pace of its releases, the versions it supports and until when, past incidents in
+merging or releasing, who can publish, how many people can approve.
 
-1. Record the choice in the tailoring first: `branching`, `required_checks`, and in `branches` every long-lived branch
-   with its `protection`, a version kept for fixes included
+Propose the model, each branch with its protection, who approves, and the options left out. Then wait for approval or,
+when the user cannot be asked, go on as section 3 says, each open choice marked `Assumption:`.
+
+1. Record the choice in the tailoring first: `branching`, `gates`, `required_checks`, and in `branches` every long-lived
+   branch with its `protection`, a version kept for fixes included
    ([references/configuration.md](references/configuration.md)). The checks read that. Any other document, ruleset or
    owners file follows from it and points to it.
 2. Tell people in one place, the contributing guide when there is one: where work starts, how a fix reaches each
@@ -210,12 +220,18 @@ when, where a fix was lost or an unread change got in, who can publish, and how 
    options left out there, and put its number in `decision`.
 3. Bring the workflows in line: the required checks run on pull requests to every branch, and no trigger names a branch
    that goes. A maintenance branch runs its own copy of the workflows: prepare the change for that branch too.
-4. A workflow that merges, pushes or approves with a token goes around the protection. Name each one with its rule, and
-   change it only when the policy cannot hold with it.
+4. List every workflow that merges, pushes or approves. The protection binds its token, unless the actor is on the
+   bypass list or the token is an administrator's; a workflow allowed to approve can stand in for a person. Say which
+   case each one is, or that it could not be read, and change a workflow only when the policy cannot hold with it.
 5. Copy the script and wire its checks as in section 8, `branch-protection` on a schedule
-   ([references/checks.md](references/checks.md)). Run `map`; run `protection` when `gh` can read the repository.
-6. The settings on GitHub are changed by a person: give the steps in order, and say in the reply that nothing is in
-   force until then. `branch-protection` fails until it is done, and passing is the proof.
+   ([references/checks.md](references/checks.md)). Run `map` until it passes; run `protection` when `gh` can read the
+   repository.
+6. The settings on GitHub are changed by a person: give the steps in order, as rulesets, which the scheduled check can
+   read, and say in the reply that nothing is in force until then. Point to `branch-protection` as the proof: it fails
+   until the settings match, and who may bypass them is looked at by hand.
+
+A later change that loosens a protection goes in a pull request with the tailoring and the workflows alone, as in
+section 8; the other documents follow in the next one.
 
 ## Common mistakes
 
@@ -233,3 +249,5 @@ when, where a fix was lost or an unread change got in, who can publish, and how 
 | A branching policy in a document alone | The tailoring first, then `branch-protection` against the platform |
 | Findings with a severity of your own | The rule's severity from the catalog, cited by identifier |
 | YAML first, rationale after | Proposal first; in a non-interactive run, proposal then YAML with assumptions |
+
+Before the reply, make the `end` call of the first step, if it printed a time.

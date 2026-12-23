@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^branching:[\s\S]*?model:\s*(?:trunk-based|github-flow)'
+pattern: '^branching:\s*(?:\{\s*)?model:\s*["'']?(?:trunk-based|github-flow)'
 match: contains
 flags: "m"
 target:

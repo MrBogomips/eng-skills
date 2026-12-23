@@ -63,6 +63,22 @@ class MigrateTest(unittest.TestCase):
             "visibility": "private",
         })
 
+    def test_front_matter_carries_over_as_it_is(self) -> None:
+        header = ("security_policy: enforce  # agreed in May\nrequired_checks: [ci-ok]\nbranches:\n"
+                  "  - {name: main, role: development, verification: full}\n")
+        for text in (f"---\n{header}---\n\n# cicd-pipelines\n\n## Notes\n\nPinned by tag.\n",
+                     f"---\n{header}---\nPinned by tag.\n"):
+            with self.subTest(text=text):
+                (self.root / NEW).unlink(missing_ok=True)
+                self.write(OLD, text)
+                result = self.run_script()
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("security_policy, required_checks, branches", result.stdout)
+                data, body = self.migrated()
+                self.assertEqual(data, yaml.safe_load(header))
+                self.assertIn("# agreed in May", (self.root / NEW).read_text(encoding="utf-8"))
+                self.assertIn("Pinned by tag.", body)
+
     def test_notes_carry_over(self) -> None:
         self.write(OLD, LEGACY)
         self.run_script()

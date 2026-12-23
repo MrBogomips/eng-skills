@@ -358,9 +358,65 @@ class BranchingTest(unittest.TestCase):
     def test_maintenance_branch_needs_an_end(self) -> None:
         self.fails("needs `until`", branching("github-flow", MAIN, OLD.replace("until: 2027-12-31, ", "")))
 
+    def on(self, events: str) -> subprocess.CompletedProcess:
+        return self.map(workflow=WORKFLOW.replace("  pull_request:\n", events))
+
     def test_workflow_naming_a_branch_that_is_gone_fails(self) -> None:
-        self.fails("ci.yml: push names the branch develop", workflow=WORKFLOW.replace(
-            "  pull_request:\n", "  pull_request:\n  push:\n    branches: [develop, main]\n"))
+        self.fails("ci.yml: pull_request names the branch develop", workflow=WORKFLOW.replace(
+            "  pull_request:\n", "  pull_request:\n    branches: [develop, main]\n"))
+
+    def test_other_events_naming_an_undeclared_branch(self) -> None:
+        result = self.on("  pull_request:\n  push:\n    branches: [gh-pages, main]\n")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("notice: .github/workflows/ci.yml: push names the branch gh-pages", result.stdout)
+        result = self.on("  pull_request:\n  workflow_run:\n    branches: [fix]\n")
+        self.assertNotIn("branch fix", result.stdout)
+
+    def test_same_job_in_two_workflows(self) -> None:
+        self.repo.write(".github/workflows/a-deploy.yml", WORKFLOW.replace(
+            "  pull_request:\n", "  push:\n    branches: [develop]\n"))
+        result = self.map()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("a-deploy.yml: push names the branch develop", result.stdout)
+
+    def test_branch_filters_follow_github(self) -> None:
+        for pattern, branch, runs in (("*", "release/1", False), ("**", "release/1", True), ("mai?", "main", False),
+                                      ("v[0-9]+", "v12", True), ("mainx?", "main", True), ("release/*", "release/1", True),
+                                      ("main", "main", True), ("a.b", "axb", False)):
+            for key, expected in (("branches", runs), ("branches-ignore", not runs)):
+                with self.subTest(pattern=pattern, branch=branch, key=key):
+                    self.repo.write(".ops-skills/delivery.md", branching("github-flow", MAIN.replace("main", branch)))
+                    result = self.on(f"  pull_request:\n    {key}: ['{pattern}']\n")
+                    self.assertEqual("does not run on pull requests" not in result.stdout, expected, result.stdout)
+
+    def test_excluded_branch_is_not_covered(self) -> None:
+        result = self.on("  pull_request:\n    branches: ['**', '!main']\n")
+        self.assertIn("does not run on pull requests to main", result.stdout)
+
+    def test_pull_request_types(self) -> None:
+        self.assertEqual(self.on("  pull_request:\n    types: [closed]\n").returncode, 1)
+        self.assertEqual(self.on("  pull_request:\n    types: [opened, synchronize]\n").returncode, 0)
+        self.assertEqual(self.on("  pull_request_target:\n").returncode, 0)
+
+    def test_deferred_gate_need_not_run_on_its_branch(self) -> None:
+        light = "{name: develop, role: development, verification: light, deferred: [check], protection: {approvals: 1}}"
+        text = branching("gitflow", light, MAIN)
+        self.assertEqual(self.map(text, WORKFLOW.replace("  pull_request:\n", "  pull_request:\n    branches: [main]\n")
+                                  ).returncode, 0)
+
+    def test_values_of_the_wrong_kind_are_findings(self) -> None:
+        self.fails("quote it", branching("github-flow", MAIN.replace("name: main", "name: 1.10")))
+        self.fails("code_owners must be true or false", branching("github-flow", MAIN.replace("true", '"true"')))
+        self.fails("role must be one of", branching("github-flow", MAIN.replace("production", "[production]")))
+        for value in ("2027-09-31", "soon"):
+            with self.subTest(until=value):
+                result = self.map(branching("github-flow", MAIN, OLD.replace("2027-12-31", value)))
+                self.assertEqual(result.returncode, 1)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn("delivery-map: failed", result.stdout)
+        for value in ('"2027-12-31"', "2027-12-31 00:00:00"):
+            with self.subTest(until=value):
+                self.assertEqual(self.map(branching("github-flow", MAIN, OLD.replace("2027-12-31", value))).returncode, 0)
 
     def test_branch_the_gate_never_runs_on_fails(self) -> None:
         self.fails("gate build-and-test does not run on pull requests to main", workflow=WORKFLOW.replace(
@@ -374,9 +430,13 @@ class BranchingTest(unittest.TestCase):
         result = self.map(workflow=WORKFLOW.replace("  pull_request:\n", "  pull_request:\n    branches: ['m*', 'v[0-9]', '!x']\n"))
         self.assertEqual(result.returncode, 0, result.stdout)
 
-    def test_called_workflow_and_merge_queue_are_not_judged(self) -> None:
-        for event in ("workflow_call", "merge_group"):
-            self.assertEqual(self.map(workflow=WORKFLOW.replace("pull_request:", f"{event}:")).returncode, 0)
+    def test_called_workflow_is_not_judged(self) -> None:
+        result = self.on("  workflow_call:\n")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("notice: gate build-and-test: its workflow is called by another", result.stdout)
+
+    def test_merge_queue_does_not_replace_the_pull_request(self) -> None:
+        self.assertEqual(self.on("  merge_group:\n  pull_request:\n    branches: [v2]\n").returncode, 1)
 
     def test_ignored_branch_is_not_covered(self) -> None:
         self.fails("does not run on pull requests to main", workflow=WORKFLOW.replace(
@@ -391,6 +451,7 @@ class BranchingTest(unittest.TestCase):
         for change in (branching("github-flow", MAIN.replace("approvals: 1", "approvals: 0, why: hurry"), OLD),
                        branching("github-flow", MAIN.replace(", code_owners: true", ""), OLD),
                        branching("github-flow", MAIN),
+                       branching().replace("branching: {model: github-flow}\n", ""),
                        branching().replace("required_checks: [check]", "required_checks: []")):
             with self.subTest(change=change):
                 self.repo.write(".ops-skills/delivery.md", change)
@@ -404,6 +465,8 @@ FAKE_GH = """\
 # gh api <path>: answers from the file named after the path; a missing file is the error GitHub gives.
 file="$FAKE_GH/$(printf %s "$2" | tr '/%' '__').json"
 [ -f "$file" ] && exec cat "$file"
+[ -f "$FAKE_GH/error" ] && { cat "$FAKE_GH/error" >&2; exit 1; }
+printf '%s\\n' "$*" >> "$FAKE_GH/calls"
 echo "gh: Not Found (HTTP 404)" >&2
 exit 1
 """
@@ -442,11 +505,12 @@ class ProtectionTest(unittest.TestCase):
         (self.bin / (path.replace("/", "_").replace("%", "_") + ".json")).write_text(json.dumps(data), encoding="utf-8")
 
     def branch(self, name: str, rules: list, classic: bool = False) -> None:
-        self.answer(f"repos/o/r/branches/{name}", {"protection": {"enabled": classic}})
-        self.answer(f"repos/o/r/rules/branches/{name}?per_page=100", rules)
+        self.answer(f"repos/o/r/branches/{name}", {"name": name, "protection": {"enabled": classic}})
+        self.answer(f"repos/o/r/rules/branches/{name}?per_page=100&page=1", rules)
 
-    def check(self, *args: str) -> subprocess.CompletedProcess:
-        env = {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "FAKE_GH": str(self.bin)}
+    def check(self, *args: str, **extra: str) -> subprocess.CompletedProcess:
+        env = {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "FAKE_GH": str(self.bin),
+               "GITHUB_SERVER_URL": "", **extra}
         return self.repo.run("protection", "--repo", "o/r", "--today", "2026-12-23", *args, env=env)
 
     def fails(self, *words: str) -> None:
@@ -506,8 +570,55 @@ class ProtectionTest(unittest.TestCase):
     def test_pattern_is_asked_with_an_example(self) -> None:
         self.repo.write(".ops-skills/delivery.md", branching(
             "github-flow", MAIN, OLD.replace("name: v2", 'name: "release/*"')))
-        self.answer("repos/o/r/rules/branches/release_2Fx?per_page=100", RULES)
+        self.answer("repos/o/r/rules/branches/release_2Fx?per_page=100&page=1", RULES)
         self.assertEqual(self.check().returncode, 0, self.check().stdout)
+        self.answer("repos/o/r/rules/branches/release_2Fx?per_page=100&page=1", [])  # classic rules may cover it
+        self.assertEqual(self.check().returncode, 2, self.check().stdout)
+
+    def test_renamed_branch_is_missing(self) -> None:
+        self.answer("repos/o/r/branches/main", {"name": "trunk", "protection": {"enabled": False}})
+        self.fails("main: no such branch on GitHub", "trunk")
+
+    def test_rules_on_a_second_page_count(self) -> None:
+        self.answer("repos/o/r/rules/branches/main?per_page=100&page=1", [{"type": "creation"}] * 100)
+        self.answer("repos/o/r/rules/branches/main?per_page=100&page=2", RULES)
+        self.assertEqual(self.check().returncode, 0, self.check().stdout)
+
+    def test_refused_or_broken_answers_are_not_run(self) -> None:
+        (self.bin / "repos_o_r_rules_branches_main?per_page=100&page=1.json").write_text("<html>", encoding="utf-8")
+        self.assertEqual(self.check().returncode, 2)
+        self.branch("main", [], classic=True)
+        (self.bin / "error").write_text("gh: Resource not accessible by integration (HTTP 403)\n", encoding="utf-8")
+        self.assertEqual(self.check().returncode, 2)
+        (self.bin / "error").unlink()
+        (self.bin / "repos_o_r_rules_branches_main?per_page=100&page=1.json").unlink()
+        result = self.check()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+
+    def test_classic_protection_that_lets_through_fails(self) -> None:
+        self.branch("main", [], classic=True)
+        self.answer("repos/o/r/branches/main/protection",
+                    {**CLASSIC, "allow_force_pushes": {"enabled": True}, "allow_deletions": {"enabled": True}})
+        self.fails("main: force pushes are allowed", "main: it can be deleted")
+
+    def test_another_server_is_asked(self) -> None:
+        (self.bin / "repos_o_r.json").unlink()
+        self.assertEqual(self.check(GITHUB_SERVER_URL="https://git.example.com").returncode, 2)
+        self.assertIn("--hostname git.example.com", (self.bin / "calls").read_text(encoding="utf-8"))
+
+    def test_what_is_not_declared_is_said(self) -> None:
+        self.repo.write(".ops-skills/delivery.md", branching(
+            "gitflow", MAIN, "{name: develop, role: development, verification: scoped}").replace(
+            "required_checks: [check]\n", ""))
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("notice: no `required_checks` declared", result.stdout)
+        self.assertIn("notice: develop: no `protection` declared", result.stdout)
+
+    def test_number_as_a_name_is_not_compared(self) -> None:
+        self.repo.write(".ops-skills/delivery.md", branching("github-flow", MAIN.replace("name: main", "name: 1.10")))
+        self.branch("1.1", RULES)
+        self.assertEqual(self.check().returncode, 2)
 
     def test_branch_past_its_end_fails(self) -> None:
         self.repo.write(".ops-skills/delivery.md", branching("github-flow", MAIN, OLD.replace("2027-12-31", "2026-11-30")))

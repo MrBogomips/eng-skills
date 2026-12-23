@@ -16,8 +16,10 @@ checks:
 
 # Executable checks
 
-The first three checks are subcommands of one script, `scripts/delivery_gates.py`, that the skill copies into the project at
-`.github/scripts/delivery_gates.py` when it declares the gates. They read the tailoring file
+Contents: `delivery-map` · `gate-guard` · `branch-protection` · `workflow-attacks`.
+
+The first three checks are subcommands of one script, `scripts/delivery_gates.py`, that the skill copies into the
+project at `.github/scripts/delivery_gates.py` when it declares the gates. They read the tailoring file
 `.ops-skills/delivery.md` (`--tailoring` for another path) and the workflows under `.github/workflows/`.
 
 The script needs Python 3.9 or later and PyYAML; add `pip install pyyaml` before it when the runner's Python lacks
@@ -48,8 +50,10 @@ With `branching` declared, also:
 
 - the model is known and the branches fit it: one long-lived branch for `trunk-based` and `github-flow`, a development
   and a production branch for `gitflow`, besides those in maintenance (OPS-D16);
-- a maintenance branch has an end date, and no workflow names a branch that is not declared (OPS-D16);
-- every branch declares its protection, and every blocking gate runs on pull requests to it (OPS-D17);
+- a maintenance branch has an end date, and no pull request or merge queue trigger names a branch that is not declared
+  (OPS-D16); a push trigger that does gets a notice;
+- every branch declares its protection, and every blocking gate it does not defer runs on pull requests to it
+  (OPS-D17); for a workflow that another one calls, a notice;
 - a branch with no approval says why, and one that asks for code owners has a `CODEOWNERS` file (OPS-D18).
 
 A maintenance branch runs its own copy of the workflows, the one on that branch: the check prints a notice and does not
@@ -62,8 +66,8 @@ pull request run, otherwise `origin/HEAD`. A gate is loosened when, from base to
 
 - a blocking gate disappears, becomes non-blocking, moves to another job or answers fewer rules;
 - the job of a blocking gate disappears from the workflows or starts continuing on error;
-- the protection of a declared branch disappears, asks for fewer approvals or no longer for code owners, or, with
-  `branching` declared, a required check is dropped.
+- `branching`, or the protection of a declared branch, disappears, or that protection asks for fewer approvals or no
+  longer for code owners; with `branching` declared, a required check is dropped.
 
 A loosening alone, with changes only to the tailoring file and the workflows, passes and is printed as a notice for
 the reviewer. A loosening together with any other file fails. The checkout must contain the base: `fetch-depth: 0`,
@@ -97,8 +101,9 @@ an approval that survives later commits, a required check missing, force pushes 
 not exist, or is kept past its `until`, is a finding too.
 
 The settings may be stricter than declared. Who may bypass the rules is not read: the check says so each time. Classic
-protection is visible to an administrator only; a branch that has it, read by anyone else, is not compared, and the
-check is not run rather than failed. The token of a workflow run is enough for rulesets.
+protection is visible to an administrator only: a branch that relies on it, read by anyone else, is not compared, and
+the check is not run (exit 2) rather than failed. The token of a workflow run is enough for rulesets, so a scheduled
+check needs the protection written as rulesets. A branch named by a pattern is compared with the rulesets alone.
 
 ```yaml
 name: Branch protection
@@ -131,20 +136,26 @@ The severity is the rule's, not the scanner's:
 | Audit | Rule |
 |---|---|
 | `template-injection`, `github-env`, `insecure-commands` | OPS-D19 |
-| `dangerous-triggers`, `dangerous-checkout` | OPS-D10 |
+| `dangerous-triggers`, `dangerous-checkout` (1.33 prints `unsafe-checkout`) | OPS-D10 |
 | `bot-conditions` | OPS-D20 |
 | `excessive-permissions`, `github-app` | OPS-D9 |
-| `secrets-inherit`, `secrets-outside-env`, `overprovisioned-secrets`, `unredacted-secrets` | OPS-D11 |
+| `secrets-inherit`, `overprovisioned-secrets`, `unredacted-secrets` | OPS-D11 |
 | `unpinned-uses`, `ref-version-mismatch` | OPS-D12 |
 | `artipacked`, `cache-poisoning` | OPS-D23 |
 
 An audit not listed is a finding with `—` as its rule when it shows a defect, and is left out when it is a matter of
 style. Read the workflow before reporting: `dangerous-triggers` fires on the trigger alone, and is a finding only when
-the job runs something from outside; `artipacked` only when a later step uploads the folder that holds the token;
-`unpinned-uses` on the platform's own actions only when `pin_platform_actions` is `sha`.
+the job runs something from outside; `template-injection` only when an outsider writes the value; `secrets-inherit`
+only when a pull request can start the caller; `cache-poisoning` only on a cache OPS-D23 forbids; `artipacked` only
+when a later step uploads the folder that holds the token; `unpinned-uses` on the platform's own actions only when
+`pin_platform_actions` is `sha`.
 
-It does not see an agent's prompt (OPS-D22), a runner chosen by an expression (OPS-D21), or an artifact that is run
-after the download (OPS-D10): read for those.
+A clean run closes no rule: apply every security rule by reading too. Among what it misses: an agent's prompt
+(OPS-D22), the project's own runners (OPS-D21), an artifact run after the download (OPS-D10), a command that never
+checks who wrote the comment (OPS-D20), and outsiders' text that reaches `GITHUB_ENV` through a variable (OPS-D19).
 
-In CI, install a fixed version (`pipx run zizmor==<version>`) in a job of its own and declare it as a gate once the
-findings already there are closed.
+The project's `zizmor.yml` and ignore comments can hide a finding. A review adds `--no-config --no-ignores`, and reports
+an exception the project recorded with its reason as waived.
+
+In CI, run a fixed version (`pipx run zizmor==<version> --offline .`) in a job of its own and declare it as a gate
+once the findings already there are closed.

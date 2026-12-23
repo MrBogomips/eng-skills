@@ -1,7 +1,10 @@
 # Survey of an existing pipeline
 
+Contents: Header · Sections and rows · What the survey proposes · A question about one part · Something at risk.
+
 The survey describes the pipeline and the branches as they are, with evidence, and judges nothing: no findings, no
-severities, no "should", no first things to fix. It is the starting point for the tailoring file and for a review. Every reference is `path:line`.
+severities, no "should", no first things to fix. It is the starting point for the tailoring file and for a review. Every
+reference is `path:line`.
 
 ## Header
 
@@ -9,10 +12,10 @@ severities, no "should", no first things to fix. It is the starting point for th
 # Pipeline survey
 
 Commit: <git rev-parse HEAD> · Date: <YYYY-MM-DD> · Integration branch: <name>
-Coverage: <files read in full> read in full; <sampled files> sampled; <not read, with the reason>
+Read in full: <files> · Sampled: <files> · Not read: <files or settings, with the reason>
 ```
 
-Branch rules come from `gh api`. When `gh` is missing or lacks the rights, write "not read" in the coverage line and
+Branch rules come from `gh api`. When `gh` is missing or lacks the rights, write them under "Not read" and "not read"
 in the rows that depend on them.
 
 ## Sections and rows
@@ -96,7 +99,9 @@ repository shows). It is a diff: it is written only after the person agrees.
 ## A question about one part
 
 A question about the branches, or another single part, gets the header, the sections it touches ("Branches and scheduled
-runs" and "Protection and approval" for the branches) and nothing else.
+runs" and "Protection and approval" for the branches) and no other section.
 
-If users or secrets are at risk right now, add after the report, below a horizontal line, one sentence that says where
-and offers a review, with no advice on what to do about it.
+## Something at risk
+
+In any survey, if users or secrets are at risk right now, add after the report, below a horizontal line, one sentence
+that says where and offers a review, with no advice on what to do about it.

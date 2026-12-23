@@ -1,5 +1,9 @@
 # GitHub Actions mechanisms
 
+Contents: Concurrency per event · Diff base per event · The `changes` job · Jobs deferred on a `light` branch ·
+Incremental scheduled run · Aggregate required check · No workflow-level `paths:` on a required check · Permissions
+for path filters · Cache writes from the integration branch · Secret scan on pull requests · Merge queue.
+
 Mechanisms only. Action versions are not pinned here: `<ref>` stands for the version or commit SHA the project uses.
 Check details that change between releases (inputs, defaults, event payload fields) in the official documentation
 at the time of use.
@@ -77,13 +81,14 @@ e2e:
   needs: changes
   if: >-
     github.event_name == 'schedule' ||
+    github.event_name == 'workflow_dispatch' ||
+    (github.event_name == 'merge_group' && github.event.merge_group.base_ref != 'refs/heads/develop') ||
     (github.event_name == 'pull_request' && github.base_ref != 'develop') ||
     (github.event_name == 'push' && github.ref_name != 'develop')
 ```
 
 Accept its skip in the aggregate check only on events for the `light` branch: a skipped `e2e` on a promotion fails
-the check (OPS-D13). With a merge queue on the `light` branch, read the queue's base branch from the `merge_group`
-payload, as the platform's documentation gives it.
+the check (OPS-D13).
 
 ## Incremental scheduled run
 
@@ -122,8 +127,8 @@ jobs:
 
 An empty `base` gives the detector one ref, and it runs everything. A failed run is not `success`, so the next run
 diffs from the last good one. The schedule runs on the default branch only; for a `light` branch that is not the
-default, trigger the run with `workflow_dispatch` on that branch from a scheduled job, and filter the run list by
-branch.
+default, trigger the run with `workflow_dispatch` on that branch from a scheduled job, and list the earlier runs with
+`--event workflow_dispatch --branch <branch>` instead of `--event schedule`.
 
 ## Aggregate required check
 
