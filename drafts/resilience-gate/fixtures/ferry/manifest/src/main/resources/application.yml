@@ -1,0 +1,6 @@
+spring:
+  application.name: manifest
+  rabbitmq:
+    addresses: ${BROKER_URI}
+port-authority:
+  url: https://manifest.port.example.org

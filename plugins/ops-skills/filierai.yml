@@ -18,6 +18,10 @@ skills:
     rule_prefixes: [OPS-E]
     nodes: [platform.environments, platform.configuration, platform.hosting, platform.iac,
             architecture.deployment-units, integration.broker, integration.gateway]
+  resilience:
+    capabilities: [C1, C2, C4, C5, C7, C9]
+    rule_prefixes: [OPS-R]
+    nodes: [operations.resilience, operations.data-lifecycle]
 decisions_register: adr
 known_deviations:
   - skill: delivery
