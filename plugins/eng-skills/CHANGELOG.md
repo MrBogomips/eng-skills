@@ -2,6 +2,28 @@
 
 Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
 
+## 0.14.0 - unreleased
+
+Follows version 0.5 of the shared plugin interface contract (principles 0.5, taxonomy 0.7).
+
+### Added
+
+- `test-strategy`: how a project tests, on record in `.eng-skills/test-strategy.md`; the tests of a change written against
+  it; a review by the new `test-reviewer` agent, with rules `TST-S1` to `TST-S9`, `TST-D1` and `TST-D2`; a survey; and
+  the check `skipped-tests`, which reads C# and Java.
+- `scripts/record_run.py`: the trace of a skill's own run. `test-strategy` is the first skill of the plugin to write it.
+- `ddd-architect` covers the taxonomy node `domain.approach`: the strategic design document says, for each subdomain,
+  whether it is built with DDD, transaction scripts or CRUD.
+
+### Changed
+
+- The descriptions of skills and agents are at most 600 characters, and quoted, because some were not valid YAML.
+
+### Deprecated
+
+- `cicd-pipelines` stays at least until 0.14. The earlier notice said it would be removed after that version: the version
+  that removes it will be announced here.
+
 ## 0.13.0 - 2026-12-22
 
 ### Changed
@@ -13,8 +35,8 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
 
 ### Deprecated
 
-- `cicd-pipelines` moves to the `delivery` skill of `ops-skills`. It stays in 0.13 and 0.14, with a notice, and is
-  then removed.
+- `cicd-pipelines` moves to the `delivery` skill of `ops-skills`. It stays at least until 0.14, with a notice;
+  the version that removes it will be announced here.
 
 ## 0.12.0 - 2026-12-10
 

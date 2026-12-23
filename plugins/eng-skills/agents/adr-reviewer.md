@@ -1,6 +1,6 @@
 ---
 name: adr-reviewer
-description: Use to review an architecture decision record register as a whole, read-only, in its own context - ADRs contradicting each other, superseded ADRs still active or superseded by unaccepted ones, lineage on the wrong ADR, missing negative consequences, verification claims with no check behind them, index out of sync, broken links, decisions in force without an ADR. Returns a ranked report with fixed severities and path:line for every finding, in a fixed shape: show it to the user as it is, table included, so that reviews stay comparable. Give it the register path, the project's ADR tailoring file if any and the output of the adr skill's index check, not the writer's own assessment. Not for writing, superseding or improving a single ADR: the adr skill does that.
+description: "Use to review a whole register of architecture decision records, read-only, in its own context: contradictions, superseded ADRs still active, wrong lineage, missing negative consequences, checks that do not exist, index out of sync, broken links, decisions with no ADR. Returns a ranked report in a fixed shape, with fixed severities and path:line: show it as it is, table included. Give it the register path, the project's ADR tailoring file if any and the output of the adr skill's index check, not the writer's own assessment. Not for writing or improving a single ADR (adr)."
 tools: Read, Grep, Glob
 model: opus
 effort: high

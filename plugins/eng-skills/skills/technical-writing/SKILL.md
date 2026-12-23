@@ -1,6 +1,6 @@
 ---
 name: technical-writing
-description: Use when writing, revising, rewriting, translating or reviewing technical text - doc comments and docstrings, API descriptions, OpenAPI or AsyncAPI documents, API error messages, concept, quickstart, how-to, scenario and component pages, user manuals, help and UI text, release notes, runbooks, log messages, incident notices, implementation comments, READMEs, design notes - or work emails and chat messages to partners, clients or colleagues, status updates, meeting minutes and proposals; when a rewrite is handed to another model or tool; when a task names requirement, story or ticket IDs (FR-xxx, US-xx, PROJ-123) that could end up in text outside readers see, or when a flow, lifecycle, process, architecture or data model might be clearer as a UML, C4, ERD or BPMN diagram.
+description: "Use when writing, revising, translating or reviewing technical text: doc comments, API descriptions, OpenAPI documents, error messages, concept, quickstart and how-to pages, manuals, UI text, release notes, runbooks, log messages, code comments, READMEs, design notes; or work emails and chat messages, status updates, minutes and proposals; when a rewrite is handed to another model or tool; when a task names requirement or ticket IDs (FR-xxx, PROJ-123) that could reach outside readers; or when a flow, process, architecture or data model might be clearer as a diagram (UML, C4, ERD, BPMN)."
 ---
 
 # Technical writing

@@ -7,9 +7,9 @@
 Domain vision statement: {two or three sentences: what the core does that competitors do not, and why it is
 worth the investment}
 
-| Subdomain | Type | Reason |
-|---|---|---|
-| {name} | {core / supporting / generic} | {why, from the sources} |
+| Subdomain | Type | Approach | Reason |
+|---|---|---|---|
+| {name} | {core / supporting / generic} | {DDD / transaction script / CRUD} | {why this type and this approach, from the sources} |
 
 ## 2. Bounded contexts
 

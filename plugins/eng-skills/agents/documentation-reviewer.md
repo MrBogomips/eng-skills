@@ -1,6 +1,6 @@
 ---
 name: documentation-reviewer
-description: Use after documentation, doc comments, API descriptions, OpenAPI files, error messages, concept, quickstart, how-to or component pages, user manuals, release notes, implementation comments, or emails and status updates for external readers were written, changed or rewritten, for an independent, read-only review - project references leaking into published text, wrong audience, incomplete contracts, stale or invented facts, structure that does not fit the content type, wrong register, technical content lost in a rewrite, comments that tell history, missing or pointless diagrams. Give it the files or a git base to diff against, not the writer's own assessment.
+description: "Use after documentation, doc comments, API descriptions, error messages, manuals, release notes, code comments, or emails and status updates for outside readers were written or changed, for an independent, read-only review: project references that leak, wrong audience or register, incomplete contracts, stale or invented facts, structure that does not fit the content type, content lost in a rewrite, comments that tell history, missing or pointless diagrams. Give it the files or a git base to diff against, not the writer's own assessment."
 tools: Read, Grep, Glob, Bash
 skills:
   - technical-writing

@@ -1,6 +1,6 @@
 ---
 name: documentation-writer
-description: Use to hand off a scoped documentation pass in its own context - documenting the public API of a module or service, writing a concept, quickstart, how-to or component page or a user-manual section, rewriting or translating existing pages without losing technical content, release notes from a commit range, error messages, runbooks, or bringing doc comments and implementation comments in line after a change. Give it the files or area, the source material (specs, design notes, commits) and the audience if you know it.
+description: "Use to hand off a scoped documentation pass in its own context - documenting the public API of a module or service, writing a concept, quickstart, how-to or component page or a user-manual section, rewriting or translating existing pages without losing technical content, release notes from a commit range, error messages, runbooks, or bringing doc comments and implementation comments in line after a change. Give it the files or area, the source material (specs, design notes, commits) and the audience if you know it."
 tools: Read, Write, Edit, Grep, Glob, Bash
 skills:
   - technical-writing

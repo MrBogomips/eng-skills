@@ -1,0 +1,19 @@
+using System.Text.Json;
+using RabbitMQ.Client;
+
+namespace Kiln.Api;
+
+public interface IEventBus
+{
+    Task PublishAsync(string topic, object message, CancellationToken ct);
+}
+
+public sealed class RabbitEventBus(IConnection connection) : IEventBus
+{
+    public async Task PublishAsync(string topic, object message, CancellationToken ct)
+    {
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: ct);
+        var body = JsonSerializer.SerializeToUtf8Bytes(message);
+        await channel.BasicPublishAsync("kiln", topic, body, ct);
+    }
+}
