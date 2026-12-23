@@ -6,26 +6,33 @@ import path from 'node:path'
 import { apiTypesFindings } from './lib/api-types.mjs'
 import { checkFeatures, checkKit, checkProposals, FREEZABLE } from './lib/coverage.mjs'
 import { guardChange, toProjectPaths } from './lib/diff-guard.mjs'
-import { changedFiles, projectPrefix } from './lib/git.mjs'
+import { changedFiles, projectPrefix, refExists } from './lib/git.mjs'
+import { checkErrorCodes } from './lib/error-codes.mjs'
 import { lintContext, lintProject, LINT_RULES } from './lib/lint.mjs'
 import { combine, EXIT, FAIL, NOT_RUN, NotRunError, outcomeOfExit, PASS, USAGE_ERROR } from './lib/outcome.mjs'
 import { loadSettings, setting } from './lib/project.mjs'
-import { applyBaseline, countViolations, readBaseline, writeBaseline } from './lib/ratchet.mjs'
+import { applyBaseline, countViolations, keepRules, readBaseline, writeBaseline } from './lib/ratchet.mjs'
 import { printCheck } from './lib/report.mjs'
 import { convertTailoring, inspectTailoring } from './lib/tailoring.mjs'
 import { checkToolchain } from './lib/toolchain.mjs'
 import { branchContext, CHANGED, expandWhen, levelDepth, partCommand, partsAtStep, projectStep, selectParts, STEPS } from './lib/selection.mjs'
+import { checkReferences } from './lib/references.mjs'
 import { startRun } from './lib/trace.mjs'
+import { semanticTokens } from './lib/token-list.mjs'
 import { compareReferences, existingReferences, visualContext, visualStories } from './lib/visual.mjs'
 
 const USAGE = `usage: ui-check.mjs <command> [options]
   ui-lint [--update-baseline] [files...]
                                style and boundary rules, inline disables, against the frozen baseline;
                                with files, only those files; the baseline also freezes the
-                               components and screens nothing is written about
+                               components, screens and error codes nothing is
+                               written about
   api-types                    types of the API equal to those its contract generates
+  references                   code references of the patterns: the file exists, the commit is in the history of the base
+  token-list                   prints the semantic tokens, the only ones a style may use
   coverage                     step 1: new kit components have an approved proposal; from step 2: contracts
-                               and state matrices covered by stories with assertions
+                               and state matrices covered by stories with assertions,
+                               every error code of the API with a state
   diff [--base <ref>]          path of the feature and files a feature change may not touch
   toolchain                    supported Storybook version and its official skills
   tailoring [--convert]        form of the tailoring files; --convert rewrites an earlier form
@@ -58,11 +65,13 @@ function uiLint(settings, args) {
   const violations = lintProject(root, lintContext(settings), scope)
   const baselineRel = setting(settings, 'violations_baseline')
   if (args.includes('--update-baseline')) {
-    violations.push(...coverageFindings(settings).filter((f) => f.absent))
-    writeBaseline(root, baselineRel, countViolations(violations))
+    const { absent, unread, notes } = freezableCoverage(settings)
+    violations.push(...absent)
+    const frozen = unread.length && existsSync(path.join(root, baselineRel)) ? readBaseline(root, baselineRel) : {}
+    writeBaseline(root, baselineRel, keepRules(countViolations(violations), frozen, unread))
     return printCheck('ui-lint', {
       outcome: PASS,
-      notes: [`baseline ${baselineRel} rewritten with ${violations.length} violations: commit it in a change of its own`],
+      notes: [`baseline ${baselineRel} rewritten with ${violations.length} violations: commit it in a change of its own`, ...notes],
     })
   }
   const { grown, shrunk } = applyBaseline(violations, readBaseline(root, baselineRel), scope, LINT_RULES)
@@ -74,25 +83,62 @@ function uiLint(settings, args) {
 
 /** Step 1 asks new kit components for a proposal; from step 2 contracts, matrices and stories count. */
 function coverageFindings(settings) {
-  return projectStep(settings) < 2 ? checkProposals(root, settings) : [...checkKit(root, settings), ...checkFeatures(root, settings)]
+  if (projectStep(settings) < 2) return { all: checkProposals(root, settings), notes: [] }
+  const written = [...checkKit(root, settings), ...checkFeatures(root, settings)]
+  try {
+    const codes = checkErrorCodes(root, settings)
+    return { all: [...written, ...codes.findings], notes: codes.notes }
+  } catch (error) {
+    if (!(error instanceof NotRunError)) throw error
+    return { all: written, notes: [], notRun: error.message }
+  }
+}
+
+/** What the baseline can freeze of the coverage. A project that runs only the lint may lack its settings. */
+function freezableCoverage(settings) {
+  try {
+    const { all, notRun } = coverageFindings(settings)
+    return { absent: all.filter((f) => f.absent), unread: notRun ? ['UI-C8'] : [], notes: notRun ? [`error codes not read, their frozen counts are kept: ${notRun}`] : [] }
+  } catch (error) {
+    if (!(error instanceof NotRunError)) throw error
+    return { absent: [], unread: [...FREEZABLE], notes: [`components and screens not read, their frozen counts are kept: ${error.message}`] }
+  }
 }
 
 function coverage(settings) {
-  const all = coverageFindings(settings)
+  const { all, notes, notRun } = coverageFindings(settings)
   const baselineRel = settings.violations_baseline
   const baseline = baselineRel && existsSync(path.join(root, baselineRel)) ? readBaseline(root, baselineRel) : {}
   const missing = all.filter((f) => f.absent)
   const { grown, shrunk } = applyBaseline(missing, baseline, null, FREEZABLE)
   const findings = [...all.filter((f) => !f.absent), ...grown]
-  const notes = []
-  if (missing.length > grown.length) notes.push(`${missing.length - grown.length} components or screens older than the setup, with nothing written about them, frozen in ${baselineRel}`)
+  if (missing.length > grown.length) notes.push(`${missing.length - grown.length} components, screens or error codes older than the setup, with nothing written about them, frozen in ${baselineRel}`)
   if (shrunk.length) notes.push(`fewer than frozen, the baseline can be lowered: ${shrunk.join('; ')}`)
-  return printCheck('coverage', { outcome: outcomeOf(findings), findings, notes })
+  if (notRun && findings.length > 0) notes.push(`error codes not compared: ${notRun}`)
+  const outcome = notRun && findings.length === 0 ? NOT_RUN : outcomeOf(findings)
+  return printCheck('coverage', { outcome, findings, notes, reason: outcome === NOT_RUN ? notRun : '' })
 }
 
 function apiTypes(settings) {
   const { findings, notes } = apiTypesFindings(root, settings)
   return printCheck('api-types', { outcome: outcomeOf(findings), findings, notes })
+}
+
+/** `base_ref`, or its remote branch where only that exists, as in a CI checkout. */
+function integrationRef(settings) {
+  const ref = setting(settings, 'base_ref')
+  return [ref, `origin/${ref}`, process.env.UI_CHECK_BASE].find((r) => r && refExists(root, r)) ?? ref
+}
+
+/** The branch of `base_ref`, not the one a change goes into: before a promotion that one lacks the commit. */
+function references(settings, args) {
+  const { findings, notes } = checkReferences(root, settings, optionValue(args, '--base') ?? integrationRef(settings))
+  return printCheck('references', { outcome: outcomeOf(findings), findings, notes })
+}
+
+function tokenList(settings) {
+  process.stdout.write(`${semanticTokens(root, settings).join('\n')}\n`)
+  return EXIT[PASS]
 }
 
 function diff(settings, args) {
@@ -235,7 +281,7 @@ function level(settings, args) {
 }
 
 const traceOutcomeOf = { [PASS]: 'ok', [FAIL]: 'failed', [NOT_RUN]: 'not_run' }
-const COMMANDS = { 'ui-lint': uiLint, 'api-types': apiTypes, coverage, diff, toolchain, visual, level }
+const COMMANDS = { 'ui-lint': uiLint, 'api-types': apiTypes, 'token-list': tokenList, references, coverage, diff, toolchain, visual, level }
 const WITHOUT_SETTINGS = { tailoring }
 
 function main(argv) {

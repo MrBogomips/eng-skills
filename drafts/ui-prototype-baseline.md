@@ -4,6 +4,9 @@ The maintainer decided the skill's existence with the plugin's plan: the baselin
 written. The requests and the criteria below were written before any run; the author fixed them without a round of
 agreement.
 
+Outcome: go. Without the skill every run takes the application's colors and says neither who decides nor when the trial
+ends; the steps of making the page itself are left out, because the model does them well alone.
+
 Fixture and runner: `ui-setup-gate/`, shared with `ui-setup`: requests P1 and P2.
 
 ## Requests and failure criteria
@@ -92,6 +95,6 @@ Thirteen requests, three runs each, with all the skills of the plugin present.
 | the seven others of `ui-setup` | 3 of 3 each |
 | `t1-not-token` | `ui-tokens`, 6 of 9 over three rounds |
 
-The missed runs of `t1-not-token` first looked like a time limit, so it was raised from 100 to 240 seconds. The trace of
-one shows otherwise: the model finds the color, edits the style sheets and never calls a skill. Open: the description of
-`ui-tokens`.
+The missed runs of `t1-not-token` first looked like a time limit, then like a weak description. The cause was the project
+of the case: its settings named a token source that was not there, so editing the style sheets was reasonable. With the
+tokens in place and the same description, `ui-tokens` was invoked 6 of 6 times, within the first limit of 100 seconds.

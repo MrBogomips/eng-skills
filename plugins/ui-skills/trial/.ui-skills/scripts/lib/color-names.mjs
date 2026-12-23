@@ -17,15 +17,18 @@ const NAMES = `
 `.trim().split(/\s+/)
 
 const NAME = new RegExp(`(?<![\\w./-])(?:${NAMES.join('|')})(?![\\w-])`, 'gi')
-const COLOR_DECLARATION = /(?<=[{;}\s])(--(?![\w-]*(?:font|family|area|grid))[\w-]+|[a-z-]*(?:color|background|border|outline|shadow|fill|stroke|image|filter|decoration|rule|emphasis|initial-value)[a-z-]*)\s*:([^;{}]*)/gi
-const NOT_COLORS = /url\([^)]*\)|"[^"]*"|'[^']*'|var\(\s*--[\w-]+/gi
+const COLOR_DECLARATION = /(?<=^|[{;}\s])(--(?![\w-]*(?:font|family|area|grid|animation|layer|name))[\w-]+|(?![a-z-]*mask)[a-z-]*(?:color|background|border|outline|shadow|fill|stroke|image|filter|decoration|rule|emphasis|initial-value)[a-z-]*)\s*:([^;{}]*)(?=[;}]|$)/gi
+const STRING = /"(?:[^"\\\n]|\\[\s\S])*"|'(?:[^'\\\n]|\\[\s\S])*'/g
+const NOT_COLORS = /url\([^)]*\)|var\(\s*--[\w-]+/gi
+const blank = (s) => ' '.repeat(s.length)
 
 /** Color names used as values in a style sheet without comments, as matches: the name and its index. */
-export function namedColors(css) {
+export function namedColors(sheet) {
+  const css = sheet.replace(STRING, blank)
   const out = []
   for (const m of css.matchAll(COLOR_DECLARATION)) {
     const start = m.index + m[0].length - m[2].length
-    const value = m[2].replace(NOT_COLORS, (s) => ' '.repeat(s.length))
+    const value = m[2].replace(NOT_COLORS, blank)
     for (const name of value.matchAll(NAME)) out.push({ 0: name[0], index: start + name.index })
   }
   return out

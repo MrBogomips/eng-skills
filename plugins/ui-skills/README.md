@@ -1,25 +1,69 @@
+---
+summary: Claude Code skills and checks that keep a React and TypeScript frontend consistent while coding agents and people change it, from design tokens to visual regression.
+---
+
 # ui-skills
 
-Claude Code plugin with skills for the frontend flow: design tokens, UI kit, features, prototypes and checks.
-The guide stack is React, TypeScript, Storybook and Playwright.
+A Claude Code plugin that keeps a React and TypeScript frontend consistent while coding agents and people change it:
+design tokens, a kit of components, screens with their states, throwaway prototypes, and the checks that hold them
+together, which run in CI without the plugin.
 
-## Skills
+## Why
+
+A coding agent builds a good screen when asked. The tenth screen has its own button, its own green, and no error state,
+because nothing failed when guidance was ignored. These skills write each choice in a file a script reads, freeze what
+is already there, and make the next violation fail. A person still approves the components and the states of a screen.
+
+## Use cases
+
+### Stop an interface from drifting
+
+**Context:** You have a working frontend where every page brings another shade of the same color.
+
+**Action:** Ask to set it up, first step only.
+
+**Result:** The violations you have are frozen in a file, and a new one fails the check.
+
+### Build a screen with every state
+
+**Context:** The setup is at its second step. You need a page that loads data, and empty and error states are usually seen in production.
+
+**Action:** Ask for the page.
+
+**Result:** A list of its states for a person to approve, then the page with a tested story for each.
+
+### Choose between two flows
+
+**Context:** Nobody agrees on the order of the steps.
+
+**Action:** Ask for something people can click through.
+
+**Result:** One grey page to open with a double click, and a record of who decides.
+
+## How
+
+A change to a screen cannot turn its own checks green. One that also edits the checks, their configuration, the frozen
+violations or the reference images fails, and reference images are made only in CI, in a pull request of their own. The
+cost is one more pull request when a check has to change.
+
+The check scripts are a copy in your project: they do not follow an update of the plugin until you ask for it, and new
+scripts may find more.
+
+## Included components
 
 | Skill | What it does |
-|-------|--------------|
-| [`ui-setup`](skills/ui-setup/README.md) | Sets a project up in three steps, taken one at a time, and freezes the violations it already has; describes an existing frontend without judging it |
-| `ui-tokens` | Changes the DTCG design tokens and keeps the compiled outputs and the token checks in step |
-| `ui-kit` | Adds or changes a kit component: proposal, contract before markup, stories for every variant, state and keyboard requirement |
-| [`ui-prototype`](skills/ui-prototype/README.md) | Makes a clickable grey prototype that settles one open question about a new flow, records who decides and when it ends, and hands the outcome to the real screens |
-| `ui-feature` | Builds a screen from the kit: decides the path (composition, component, new flow), writes and gets approval for the state matrix, one page story per state |
-| `ui-check` | Runs the two check levels and reads their reports |
+|---|---|
+| [`ui-setup`](skills/ui-setup/README.md) | Sets a project up in three steps, or describes the frontend you have |
+| [`ui-tokens`](skills/ui-tokens/README.md) | Changes design tokens and keeps the compiled styles in step |
+| [`ui-kit`](skills/ui-kit/README.md) | Adds or changes a component of the kit |
+| [`ui-prototype`](skills/ui-prototype/README.md) | Settles an open question about a flow with a throwaway page |
+| [`ui-feature`](skills/ui-feature/README.md) | Builds a screen from the kit, with all its states |
+| [`ui-check`](skills/ui-check/README.md) | Runs the checks and reads their reports |
 
-The `ui-reviewer` agent reviews a pull request read-only for what the checks cannot see: near-duplicate
-components, views that know about data, incomplete state matrices, assertions that verify nothing, check levels or CI
-workflows that no longer run what they should.
+## Agents
 
-Each skill keeps the project's choices in `.ui-skills/<skill>.md`, in the file's YAML front matter; `ui-setup`
-creates these files. Rule catalogs, pattern cards and the list of checks are under `skills/<skill>/references/`.
+- `ui-reviewer`: reviews a pull request, read-only, for what the checks cannot see, such as components that nearly
+  duplicate each other.
 
 ## Installation
 
@@ -28,42 +72,36 @@ creates these files. Rule catalogs, pattern cards and the list of checks are und
 /plugin install ui-skills@mrbogomips
 ```
 
-Then, in your project, ask for the first step: "Set this frontend up so that it stays consistent, first step only."
-See [`ui-setup`](skills/ui-setup/README.md).
+**Standalone skills: no, plugin only.** The skills share scripts and send you from one to another.
 
-To try out a flow before building it, no setup is needed: see [`ui-prototype`](skills/ui-prototype/README.md).
+## Quick start
 
-## Checks
+```text
+Describe this frontend: components, values written by hand, use of the theme variables.
+```
 
-The check scripts are in `skills/ui-check/scripts/`: Node.js, copied into the project's `.ui-skills/scripts/`.
-They exit with 0 when the check passed, 1 when it failed and 3 when it did not run: a check that did not run is
-never reported as passed. When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, each run of a
-script or of a skill appends one event, with names, times and outcomes only, to `ui-skills.jsonl` in that folder.
+You get counts, with the first files and lines of each, and nothing in the project changes. To start the setup, ask: "Set this
+frontend up so that it stays consistent, first step only."
 
-- **Fast level**, at every close, within two minutes: Storybook version and skills, tokens, the linter, style and
-  boundary rules against a frozen baseline, types, coverage of contracts and state matrices by stories with
-  assertions, API types equal to what the contract generates, the path of the change, story tests with accessibility
-  as an error.
-- **Slow level**, in CI on every pull request: visual regression of kit stories and key pages, end-to-end flows
-  with a page accessibility scan.
+## Requirements
 
-A level runs only the parts of the steps already set up, and lists the others as not installed.
+- Node.js 22.12 or later. The setup needs a frontend in React and TypeScript; a prototype needs no setup.
+- Steps 2 and 3 of the setup use Vite and Storybook 11, proved from 11.0.2 to 11.1.0.
 
-Each run is sized to the change it checks, and the full run moves rather than disappears. On a pull request the
-slow level runs only the parts the change reaches; on the integration branch, and before a promotion, every level
-runs in full. `level fast --changed` runs the fast level on the changed files, while CI runs it in full on every
-pull request. A path no part declares makes the whole level run. CI caches are written only from the integration
-branch.
+## Configuration
 
-Defenses keep a change from turning its own checks green:
+Each skill keeps the project's choices in `.ui-skills/<skill>.md`, in the YAML front matter: commit these files and edit
+them by hand. The setup creates them. The skill's README lists its settings. Never set one
+key in two files: every check then reports "not run".
 
-- a feature declared as a composition fails when its diff touches the kit;
-- a feature change may not touch the checks, their configuration, thresholds, baselines or visual references;
-- visual references are rendered only in CI, in a pinned browser image, and change in a pull request of their
-  own: when references are missing or differ, CI pushes candidate images to `visual-references/<branch>`. The workflow
-  `ui-setup` installs then opens the pull request for a person to review, or prints its link when the repository does
-  not let GitHub Actions create pull requests;
-- frozen violations, inline rule disables and skipped tests can only decrease.
+The environment variable `HARNESS_TRACE_DIR`, unset by default, names an absolute folder. Each run of a skill or of a
+script then appends one event to `ui-skills.jsonl` there: names, times and outcomes only.
+
+## Limitations
+
+- Other frameworks get the description of what is there, and no setup.
+- The checks read values in `.css` files. Sass, Less, utility classes and CSS in JavaScript are not checked.
+- The commands and the workflow are written for pnpm and GitHub Actions: with others, adapt them.
 
 ## Trial project
 

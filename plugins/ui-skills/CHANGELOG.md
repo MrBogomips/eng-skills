@@ -3,7 +3,7 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
-## Unreleased
+## 0.3.0
 
 Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
 
@@ -24,13 +24,24 @@ before it freezes them.
   color that is not a grey (UI-C7). The other rules on code and style no longer apply there. Delete the prototypes whose
   trial is over, and freeze the findings of the others in the same way.
 - UI-C5 also covers style sheets, tests and the files in the project's root that load a prototype.
-- `prototype_dir` cannot be the source folder or one that holds it: `ui-lint` then reports "not run".
+- `prototype_dir` cannot be empty, nor the source folder or one that holds it: `ui-lint` then reports "not run".
 - The key `prototype_dir` belongs to `.ui-skills/ui-prototype.md`, and new projects keep prototypes in `prototypes/`. Set
   in `.ui-skills/ui-feature.md`, it still works. Never set it in both: every check then reports "not run". `ui-prototype`
   and `ui-setup` move it for you.
+- `coverage` asks for a state for every error code the API contract lists (UI-C8), once `api_error_schema` in
+  `.ui-skills/ui-setup.md` names the schema that lists them. Freeze the codes of existing screens in the same way.
+- The new part `references` fails for a recorded pattern reference that names a missing file, or a commit that the branch of
+  `base_ref` does not have, such as one a squash merge dropped. It cannot be frozen: correct the reference.
+- `coverage` and `diff` no longer count a folder of `kit_dir` or `features_dir` with no component in it: no `.tsx`, `.jsx`
+  or capitalized `.js` file, and no script named after the folder. A screen written only in `page.js` is not seen.
 
 ### Added
 
+- `references` check and rule UI-D12: the code recorded for a pattern exists, and its commit is in the history of the base
+  branch. A file changed since that commit is a recommendation, not a failure. `ui-feature` now records the screen that
+  realizes a pattern, as `ui-kit` does for components, and both skills read the recorded code before they write.
+- `ui-check.mjs token-list` prints the semantic tokens, the only ones a style may use.
+- `toolchain` notes a Storybook version outside the range the plugin is proved with, 11.0.2 to 11.1.0.
 - `ui-prototype` skill: one throwaway page in greys for one open question about a new flow, with a record of what to
   watch, who decides and when it ends. From step 2 of the setup, `ui-feature` moves the outcome into the
   state matrix and deletes the prototype.
@@ -56,7 +67,7 @@ before it freezes them.
 - `ui-check` no longer installs the checks: `ui-setup` does.
 - A component the baseline froze can get its contract with no proposal.
 - `kit_class_prefix` may be empty, and then no selector counts as a kit style.
-- `ui-reviewer` finds the rule catalogs in the plugin, reviews changes to the levels and to their workflow, and asks for
+- `ui-reviewer` runs on a Sonnet model with high effort. It finds the rule catalogs in the plugin, reviews changes to the levels and to their workflow, and asks for
   changes when a high or medium finding is open.
 
 ## 0.2.1

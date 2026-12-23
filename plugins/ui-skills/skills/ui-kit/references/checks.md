@@ -19,3 +19,5 @@ Commands run from the project root. Exit status: 0 passed, 1 failed, 3 not run.
   keyboard entry a story that drives the keyboard, each component an approved proposal, each kit folder a
   contract. It reads the story files, it does not run them.
 - `stories` runs the stories as tests in a browser; `coverage` alone does not prove the assertions pass.
+- `node .ui-skills/scripts/ui-check.mjs references` checks the pattern references in `patterns_dir` (UI-D12, of ui-check). A
+  recommendation in it does not fail the check.

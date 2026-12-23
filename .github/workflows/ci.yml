@@ -265,6 +265,19 @@ jobs:
           HARNESS_TRACE_DIR: ${{ runner.temp }}/traces
         run: pnpm run check:fast
 
+      # The locked version is the first of the supported range; the rest of the job must not see this one.
+      - name: Last supported Storybook
+        run: |
+          last=$(node -e "import('./.ui-skills/scripts/lib/toolchain.mjs').then((m) => console.log(m.PROVED.last))")
+          cp package.json pnpm-lock.yaml "$RUNNER_TEMP/"
+          pnpm add --save-dev --save-exact "storybook@$last" "@storybook/react-vite@$last" "@storybook/addon-a11y@$last" \
+            "@storybook/addon-docs@$last" "@storybook/addon-vitest@$last"
+          pnpm exec tsc -b
+          pnpm exec vitest run --project=storybook
+          pnpm run build-storybook --quiet
+          cp "$RUNNER_TEMP/package.json" "$RUNNER_TEMP/pnpm-lock.yaml" .
+          pnpm install --frozen-lockfile
+
       # The survey on the trial itself, and the event of a skill's own run.
       - name: Survey and skill run
         env:

@@ -2,7 +2,7 @@
 // A reduced run moves the full one to the integration branch; it never removes it.
 import { spawnSync } from 'node:child_process'
 import { NotRunError } from './outcome.mjs'
-import { globToRegExp, isUnder, setting, TAILORING_DIR } from './project.mjs'
+import { PLUGIN_KEYS, TAILORING_DIR, globToRegExp, isUnder, setting } from './project.mjs'
 
 export const FULL = 'full'
 export const CHANGED = 'changed'
@@ -27,7 +27,8 @@ export function partsAtStep(parts, step) {
 /** Puts the project's folders into the `when` of the parts: `{kit_dir}` stands for the setting of that name. */
 export function expandWhen(parts, settings) {
   const folder = (_, key) => String(setting(settings, key)).replace(/^\.\//, '').replace(/\/+$/, '')
-  return parts.map((p) => (p?.when ? { ...p, when: p.when.map((glob) => glob.replace(/\{(\w+)\}/g, folder)) } : p))
+  const expand = (glob) => glob.replace(/\{(\w+)\}/g, (whole, key) => (PLUGIN_KEYS.has(key) ? folder(whole, key) : whole))
+  return parts.map((p) => (p?.when ? { ...p, when: [p.when].flat().map(expand) } : p))
 }
 
 /** The branch under verification and, on a pull request, the branch it goes into. */

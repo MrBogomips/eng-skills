@@ -41,6 +41,11 @@ The scripts read them all as one set of settings.
   needs. After a change to `trial/api/openapi.yaml`, regenerate the types as `trial/AGENTS.md` says.
 - Visual references in `trial/ui/visual/` are rendered only by CI and reach `main` in a pull request of their own.
 
+## Agents
+
+`ui-reviewer` keeps `Bash` although it only reads: it needs `git diff` against the base and the output of the check
+scripts, which its caller could otherwise shorten or judge.
+
 ## Commands
 
 | Task | Command |
