@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^proposed:[^\n\[]*(\[[^\]]*approval|\n( *- .*\n)*? *- ["'"''"']?approval)'
+pattern: '^proposed:[^\n\[]*(\[[^\]]*approval|\n( *- .*\n)*? *- \W?approval)'
 match: contains
 flags: "m"
 target:
