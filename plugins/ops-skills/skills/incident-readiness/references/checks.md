@@ -58,7 +58,8 @@ a notice.
 Reads only rows that begin with `|`. Does not see: another table of the same file with other titles; whether an action
 says how to tell that it worked. A table in a block of code counts as real, and a `|` inside a cell needs a backslash.
 
-Not run when the folder is missing or holds no Markdown file.
+Not run when the folder is missing or holds no Markdown file, or when a state in `actions.closed` has no letters. The
+last one stops `due` too.
 
 ## `due`
 

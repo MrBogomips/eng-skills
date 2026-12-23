@@ -1,12 +1,11 @@
 ---
-summary: Claude Code skills for platform and operations work - pipelines and branches, observability, environments, resilience, rollout, incidents - each checked against what the project declared.
+summary: Claude Code skills for platform and operations work - pipelines and branches, observability, environments, resilience, rollout, incidents, performance - each checked against what the project declared.
 ---
 
 # ops-skills
 
 A Claude Code plugin for platform and operations work: how changes are built, approved and promoted, what the running
-services show, where they run and what it costs, what happens when something fails, how a new version reaches its users,
-and what whoever is woken by an alarm finds. Each skill records the project's decisions in one file and brings checks
+services show, where they run and what it costs, what happens when something fails, how a new version reaches its users, what whoever is woken by an alarm finds, and how fast the system has to be. Each skill records the project's decisions in one file and brings checks
 that compare the repository with it.
 
 ## Why
@@ -31,10 +30,12 @@ reviews can be compared.
   back, and which feature flags exist and until when.
 - [`incident-readiness`](skills/incident-readiness/README.md): the runbook of every alarm that wakes someone, when it
   was last tried, and what was promised after an incident.
+- [`performance-engineering`](skills/performance-engineering/README.md): how fast each thing has to be, measured under a
+  realistic load, and whether a difference is a slowdown or only noise.
 
 ## Agents
 
-- `delivery-reviewer`: reviews one of the six subjects independently, read-only, in a fixed report.
+- `delivery-reviewer`: reviews one of the seven subjects independently, read-only, in a fixed report.
 
 ## Installation
 
@@ -43,7 +44,7 @@ reviews can be compared.
 /plugin install ops-skills@mrbogomips
 ```
 
-Install the whole plugin: the six skills hand their reviews to `delivery-reviewer`.
+Install the whole plugin: the seven skills hand their reviews to `delivery-reviewer`.
 
 ## Quick start
 

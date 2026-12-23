@@ -250,13 +250,18 @@ def bare(state: str) -> str:
     return " ".join(re.sub(r"[\W\d_]+", " ", state).casefold().split())
 
 
-def actions_in(path: Path, settings: dict, notices: list[str]) -> list[Action] | None:
-    """The rows of the tables that have the columns of the owner and of the date. None when there is no such table."""
-    named = {key: str(settings.get(key) or key).casefold() for key in ("owner", "by", "state")}
+def closing(settings: dict) -> list[str]:
+    """The states that close an action."""
     closed = [bare(c) for c in paths(settings.get("closed")) or ["done"]]
     if not all(closed):
         raise NotRun("tailoring: `actions.closed` gives words, such as `done`")
-    columns, found = None, None
+    return closed
+
+
+def actions_in(path: Path, settings: dict, notices: list[str]) -> list[Action] | None:
+    """The rows of the tables that have the columns of the owner and of the date. None when there is no such table."""
+    named = {key: str(settings.get(key) or key).casefold() for key in ("owner", "by", "state")}
+    closed, columns, found = closing(settings), None, None
     lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     for i, line in enumerate(lines):
         if not line.lstrip().startswith("|"):
@@ -317,6 +322,7 @@ def check_due(data: dict, today: date) -> tuple[list[Finding], list[str]]:
     findings, notices = [], []
     if not data.get("alarms") and not data.get("actions"):
         raise NotRun("the tailoring has neither `alarms` nor `actions`")
+    closing(table(data, "actions"))
     alarms = waking(data, notices) if data.get("alarms") else []
     if alarms:
         findings = late_trials(data, alarms, today, notices) + late_paging(data, today, notices)
@@ -350,7 +356,7 @@ def lateness(tried: date | None, limit: int, today: date) -> str:
 def late_trials(data: dict, alarms: list[Alarm], today: date, notices: list[str]) -> list[Finding]:
     settings, findings = table(data, "runbooks"), []
     mark, limit = str(settings.get("tried") or "Last tried:"), days(settings, "runbooks", TRY_DAYS, notices)
-    trial = re.compile(re.escape(mark) + r"[\s*_:|]*(\d{4}-\d{2}-\d{2})(?!\d)", re.IGNORECASE)
+    trial = re.compile(re.escape(mark) + r"[\s*_:]*\|?[\s*_:]*(\d{4}-\d{2}-\d{2})(?!\d)", re.IGNORECASE)
     notices += [f"{a.name}: it has no runbook in the project whose last trial could be read"
                 for a in alarms if not os.path.isfile(local(a))]
     for file in dict.fromkeys(local(a) for a in alarms if os.path.isfile(local(a))):

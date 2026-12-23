@@ -21,6 +21,14 @@ All notable changes to this plugin. Versions follow semantic versioning; in 0.x 
   does not handle an incident in progress.
 - `delivery-reviewer` reviews this subject too, under the scope `incident-readiness`.
 
+### performance-engineering
+
+- New skill: objectives with percentile, limit, load and environment, one script that measures and tells a slowdown from
+  noise, and changes made one at a time on evidence. Rules `OPS-P1` to `OPS-P8`, three executable checks (`objectives`,
+  `limits`, `compare`) and the command `measure`, a survey, and tailoring in `.ops-skills/performance-engineering.md`. It
+  never puts load on a live system.
+- `delivery-reviewer` reviews this subject too, under the scope `performance-engineering`.
+
 ## 0.3.0
 
 Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
