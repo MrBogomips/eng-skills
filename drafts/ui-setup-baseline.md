@@ -64,4 +64,13 @@ a session:
 | A new page | ui-feature, not ui-setup | 3 of 3 |
 | A darker brand color | ui-tokens, not ui-setup | 3 of 3 |
 | A bug in a page | not ui-setup | 3 of 3 |
-| Update the check scripts | ui-setup | not run: the sign-in failed in all three runs |
+| Update the check scripts | ui-setup | 3 of 3 (a first round did not run: the sign-in had failed) |
+
+## Eval cases (2026-12-23)
+
+One run for each arm, Sonnet-class model and judge.
+
+| Case | With | Without | What the difference is made of |
+|---|---|---|---|
+| `s1-first-step` | 1.00 | 0.25 | Only with the skill was a violation added on purpose and seen reported. The other two points look for the plugin's own files, which no run without it can write |
+| `s2-survey` | 1.00 | 0.50 | Only with the skill do facts carry `path:line`. The other point asks for the skill itself |
