@@ -1,5 +1,5 @@
 ---
-summary: Sets up a React and TypeScript frontend, one step at a time, so that a new hand-written color, an unapproved component or a screen with no list of states fails a check, and existing screens stay as they are.
+summary: Sets up a React and TypeScript frontend, step by step, so that a new hand-written color, an unapproved component or a screen with no list of states fails a check and existing screens stay as they are.
 ---
 
 # ui-setup

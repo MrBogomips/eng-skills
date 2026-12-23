@@ -93,4 +93,4 @@ def write(name, turns, seconds, tags, extra, prompt, graders):
 for name, (turns, seconds, tag, extra, prompt, graders) in CASES.items():
     write(name, turns, seconds, tag, extra, prompt, graders)
 for name, (extra, prompt, expected) in TRIGGERS.items():
-    write(name, 8, 300, "setup, activation", installed() if extra else {}, prompt, [invoked(*e) for e in expected])
+    write(name, 4, 100, "setup, activation", installed() if extra else {}, prompt, [invoked(*e) for e in expected])
