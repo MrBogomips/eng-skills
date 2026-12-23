@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^(?!\s*--).*\b(?:drop|rename)\s+(?:column\s+)?(?:if\s+exists\s+)?pin\b'
+pattern: '^(?:(?!--).)*\b(?:drop|rename)\s+(?:column\s+)?(?:if\s+exists\s+)?pin\b'
 match: not_contains
 flags: "im"
 target:

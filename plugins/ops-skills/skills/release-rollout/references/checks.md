@@ -46,11 +46,13 @@ hand. While there is one, a flag that nothing seems to read is a notice too.
 Does not see: a flag read by a function that is not in `calls`, or read whole from its file; a name that is not the
 first argument; a call with no parentheses, or on a line that begins with a comment. It counts as a read a call in a
 comment that follows code or begins on an earlier line. A definition written `isOn(name) {`, with no keyword and no
-type, counts as a call that cannot be told. It does not say what value a flag has, nor whether it is right. Test files,
-and folders named for tests or build output (`build`, `out`, `target`, `dist`, `bin`, `obj`), are left out.
+type, counts as a call that cannot be told. A property with the name of a constant is taken for it. It does not say what
+value a flag has, nor whether it is right. Test files, and folders named for tests or build output (`build`, `out`,
+`target`, `dist`, `bin`, `obj`), are left out.
 
 Not run when the register or a folder is missing, `calls` is empty, or no such call exists in the code. In the last
-case, when the register alone has a finding, the check fails instead and a notice says that the code was not compared.
+case, an empty register passes with a notice, and when the register alone has a finding, the check fails instead and a
+notice says that the code was not compared.
 
 ## `expired`
 

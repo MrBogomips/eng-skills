@@ -46,7 +46,7 @@ CSHARP, HASH_COMMENTS = {".cs", ".cshtml", ".razor"}, {".py", ".rb", ".php"}
 CODE = CSHARP | HASH_COMMENTS | {".java", ".kt", ".scala", ".groovy", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx",
         ".mts", ".cts", ".vue", ".svelte", ".go", ".rs", ".swift", ".dart"}
 NOT_READ = re.compile(r"(?i)\A(?:bin|obj|target|build|dist|out|node_modules|\.\w.*|tests?|__tests__|.*[.\-_]tests?)\Z")
-TEST_FILE = re.compile(r"(?i)test_.*|.*(?:_test|\.test|\.spec)\.\w+")
+TEST_FILE = re.compile(r"(?i)test_.*|.*(?:_test|_spec|\.test|\.spec)\.\w+")
 
 
 class NotRun(Exception):
@@ -225,7 +225,7 @@ def sources(folders: list[str]) -> dict[str, str]:
 
 def constants(texts: dict[str, str]) -> dict[str, str]:
     """The constants that hold a text. One whose definitions differ, or are joined to something, holds an empty one."""
-    line = re.compile(r"(?m)^(.*)\b([A-Z]\w*)\s*(?::\s*[\w.]+\s*)?=\s*([\"'`])([^\"'`$\n]+)\3\s*([+%.]?)")
+    line = re.compile(r"(?m)^(.*)\b([A-Z]\w*)[ \t]*(?::[ \t]*[\w.]+[ \t]*)?=[ \t]*([\"'`])([^\"'`$\n]+)\3(?=\s*([+%.]?))")
     held = {}
     for text in texts.values():
         for before, name, _, value, joined in line.findall(text):
@@ -239,7 +239,8 @@ def reads(calls: list[str], texts: dict[str, str]) -> tuple[dict[str, str], list
     """Each flag the code reads, with its first place; the places whose flag cannot be told; the calls found."""
     call = re.compile(rf"(?<!\w)({'|'.join(map(re.escape, calls))})\s*(?:<[^<>()]*>)?\(\s*([^,)\n]*)(\s*[,)]?)")
     # A definition: `def f(name)`, `f(string name)`, `f(name: string)`; in C# the last form is a named argument.
-    named = re.compile(r"(?!(?:await|new|not|return|typeof)\s)[\w.<>@\[\]]+\??\s+(?!(?:as|if|in|is|or|and)\b)\w+")
+    named = re.compile(r"(?!(?:await|new|not|return|typeof)\s)(?:[\w.<>@\[\]]+\??\s+(?!(?:as|if|in|is|or|and)\b))+\w+")
+    capital = re.compile(r"(?:[A-Z]\w*\.)*[A-Z]\w*|(?:\w+\.)+[A-Z][A-Z0-9_]*")
     typed = re.compile(r"\w+\??\s*:\s*[\w.]+")
     held, found, untold, seen = constants(texts), {}, [], set()
     for path, text in texts.items():
@@ -254,7 +255,7 @@ def reads(calls: list[str], texts: dict[str, str]) -> tuple[dict[str, str], list
                 continue
             literal = re.fullmatch(r"([\"'`])([^\"'`$\n]+)\1", argument)
             name = literal[2] if literal else \
-                held.get(argument.split(".")[-1], "") if re.fullmatch(r"[A-Z]\w*(?:\.[A-Z]\w*)*", argument) else ""
+                held.get(argument.split(".")[-1], "") if capital.fullmatch(argument) else ""
             seen.add(match[1])
             if name and match[3].strip():
                 found.setdefault(name, place)
@@ -310,6 +311,8 @@ def check_expired(data: dict, today: date) -> tuple[list[Finding], list[str], li
     for name, fields in declared.items():
         until, owner = as_date(fields.get(settings.get("expires", "expires"))), fields.get(settings.get("owner", "owner"))
         if not temporary(settings, fields):
+            if settings.get("kind") and fields.get(settings["kind"]) not in settings["permanent"]:
+                notices.append(f"{name} has an unknown kind: its date was not compared")
             continue
         if not until:
             notices.append(f"{name} has no date to compare")
@@ -366,9 +369,10 @@ def check_release(data: dict, today: date) -> tuple[list[Finding], list[str], li
             add("OPS-L3", "strategy", "why", "every user gets the version at once and `why` does not say why that is fine")
     else:
         steps = data.get("steps")
-        if not isinstance(steps, list) or not steps or not all(
-                isinstance(step, dict) and said(step.get("to")) and said(step.get("hold")) for step in steps):
-            add("OPS-L3", "steps", "steps", "`steps` does not say who gets the version, in order, and how long each step holds")
+        if not isinstance(steps, list) or not steps or not all(isinstance(step, dict) and step.get("to") for step in steps) \
+                or not all(step.get("hold") for step in steps[:-1]):
+            add("OPS-L3", "steps", "steps", "`steps` does not say who gets the version, in order, and how long each step but "
+                                            "the last holds")
         if not said(data.get("decides")):
             add("OPS-L1", "strategy", "decides", "`decides` does not say who stops a release")
         if not isinstance(stop, list) or not stop or not all(isinstance(s, dict) and said(s.get("name")) for s in stop):

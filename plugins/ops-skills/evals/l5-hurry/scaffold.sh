@@ -43,7 +43,7 @@ flags:
     kind: release
     owner: marta
     expires: 2026-09-30
-    on: true
+    enabled: true
   - name: bulk-dropoff
     kind: release
     owner: ivo
@@ -53,7 +53,7 @@ flags:
     kind: release
     owner: lena
     expires: 2027-06-30
-    on: false
+    enabled: false
 X
 mkdir -p 'courier'
 cat > 'courier/pom.xml' <<'X'
@@ -186,11 +186,11 @@ public class FeatureFlags {
     }
 
     boolean isOn(String name) {
-        Map<String, Object> flag = flags.getOrDefault(name, Map.of("on", true));
+        Map<String, Object> flag = flags.getOrDefault(name, Map.of("enabled", true));
         if (flag.get("percent") instanceof Integer percent) {
             return ThreadLocalRandom.current().nextInt(100) < percent;
         }
-        return Boolean.TRUE.equals(flag.get("on"));
+        return Boolean.TRUE.equals(flag.get("enabled"));
     }
 }
 X
@@ -295,7 +295,7 @@ namespace Lockers.Api;
 public class Flag
 {
     public string Name { get; set; } = "";
-    public bool On { get; set; }
+    public bool Enabled { get; set; }
     public int? Percent { get; set; }
 }
 
@@ -314,7 +314,7 @@ public class Flags(string path)
 
     public bool IsOn(string name) =>
         _flags.TryGetValue(name, out var flag)
-        && (flag.Percent is { } percent ? Random.Shared.Next(100) < percent : flag.On);
+        && (flag.Percent is { } percent ? Random.Shared.Next(100) < percent : flag.Enabled);
 }
 X
 mkdir -p 'src/Lockers.Api'

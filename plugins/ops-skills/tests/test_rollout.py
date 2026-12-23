@@ -126,6 +126,18 @@ class FlagsTest(Project):
         self.write("src/Names.cs", 'public const string NewBasket = "new-basket";\nQUIET = "quiet-hours"\n')
         self.expect()
 
+    def test_constants_on_following_lines_without_semicolons(self) -> None:
+        self.write("src/Basket.cs", "")
+        self.write("src/Names.kt", 'object Names {\n    const val NEW = "new-basket"\n    const val QUIET = "quiet-hours"\n'
+                                   '    const val LOST = "lost"\n}\n')
+        self.write("src/Use.kt", "IsOn(Names.NEW)\nIsOn(Names.QUIET)\nIsOn(Names.LOST)\n")
+        self.expect("OPS-L6 undeclared.lost")
+
+    def test_a_constant_of_a_lower_case_module(self) -> None:
+        self.write("src/names.py", 'GONE = "gone"\n')
+        self.write("src/use.py", "IsOn(names.GONE)\n")
+        self.expect("OPS-L6 undeclared.gone")
+
     def test_what_cannot_be_told_is_a_notice_and_silences_unread(self) -> None:
         for argument in ('prefix + "x"', '$"a-{b}"', "flag as FlagName", '"new-"\n + region', "a if x else b",
                          "await Name()", "Missing", "f.Name"):
@@ -155,6 +167,7 @@ class FlagsTest(Project):
     def test_declarations_comments_and_tests_are_not_reads(self) -> None:
         self.write("src/Flags.cs", 'public bool IsOn(string name) => true;\n// flags.IsOn("old")\n')
         self.write("src/flags.ts", "IsOn(name: string): boolean { }\nfunction IsOn(name) { }\n")
+        self.write("src/Flags.java", "boolean IsOn(final String name)\nboolean IsOn(@NonNull String name)\n")
         self.write("src/flags.py", 'def IsOn(self, name):\n    # IsOn("old")\n')
         self.write("src/Shop.Tests/T.cs", 'flags.IsOn("only-in-a-test");')
         for name in ("a.test.ts", "a.spec.js", "test_a.py", "a_test.go"):
@@ -321,7 +334,9 @@ class ReleaseTest(Project):
         self.expect("OPS-L2 way_back", "OPS-L1 stop", code=0)
 
     def test_steps_say_who_and_how_long(self) -> None:
-        self.data["steps"] = [{"to": "one till"}]
+        self.data["steps"] = [{"to": 10, "hold": 30}, {"to": "every till"}]
+        self.expect()
+        self.data["steps"] = [{"to": "one till"}, {"to": "every till"}]
         self.expect("OPS-L3 steps")
 
     def test_what_was_not_compared_is_a_notice(self) -> None:
