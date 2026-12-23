@@ -3,14 +3,15 @@
 # Prepares the project in a folder outside the repository and runs one headless session in it.
 # Clean context: user settings, global instructions, hooks, installed plugins and MCP servers are not loaded; the
 # variables of a parent session are unset. DENY=1 also denies Skill and Agent (baseline).
-# With-skill runs pass --plugin-dir <plugin folder>. LIMIT: seconds for one run (default 1500).
+# PROJECT: the shared fixture, kiln (default) or tours. With-skill runs pass --plugin-dir <plugin folder>.
+# LIMIT: seconds for one run (default 1500).
 set -uo pipefail
 G="$(cd "$(dirname "$0")" && pwd)"
 OUT="${GATE_OUT:?set GATE_OUT to an absolute folder outside the project}"
 SHARED="$G/../../plugins/eng-skills/evals/shared"
 L=$1; F=$2; M=$3; P=$4; shift 4
 D="$OUT/work/$L"; [ -e "$D" ] && { echo "$D exists"; exit 1; }
-mkdir -p "$D" && cd "$D" && bash "$SHARED/kiln.sh" "$F" || exit 1
+mkdir -p "$D" && cd "$D" && bash "$SHARED/${PROJECT:-kiln}.sh" "$F" || exit 1
 B=$(git rev-parse HEAD)
 U=(); while read -r v; do U+=(-u "$v"); done < <(env | grep -oE '^(SESSION_HUB|HERDR|ORCA|CLAUDE_CODE_(PLUGIN|CHILD|SESSION|MESSAGING|BRIDGE))[A-Z_]*|^(CLAUDECODE|CLAUDE_PID|CLAUDE_EFFORT)')
 CLEAN_PATH=$(tr ':' '\n' <<< "$PATH" | grep -v '\.volta' | paste -sd: -)
