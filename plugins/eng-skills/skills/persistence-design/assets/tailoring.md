@@ -2,7 +2,10 @@
 # Every value below is an example: replace it, or take its key away, then this line. Keep the other comments.
 database: relational                 # relational | document | mixed
 engine: PostgreSQL 16                # with its version
-migrations: {tool: Flyway, path: src/main/resources/db/migration, run_by: the pipeline, with a login of its own}
+migrations:
+  tool: Flyway
+  path: src/main/resources/db/migration
+  run_by: the pipeline, with a login of its own
 approval: the lead of the clinic team, on every pull request that adds a migration    # who, and on what
 access: full-orm                     # full-orm | micro-orm | raw-sql: how the code reads and writes
 also: the yearly figures, in SQL, because they group three tables    # a second way, where and why; or none
@@ -24,9 +27,17 @@ promises:
     planned: exclusion constraint `appointment_no_overlap`    # take it away when there is nothing to change
 # Tables that somebody else reads or writes, with their own login.
 readers:
-    - {id: vets-app, table: appointment, who: the phone app of the vets, login: vet_app, released: twice a year}
+  - id: vets-app
+    table: appointment
+    who: the phone app of the vets
+    login: vet_app
+    released: twice a year
 growth:
-    - {id: appointments, table: appointment, now: 90000, later: 1800000 in five years, from: 20 practices as busy as the first}
+  - id: appointments
+    table: appointment
+    now: 90000
+    later: 1800000 in five years
+    from: 20 practices as busy as the first
 reports:
   - id: yearly-figures
     from: live-system                # live-system | read-replica | data-warehouse
@@ -37,10 +48,10 @@ reports:
 totals:
   - id: visits-by-month
     table: visit_month
-    kept_by: a trigger on `visit`, in the same transaction
+    updated_by: a trigger on `visit`, in the same transaction
     rebuilt_by: the function `rebuild_visit_month`
     compared_by: a job, every night
-    state: planned
+    state: planned                   # planned: the whole entry is the target
 guide: docs/data.md                  # the document for people: tables and reasons
 adr_dir: docs/adr                    # decisions; take it away when there is none
 planned: []                          # keys with no state of their own, such as migrations, whose value is not built yet
