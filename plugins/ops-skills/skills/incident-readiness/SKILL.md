@@ -93,7 +93,6 @@ A request about one alarm or one runbook covers that one: report the others.
 4. Look at the actions of earlier incidents: one that was still open and would have helped is part of this analysis.
 5. A text for people outside the team is a document of its own: what they lost, what was done, what will change, what
    they need to do. Leave out names of colleagues and internal terms, and mark what must be confirmed before it is sent.
-   
 
 The shape of these documents is this skill's; the wording follows `technical-writing` when it is installed.
 

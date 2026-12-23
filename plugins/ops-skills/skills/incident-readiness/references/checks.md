@@ -36,8 +36,8 @@ Finds an alarm that wakes a person and names no runbook, or a file that does not
 
 Reads alert rules in the format of Prometheus, in YAML files, the `PrometheusRule` resource included. An alarm of
 another product is read from `alarms.others`, kept by hand. A runbook at a web address, or outside the project, is a
-notice: nobody checked that it is there. So is a part of a file that is not read: another kind of document, labels given
-to a whole group, a waking label written by a template.
+notice: nobody checked that it is there. A path that begins with `/` starts at the project's root. So is a part of a
+file that is not read: another kind of document, labels given to a whole group, a waking label written by a template.
 
 Does not see: what a runbook says, nor whether its commands exist; an alarm in no file of the tailoring, or added to the
 other product and not to `others`; which receiver an alarm goes to, since `wakes` names a label and not a route: one
@@ -66,7 +66,10 @@ Finds what time has made late:
 
 - a runbook of an alarm that wakes a person, with no date of a trial, or one older than `runbooks.try_every_days`;
 - a way of paging never tried, or tried longer ago than `paging.try_every_days`, when an alarm wakes a person;
-- an action whose date has passed and whose state is not one of `closed`, whatever marks or date stand beside it.
+- an action whose date has passed and whose state is not one of `closed`, whatever marks or figures stand beside it. Any
+  other word there, such as a name or a month, leaves the action open: write it in another column.
+
+A folder of analyses that does not exist yet is a notice here, as long as an alarm wakes a person.
 
 The date of a trial comes right after the text of `runbooks.tried`: after any other word, such as `never`, it does not
 count, and neither does one in the future. A runbook that is not a file of the project is a notice. The script does not
