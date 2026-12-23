@@ -1,8 +1,6 @@
 # ops-skills
 
-Platform and operations work: delivery pipelines, observability, environments, resilience, how releases reach users and
-readiness for incidents. Ships the `delivery`, `observability`, `environments`, `resilience`, `release-rollout` and
-`incident-readiness` skills and the read-only reviewer agent they share. The rules of the whole repository are in the
+Platform and operations work: delivery pipelines, observability, environments, resilience, how releases reach users, readiness for incidents and performance. Ships the `delivery`, `observability`, `environments`, `resilience`, `release-rollout`, `incident-readiness` and `performance-engineering` skills and the read-only reviewer agent they share. The rules of the whole repository are in the
 `AGENTS.md` at its root: this file adds what holds only here.
 
 - `tests/`: unit tests of the bundled scripts. Install PyYAML first: without it some tests fail and others are skipped.

@@ -1,7 +1,7 @@
 {
   "name": "ops-skills",
   "version": "0.3.0",
-  "description": "Skills for platform and operations work: delivery pipelines, observability, environments, resilience, release rollout, incident readiness.",
+  "description": "Skills for platform and operations work: delivery pipelines, observability, environments, resilience, release rollout, incident readiness, performance.",
   "author": {
     "name": "Giovanni Costagliola"
   },
