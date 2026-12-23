@@ -20,9 +20,10 @@ FROM = re.compile(r"\bfrom\b\s*[:=(]?\s*")
 PUBLICATION = re.compile(r"<MavenPublication>\([^()\n]*\)\s*\.\s*$")          # `create<MavenPublication>("m").apply { from(components["java"]) }`
 COMPONENTS = re.compile(r"\s*components\[")
 UPLOADS = {"publishing", "uploadArchives", "publications", "nexusPublishing"}
-PROJECTS = {"project", "rootProject", "allprojects", "subprojects", "buildscript", "configure", "with"}
+PROJECTS = {"project", "rootProject", "allprojects", "subprojects", "buildscript", "configure", "with",
+            "getProject", "getRootProject", "getAllprojects", "getSubprojects", "beforeProject", "afterProject", "dependencyResolutionManagement"}
 PUBLISHING = re.compile(r"(?:\w+\.)*(?:configure|the|getByType|withType)\s*[<(]\s*[\w.]*\bPublishingExtension(?:::class(?:\.java)?)?\s*[>)]"
-                        rf"\s*(?:\([^()]*\))?\s*\(?(?:{DOT}(?:{REPOSITORIES}.*)?)?", re.DOTALL)
+                        rf"\s*(?:\([^()]*\))?\s*\(?(?:{DOT}(?:apply\s*\(?|{REPOSITORIES}.*)?)?", re.DOTALL)
 QUOTED_FROM = re.compile(r"""["']from["']\s*(?::|to\b)\s*""")
 ASSIGNED_CALL = re.compile(r"""(?<![\w.])[A-Za-z_][\w.]*(?=\s*[({"'])|["'](?=\s*\()""")            # a name, or a string, that is called
 ADDING = re.compile(r"\b(?:\w*(?:mplementation|[aA]pi|Only|lasspath|rocessor)|add)\b[ \t]*[(\"']")
@@ -78,7 +79,7 @@ def applied_scripts(script: Script) -> Iterator[tuple[int, int]]:
             if ch in "{}" or depth < 0 or ended:
                 end = step.start()
                 break
-        yield from ((start, m.end()) for m in FROM.finditer(mask, body, end) 
+        yield from ((start, m.end()) for m in FROM.finditer(mask, body, end)
                    if not (COMPONENTS.match(mask, m.end()) and PUBLICATION.search(mask[max(start - 200, 0):start])))
         yield from ((start, m.end()) for m in QUOTED_FROM.finditer(script.code, body, end) if mask[m.start()] != " ")
 

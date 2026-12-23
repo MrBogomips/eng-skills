@@ -144,10 +144,13 @@ def hidden(code: str) -> str:
             end = pairs.get(at, len(mask))
             hide(at + 1, end, " *** " if mask[at] == "{" else "***")
             at, called = min(end + 1, len(mask)), True
+        if key and re.search(r"://|:[^:]*:", text.group(0)):         # an address or a package, whatever words it has
+            continue
         given = GIVEN.match(mask, at)
         if key and not given:                       # `"password: " + x`, and `header("token", x)`
             named = re.fullmatch(r"[\w./ -]+", text.group(0).strip("\"'"))
-            given = re.compile(r"\s*\+").match(mask, at) or (re.compile(",").match(mask, at) if named else None)
+            opened = re.search(r"[:= ].$", text.group(0))
+            given = opened and re.compile(r"\s*\+").match(mask, at) or (re.compile(",").match(mask, at) if named else None)
         if given:
             start = re.compile(r"[ \t]*").match(mask, given.end()).end()
             hide(start, _value_end(mask, pairs, start, False))
