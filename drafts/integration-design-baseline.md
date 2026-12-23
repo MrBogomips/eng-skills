@@ -43,3 +43,16 @@ nothing of what was not read.
 The model designs integration well unaided, so the skill explains none of it. It holds: one record with the same keys
 for every exchange and job (lag, repeat, loss, missed run), the facts that must be true at once, a review with fixed
 rules and shape that stays on its subject, a survey that does not judge.
+
+## With the skill (2026-12-23, sonnet, judged by sonnet)
+
+| Case | Runs per arm | With | Without |
+|---|---|---|---|
+| `ig-r1-design` | 3 | 1.00 | 0.33 |
+| `ig-r2-review` | 3 | 1.00 | 0.38 |
+| `ig-r3-survey` | 1 | 1.00 | 0.43 |
+| `ig-r4-review-java` | 1 | 1.00 | 0.00 |
+| `ig-t-*`, six cases | 1, with only | 6 of 6 | not run |
+
+Most graders read the record or the rule IDs, which only the skill produces: the scores say that the answers are kept and
+comparable, not that designs made without it are bad.
