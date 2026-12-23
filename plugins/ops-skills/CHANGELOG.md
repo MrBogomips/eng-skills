@@ -19,11 +19,18 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   gateway, with the monthly cost as a criterion. Rules `OPS-E1` to `OPS-E10`, two executable checks (`settings`,
   `choices`), a survey, and tailoring in `.ops-skills/environments.md`. `settings` reads C# and Java.
 
+### resilience
+
+- New skill: time limits, retries, what users get when a dependency fails, backups with a tried restore, and how long
+  data is kept. Rules `OPS-R1` to `OPS-R11`, two executable checks (`dependencies`, `data`), a survey, and tailoring in
+  `.ops-skills/resilience.md`. `dependencies` reads C# and Java.
+
 ### Reviewer and traces
 
-- `delivery-reviewer` also reviews logs, correlation, metrics and objectives, and environments, settings and platform
-  choices: the caller names the scope. Its description was not valid YAML, and is now shorter.
-- `scripts/record_run.py` writes the execution trace of a skill's own run. `observability` and `environments` use it.
+- `delivery-reviewer` also reviews logs, correlation, metrics and objectives, environments, settings and platform
+  choices, and how a system copes with failures: the caller names the scope. Its description was not valid YAML, and is now shorter.
+- `scripts/record_run.py` writes the execution trace of a skill's own run. `observability`, `environments`
+  and `resilience` use it.
 
 ## 0.2.1
 
