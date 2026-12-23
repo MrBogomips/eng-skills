@@ -25,7 +25,11 @@ case "${plugin}" in
       skills/technical-writing/scripts/scan_leaks.py skills/technical-writing/scripts/check_fidelity.py; do
       python3 "${script}" --help > /dev/null
     done
-    expect_events 6
+    python3 skills/test-strategy/scripts/skipped_tests.py --count --root evals/shared/kiln/main > /dev/null
+    # The event of a skill's own run.
+    started="$(python3 scripts/record_run.py start --skill test-strategy)"
+    python3 scripts/record_run.py end --skill test-strategy --started "${started}" --outcome ok --mode survey
+    expect_events 8
     ;;
   ops-skills)
     python3 skills/delivery/scripts/ci_metrics.py --repo o/r --input tests/fixtures/cicd/clean > /dev/null

@@ -1,13 +1,13 @@
 ---
-summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, CI/CD pipelines, domain-driven design and clean architecture.
+summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, API design, testing strategy, CI/CD pipelines, domain-driven design and clean architecture.
 ---
 
 # eng-skills
 
-A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact
-checks, architecture decision records, CI/CD pipelines, domain-driven design and clean architecture, with independent reviewer
-agents. Each skill carries a method and reads the project's own settings, so the same plugin fits projects
-with different conventions.
+A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact checks,
+architecture decision records, API design, testing strategy, CI/CD pipelines, domain-driven design and clean
+architecture, with independent reviewer agents. Each skill carries a method and reads the project's own settings, so the
+same plugin fits projects with different conventions.
 
 ## Why
 
@@ -26,6 +26,7 @@ wrote them.
 - [`adr`](skills/adr/README.md): architecture decision records, their archive and a generated index.
 - [`cicd-pipelines`](skills/cicd-pipelines/README.md): CI/CD pipelines designed or optimized for pull request feedback time and billed minutes, measured on the repository's own runs when it has history.
 - [`api-design`](skills/api-design/README.md): a service's HTTP API and its OpenAPI contract generated from the code, guarded in CI against drift, breaking changes and error bodies outside the one format, and reviewed in a fixed report.
+- [`test-strategy`](skills/test-strategy/README.md): how a project tests, on record in one file; tests written and reviewed against it, and a check on skipped tests.
 - [`ddd-architect`](skills/ddd-architect/README.md): domain-driven design, from bounded contexts to aggregates, and reviews against a DDD rule catalogue.
 - [`clean-architecture`](skills/clean-architecture/README.md): application architecture reviews (dependency rule, application layer, SOLID) and new code steered away from the house anti-patterns.
 
@@ -35,6 +36,7 @@ wrote them.
 - `documentation-reviewer`: reviews written or changed documentation independently, read-only.
 - `adr-reviewer`: reviews a whole ADR register independently, read-only, in a fixed report.
 - `api-reviewer`: reviews or surveys a service's HTTP API and its contract independently, read-only, in a fixed report.
+- `test-reviewer`: reviews the tests of a change against the project's strategy independently, on a copy, in a fixed report.
 - `ddd-reviewer`: reviews a codebase or module against DDD rules independently, read-only, in a fixed report.
 - `clean-architecture-reviewer`: reviews a codebase or module against clean architecture and SOLID rules independently, read-only, in a fixed report with mentoring notes.
 
@@ -45,11 +47,10 @@ wrote them.
 /plugin install eng-skills@mrbogomips
 ```
 
-Install the whole plugin: `adr` hands register reviews to the `adr-reviewer` agent, `ddd-architect`
-hands reviews to `ddd-reviewer` and decisions to `adr`, `clean-architecture` hands reviews to
-`clean-architecture-reviewer` and offers `ddd-reviewer` on code with a domain model, and the
-documentation agents rely on `technical-writing`. To try the plugin from a checkout instead, see
-[Development](#development).
+Install the whole plugin: `adr` hands register reviews to the `adr-reviewer` agent, `ddd-architect` hands reviews to
+`ddd-reviewer` and decisions to `adr`, `clean-architecture` hands reviews to `clean-architecture-reviewer` and offers
+`ddd-reviewer` on code with a domain model, `test-strategy` hands reviews to `test-reviewer`, and the documentation
+agents rely on `technical-writing`. To try the plugin from a checkout instead, see [Development](#development).
 
 ## Quick start
 
@@ -67,7 +68,7 @@ Python 3 for the bundled scripts (standard library only).
 
 ## Configuration
 
-`adr`, `api-design`, `cicd-pipelines`, `ddd-architect` and `clean-architecture` keep their settings in
+`adr`, `api-design`, `cicd-pipelines`, `ddd-architect`, `clean-architecture` and `test-strategy` keep their settings in
 `.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by a review.
 The settings are the keys of the file's YAML front matter; a file from an earlier version, with the settings in
 the body, is rewritten in this form the next time the skill writes, with every value kept; a review only offers
@@ -77,7 +78,8 @@ their READMEs for the keys.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the bundled scripts append one line
 per run to `eng-skills.jsonl` in it: the skill, the script, the start time, the duration and the outcome, nothing
-from the project. Without the variable they write nothing.
+from the project. `test-strategy` also records its own run, with the mode in place of the script. Without the
+variable nothing is written.
 
 ## Development
 

@@ -4,9 +4,9 @@
 # Every skill declares C1, C2 when it has a rule catalogue, C3 when it has pattern cards and per-pattern code
 # references, and C9 when it has scripts, which record their runs where HARNESS_TRACE_DIR points. Where a declared
 # capability is not yet met in full, known_deviations says what is missing and the change that will close it.
-contract: "0.4"
+contract: "0.5"
 principles: "0.5"
-taxonomy: "0.6"
+taxonomy: "0.7"
 skills:
   adr:
     capabilities: [C1, C2, C9]
@@ -18,6 +18,7 @@ skills:
     nodes:
       - architecture.style
       - architecture.boundaries
+      - domain.approach
       - domain.subdomains
       - domain.contexts
       - domain.invariants
@@ -46,6 +47,16 @@ skills:
     nodes:
       - integration.api-style
       - integration.contracts
+  test-strategy:
+    capabilities: [C1, C2, C4, C5, C7, C9]
+    rule_prefixes: [TST-S, TST-D]
+    nodes:
+      - testing.strategy
+      - testing.unit
+      - testing.integration
+      - testing.end-to-end
+      - testing.data
+      - testing.tools
   cicd-pipelines:
     capabilities: [C1, C9]
     rule_prefixes: []

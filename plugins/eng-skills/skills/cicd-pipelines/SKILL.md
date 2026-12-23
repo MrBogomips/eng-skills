@@ -1,13 +1,13 @@
 ---
 name: cicd-pipelines
-description: Designs and optimizes CI/CD pipelines (GitHub Actions first) for pull request feedback time and billed minutes. Use when setting up or designing CI/CD for a repository, when pipelines are slow or costly or use too many Actions minutes, when every job runs on every change, or when workflows are to be reviewed for efficiency. On first use it creates a per-project tailoring file, `.eng-skills/cicd-pipelines.md`. Not for diagnosing why a particular run failed, and not for a security review of application code.
+description: "Designs and optimizes CI/CD pipelines (GitHub Actions first) for pull request feedback time and billed minutes. Use when setting up or designing CI/CD for a repository, when pipelines are slow or costly or use too many Actions minutes, when every job runs on every change, or when workflows are to be reviewed for efficiency. On first use it creates a per-project tailoring file, `.eng-skills/cicd-pipelines.md`. Not for diagnosing why a particular run failed, and not for a security review of application code."
 ---
 
 # CI/CD pipelines
 
 **This skill is moving** to `delivery`, in the `ops-skills` plugin, which carries this method forward. It stays here
-for two minor versions, 0.13 and 0.14, and is then removed. Do the work with it as usual, and end the reply with one
-line that tells the user so: `/plugin install ops-skills@mrbogomips` installs the new one, whose
+at least through 0.14, and the version that removes it will be announced in the changelog. Do the work with it as usual,
+and end the reply with one line that tells the user so: `/plugin install ops-skills@mrbogomips` installs the new one, whose
 `migrate_tailoring.py` script moves the project's `.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`.
 
 You already know the common techniques: one run per change, cancelling superseded pull request runs, an aggregate

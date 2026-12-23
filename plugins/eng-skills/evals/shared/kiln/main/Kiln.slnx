@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Kiln.Domain/Kiln.Domain.csproj" />
+  <Project Path="src/Kiln.Api/Kiln.Api.csproj" />
+  <Project Path="tests/Kiln.Tests/Kiln.Tests.csproj" />
+</Solution>

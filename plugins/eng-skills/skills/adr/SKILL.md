@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Writes and maintains architecture decision records (ADRs, MADR, decision logs). Use when an architectural or design decision is to be recorded ("write an ADR for…", "record why we chose X"), when a draft ADR needs improving, when a decision changes and its ADR must be superseded, deprecated or rejected, when a register is to be set up (its scope, areas in a monorepo, wiring into the agents' instructions), when the ADR index or table is out of date, or when a whole ADR register is to be reviewed, which it hands to the adr-reviewer agent. On first use it creates a per-project tailoring file, `.eng-skills/adr.md`. Not for the design work behind a decision, and not for other documentation.
+description: "Writes and maintains architecture decision records (ADRs, MADR, decision logs). Use when an architectural or design decision is to be recorded (\"write an ADR for…\", \"record why we chose X\"), a draft ADR improved, an ADR superseded, deprecated or rejected, a register set up or its index brought up to date, or a whole register reviewed, which it hands to the adr-reviewer agent. Adds a tailoring file, `.eng-skills/adr.md`. Not for the design work behind a decision, nor for other documentation."
 metadata:
   minimum-model: Opus class or above
 ---

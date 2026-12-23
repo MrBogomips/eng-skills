@@ -1,6 +1,6 @@
 ---
 name: docs-impact
-description: Use before the final delivery of a branch - opening or updating its final pull request, handing it over, or when the user says the work is done - to check whether its changes affect the public documentation (README, user guide, API reference pages, a GitHub Pages site); also when asked what documentation a change, commit range or branch affects. Not for writing, revising or reviewing the documentation itself (that is technical-writing and the documentation-writer and documentation-reviewer agents).
+description: "Use before the final delivery of a branch - opening or updating its final pull request, handing it over, or when the user says the work is done - to check whether its changes affect the public documentation (README, user guide, API reference pages, a GitHub Pages site); also when asked what documentation a change, commit range or branch affects. Not for writing, revising or reviewing the documentation itself (that is technical-writing and the documentation-writer and documentation-reviewer agents)."
 ---
 
 # Documentation impact
