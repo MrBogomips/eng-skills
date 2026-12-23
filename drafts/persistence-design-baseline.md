@@ -47,3 +47,16 @@ Seen in the runs and not among the criteria: none says which test proves that tw
 The model designs storage well unaided, so the skill explains none of it. It holds: one record with the same keys, with
 what keeps each promise true, who approves the schema, how customers stay apart where there is no request and the test
 that proves it; a review with fixed rules and shape that stays on its subject; a survey that does not judge.
+
+## With the skill (2026-12-23, sonnet, judged by sonnet)
+
+| Case | Runs per arm | With | Without |
+|---|---|---|---|
+| `pd-r1-design` | 3 | 1.00 | 0.22 |
+| `pd-r2-review` | 3 | 1.00 | 0.30 |
+| `pd-r3-survey` | 1 | 1.00 | 0.43 |
+| `pd-r4-review-dotnet` | 1 | 1.00 | 0.50 |
+| `pd-t-*`, six cases | 1, with only | 6 of 6 | not run |
+
+Most graders read the record or the rule IDs, which only the skill produces: the scores say that the answers are kept and
+comparable, not that designs made without it are bad.
