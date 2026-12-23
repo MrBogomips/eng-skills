@@ -187,8 +187,7 @@ class Picture:
             rows, active = [], {p.strip() for p in runtime.split(",")}
             for path, explicit in for_service(environment, "files", "path", name):
                 given = self.from_file(path, explicit, service, label)
-                profiles = {g.profile for g in given if g.profile}
-                if profiles and not any(profile_matches(p, active) for p in profiles):
+                if given and not any(profile_matches(g.profile, active) for g in given):
                     self.notices.append(f"{path}: its parts are for other profiles than {runtime}; set `runtime_name`")
                 rows += given
             merged = [g for g in common + own + rows if profile_matches(g.profile, active)]

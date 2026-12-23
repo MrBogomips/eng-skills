@@ -168,8 +168,10 @@ CALLS = {
 NOT_SPANS = ("request", "req", "session", "model", "servletcontext", "element", "node")
 CLOSING = {"(": ")", "{": "}"}
 # What tells a logger in a chain of calls, `AUDIT_LOG.atInfo().log(...)`: its name, or a method only loggers have.
-LOGGER = re.compile(r"\b\w*log(?:ger)?s?\b|\.\s*(?:at(?:Trace|Debug|Info|Warn|Error|Level)|ForContext|setCause|setMessage)\s*[(<]",
-                    re.IGNORECASE)
+LOGGER_WORDS = {"log", "logs", "logger", "loggers", "logging"}
+LOGGER_METHOD = re.compile(r"\.\s*(?:at(?:Trace|Debug|Info|Warn|Error|Level)|ForContext|setCause|setMessage)\s*[(<]")
+TYPE_ARGUMENTS = re.compile(r"<[\w\s,.?<>\[\]]*>\Z")
+LONGEST_CHAIN = 4000
 
 
 def end_of_interpolated(text: str, start: int, verbatim: bool) -> int:
@@ -263,19 +265,29 @@ def closing(masked: str, opening: int) -> int:
 
 def chain_before(masked: str, end: int) -> str:
     """The chain of calls that ends at `end`: `_log.ForContext(x => { f(); })` before `.Error(...)`."""
-    i, depth = end, 0
-    while i > 0:
+    i, depth, first = end, 0, max(0, end - LONGEST_CHAIN)
+    while i > first:
         char = masked[i - 1]
-        if char in ")]}>" and masked[i - 2:i] != "=>" and masked[i - 2:i] != "->":
+        if char in ")]}":
             depth += 1
-        elif char in "([{<" and not depth:
+        elif char in "([{" and not depth:
             break
-        elif char in "([{<":
+        elif char in "([{":
             depth -= 1
+        elif char == ">" and not depth:  # in the arguments it may also be a comparison
+            types = TYPE_ARGUMENTS.search(masked[max(0, i - 200):i])
+            if not types:
+                break
+            i -= len(types.group())
+            continue
         elif not depth and not (char.isalnum() or char in "_.?!" or char.isspace()):
             break
         i -= 1
     return masked[i:end]
+
+
+def is_logger(chain: str) -> bool:
+    return bool(LOGGER_METHOD.search(chain)) or any(LOGGER_WORDS & set(words(n)) for n in re.findall(r"\w+", chain))
 
 
 def calls_of(text: str, stack: str, path: str) -> list[Call]:
@@ -287,7 +299,7 @@ def calls_of(text: str, stack: str, path: str) -> list[Call]:
         if match.group(match.lastgroup) == ".setAttribute" and receiver.endswith(NOT_SPANS):
             continue
         kind = match.lastgroup
-        if match.group().startswith(")") and not LOGGER.search(chain_before(masked, match.start() + 1)):
+        if match.group().startswith(")") and not is_logger(chain_before(masked, match.start() + 1)):
             kind = "doubtful"  # `Result.Fail(x).Error(y)`: a method with the name of a log call
         end = closing(masked, opening)
         found.append(Call(kind, match.group(match.lastgroup).strip(").[ \n"), path,

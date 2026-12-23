@@ -329,6 +329,10 @@ class CodeTest(Project):
                                       "public class Card { public string Url { get; set; } }\n"
                                       'services.Configure<Card>(configuration.GetSection("Card"));\n'), {"Card:Url"})
 
+    def test_a_generic_type_alone(self) -> None:
+        self.assertEqual(self.missing("billing/src/main/java/A.java", '@ConfigurationProperties("card")\npublic class Card<T> { private String url; }\n'),
+                         {"card.url"})
+
     def test_many_types_take_no_time(self) -> None:
         for i in range(200):
             self.write(f"src/Gate/Part{i}.cs", f"public class Part{i} {{ public string Url {{ get; set; }} }}\n" + "class Filler { void F() { } }\n" * 200)
@@ -493,6 +497,11 @@ class FilesTest(Project):
         text = "spring.config.activate.on-profile: prod\ncard.url: x\n"
         self.assertEqual({r for r, _ in self.both(".yml", text)}, {"OPS-E1"})
         self.assertIn("deploy/live.yml: its parts are for other profiles than live; set `runtime_name`", self.run_script("settings").stdout)
+
+    def test_a_listed_file_with_a_common_part(self) -> None:
+        self.write("src/Gate/Card.cs", "")
+        self.both(".yml", "card.url: x\n---\nspring.config.activate.on-profile: prod\ncard.url: y\n")
+        self.assertNotIn("other profiles", self.run_script("settings").stdout)
 
     def test_a_password_that_begins_with_a_dollar(self) -> None:
         self.write("src/Gate/Card.cs", "")

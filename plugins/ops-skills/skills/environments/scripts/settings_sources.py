@@ -411,7 +411,7 @@ def split_parameters(text: str) -> list[tuple[int, str]]:
     return [*parts, (start, text[start:])]
 
 
-DECLARED = re.compile(r"\b(partial\s+)?(?:class|record(?:\s+(?:class|struct))?|struct)\s+(?!(?:class|struct)\b)(\w+)\b(?!\s*<)"
+DECLARED = re.compile(r"\b(partial\s+)?(?:class|record(?:\s+(?:class|struct))?|struct)\s+(?!(?:class|struct)\b)(\w+)\b(\s*<)?"
                       r"(?=[^({;]*[({])")
 DEEPEST = 5  # types inside types: entities that refer to each other have no end
 
@@ -424,10 +424,12 @@ class Reader:
         self.files = {path: without_comments(text) for path, text in files.items()}
         self.reads, self.sections, self.untyped, self.branches, self.built, self.unknown = [], [], [], [], [], []
         self.typed = set()  # prefixes a type was found for
-        self.declared = {}  # name of a type -> (path, offset, partial) of its declarations
+        self.declared, generic = {}, {}  # name of a type -> (path, offset, partial) of its declarations
         for path, text in self.files.items():
             for match in DECLARED.finditer(text):
-                self.declared.setdefault(match.group(2), []).append((path, match.start(), bool(match.group(1))))
+                (generic if match.group(3) else self.declared).setdefault(match.group(2), []).append(
+                    (path, match.start(), bool(match.group(1))))
+        self.declared = {**generic, **self.declared}  # `Card<T>` only when there is no plain `Card`
 
     def run(self) -> Code:
         for path, text in self.files.items():

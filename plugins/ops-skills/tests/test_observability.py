@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 
@@ -239,6 +240,19 @@ class SourceTest(Project):
         self.assertIn("Receipts.java:1: `plate` goes to a call named", self.run_check("source").stdout)
         self.assertEqual(self.rules(dotnet="return Result.Fail(x).Error(plate);\n"), [])
         self.assertIn("Exits.cs:1: `plate` goes to a call named", self.run_check("source").stdout)
+
+    def test_comparisons_in_a_chain(self) -> None:
+        for condition in ("delay < max", "delay > max", "list.Count(x => x.Age <= 3)", "1 << 3", "f<A, List<B>>(x)"):
+            with self.subTest(condition=condition):
+                self.assertEqual(self.rules(dotnet=f'_logger.ForContext("late", {condition}).Error("R {{Plate}}", p);\n'), ["OPS-O3"])
+        self.assertEqual(self.rules(java='log.atInfo().addKeyValue("late", delay < max).log("P {}", plate);\n'), ["OPS-O3"])
+        self.assertEqual(self.rules(dotnet='_logger.For<A, List<B>>().Error("R {Plate}", p);\n'), ["OPS-O3"])
+        self.assertEqual(self.rules(dotnet='_logger.LogInformation("x");\nvar r = Result.Check(age > 3).Error("R {Plate}", plate);\n'), [])
+        self.assertEqual(self.rules(dotnet='blogs.First().Error("R {Plate}", plate);\n'), [])
+        self.dotnet(("Work(a, b);\n" * 16 + '_logger.ForContext("a", o.Age > 3).Error("x {Id}", o.Id);\n') * 400)
+        started = time.monotonic()
+        self.findings("source", code=0)
+        self.assertLess(time.monotonic() - started, 6)
 
     def test_fluent_calls_on_any_logger(self) -> None:
         for line in ('AUDIT_LOG.atInfo().log("Paid {}", plate);', 'SECURITY_LOGGER.atWarn().setCause(e).log("No {}", plate);',

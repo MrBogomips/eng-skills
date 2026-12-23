@@ -22,7 +22,8 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   gateway, with the monthly cost as a criterion. Rules `OPS-E1` to `OPS-E10`, two executable checks (`settings`,
   `choices`), a survey, and tailoring in `.ops-skills/environments.md`. `settings` reads C# and Java.
 - Known limit of `settings`: a setting that two services read from the same shared file counts once for each, so a
-  `known` entry must name its `service`.
+  `known` entry must name its `service`. In an address, `$name` in lower case is read as a password, not as a variable:
+  write `${name}`.
 
 ### resilience
 
