@@ -2,7 +2,7 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
-## Unreleased
+## 0.3.0
 
 Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
 
@@ -12,12 +12,20 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   alerts. Rules `OPS-O1` to `OPS-O10`, three executable checks (`log-source`, `log-trail`, `objectives`), a survey, and
   tailoring in `.ops-skills/observability.md`. `log-source` reads C# and Java; `log-trail` and `objectives`
   work with any language.
+- Known limits of the checks: when two literals of one argument hold the same placeholder in the branches of a
+  condition, the second is matched with the wrong value and can be a false finding; with `address` in `sensitive`,
+  technical fields such as `server.address` are findings too: write `email_address` or `home_address`. A
+  chain of log calls whose type argument is a tuple, or that starts from a static class such as `LogManager`, gives a
+  notice, not a finding.
 
 ### environments
 
 - New skill: environments, configuration and secrets, hosting, infrastructure as code, deployment units, broker and
   gateway, with the monthly cost as a criterion. Rules `OPS-E1` to `OPS-E10`, two executable checks (`settings`,
   `choices`), a survey, and tailoring in `.ops-skills/environments.md`. `settings` reads C# and Java.
+- Known limit of `settings`: a setting that two services read from the same shared file counts once for each, so a
+  `known` entry must name its `service`. In an address, `$name` in lower case is read as a password, not as a variable:
+  write `${name}`.
 
 ### resilience
 
@@ -37,6 +45,8 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   covers `maintenance` branches. A branch that integrates and deploys can stay `scoped` when the deployment waits for the
   full run.
 - A review can be limited to the security rules, and applies them whatever `security_policy` says.
+- Repositories whose build tool knows the graph of its projects: pull requests select the affected projects with the
+  tool's own command. Its cache of task results does not replace the selection.
 - `migrate_tailoring.py` now carries over the keys of a `.eng-skills/cicd-pipelines.md` that holds them in front matter.
   Earlier versions dropped them all and reported success. **If you migrated such a file**, copy its keys into
   `.ops-skills/delivery.md` by hand, or move that file away and migrate again.

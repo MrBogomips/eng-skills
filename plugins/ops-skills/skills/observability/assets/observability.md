@@ -27,7 +27,8 @@ flows:
     steps:
       - {service: gate, message: "Exit recorded"}
       - {service: billing, message: "Receipt sent"}
-# Names of personal or secret fields, never in logs, labels or span attributes. plate also matches customerPlate.
+# Names of personal or secret fields, never in logs, labels or span attributes. plate also matches customerPlate and
+# plateNumber, not plateId or plateHash.
 # [] when there is none; without the key the check does not run.
 sensitive: [plate, cardNumber, apiKey]
 # Functions whose result may be logged in place of such a field.

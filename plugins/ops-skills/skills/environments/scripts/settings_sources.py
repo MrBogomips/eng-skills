@@ -21,7 +21,8 @@ MARK = "\x00"  # stands in a value for the part a reference fills
 EXTERNAL = "@external"
 STORE_REFERENCE = re.compile(r"\s*(?:@external|\{\{.*\}\}|@Microsoft\.KeyVault\(.*\)|vault:.*|arn:aws:(?:secretsmanager|ssm):.*)\s*",
                              re.DOTALL)
-RUNTIME_NAMES = re.compile(r"(?:random|java|os|file|line|path|sun)\.|user\.(?:home|dir|name)$")
+RUNTIME_NAMES = re.compile(r"(?:random|java|sun)\.|os\.(?:name|arch|version)$|file\.(?:separator|encoding)$"
+                           r"|(?:path|line)\.separator$|user\.(?:home|dir|name)$")
 
 
 class NotRun(Exception):
@@ -64,6 +65,7 @@ class Code:
     untyped: list    # prefixes bound to a type the source does not show
     branches: list   # (where, name of the environment)
     built: list      # places where the name of the setting is not a literal
+    unknown: list    # (where, name) read from an object not recognised as the configuration
 
 
 def read_text(path) -> str:
@@ -104,8 +106,10 @@ def under(name: str, prefix: str, stack: str) -> bool:
     return any(canonical(name[:m.start()], stack) == canonical(prefix, stack) for m in re.finditer(r"[._:\[]", name))
 
 
-def list_root(name: str) -> str:
+def list_root(name: str, stack: str) -> str:
     """`Cors__Origins__0` belongs to `Cors__Origins`: lists of different lengths are not a gap."""
+    if stack == "dotnet":  # one underscore is part of the name: `Address_1`
+        return re.sub(r"(?:__|[.:])\d+(?:(?:__|[.:]).*)?$", "", name)
     return re.sub(r"(?:__|[._:]|\[)\d+(?:\W.*|_.*)?$", "", name)
 
 
@@ -146,7 +150,7 @@ def references(text: str, spring: bool) -> list[tuple[int, int, tuple, str | Non
 
 def given(name: str, where: str, value: str, spring: bool = False, **more) -> Given:
     value = re.sub(r"\$\((\w+)\)", r"${\1}", value)  # Kubernetes writes $(NAME)
-    value = re.sub(r"\A\s*\$(\w+)\s*\Z", r"${\1}", value)
+    value = re.sub(r"\A\s*\$(\w+)\s*\Z|(?<=:)\$([A-Z_][A-Z0-9_]*)(?=@)", lambda m: f"${{{m.group(1) or m.group(2)}}}", value)
     if STORE_REFERENCE.fullmatch(value):
         return Given(name, where, "", external=True, **more)
     if re.fullmatch(r"\s*<[^<>]*>\s*", value):  # `<set by the operator>` is a note, not a value
@@ -284,6 +288,17 @@ def documents_of(path: str, framework: bool) -> list[list[tuple]]:
     return documents
 
 
+def is_spring_file(path: str) -> bool:
+    """Whether a file listed for a Java service has the form of Spring's own: no Compose, Kubernetes or .env file."""
+    if Path(path).suffix.lower() not in (".yml", ".yaml"):
+        return Path(path).suffix.lower() == ".properties"
+    try:
+        trees = [fields_of(t) for t in yaml.compose_all(read_text(path)) if t is not None]
+    except yaml.YAMLError:
+        return False  # documents_of says what is wrong
+    return not any(isinstance(f.get("services"), yaml.MappingNode) or {"kind", "apiVersion"} <= set(f) for f in trees)
+
+
 def given_by(path: str, framework: str = "") -> list[Given]:
     """What a file gives. `framework`: the stack whose own settings file it is."""
     found = []
@@ -330,20 +345,29 @@ def terraform_values() -> list[tuple[str, str, str]]:
 TOKENS = re.compile(r'"""[\s\S]*?"""|\$?@\$?"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\''
                     r"|(//[^\n]*|/\*[\s\S]*?(?:\*/|\Z))")
 KEY = r'(?:"[^"{}$]+"|nameof\(\s*[\w.]+\s*\)|[A-Za-z_][\w.]*)'
-SECTION = rf"\.\s*Get(?:Required)?Section\(\s*({KEY})\s*\)\s*!?"
+SECTION = rf"[?!]?\s*\.\s*Get(?:Required)?Section\(\s*({KEY})\s*\)\s*!?"
 OR_ELSE = r"(\?\?(?!\s*throw\b))?"
 ACCESS = re.compile(
-    rf"(?P<root>\b[\w.]*\w)?(?P<chain>(?:\s*{SECTION.replace('(' + KEY + ')', KEY)})*)\s*"
-    rf"(?:\[\s*(?P<index>{KEY})\s*\]\s*!?(?!\s*=[^=>])\s*(?P<or1>{OR_ELSE})"
-    rf"|\.\s*GetValue(?:<[^>()]+>+)?\(\s*(?P<value>{KEY})\s*(?P<or2>,)?"
-    rf"|\.\s*GetConnectionString\(\s*(?P<connection>{KEY})\s*\)\s*!?\s*(?P<or3>{OR_ELSE})"
-    r"|\.\s*Get<(?P<type>\w+)>\(|(?<=\))|(?<=!))")
-CONFIGURATION = re.compile(r"(?:^|\.)_?(?:\w*[cC]onfiguration|[cC]onfig|appConfig|cfg)$")
+    rf"(?=\S)(?P<root>\b[\w.]*\w)?(?P<chain>(?:\s*{SECTION.replace('(' + KEY + ')', KEY)})*)\s*"
+    rf"(?:[?!]?\s*\[\s*(?P<index>{KEY})\s*\]\s*!?(?!\s*=[^=>])\s*(?P<or1>{OR_ELSE})"
+    rf"|[?!]?\s*\.\s*GetValue(?P<typed><[^>()]+>+)?\(\s*(?P<value>{KEY})\s*(?P<or2>,)?"
+    rf"|[?!]?\s*\.\s*GetConnectionString\(\s*(?P<connection>{KEY})\s*\)\s*!?\s*(?P<or3>{OR_ELSE})"
+    r"|[?!]?\s*\.\s*Get<(?P<type>\w+)>\(|(?<=\))|(?<=!))")
+# Not every `...Config`: a Kafka `producerConfig` is no configuration of the project.
+CONFIGURATION = re.compile(r"(?:^|\.)_?(?:\w*[cC]onfiguration(?:Root|Manager)?|(?:[cC]|(?:app|my|host|root)C)onfig(?:Root)?|cfg)$")
+SERVED = re.compile(r"<IConfiguration(?:Root)?>\(\s*\)\s*!?\s*$")
 VARIABLE = re.compile(rf"\bGetEnvironmentVariable\(\s*({KEY})\s*\)\s*{OR_ELSE}")
 BOUND = re.compile(r"\.\s*(?:Configure<(\w+)>|AddOptions(?:WithValidateOnStart)?<(\w+)[^>()]*>\([^()]*\)\s*\.\s*"
                    r"(?:Bind(?P<named>Configuration)?))(\()")
 JAVA_VALUE = re.compile(r'@Value\(\s*(?:value\s*=\s*)?"((?:\\.|[^"\\])*)"')
-JAVA_READ = re.compile(r'\bSystem\.getenv\(\s*"([^"]+)"\s*\)|\b\w*[eE]nv(?:ironment)?\s*\.get(?:Required)?Property\(\s*"([^"]+)"\s*(,)?')
+JAVA_READ = re.compile(r'\bSystem\.getenv\(\s*"([^"]+)"\s*\)|(?:\b\w*[eE]nv(?:ironment)?|\bgetEnvironment\(\s*\))'
+                       r'\s*\.get(?:Required)?Property\(\s*"([^"]+)"\s*(,)?')
+# With `System.getProperty`: the option of the command line that gives it is in no file.
+JAVA_UNKNOWN = re.compile(r'\b(?!\w*[eE]nv(?:ironment)?\b)\w+\s*\.getProperty\(\s*"([^"]+)"')
+OF_THE_JVM = re.compile(r"(?:random|java|javax|jdk|sun|user|os|http|https|ftp|catalina|jboss|jetty)\."
+                        r"|(?:file|path|line)\.separator$|\w+\.encoding$|socksProxy")
+OWN_NAME = re.compile(r'ConfigurationKeyName\(\s*"([^"]+)"|@Name\(\s*"([^"]+)"')
+ATTRIBUTES = re.compile(r'(?:\[(?:"(?:\\.|[^"\\])*"|[^\]"])*\]\s*)*(?:\b(?:public|required|virtual)\s+)*\Z')
 JAVA_BOUND = re.compile(r'@ConfigurationProperties\(\s*(?:(?:prefix|value)\s*=\s*)?"([^"]+)"[^)]*\)'
                         r"(?:\s*@\w+(?:\([^)]*\))?)*\s*(?:(?:public|final)\s+)*(?:(?:class|record)\s+(\w+))?")
 BRANCHES = {
@@ -387,21 +411,34 @@ def split_parameters(text: str) -> list[tuple[int, str]]:
     return [*parts, (start, text[start:])]
 
 
+DECLARED = re.compile(r"\b(partial\s+)?(?:class|record(?:\s+(?:class|struct))?|struct)\s+(?!(?:class|struct)\b)(\w+)\b(\s*<)?"
+                      r"(?=[^({;]*[({])")
+DEEPEST = 5  # types inside types: entities that refer to each other have no end
+
+
 class Reader:
     """Reads the source of one service."""
 
     def __init__(self, service: str, stack: str, files: dict):
         self.service, self.stack = service, stack
         self.files = {path: without_comments(text) for path, text in files.items()}
-        self.reads, self.sections, self.untyped, self.branches, self.built = [], [], [], [], []
+        self.reads, self.sections, self.untyped, self.branches, self.built, self.unknown = [], [], [], [], [], []
+        self.typed = set()  # prefixes a type was found for
+        self.declared, generic = {}, {}  # name of a type -> (path, offset, partial) of its declarations
+        for path, text in self.files.items():
+            for match in DECLARED.finditer(text):
+                (generic if match.group(3) else self.declared).setdefault(match.group(2), []).append(
+                    (path, match.start(), bool(match.group(1))))
+        self.declared = {**generic, **self.declared}  # `Card<T>` only when there is no plain `Card`
 
     def run(self) -> Code:
         for path, text in self.files.items():
             (self.dotnet if self.stack == "dotnet" else self.java)(path, text)
             self.branches += [(f"{path}:{line_of(text, m.start())}", next((g for g in m.groups() if g), ""))
                               for m in BRANCHES[self.stack].finditer(text)]
-        return Code(self.reads, list(dict.fromkeys(self.sections)), list(dict.fromkeys(self.untyped)), self.branches,
-                    list(dict.fromkeys(self.built)))
+        return Code(self.reads, list(dict.fromkeys(self.sections)),
+                    [p for p in dict.fromkeys(self.untyped) if p not in self.typed], self.branches,
+                    list(dict.fromkeys(self.built)), list(dict.fromkeys(self.unknown)))
 
     def add(self, name: str, where: str, default: bool) -> None:
         self.reads.append(Read((name,), self.service, where, default))
@@ -425,10 +462,15 @@ class Reader:
             parts, root = match.groupdict(), match["root"] or ""
             chain = [self.key(k) for k in re.findall(SECTION, parts["chain"])]
             last = parts["index"] or parts["value"] or parts["connection"]
+            at = match.start("chain") + len(parts["chain"]) - len(parts["chain"].lstrip()) if chain else next(
+                (match.start(k) for k in ("index", "value", "connection") if parts[k]), match.start())
+            where = f"{path}:{line_of(text, at)}"
             if not chain and (parts["type"] or not last or not (
-                    parts["connection"] or root in held or CONFIGURATION.search(root))):
+                    parts["connection"] or root in held or CONFIGURATION.search(root)
+                    or SERVED.search(text[max(0, match.start() - 200):match.start()]))):
+                if parts["typed"] and last.startswith('"'):
+                    self.unknown.append((where, last[1:-1]))
                 continue
-            where = f"{path}:{line_of(text, match.start('chain') if chain else match.end() - 1)}"
             names = [*([held[root]] if root in held else []), *chain, *([self.key(last)] if last else [])]
             if None in names:
                 self.built.append(where)
@@ -436,7 +478,7 @@ class Reader:
                 start = ["ConnectionStrings"] if parts["connection"] else []
                 self.add(":".join([*names[:-1], *start, names[-1]]), where, bool(parts["or1"] or parts["or2"] or parts["or3"]))
             else:
-                self.bind(":".join(names), parts["type"])
+                self.bind(":".join(names), parts["type"], (path, 0, 0))
                 variable = re.search(r"(\w+)\s*=\s*$", text[:match.start()][-80:])
                 if variable:
                     held[variable.group(1)] = ":".join(names)
@@ -450,25 +492,44 @@ class Reader:
             if None in names:
                 self.built.append(f"{path}:{line_of(text, match.start(4))}")
             elif names:
-                self.bind(":".join(names), match.group(1) or match.group(2))
+                self.bind(":".join(names), match.group(1) or match.group(2), (path, 0, 0))
 
     def java(self, path: str, text: str) -> None:
         for match in JAVA_VALUE.finditer(text):
             self.reads += placeholder_reads(match.group(1), self.service, f"{path}:{line_of(text, match.start())}")
         for match in JAVA_READ.finditer(text):
+            if match.group(2) and RUNTIME_NAMES.match(match.group(2)):
+                continue
             self.add(match.group(1) or match.group(2), f"{path}:{line_of(text, match.start())}", bool(match.group(3)))
+        self.unknown += [(f"{path}:{line_of(text, m.start())}", m.group(1)) for m in JAVA_UNKNOWN.finditer(text)
+                         if not (m.group().startswith("System") and OF_THE_JVM.match(m.group(1)))]
         for match in JAVA_BOUND.finditer(text):
-            self.bind(match.group(1), match.group(2))
+            self.bind(match.group(1), match.group(2), (path, match.start(), match.end() + 1))
 
-    def bind(self, prefix: str, kind: str | None) -> None:
+    def bind(self, prefix: str, kind: str | None, near: tuple) -> None:
         self.sections.append(prefix)
-        if not (kind and self.members(prefix, kind, 0)):
+        if kind and self.members(prefix, kind, near, ()):
+            self.typed.add(prefix)
+        else:
             self.untyped.append(prefix)
 
-    def declarations(self, kind: str, text: str) -> list[tuple[int, int, bool]]:
-        """(start, end, positional) of the parameters and of the body of a type."""
+    def types(self, kind: str, near: tuple) -> list[tuple[str, int]] | None:
+        """(path, offset) of the declaration of a type, or of its parts: inside the type that uses it, else in the same
+        file, else anywhere. None when several types have that name there."""
+        every = self.declared.get(kind, [])
+        path, start, end = near
+        for close in ([t for t in every if t[0] == path and start <= t[1] < end], [t for t in every if t[0] == path], every):
+            if close:
+                if all(partial for _, _, partial in close):
+                    close = every
+                return [t[:2] for t in close] if len(close) == 1 or all(t[2] for t in close) else None
+        return []
+
+    def declarations(self, kind: str, text: str, only: int | None = None) -> list[tuple[int, int, bool]]:
+        """(start, end, positional) of the parameters and of the body of a type; `only`: declared at that offset."""
         found = []
-        for match in re.finditer(rf"\b(?:class|record(?:\s+(?:class|struct))?|struct)\s+{re.escape(kind)}\b[^({{;]*([({{])", text):
+        declared = re.compile(rf"\b(?:partial\s+)?(?:class|record(?:\s+(?:class|struct))?|struct)\s+{re.escape(kind)}\b[^({{;]*([({{])")
+        for match in declared.finditer(text) if only is None else filter(None, [declared.match(text, only)]):
             opening = match.start(1)
             end = closing(text, opening)
             if text[opening] == "(":
@@ -480,30 +541,43 @@ class Reader:
             found.append((opening + 1, end, False))
         return found
 
-    def members(self, prefix: str, kind: str, depth: int) -> bool:
-        """Add a read for each setting of an options type; False when the source does not show the type."""
-        found, sep = False, ":" if self.stack == "dotnet" else "."
-        for path, text in self.files.items():
-            for start, end, positional in self.declarations(kind, text) if depth < 5 else []:
-                found = True
+    def members(self, prefix: str, kind: str, near: tuple, seen: tuple) -> bool:
+        """Add a read for each setting of an options type; False when the source does not show which type it is."""
+        found, sep = self.types(kind, near), ":" if self.stack == "dotnet" else "."
+        if found is None and seen:  # a member with a type of a name used twice: said, not guessed
+            self.untyped.append(prefix)
+            return True
+        if found and len(seen) >= DEEPEST:
+            self.untyped.append(sep.join(prefix.split(sep)[:2]) + f"{sep}…")
+            return True
+        for path, offset in found or []:
+            text = self.files[path]
+            for start, end, positional in self.declarations(kind, text, offset):
                 body = text[start:end]
                 for nested in re.finditer(r"\b(?:class|record|struct|enum|interface)\s+\w+[^{;]*(\{)", body):
+                    if body[nested.start(1)] != "{":  # inside one already blanked
+                        continue
                     stop = closing(body, nested.start(1))
                     body = body[:nested.start()] + re.sub(r"[^\n]", " ", body[nested.start():stop + 1]) + body[stop + 1:]
                 members = ([(at + len(part) - len(part.lstrip()), m) for at, part in split_parameters(body)
                             for m in [PARAMETER.match(part.strip())] if m] if positional
                            else [(m.start("type"), m) for m in PROPERTY[self.stack].finditer(body)])
+                whole = closing(text, text.find("{", offset)) if "{" in text[offset:] else end
                 for at, member in members:
-                    self.member(f"{prefix}{sep}{member['name']}", member, f"{path}:{line_of(text, start + at)}", depth)
-        return found
+                    above = ATTRIBUTES.search(body[max(0, at - 400):at]).group()
+                    own = OWN_NAME.search((member.groupdict().get("note") or "") + above)
+                    name = next(g for g in own.groups() if g) if own else member["name"]
+                    self.member(f"{prefix}{sep}{name}", member, f"{path}:{line_of(text, start + at)}",
+                                (path, offset, whole), (*seen, kind))
+        return bool(found)
 
-    def member(self, name: str, member, where: str, depth: int) -> None:
+    def member(self, name: str, member, where: str, near: tuple, seen: tuple) -> None:
         kind, value = member["type"].strip(), (member["value"] or "").strip()
         note = member.groupdict().get("note") or ""
         if kind.endswith("?") or kind.startswith("Optional<") or "@Nullable" in note:
             return
-        if self.members(name, kind, depth + 1):
-            return
+        if kind in seen or self.members(name, kind, near, seen):
+            return  # a type that holds itself has no end
         if value.startswith(("new", "[", "Array.Empty", "List.of", "Map.of", "Set.of")):
             return  # a list or a map that may be empty
         self.add(name, where, value not in NO_VALUE if value else kind in ("bool", "boolean") or "@DefaultValue" in note)

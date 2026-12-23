@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 from pathlib import Path
 
@@ -186,6 +187,92 @@ class SourceTest(Project):
                 self.assertIn("OPS-O3", self.rules(dotnet=line + "\n"))
         self.assertEqual(self.rules(dotnet='Console.WriteLine($"{{plate}} {exit.Id}");\n'), [])
 
+    def test_holes_with_quotes_and_braces(self) -> None:
+        for hole in ('exit.Plate ?? "none"', '(ok ? "yes" : "no")} {exit.Plate', 'string.Join(",", plates)', "new { exit.Plate }",
+                     '$"{exit.Plate}"'):
+            with self.subTest(hole=hole):
+                self.assertEqual(self.rules(dotnet=f'logger.LogInformation($"Exit {{{hole}}}");\nlogger.LogInformation("Done");\n'),
+                                 ["OPS-O3", "OPS-O4"])
+        self.assertEqual(self.rules(dotnet='logger.LogInformation($"Exit }} {{ done");\n'), [])
+
+    def test_words_that_keep_the_value(self) -> None:
+        self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace("api_key]", "api_key, phone, email]"))
+        for name in ("user.GetPhoneNumber()", "customer.EmailAddress", "exit.PlateNumber", "apiKeyValue", "plates"):
+            with self.subTest(name=name):
+                self.assertEqual(self.rules(dotnet=f'logger.LogInformation("Exit {{A}}", {name});\n'), ["OPS-O3"])
+        self.assertEqual(self.rules(dotnet='activity?.SetTag("phoneNumber", p);\n'), ["OPS-O3"])
+        for name in ("phoneId", "emailHash", "emailSender.Name", "phoneVerified", "plateCount"):
+            with self.subTest(name=name):
+                self.assertEqual(self.rules(dotnet=f'logger.LogInformation("Exit {{A}}", {name});\n'), [])
+
+    def test_a_count_of_tokens_is_no_token(self) -> None:
+        self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace("api_key]", "api_key, token]"))
+        self.assertEqual(self.rules(dotnet='logger.LogInformation("Used {TotalTokens} of {MaxTokens}", a, b);\n'), [])
+        self.assertEqual(self.rules(dotnet='logger.LogInformation("Used {A}", accessToken);\n'), ["OPS-O3"])
+
+    def test_scopes(self) -> None:
+        for line in ('logger.BeginScope("Exit {Plate}", p);', 'logger.BeginScope(("plate", p));'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), ["OPS-O3"])
+        self.assertEqual(self.rules(dotnet='logger.BeginScope("the plate of {Id}", id);\n'), [])
+
+    def test_a_redacted_value_under_a_sensitive_key(self) -> None:
+        self.write(".ops-skills/observability.md",
+                   textwrap.dedent(TAILORING).replace("canaries:", "redactors: [Hash, mask]\ncanaries:"))
+        for line in ('activity?.SetTag("plate", Hash(p));', 'LogContext.PushProperty("plate", Hash(p));',
+                     'logger.BeginScope(new Dictionary<string, object> { ["Plate"] = Hash(p), ["Id"] = id });',
+                     'exits.Add(1, new KeyValuePair<string, object?>("plate", Hash(p)));', 'exits.Add(1, new("plate", Hash(p)));',
+                     'logger.LogInformation("Exit {Id}, " + "car {Plate}", exit.Id, Hash(exit.Plate));',
+                     'logger.LogInformation("{A} {Plate}", f<int, int>(x), Hash(p));', 'logger.LogInformation("{Plate}", exit.Plate().mask());'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), [])
+        for line in ('MDC.put("plate", mask(p));', 'log.atInfo().addKeyValue("plate", mask(p)).log("x");',
+                     'meters.counter("x", "plate", mask(p));'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(java=line + "\n"), [])
+        for line in ('new TagList { { "plate", p }, { "id", Hash(x) } };', 'activity?.SetTag("plate", p); activity?.SetTag("id", Hash(p));'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), ["OPS-O3"])
+        self.assertEqual(self.rules(java='meters.counter("x", "plate", p, "id", mask(x));\n'), ["OPS-O3"])
+
+    def test_methods_with_the_name_of_a_log_call(self) -> None:
+        self.assertEqual(self.rules(java="f(a).log(plate);\n"), [])
+        self.assertIn("Receipts.java:1: `plate` goes to a call named", self.run_check("source").stdout)
+        self.assertEqual(self.rules(dotnet="return Result.Fail(x).Error(plate);\n"), [])
+        self.assertIn("Exits.cs:1: `plate` goes to a call named", self.run_check("source").stdout)
+
+    def test_comparisons_in_a_chain(self) -> None:
+        for condition in ("delay < max", "delay > max", "list.Count(x => x.Age <= 3)", "1 << 3", "f<A, List<B>>(x)"):
+            with self.subTest(condition=condition):
+                self.assertEqual(self.rules(dotnet=f'_logger.ForContext("late", {condition}).Error("R {{Plate}}", p);\n'), ["OPS-O3"])
+        self.assertEqual(self.rules(java='log.atInfo().addKeyValue("late", delay < max).log("P {}", plate);\n'), ["OPS-O3"])
+        self.assertEqual(self.rules(dotnet='_logger.For<A, List<B>>().Error("R {Plate}", p);\n'), ["OPS-O3"])
+        self.assertEqual(self.rules(dotnet='_logger.LogInformation("x");\nvar r = Result.Check(age > 3).Error("R {Plate}", plate);\n'), [])
+        self.assertEqual(self.rules(dotnet='blogs.First().Error("R {Plate}", plate);\n'), [])
+        self.dotnet(("Work(a, b);\n" * 16 + '_logger.ForContext("a", o.Age > 3).Error("x {Id}", o.Id);\n') * 400)
+        started = time.monotonic()
+        self.findings("source", code=0)
+        self.assertLess(time.monotonic() - started, 6)
+
+    def test_the_last_word_of_a_name_tells_a_logger(self) -> None:
+        for receiver in ("_changeLogService.Find(id)", "logEntries.First()", "Result.Fail(logId)", "_auth.LogIn(user)", "_catalog.Find(id)",
+                         "Blogs.First()"):
+            with self.subTest(receiver=receiver):
+                self.assertEqual(self.rules(dotnet=f'{receiver}.Error("R {{Plate}}", plate);\n'), [])
+        for receiver in ("_serilog", "_nlog", "_auditlog", "auditLog", "AUDITLOG", "_logger1", "Logs", "my_log_2"):
+            with self.subTest(receiver=receiver):
+                self.assertEqual(self.rules(dotnet=f'{receiver}.With("a", 1).Error("R {{Plate}}", plate);\n'), ["OPS-O3"])
+
+    def test_fluent_calls_on_any_logger(self) -> None:
+        for line in ('AUDIT_LOG.atInfo().log("Paid {}", plate);', 'SECURITY_LOGGER.atWarn().setCause(e).log("No {}", plate);',
+                     'AUDIT.atInfo().setMessage(() -> { f(); return "x"; }).log("No {}", plate);'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(java=line + "\n"), ["OPS-O3"])
+        for line in ('AUDIT_LOG.ForContext("a", 1).Error("No {A}", plate);', '_audit.ForContext("a", 1).Error("No {A}", plate);',
+                     'Logs.For<P>().Error("No {A}", plate);', '_log\n  .With(x => { f(); return x; })\n  .Error("No {A}", plate);'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), ["OPS-O3"])
+
     def test_a_verbatim_string_does_not_hide_what_follows(self) -> None:
         self.assertEqual(self.rules(dotnet='var q = @"""Cars"" WHERE id = 1";\nlogger.LogInformation("{A}", plate);\n'
                                            'var p = @"C:\\";\nlogger.LogInformation("{A}", plate);\n'),
@@ -331,6 +418,18 @@ class TrailTest(Project):
         result = self.run_check("trail", "--logs", "logs")
         self.assertIn("OPS-O3", result.stdout)
         self.assertNotIn("AB123CD", result.stdout)
+
+    def test_sensitive_fields_with_other_names(self) -> None:
+        for key in ("exit.plate", "labels.plate", "@plate", "{Plate}", "plateNumber"):
+            with self.subTest(key=key):
+                self.logs([{**self.GATE, key: "x"}], [self.BILLING])
+                self.assertEqual([r for r, _ in self.trail()], ["OPS-O3"])
+        self.logs([{**self.GATE, "Exit of {Plate}": "x"}], [self.BILLING])
+        self.trail(code=0)
+
+    def test_a_record_nested_without_end(self) -> None:
+        self.logs([self.GATE, '{"a":' * 5000 + "1" + "}" * 5000], [self.BILLING])
+        self.assertNotIn("Traceback", self.run_check("trail", "--logs", "logs").stderr)
 
     def test_missing_or_empty_log_is_not_run(self) -> None:
         self.write("logs/gate.log", json.dumps(self.GATE) + "\n")

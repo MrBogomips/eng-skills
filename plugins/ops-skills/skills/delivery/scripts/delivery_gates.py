@@ -38,7 +38,7 @@ from urllib.parse import quote, urlsplit
 TAILORING = ".ops-skills/delivery.md"
 WORKFLOWS = ".github/workflows"
 PASS, FAIL, NOT_RUN = 0, 1, 2
-PLUGIN, VERSION = "ops-skills", "0.2.1"  # the plugin's manifest; a unit test keeps them equal
+PLUGIN, VERSION = "ops-skills", "0.3.0"  # the plugin's manifest; a unit test keeps them equal
 SCRIPT = "skills/delivery/scripts/delivery_gates.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}
@@ -71,6 +71,7 @@ class Job:
     line: int
     continue_on_error: bool
     triggers: tuple  # (workflow, events) of every workflow with a job of this identifier
+    lenient: tuple = ()  # the workflows where that job has continue-on-error
 
     @property
     def where(self) -> str:
@@ -173,7 +174,8 @@ def jobs_of(files: dict[str, str]) -> dict[str, Job]:
         for name, body in data["jobs"].items():
             body = body if isinstance(body, dict) else {}
             job = jobs.get(str(name)) or Job(rel, job_line(text, str(name)), body.get("continue-on-error") is True, ())
-            jobs[str(name)] = replace(job, triggers=job.triggers + ((rel, triggers_of(data)),))
+            lenient = (rel,) if body.get("continue-on-error") is True else ()
+            jobs[str(name)] = replace(job, triggers=job.triggers + ((rel, triggers_of(data)),), lenient=job.lenient + lenient)
     return jobs
 
 
@@ -212,6 +214,14 @@ def protection_of(entry: dict) -> Protection | None:
         return None
     owners = body.get("code_owners", False)
     return Protection(approvals, owners) if isinstance(owners, bool) else None
+
+
+def protection_meant(entry: dict) -> Protection | None:
+    """The protection as `guard` compares it: a wrong `code_owners` must not hide the approvals beside it."""
+    body = entry.get("protection")
+    if isinstance(body, dict):
+        entry = {**entry, "protection": {**body, "code_owners": bool(body.get("code_owners"))}}
+    return protection_of(entry)
 
 
 def end_of(entry: dict) -> datetime.date | None:
@@ -310,7 +320,7 @@ def stale_names(data: dict, jobs: dict[str, Job]) -> tuple[list[str], list[str]]
     for workflow, found in sorted(events.items()):
         for event in (*PULL_REQUEST_EVENTS, "merge_group", "push"):
             for pattern in as_list(found.get(event, {}).get("branches")):
-                if pattern.startswith("!") or is_pattern(pattern) or any(matches(name, pattern) for name in names):
+                if pattern.startswith("!") or is_pattern(pattern) or "+" in pattern or any(matches(name, pattern) for name in names):
                     continue
                 text = f"{workflow}: {event} names the branch {pattern}, which `branches` does not declare"
                 if event == "push":
@@ -390,7 +400,9 @@ def read_tailoring(path: str) -> str:
 
 
 def git(*args: str) -> str:
-    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    # quotepath: without it a name outside ASCII comes back quoted, and its workflow would be left out
+    result = subprocess.run(["git", "-c", "core.quotepath=off", *args], capture_output=True, encoding="utf-8",
+                            errors="replace")
     if result.returncode != 0:
         raise NotRun(f"git {' '.join(args)}: {result.stderr.strip() or 'failed'}")
     return result.stdout
@@ -402,7 +414,7 @@ def default_base() -> str:
 
 
 def at_base(base: str, rel: str) -> str | None:
-    result = subprocess.run(["git", "show", f"{base}:{rel}"], capture_output=True, text=True)
+    result = subprocess.run(["git", "show", f"{base}:{rel}"], capture_output=True, encoding="utf-8", errors="replace")
     return result.stdout if result.returncode == 0 else None
 
 
@@ -461,18 +473,20 @@ def loosenings(old: dict[str, Gate], new: dict[str, Gate], old_jobs: dict[str, J
         job_before, job_now = old_jobs.get(gate.stage), new_jobs.get(gate.stage)
         if job_before is not None and job_now is None:
             out.append(f"gate {gate.id}: job {gate.stage} removed from the workflows")
-        elif job_before is not None and job_now.continue_on_error and not job_before.continue_on_error:
-            out.append(f"gate {gate.id}: job {gate.stage} now has continue-on-error ({job_now.where})")
+        elif job_before is not None and (job_now.continue_on_error and not job_before.continue_on_error
+                                         or len(job_now.lenient) > len(job_before.lenient)):
+            added = [w for w in job_now.lenient if w not in job_before.lenient] or job_now.lenient
+            out.append(f"gate {gate.id}: job {gate.stage} now has continue-on-error ({', '.join(added)})")
     return out
 
 
 def protection_loosenings(old: dict, new: dict) -> list[str]:
     now, out = {str(b["name"]): b for b in declared_branches(new)}, []
     for entry in declared_branches(old):
-        name, before = str(entry["name"]), protection_of(entry)
+        name, before = str(entry["name"]), protection_meant(entry)
         if before is None:
             continue
-        after = protection_of(now[name]) if name in now else None
+        after = protection_meant(now[name]) if name in now else None
         if after is None:
             out.append(f"protection of branch {name} removed")
             continue
@@ -616,7 +630,7 @@ def compare_branch(repo: str, entry: dict, checks: list[str]) -> tuple[list[str]
         raise NotRun("its `protection` is not valid: `approvals` must be a number, 0 or more, `code_owners` true or "
                      "false, and the branch name quoted when it looks like a number")
     if is_pattern(name):  # the rules of a branch that does not exist are the ones it would get
-        example = re.sub(r"\[[^\]]*\]|[*?]+", "x", name)
+        example = re.sub(r"[*?]+", "x", re.sub(r"\[([^\]])[^\]]*\]\+?", r"\1", name))
         missing = gaps(name, declared, checks, read_rules(repo, example))
         if missing:  # classic protection of a pattern may give what the rulesets do not
             raise NotRun(f"the rulesets alone, asked for {example}, do not give it: " + "; ".join(missing))

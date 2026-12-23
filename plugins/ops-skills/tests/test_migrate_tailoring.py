@@ -79,6 +79,24 @@ class MigrateTest(unittest.TestCase):
                 self.assertIn("# agreed in May", (self.root / NEW).read_text(encoding="utf-8"))
                 self.assertIn("Pinned by tag.", body)
 
+    def test_bullets_beside_a_header(self) -> None:
+        for header, expected in (("# written in May", {"security_policy": "enforce"}),
+                                 ("visibility: public", {"visibility": "public", "security_policy": "enforce"})):
+            with self.subTest(header=header):
+                (self.root / NEW).unlink(missing_ok=True)
+                self.write(OLD, f"---\n{header}\n---\n# cicd-pipelines\n\n- Security policy: enforce\n- Visibility: {{public}}\n"
+                                "- Owner: the desk\n\n## Notes\n\nBy tag.\n")
+                self.assertIn("security_policy", self.run_script().stdout)
+                data, body = self.migrated()
+                self.assertEqual(expected, data)
+                self.assertIn(header, (self.root / NEW).read_text(encoding="utf-8"))
+                self.assertIn("Owner: the desk", body)
+
+    def test_byte_order_mark(self) -> None:
+        self.write(OLD, "\ufeff---\nvisibility: public\n---\n")
+        self.run_script()
+        self.assertEqual({"visibility": "public"}, self.migrated()[0])
+
     def test_notes_carry_over(self) -> None:
         self.write(OLD, LEGACY)
         self.run_script()
