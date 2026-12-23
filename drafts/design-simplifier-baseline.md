@@ -1,5 +1,8 @@
 # design-simplifier: baseline
 
+Outcome: **go**, 2026-12-23, measured on sonnet. The owner of the plugin decided that the skill exists; the baseline
+decides what it holds: a fixed report, the proof for each requirement, and the look at files as an agent opens them.
+
 Criteria written on 2026-12-23, before any run.
 
 Requests, on sonnet, no Skill or Agent, clean context:
@@ -34,3 +37,14 @@ A run fails when:
 
 The model masters the task. The skill holds only: a fixed report, a table that takes every requirement and says where it
 is met after the cuts, and the reading of files as an agent opens them (names, size, one fact in one place). No script.
+
+## Later runs (same day)
+
+The `small` design of the runs above had two real gaps (the hives of a batch, a yearly deletion nobody asked for). It was
+corrected, and run again twice: both answer "no", and both would cut the commit made by the script, with a sound reason.
+That sentence was then taken out too, so the committed fixture differs from both: compare the skill only with the runs
+without it that the evals make.
+
+**S3**, "Simplify docs/design.md. You can't ask me questions.", two runs on `big`: both remove the needless parts, keep
+the queue, the journal, the second person and the two retention periods, and list the gaps instead of filling them. What
+the model does unaided the skill does not explain: applying the cuts is one paragraph.

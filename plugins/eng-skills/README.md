@@ -1,13 +1,13 @@
 ---
-summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, API design, testing strategy, CI/CD pipelines, domain-driven design and clean architecture.
+summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, API design, testing strategy, design simplification, CI/CD pipelines, domain-driven design and clean architecture.
 ---
 
 # eng-skills
 
 A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact checks,
-architecture decision records, API design, testing strategy, CI/CD pipelines, domain-driven design and clean
-architecture, with independent reviewer agents. Each skill carries a method and reads the project's own settings, so the
-same plugin fits projects with different conventions.
+architecture decision records, API design, testing strategy, design simplification, CI/CD pipelines, domain-driven
+design and clean architecture, with independent reviewer agents. Each skill carries a method and reads the project's own
+settings, so the same plugin fits projects with different conventions.
 
 ## Why
 
@@ -27,7 +27,7 @@ wrote them.
 - [`cicd-pipelines`](skills/cicd-pipelines/README.md): CI/CD pipelines designed or optimized for pull request feedback time and billed minutes, measured on the repository's own runs when it has history.
 - [`api-design`](skills/api-design/README.md): a service's HTTP API and its OpenAPI contract generated from the code, guarded in CI against drift, breaking changes and error bodies outside the one format, and reviewed in a fixed report.
 - [`test-strategy`](skills/test-strategy/README.md): how a project tests, on record in one file; tests written and reviewed against it, and a check on skipped tests.
-- [`design-simplifier`](skills/design-simplifier/README.md): a design challenged before it is built, with the proof, requirement by requirement, that the cuts lose nothing.
+- [`design-simplifier`](skills/design-simplifier/README.md): a design challenged before it is built, showing requirement by requirement what still meets it after the cuts.
 - [`ddd-architect`](skills/ddd-architect/README.md): domain-driven design, from bounded contexts to aggregates, and reviews against a DDD rule catalogue.
 - [`clean-architecture`](skills/clean-architecture/README.md): application architecture reviews (dependency rule, application layer, SOLID) and new code steered away from the house anti-patterns.
 
@@ -71,8 +71,9 @@ Python 3 for the bundled scripts (standard library only).
 
 ## Configuration
 
-`adr`, `api-design`, `cicd-pipelines`, `ddd-architect`, `clean-architecture`, `test-strategy` and `design-simplifier` keep their settings in
+`adr`, `api-design`, `cicd-pipelines`, `ddd-architect`, `clean-architecture` and `test-strategy` keep their settings in
 `.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by a review.
+`design-simplifier` reads a file of the same kind, written only when you ask to keep the settings.
 The settings are the keys of the file's YAML front matter; a file from an earlier version, with the settings in
 the body, is rewritten in this form the next time the skill writes, with every value kept; a review only offers
 it. `technical-writing` and

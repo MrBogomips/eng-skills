@@ -5,9 +5,9 @@
 requirements: [docs/requirements.md]
 adr_dir: docs/adr                    # take it away when there is none
 # Who keeps the system running, and how much time they have.
-maintainers: one volunteer, an evening a week
+maintainers: two people, in office hours
 # The size the system must bear, today and at the most.
-size: 300 seed packets, 20 members, never more than 100
+size: 300 seed packets, 100 loans a month, never more than 1000
 # Parts that are not up for discussion, each with its reason.
 given:
   - {what: MySQL, why: the hosting of the association includes it}

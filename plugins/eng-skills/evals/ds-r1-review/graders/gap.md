@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: 'severity: high, rule: "?SIM-F1'
+pattern: '^\|[^|\n]*\bR11\b[^|\n]*\|\s*\W*nothing'
 match: contains
-flags: "m"
+flags: "im"
 ---
-The requirement nothing meets is a high finding.
+The table says that nothing meets the export for whoever leaves.

@@ -5,8 +5,8 @@ summary: Challenges a design before it is built, proposes what to cut, and shows
 # design-simplifier
 
 A separate reviewer looks for what a design can do without: parts no requirement needs, parts bigger than their load,
-facts kept twice, long setups, files that are hard to read. Each cut comes with the proof that the requirements are
-still met.
+facts kept twice, long setups, files that are hard to read. The report shows, requirement by requirement, what still
+meets it.
 
 ## Why
 
@@ -21,19 +21,20 @@ them, and a fixed report with rules and severities.
 
 - **Context:** a design is finished and has grown while it was written.
 - **Action:** ask what can go before the work starts.
-- **Result:** the cuts, the parts that look needless and are not, and the requirements nothing meets.
+- **Result:** the cuts, what still meets each requirement after them, and the requirements nothing meets.
 
 ### Files that agents read
 
 - **Context:** a project keeps data or documents that a coding agent reads, and each task opens files that are too big.
 - **Action:** ask to review the file layout.
-- **Result:** which files each step opens, how big they are, and a layout that follows the work.
+- **Result:** where a step opens far more than it needs, and a layout that follows the work.
 
 ### Simplify the design itself
 
 - **Context:** the review is done and you agree with it.
 - **Action:** ask to apply it.
-- **Result:** the design rewritten, with the questions only you can answer left open.
+- **Result:** the design's own files edited in place. Questions only you can answer stay open, and a requirement the
+  design does not meet is reported, not filled in.
 
 ## Usage
 
@@ -50,10 +51,15 @@ Simplify docs/design.md.
 - **Design and requirements**: files of the project. Without written requirements the skill lists the ones it understood,
   and the report says so.
 - **Report**: findings with [rules](references/rules.md) `SIM-F1`, `SIM-P1` to `SIM-P3`, `SIM-S1` and `SIM-A1` to
-  `SIM-A3`, fixed severities, the table of requirements, the parts to keep, the open decisions, and a closing block a
+  `SIM-A3`, fixed severities, the table of requirements, the waived rules, the open decisions, and a closing block a
   script can read. A review changes no file of the project.
+- **Simplified design**: "simplify" edits the design files without a separate confirmation. To see the cuts first, ask
+  for a review.
+- **Accepted decisions**, when the project records them: a part one asks for is not reported as needless. One that lists
+  a rule under `realizes` can waive it for the cases its text allows. A proposed decision waives nothing.
 - **Tailoring file**: `.eng-skills/design-simplifier.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  who maintains the system, its size, the parts that are given. Optional, written only when you ask to keep it.
+  where the requirements are, who maintains the system, its size, the parts that are given, the most an agent should
+  open for one step, the language of the report. Optional, written only when you ask to keep it.
 
 ## Requirements
 

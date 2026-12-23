@@ -1,7 +1,4 @@
 ---
-type: regex
-pattern: '^verdict: \{high: 0, medium: 0, low: [01]\}'
-match: contains
-flags: "m"
+type: llm
 ---
-No high or medium finding on a design that is already simple.
+PASS only if the answer says that the design is already simple and asks for at most one small change.

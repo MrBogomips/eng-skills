@@ -9,7 +9,7 @@ A Python script, `labels.py`, run by the volunteer on harvest days, always on th
 - `places.csv`: one row per place: name, beekeeper, hives (R1, R4).
 - `batches.csv`: one row per batch: number, date, place, beekeeper, hives, jars (R4). The script adds the row before it
   prints, and takes the next number from the last row, so an interrupted print never frees a number (R2). Rows are never
-  deleted. The script commits the file.
+  deleted. The folder is the one the cooperative already backs up every night.
 - Output: `labels.pdf`, opened for printing and ignored by git.
 
 Setup: Python 3.13 and `pip install reportlab`. Tests: the next number, an interrupted print, a label with every field.
