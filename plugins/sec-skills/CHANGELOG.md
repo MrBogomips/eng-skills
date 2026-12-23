@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0
 
 - New skill `access-control`: a permission declared on every operation, a generated inventory of operations,
   permissions and roles, a refusal test per permission, one layer for data rules. Eight rules (SEC-A1 to SEC-A8), four
