@@ -61,6 +61,11 @@ skills:
     capabilities: [C1, C2, C5]
     rule_prefixes: [SIM-F, SIM-P, SIM-S, SIM-A]
     nodes: []
+  domain-kb-write:
+    capabilities: [C1, C10]
+    rule_prefixes: []
+    nodes:
+      - domain.language
   cicd-pipelines:
     capabilities: [C1, C9]
     rule_prefixes: []
