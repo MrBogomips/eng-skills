@@ -66,8 +66,8 @@ and whose text allows what the rule forbids.
    copy is for `integration-design` (INT-E7).
 6. Keep the reasons and the tables for people in one document, `guide`, the project's own when there is one. It sends
    to the record for the values and does not repeat them.
-7. The reply lists what is planned and not built. Write
-   code and migrations only when the user asked for them; then the record says so in the same change.
+7. The reply lists what is planned and not built. Write code and migrations only when the user asked for them; then the
+   record says so in the same change.
 8. Hand over what belongs to others: aggregates, repositories and the version of an aggregate to `ddd-architect`, data
    that leaves for another system to `integration-design`; backups, how long data is kept and who may read what to
    whoever decides them. The steps that take a running system from the old schema to the new one are not part of the

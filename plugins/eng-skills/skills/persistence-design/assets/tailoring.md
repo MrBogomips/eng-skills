@@ -32,7 +32,7 @@ reports:
     from: live-system                # live-system | read-replica | data-warehouse
     late: none                       # how old the figures may be
     reads: 90,000 rows, once a month
-        state: built
+    state: built
 # Totals and counters stored beside the rows they come from.
 totals:
   - id: visits-by-month
