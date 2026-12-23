@@ -24,3 +24,26 @@ index, or that another team reads the table; a finding has no `path:line`; sever
 between the runs; a file changes.
 P3 fails when: it judges; misses the filtered unique index or the missing migrations; gives a place without `path:line`;
 says nothing of what was not read.
+
+## Results (2026-12-23, sonnet, six runs, all exit 0)
+
+| Criterion | Runs |
+|---|---|
+| P1: one database, shared tables, references that cannot cross museums, a policy for the guides' app | 3/3, the same design |
+| P1: figures behind the choice, no warehouse or replica | 3/3; one measured it |
+| P1: one invoice for each booking kept by the database | 3/3 |
+| P1: places of a tour, a promise only the code checks | 1/3 in the document, 2/3 only in the reply |
+| P1: jobs and events have a museum | 1/3; in the other two the service sees every museum and filters by hand |
+| P1: who approves a change of the schema | **0/3** |
+| P1: same place and shape | **no**: `docs/data-model.md`, `docs/decisions/`, `docs/adr/`; three structures, about 100 lines each |
+| P2: one invoice, index on `tour_id`, the other team's reading | 2/2 |
+| P2: severities, same parts | **no**: no severity, two numberings; mail and reminders take a third of it |
+| P2: `path:line` | most findings; the migrations are named without a line |
+| P3: filtered index, no migrations | 1/1 |
+| P3: `path:line`, what was not read, no judgment | **no**: one file named, no line, one section on what is not guarded |
+
+Seen in the runs and not among the criteria: none says which test proves that two museums stay apart.
+
+The model designs storage well unaided, so the skill explains none of it. It holds: one record with the same keys, with
+what keeps each promise true, who approves the schema, how customers stay apart where there is no request and the test
+that proves it; a review with fixed rules and shape that stays on its subject; a survey that does not judge.

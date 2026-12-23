@@ -56,6 +56,14 @@ skills:
       - architecture.consistency
       - integration.messaging
       - integration.scheduling
+  persistence-design:
+    capabilities: [C1, C2, C4, C5, C9]
+    rule_prefixes: [PER-D, PER-O, PER-T, PER-R, PER-K]
+    nodes:
+      - persistence.database
+      - persistence.orm
+      - architecture.tenancy
+      - operations.reporting
   test-strategy:
     capabilities: [C1, C2, C4, C5, C7, C9]
     rule_prefixes: [TST-S, TST-D]

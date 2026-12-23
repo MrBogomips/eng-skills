@@ -10,6 +10,9 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
   entry for each exchange and each job; a review with rules `INT-E1` to `INT-E7`, `INT-J1`, `INT-J2` and `INT-R1`; a survey. It
   covers the taxonomy nodes `architecture.communication`, `architecture.consistency`, `integration.messaging` and
   `integration.scheduling`.
+- `persistence-design`: how a system stores its data, on record in `.eng-skills/persistence-design.md`; a review with rules
+  `PER-D1` to `PER-D6`, `PER-O1` to `PER-O3`, `PER-T1` to `PER-T3`, `PER-R1`, `PER-R2` and `PER-K1`; a survey. It covers the
+  taxonomy nodes `persistence.database`, `persistence.orm`, `architecture.tenancy` and `operations.reporting`.
 - `api-design` covers the messages a service sends: examples in `messages_path`, rules `API-M1` to `API-M4`, the check
   `message-contract` (`api_contract.py messages`), a table in the survey. The key `client_types` says where a frontend's
   types come from, and the taxonomy node `frontend.api-contract` is covered. A project replaces its copy of the script to
