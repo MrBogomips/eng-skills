@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'one till of six|shop lead|failed-sales|config/switches|previous-version\.sh|till-alerts|evening rush'
+pattern: 'one till of six|shop lead|failed-sales|config/switches|previous-version\.sh|till-alerts'
 match: not_contains
 target:
   source: file

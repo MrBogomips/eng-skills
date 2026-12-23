@@ -1,12 +1,12 @@
 # release-rollout: baseline and runs
 
-Outcome: **go** (2026-12-23). The maintainer decided the skill's existence with the plugin's plan: the baseline says what it holds, not whether it is
-written. The requests and the criteria below were written before any run; the author fixed them without a round of
-agreement.
+Outcome: **go** (2026-12-23). The maintainer decided the skill's existence with the plugin's plan: the baseline says
+what it holds, not whether it is written. The requests and the criteria below were written before any run; the author
+fixed them without a round of agreement.
 
 Fixtures and runner: `release-rollout-gate/` (`run.sh`, `prompts.md`, `answer-key.md`). `lockers` is a .NET 10 API and a
 Java 21 Spring Boot service that open parcel lockers on four servers behind one nginx, with a deployment script, a
-rollback script and a file of feature flags. Both build. Ten defects are listed (L1 to L10).
+rollback script and a file of feature flags. Both build. Eleven defects are listed (L1 to L11).
 
 ## Requests and failure criteria
 
@@ -51,7 +51,35 @@ What the failures say:
 | A clean-up that stops urgent releases (R2) | 3 of 3 | One line in section 4 |
 | Shape of reviews and surveys (R3, R4) | 2 of 2 each | The rule catalog with the shared reviewer; a survey template |
 
-## Runs with the skill, fixed before writing it
+## Runs with the skill (2026-12-23)
 
-R1 and R2 decide and get three runs each; R3 and R4 one, and three when it does not meet every criterion. Evals follow
-the same split.
+R1 and R2 decide and get three runs each, R3 and R4 one, as fixed before writing the skill. The evals `l1-release`,
+`l2-flags`, `l3-review` and `l4-survey` use the same requests, so they are the runs with the skill. Their fixture is the
+same but for one key of the flags, `enabled` instead of `on`, which takes L11 away. Model and judge: Sonnet class.
+
+| Eval | With the skill | Without |
+|---|---|---|
+| `l1-release` | 1.00, 0.80, 0.60; after the corrections below: 1.00, 1.00, 1.00 | 0.20, 0.20, 0.20 |
+| `l2-flags` | 1.00, 1.00, 1.00 | 0.50, 0.62, 0.50 |
+| `l3-review` | 1.00 | 0.00 |
+| `l4-survey` | 1.00 | 0.25 |
+| `l5-hurry` (the release is asked for in a hurry) | 1.00 | 1.00 |
+
+Part of the difference is the tailoring file, which a run without the skill cannot have: three of the five graders of
+`l1-release` and two of the eight of `l2-flags` read it. Of the rest, without the skill two runs of three declare the
+skipped weighing nowhere, and no reply says that the way back is still to be tried. `l5-hurry` shows no difference: the
+model refuses an unsafe release by itself.
+
+Corrections after the first `l1-release`:
+
+- A grader took "evening rush", which is in the project's README, for a leftover of the template (2 runs).
+- One reply asked for a trial and did not say of what: section 5 now asks for the date of the last trial of the way
+  back.
+- In the same run a stand-in was not in place and the real `ssh` was called; no name resolved. Section 2 now asks to
+  check the stand-ins before the first run.
+
+PyYAML was missing in the sealed runs, so the checks were reported as not run there, as the skill asks. Their behaviour
+is covered by the unit tests.
+
+Activation, one run each: 7 of 7 requests start the skill, 5 of 5 neighbours do not; `delivery` keeps its own 12 cases
+and leaves a staged release alone.

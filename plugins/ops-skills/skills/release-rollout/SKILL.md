@@ -67,11 +67,12 @@ its dates and its commands, goes in a plan of its own, in the place the project 
    step can show it. When the project has a service objective for that measure, start from it. A step too small to show
    a failure proves nothing: say how many events it needs. Follow OPS-L4 on what is counted.
 4. Change the scripts to follow the steps and OPS-L8. Changes to stored data follow OPS-R11 of `resilience`.
-5. Try the scripts as far as you can here, with stand-ins for the servers, and say with what. `tried_on` holds only a
-   trial of the real steps on real servers or a true copy of them. Until then it is null and the `release` check fails
-   on OPS-L2: that failure is the right outcome. Report it, with who should make the trial and when.
-   Where a version cannot be taken back, such as an app already on people's phones, the way back is the way a corrected
-   version gets out: what does it, and when it was last tried.
+5. Try the scripts as far as you can here, with stand-ins for the servers, and say with what. Before the first run make
+   sure that every command that reaches a server, such as `ssh`, `scp` or `psql`, resolves to its stand-in. `tried_on`
+   holds only a trial of the real steps on real servers or a true copy of them. Until then it is null and the `release`
+   check fails on OPS-L2: that failure is the right outcome. Report it, with who should make the trial and when. Where a
+   version cannot be taken back, such as an app already on people's phones, the way back is the way a corrected version
+   gets out: what does it, and when it was last tried.
 6. When the request is about one version, write its plan: each step with its time, command, share of users and what must
    be true to go on; when to stop and what to run; what is done later, and by whom.
 
@@ -109,10 +110,10 @@ only what the check still prints about things your change does not cover; never 
 ## 5. Close a change
 
 Run the checks of your mode and the project's tests; fix what your change broke and run them again. Then reply with:
-first, what must not be run as it stands, such as a rollback that deletes the running version; what changed; the
-outcome of each check (`passed`, `failed`, `not run` and why) with what its `notice:` lines say, as not verified; what
-users get today from a flag nobody declared; what a person has to do by hand, with the role and the date you propose;
-what you proposed and what you assumed.
+first, what must not be run as it stands, such as a rollback that deletes the running version; what changed; the outcome
+of each check (`passed`, `failed`, `not run` and why) with what its `notice:` lines say, as not verified; when the way
+back was last tried, or that nobody has tried it, and who should; what users get today from a flag nobody declared; what
+a person has to do by hand, with the role and the date you propose; what you proposed and what you assumed.
 
 Offer the choices to the project's decision register, through the `adr` skill when it is installed. Without a register
 they stay in the tailoring.
