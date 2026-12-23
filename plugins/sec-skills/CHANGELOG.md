@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.1
+
+**Update from 0.3.0.** Its `supply-chain` reports can show secrets written in a Gradle build file or a command: the
+value of names such as `api-key`, `auth` or `signature`, and a password without quotes. If a report of 0.3.0 was
+published, or is in the log of a CI job others can read, look for them there and change the secrets you find. Let the
+skill copy the scripts of every sec-skills skill again: their version is now 0.5.1.
+
+- `supply-chain`: one definition of a name that goes with a secret, for addresses, build files and commands. Its whole
+  value is hidden, quoted or not, and so is everything in `credentials { }`. The text of some findings changes: an
+  exception given to it with 0.3.0 may need to be written again, in the form the report shows.
+- `supply-chain`: a POM with another name than `pom.xml` is read when a module, a parent, `.mvn/maven.config` or a
+  command names it. A sample POM no longer makes a project a Maven one, and an XML file that is a link to outside the
+  project no longer stops the checks. A missing module is a finding in a POM the project builds; elsewhere it is
+  listed under "Coverage".
+- `supply-chain`: commands are split as a shell splits them, so quotes, `-s<file>`, `-I<file>` and a `;` after a file no
+  longer change the outcome. A POM that a Dockerfile or a variable names, and the project does not hold there, is listed
+  under "Coverage".
+- `supply-chain`: a Gradle build file outside the project, or missing, is a finding whatever its name. Every value a
+  version can have is looked at in any string of a build file.
+- `supply-chain`: files written to be slow to read no longer hold the checks for minutes.
+- `supply-chain`: a change to a script selects `pinned-versions` and `toolchain` too.
+- All reports: every invisible character that changes the direction of the text is left out.
+
 ## 0.3.0
 
 - New skill `access-control`: a permission declared on every operation, a generated inventory of operations,

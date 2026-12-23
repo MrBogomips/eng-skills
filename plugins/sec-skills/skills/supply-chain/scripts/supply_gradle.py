@@ -11,8 +11,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from sec_common import Finding, NotRun, Tailoring
-from supply_forms import (ADDING, APPLY, APPLY_MORE, ASSIGNED_CALL, OUTSIDE, READ_CALLS, REPOSITORY, is_block_of, names_before,
-                          other_build_files)
+from supply_forms import (ADDING, ASSIGNED_CALL, OUTSIDE, READ_CALLS, applied_scripts, is_block_of, other_build_files,
+                          repositories_one_by_one)
 from supply_maven import pom_license, wrapper_findings
 from supply_model import (PINNED_FORMS, Dependency, Project, Source, folder_of, folders_up, joined, norm, not_fixed, unique,
                           without_secrets)
@@ -36,7 +36,6 @@ UPLOADS = {"publishing", "uploadArchives", "publications"}
 FIX = "write one exact version, e.g. 1.2.3"
 FIX_UNREAD = ("write the package and one version where the check can read them: a string, a property, the version catalog, "
               "or have a person accept it in a decision")
-COMMAND = re.compile(r"\bgradlew?\b[^;&|]*\s(?:-I|--init-script)[\s=]+[\"']?(?P<file>[^\s\"']+)")
 COMMAND_FINDING = ("a command runs Gradle with a script the project does not hold, which can add repositories",
                    "commit the script, or declare the repository in the settings file and the tailoring")
 
@@ -482,10 +481,13 @@ class Gradle:
         """Packages with an open version that a string names where no declaration was read: code can add them in any way."""
         script, out, read = self.script(name), [], {(d.name, d.version) for d in found if d.where.startswith(f"{name}:")}
         for offset, text in strings(script.code):
-            match = COORDINATES.fullmatch(self.expand(text, name)[0]) if text.count(":") > 1 and " " not in text else None
-            if match and version_form(match.group(3)) in ("floating", "range") and (f"{match.group(1)}:{match.group(2)}", match.group(3)) not in read:
-                st = Statement(_innermost(script, offset), offset, text)
-                out.append(self._note(self._package("package", f"{match.group(1)}:{match.group(2)}", match.group(3), st), self._file_of(st.block)))
+            for value in self.expand(text, name) if text.count(":") > 1 else []:
+                head, _, version = value.partition(":")[2].partition(":")
+                value = f"{value.split(':')[0]}:{head}:{''.join(version.split()) if version[:1] in ('[', '(') else version}"
+                match = COORDINATES.fullmatch(value)
+                if match and version_form(match.group(3)) in ("floating", "range") and (f"{match.group(1)}:{match.group(2)}", match.group(3)) not in read:
+                    st = Statement(_innermost(script, offset), offset, text)
+                    out.append(self._note(self._package("package", f"{match.group(1)}:{match.group(2)}", match.group(3), st), self._file_of(st.block)))
         return out
 
     def unused(self) -> list[str]:
@@ -497,7 +499,7 @@ class Gradle:
     def unread(self) -> list[Finding]:
         """Declarations of packages, plugins and repositories this reader could not make out."""
         self.dependencies(), self.repositories(), self.applied()
-        return unique(self._unread + [f for name in self.builds for f in other_build_files(self.script(name))])
+        return unique(self._unread + [f for name in self.builds for f in other_build_files(self.script(name), self.builds)])
 
     # ------------------------------------------------------------------------ SEC-S1
 
@@ -564,14 +566,13 @@ class Gradle:
     def _one_by_one(self, script: Script) -> list[Repository]:
         """`repositories.maven { }`, outside a block of repositories."""
         out = []
-        for match in REPOSITORY.finditer(script.mask):
+        for match, before in repositories_one_by_one(script.mask):
             block, end = _innermost(script, match.start()), match.end()
             for opening in "({":
                 found = re.compile(rf"[ \t]*\{opening}").match(script.mask, end)
                 end = closing(script.code, found.end() - 1) if found else end
-            before = names_before(match.group(1))
             if not UPLOADS & {*_words(block), *before}:
-                st = Statement(block, match.start(2), script.code[match.start(2):end])
+                st = Statement(block, match.start(1), script.code[match.start(1):end])
                 out += self._repository(st, self._scope(block, before), False)
         return out
 
@@ -599,7 +600,7 @@ class Gradle:
             return [r for branch in st.inners() for r in self._in_repositories(branch, scope, exclusive)]
         urls = self._urls(st)
         if not urls:
-            shown = short(st.text, True)
+            shown = short(st.text)
             self._unread.append(Finding("SEC-S2", f"{file}:{st.line}", f"repository not read: {shown}",
                                         "write its address where the check can read it, or have a person accept it in a decision", shown))
             return []
@@ -637,20 +638,20 @@ class Gradle:
             self._applied = []
             for name in self.builds:
                 script = self.script(name)
-                for match in [*APPLY.finditer(script.mask), *APPLY_MORE.finditer(script.code)]:
-                    line = script.code[match.end():].split("\n")[0]
-                    block, quote = _innermost(script, match.start()), re.search(r"[\"']", line)
+                for start, at in applied_scripts(script):
+                    line = script.code[at:script.code.find("\n", at) if "\n" in script.code[at:] else None]
+                    block, quote = _innermost(script, start), re.search(r"[\"']", line)
                     text = next(strings(line[quote.start():]), (0, "${?}"))[1] if quote else f"${{{line.strip(' )}')}}}"
                     for path in self.expand(text, name):
                         target = self._target(name, path, self.builds)
                         if target:
                             self._applied.append((target, self._file_of(block), "all" if self._scope(block) == "all" else "project"))
                         elif re.match(r"https?://", path):
-                            self._downloaded.append(Finding("SEC-S2", script.where(match.start()), f"the build runs a script from {without_secrets(path)}",
+                            self._downloaded.append(Finding("SEC-S2", script.where(start), f"the build runs a script from {without_secrets(path)}",
                                                             "commit the script", without_secrets(path)))
                         else:
-                            shown = short(script.code[match.start():match.end()] + line)
-                            self._unread += [Finding(rule, script.where(match.start()), f"script not read: {shown}",
+                            shown = short(script.code[start:at] + line)
+                            self._unread += [Finding(rule, script.where(start), f"script not read: {shown}",
                                                      "commit the script with a name that ends in .gradle or .gradle.kts, and apply it by its path",
                                                      shown) for rule in ("SEC-S1", "SEC-S2")]
                 told = {f.subject for f in self._downloaded}

@@ -17,16 +17,6 @@ KINDS = {"PackageReference": "package", "GlobalPackageReference": "global-packag
          "DotNetCliToolReference": "tool"}
 LOCK_FILE = "packages.lock.json"
 SOURCE_PROPERTIES = ("RestoreSources", "RestoreAdditionalProjectSources")
-PROPERTY = r"[-/](?:p|property)[:\s=][^\s&|]*\bRestore(?:AdditionalProject)?Sources="
-COMMAND = re.compile(
-    r"\bdotnet\s+nuget\s+(?:add|update)\s+source\b"
-    r"|\bnuget(?:\.exe)?\s+sources?\s+(?:add|update)\b"
-    r"|\bdotnet\s+(?!nuget\b)[^;&|]*?\s--(?:add-|nuget-)?source[\s=:]"
-    r"|\bdotnet\s+(?:restore|add|package)\b[^;&|]*\s-s[\s=:]"
-    r"|\bnuget(?:\.exe)?\s+(?:restore|install|update)\b[^;&|]*?\s-(?:source|fallbacksource)\s"
-    r"|\b(?:dotnet|nuget(?:\.exe)?)\s[^;&|]*?\s--?configfile[\s=:]+[\"']?(?P<file>[^\s\"']+)"
-    rf"|\b(?:dotnet|msbuild(?:\.exe)?)\s(?:[^;&|]*?\s)?{PROPERTY}"
-    r"|\b(?:dotnet|msbuild(?:\.exe)?)\s(?:[^;&|]*?\s)?[-/](?:p|property)[:\s=][^\s&|]*\bRestoreConfigFile=[\"']?(?P<config>[^\s\"';]+)", re.IGNORECASE)
 ROLL_FORWARD = ("patch", "feature", "minor", "major", "latestPatch", "latestFeature", "latestMinor", "latestMajor", "disable")
 COMMAND_FINDING = ("a command adds a package source outside nuget.config", "declare the source in nuget.config and the tailoring")
 

@@ -6,8 +6,10 @@ import posixpath
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable
 
 from sec_common import Finding, NotRun, Tailoring
+from supply_commands import IMAGE_NAMES, VARIABLE, Command, maven_options
 from supply_model import (PINNED_FORMS, Dependency, Node, Project, Source, folder_of, folders_up, joined, licenses_in, norm,
                           not_fixed, parse_xml, unique)
 
@@ -17,13 +19,8 @@ MOVING = ("RELEASE", "LATEST")
 FIX = "write one exact version, e.g. 1.2.3"
 FILTER = "-Daether.remoteRepositoryFilter.groupId"
 WRAPPER = "maven-wrapper.properties"
-COMMAND = re.compile(r"\bmvnw?\b[^;&|]*?(?:\s(?:-s|--settings|-gs|--global-settings)[\s=]|-DremoteRepositories=|-Dmaven\.repo\.remote=)")
-POM_COMMAND = re.compile(r"\bmvnw?\b[^;&|]*?\s(?:-f(?!ae\b|f\b|n\b|ail-)|--file\b)[\s=]*[\"']?(?P<file>[^\s\"';&|]+)")
 COMMAND_FINDING = ("a command gives Maven repositories, settings or a POM that the build files do not declare",
                    "declare the repository in the POM and the tailoring, or name the settings file in .mvn/maven.config")
-
-
-POM_SHAPE = re.compile(r"<project\b[^>]*maven\.apache\.org/POM|<project\b.*<modelVersion>", re.DOTALL)        # whatever its name
 
 
 def _filter_file(name: str) -> bool:
@@ -63,10 +60,13 @@ class Managed:
 class Maven:
     name = "maven"
 
-    def __init__(self, project: Project):
+    def __init__(self, project: Project, commands: Iterable[Command] = ()):
         self.files = project
         self.poms = project.matching(lambda n: n == "pom.xml")
-        self.poms += [n for n in project.matching(lambda n: n.endswith(".xml") and n != "pom.xml") if self._looks_like_a_pom(n)]
+        self._roots = [p for p in self.poms if not any(joined(f, "pom.xml") in self.poms for f in folders_up(folder_of(p))[1:])]
+        self._notes: list[str] = []
+        self.not_held: list[Command] = []                   # commands that build a POM the project does not hold
+        self._add_from_commands(commands)
         self.extensions = [n for n in project.matching(lambda n: n == "extensions.xml") if n.endswith(".mvn/extensions.xml")]
         self.wrappers = project.matching(lambda n: n == WRAPPER)
         self.configs = [n for n in project.matching(lambda n: n == "maven.config") if n.endswith(".mvn/maven.config")]
@@ -79,18 +79,30 @@ class Maven:
         self._unread: list[Finding] = []
         self._add_named_poms()
 
-    def _looks_like_a_pom(self, name: str) -> bool:
-        """A file nobody named as a POM: one that cannot be read is no POM of the build."""
+    def _add_from_commands(self, commands: Iterable[Command]) -> None:
+        """The POMs a command names with `-f`, from a folder nobody knows here: every one the path can be."""
+        for command in commands:
+            for given in maven_options(command)[1] if command.tool == "maven" else ():
+                path = re.sub(r"^(?:\.\.?/)+", "", posixpath.normpath(given.replace("\\", "/")) + "/").rstrip("/")
+                ends = (path, f"{path}/pom.xml") if path else ("pom.xml",)
+                found = [n for n in self.files.names if any(n == e or n.endswith(f"/{e}") for e in ends) and self._is_pom(n)]
+                self._start_from(found)
+                if found:
+                    continue
+                if VARIABLE.search(given) or posixpath.basename(command.file).lower().startswith(IMAGE_NAMES):
+                    self._notes.append(f"{command.file}:{command.line}: not followed, so the POM it builds may be one not read: {command.shown()}")
+                else:
+                    self.not_held.append(command)
+
+    def _start_from(self, poms: list[str]) -> None:
+        self.poms += [p for p in poms if p not in self.poms]
+        self._roots += [p for p in poms if p not in self._roots]
+
+    def _is_pom(self, name: str) -> bool:
         try:
-            return bool(POM_SHAPE.search(self.files.text(name))) and self.files.xml(name).tag == "project"
+            return self.files.has(name) and self.files.xml(name).tag == "project"
         except NotRun:
             return False
-
-    def builds(self, given: str) -> bool:
-        """Whether the POM a command names, from a folder nobody knows here, is one that was read. A variable can hold any."""
-        path = re.sub(r"^(?:\.\.?/)+", "", posixpath.normpath(given) + "/").rstrip("/")
-        ends = (path, f"{path}/pom.xml") if path else ("pom.xml",)
-        return "$" in given or "%" in given or any(p == e or p.endswith(f"/{e}") for p in self.poms for e in ends)
 
     def _add_named_poms(self) -> None:
         """POM files with a name of their own, which a module or a parent path names."""
@@ -102,7 +114,7 @@ class Maven:
                     continue
                 named = given.group(1) or after
                 paths = [p for p in (joined(folder_of(folder_of(config)), n) for n in (named, f"{named}/pom.xml")) if self.files.has(p)]
-                self.poms += [p for p in paths if p not in self.poms and self.files.xml(p).tag == "project"]
+                self._start_from([p for p in paths if self.files.xml(p).tag == "project"])
                 if not paths:
                     self._not_found(config, 1, named)
         todo = list(self.poms)
@@ -116,13 +128,18 @@ class Maven:
                     self.poms.append(path)
                     todo.append(path)
                     self._modules = self._together = None
+        links = {p: [m for m in self._module_paths(p) if m in self.poms] for p in self.poms}
+        built = {p for top in self._roots for p in self._reached(top, links)}
         for pom in self.poms:
             for part in self._parts(pom):
                 for node in part.below("modules", "module"):
                     for name in self._module_names(pom, node):
                         path = joined(folder_of(pom), name)
                         if "$" in name or not {path, joined(path, "pom.xml")} & set(self.poms):
-                            self._not_found(pom, node.line, name)
+                            if pom in built:
+                                self._not_found(pom, node.line, name)
+                            else:
+                                self._notes.append(f"{pom}:{node.line}: module {name} not read, in a POM that no other names")
 
     def _not_found(self, file: str, line: int, name: str) -> None:
         shown = f"{name} of {file}"
@@ -357,6 +374,9 @@ class Maven:
             return Dependency("plugin", name, None, "managed", where, list(sources), reason="unsure")
         return Dependency("plugin", name, None, "none", where, list(sources),
                           reason="no version: Maven takes the one of its own release, or the latest one")
+
+    def not_followed(self) -> list[str]:
+        return list(dict.fromkeys(self._notes))
 
     def unsure(self) -> list[str]:
         """Plugins that write no version under a parent the project does not hold."""
