@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks and inventory of a project's OpenAPI contract, driven by its api-design tailoring.
+"""Checks and inventory of a project's API and message contracts, driven by its api-design tailoring.
 
 The tailoring file (`.eng-skills/api-design.md` by default) holds the values in its YAML front
 matter, one `key: value` line each. The project keeps a copy of this script and runs it in CI, with no plugin installed.
@@ -10,6 +10,7 @@ Usage, from the project root:
     python3 api_contract.py [--root DIR] [--config FILE] [--restore] drift   # contract file = what the code exposes
     python3 api_contract.py [--root DIR] [--config FILE] [--base REF] compat   # no breaking change against base_ref
     python3 api_contract.py [--root DIR] [--config FILE] errors      # error responses in the one format
+    python3 api_contract.py [--root DIR] [--config FILE] [--base REF] messages   # published examples unchanged
     python3 api_contract.py [--root DIR] [--config FILE] inventory   # operations, errors, version
     python3 api_contract.py [--root DIR] --contract FILE inventory   # the same, with no tailoring yet
 
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import shutil
 import subprocess
@@ -31,6 +33,7 @@ from pathlib import Path
 DEFAULT_CONFIG = ".eng-skills/api-design.md"
 CONFIG_BLOCK = "api-config"  # the earlier form of the tailoring, which migrate converts
 PASSED, FAILED, NOT_RUN = 0, 1, 2
+MESSAGE_KEYS = ("messages_path", "base_ref")  # all that `messages` needs: a service may have no HTTP contract
 REQUIRED = ("contract_source", "contract_path", "base_ref", "version_policy", "error_media_type")
 CHOICES = {
     "contract_source": ("code", "file"),
@@ -159,11 +162,15 @@ def run_migrate(config: Path, block: str) -> int:
     return 0
 
 
-def parse_config(text: str) -> dict:
+def parse_config(text: str, command: str = "") -> dict:
     cfg = read_tailoring(text, CONFIG_BLOCK)
-    missing = [k for k in REQUIRED if not cfg.get(k)]
+    messages_only = command == "config" and cfg.get("messages_path") and not cfg.get("contract_path")
+    required = MESSAGE_KEYS if command == "messages" or messages_only else REQUIRED
+    missing = [k for k in required if not cfg.get(k)]
     if missing:
         raise ConfigError(f"missing keys: {', '.join(missing)}")
+    if required != REQUIRED:
+        return cfg
     for key, allowed in CHOICES.items():
         if cfg[key] not in allowed:
             raise ConfigError(f"{key}: {cfg[key]!r} is not one of {', '.join(allowed)}")
@@ -322,6 +329,100 @@ def compat(root: Path, cfg: dict) -> int:
     return FAILED if blocking else PASSED
 
 
+# --- messages -------------------------------------------------------------------------------------
+
+def _git(root: Path, *args: str) -> str | None:
+    run = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    return run.stdout if run.returncode == 0 else None
+
+
+def _form(content: bytes) -> str:
+    """The message whatever its layout and key order; 1, 1.0 and true stay different. ValueError when not JSON."""
+    return json.dumps(json.loads(content.decode("utf-8-sig")), sort_keys=True)
+
+
+def _folder(cfg: dict) -> str:
+    return posixpath.normpath(cfg["messages_path"])
+
+
+def _fork(root: Path, cfg: dict) -> str:
+    """The commit the branch started from. NotRun when there is none, or nothing to compare with it."""
+    if shutil.which("git") is None:
+        raise NotRun("git not found on PATH")
+    head = (_git(root, "rev-parse", "HEAD") or "").strip()
+    fork = (_git(root, "merge-base", "HEAD", cfg["base_ref"]) or "").strip()
+    if not fork:
+        raise NotRun(f"no common commit with {cfg['base_ref']!r}: fetch it first (in CI, fetch-depth: 0)")
+    if fork == head and _git(root, "status", "--porcelain", "--", ".") == "":
+        raise NotRun(f"HEAD is already in {cfg['base_ref']}: pass --base with an earlier commit or release tag")
+    return fork
+
+
+def _published(root: Path, cfg: dict, config: str, fork: str) -> dict[str, bytes]:
+    """Examples at the fork commit, by name inside the folder the tailoring gave then."""
+    folder, before = _folder(cfg), _git(root, "show", f"{fork}:./{config}")
+    if before and split_front_matter(before)[0] is not None:
+        folder = posixpath.normpath(read_tailoring(before, CONFIG_BLOCK).get("messages_path") or folder)
+    listed = _git(root, "ls-tree", "-r", "-z", "--name-only", fork, "--", f"{folder}/")
+    if listed is None:
+        raise NotRun(f"git could not list {folder} at {fork[:9]}")
+    found = {}
+    for rel in filter(lambda name: name.endswith(".json"), listed.split("\0")):
+        shown = subprocess.run(["git", "show", f"{fork}:./{rel}"], cwd=root, capture_output=True)
+        if shown.returncode != 0:
+            raise NotRun(f"git could not read {rel} at {fork[:9]}")
+        found[rel[len(folder) + 1:]] = shown.stdout
+    return found
+
+
+def _changed(name: str, before: bytes, now: dict[str, bytes], retired: set[str]) -> str | None:
+    """What happened to a published example that must not have, or None."""
+    if name not in now:
+        if name in retired:
+            print(f"retired: {name}")
+            return None
+        return f"REMOVED {name}: a message in this form may still be in a queue, or sent by an older release"
+    try:
+        same = _form(before) == _form(now[name])
+    except ValueError:  # one of the two is not JSON; the new one, when it is the one, has its own finding
+        print(f"not compared: {name} is not JSON on one side")
+        return None
+    return None if same else f"CHANGED {name}: put the new form in a file of its own, beside this one"
+
+
+def messages(root: Path, cfg: dict, config: str = DEFAULT_CONFIG) -> int:
+    """Every example the branch started from is still there, with the same content, or retired and gone."""
+    check, folder, findings = "message-contract", _folder(cfg), []
+    now = {path.relative_to(root / folder).as_posix(): path.read_bytes()
+           for path in sorted((root / folder).rglob("*.json"))}
+    retired = {name.strip().strip("'\"") for name in cfg.get("messages_retired", "").strip("[]").split(",")} - {""}
+    for name, content in now.items():
+        try:
+            _form(content)
+        except ValueError as exc:
+            print(f"UNREADABLE {folder}/{name}: {exc}")
+            findings.append(("high", "API-M1", f"{folder}/{name}:1"))
+    if not now and not retired:
+        print(f"no example of a message in {folder}")
+        findings.append(("high", "API-M1", f"{folder}:1"))
+    try:
+        published, missed = _published(root, cfg, config, _fork(root, cfg)), []
+    except (NotRun, ConfigError) as exc:
+        if not findings:
+            return not_run(check, str(exc))
+        print(f"published examples not compared: {exc}")
+        published, missed = {}, [check]
+    for name, before in published.items():
+        problem = _changed(name, before, now, retired)
+        if problem:
+            print(problem)
+            findings.append(("high", "API-M2", f"{folder}/{name}:1"))
+    print(f"{'FAILED' if findings else 'PASSED'} {check}: {len(published)} published example(s), "
+          f"{len(findings)} finding(s), against {cfg['base_ref']}")
+    print_block(findings, missed)
+    return FAILED if findings else PASSED
+
+
 # --- drift ----------------------------------------------------------------------------------------
 
 def _work_tree(root: Path) -> None:
@@ -461,9 +562,9 @@ def inventory(root: Path, cfg: dict) -> int:
     return PASSED
 
 
-COMMANDS = {"drift": drift, "compat": compat, "errors": errors, "inventory": inventory}
+COMMANDS = {"drift": drift, "compat": compat, "errors": errors, "messages": messages, "inventory": inventory}
 CHECK_IDS = {"drift": "contract-drift", "compat": "contract-compat", "errors": "error-format",
-             "inventory": "inventory"}
+             "messages": "message-contract", "inventory": "inventory"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -481,7 +582,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "migrate":
         return run_migrate(config, CONFIG_BLOCK)
     try:
-        cfg = parse_config(config.read_text(encoding="utf-8"))
+        cfg = parse_config(config.read_text(encoding="utf-8"), args.command)
     except FileNotFoundError:
         cfg_error = f"tailoring file not found: {args.config}"
     except ConfigError as exc:
@@ -504,6 +605,8 @@ def main(argv: list[str] | None = None) -> int:
         return PASSED
     if args.command == "drift":
         return drift(root, cfg, restore=args.restore)
+    if args.command == "messages":
+        return messages(root, cfg, args.config)
     return COMMANDS[args.command](root, cfg)
 
 

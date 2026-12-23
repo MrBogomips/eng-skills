@@ -15,6 +15,9 @@
 | contract-drift | {passed / failed / not run: reason} | {#n, or —} |
 | contract-compat | {passed / failed / not run: reason} | {#n, or —} |
 | error-format | {passed / failed / not run: reason} | {#n, or —} |
+| message-contract | {passed / failed / not run: reason} | {#n, or —} |
+
+{"not applicable" for the checks of a part the service does not have.}
 
 ## Mentoring
 

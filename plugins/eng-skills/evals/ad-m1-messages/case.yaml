@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ad-m1-messages
+context:
+  scaffold_script: scaffold.sh

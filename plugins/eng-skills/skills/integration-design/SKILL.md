@@ -51,17 +51,18 @@ and whose text allows what the rule forbids.
 
 1. List the facts that must be true at the same moment, in `together`. They are changed by one owner, in one
    transaction; with a domain model, one aggregate. Everything else may lag: say how long.
-2. Give every exchange and every job an entry with all its keys. `lost`, `repeat`, `fails` and `missed` say what happens in
-   this system, naming the table, the key or the query that makes it so; "the broker guarantees it" is no answer.
+2. Give every exchange and every job an entry with all its keys. `lost`, `repeat`, `fails` and `missed` say what happens
+   in this system, naming the table, the key or the query that makes it so; "the broker guarantees it" is no answer.
 3. Prefer what is already running. A broker, a scheduler or a workflow engine that is not there yet needs an exchange
    that the ones in place cannot serve.
 4. Keep the reasons and the flow for people in one document, `guide`, the project's own when there is one. It sends to
    the record for the values and does not repeat them.
 5. An entry whose code does not do yet what it says has `state: planned`, and the reply lists the difference. Write code
    only when the user asked for it; then the entry becomes `built` in the same change.
-6. Hand over what belongs to others: the fields of a message or of an API to `api-design`, the time limits and retries of
-   a call, the alerts and the product that hosts the broker to whoever decides operations. Offer the choices that are
-   hard to take back to the project's decision register, through the `adr` skill when it is installed.
+6. Hand over what belongs to others: the fields of a message and its examples, or of an API, to `api-design`, the time
+   limits and retries of a call, the alerts and the product that hosts the broker to whoever decides operations. Offer
+   the choices that are hard to take back to the project's decision register, through the `adr` skill when it is
+   installed.
 7. Read the record again: valid YAML, no example left, every rule held, or named in the reply when it is not. A
    defect of the code you met is reported and, unless the user asked, not fixed; the reply opens with it.
 

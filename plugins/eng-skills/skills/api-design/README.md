@@ -1,13 +1,13 @@
 ---
-summary: Keeps a REST service's OpenAPI contract as a committed file generated from the code, checked in CI for drift, breaking changes and error format, and reviews or surveys the API in a fixed report.
+summary: Keeps a REST service's OpenAPI contract, and examples of its messages, as committed files checked in CI for drift and breaking changes, and reviews or surveys the API in a fixed report.
 ---
 
 # api-design
 
-Keeps a REST service's contract as one committed OpenAPI file, generated from the code, and guards it in CI:
-the file matches the code, a breaking change needs a new version, and every error body follows one format with
-listed codes. It reviews an API against rules with fixed severities, and surveys an existing one without
-judging it.
+Keeps a REST service's contract as one committed OpenAPI file, generated from the code, and guards it in CI: the file
+matches the code, a breaking change needs a new version, and every error body follows one format with listed codes. The
+messages it sends to a broker have a contract too: examples that both sides are tested against and that never change
+once published. It reviews an API against rules with fixed severities, and surveys an existing one without judging it.
 
 ## Why
 
@@ -25,6 +25,7 @@ Ask in your own words; Claude Code picks the skill:
 ```text
 set up an API contract for this service, and make CI fail when a change breaks clients
 review the API of this service before we release it
+put the messages between these two services under a contract
 what operations does this API expose, and how are errors and versioning handled?
 ```
 
@@ -37,12 +38,15 @@ run in the `api-reviewer` agent, independent of whoever wrote the code.
   version policy, error format, pagination, idempotency. The checks read it too; waivers live in ADRs. The
   values are the keys of its YAML front matter; a file from an earlier version is rewritten into that form, with
   every value kept, by `api_contract.py migrate`, and the project's copy of the script is replaced with the new one.
-- **Checks**, run in the project's CI from its own copy of `api_contract.py`: `contract-drift`,
-  `contract-compat` and `error-format`. Each exits 0 passed, 1 failed or 2 not run. They run on every pull
-  request whose changes can reach the contract, and on every push to the integration branch.
+- **Checks**, run in the project's CI from its own copy of `api_contract.py`: `contract-drift`, `contract-compat`,
+  `error-format` and `message-contract`. Each exits 0 passed, 1 failed or 2 not run. They run on every pull request
+  whose changes can reach the contract, and on every push to the integration branch.
 - **Review report**: findings with severity, rule ID, `path:line` and fix, check outcomes, mentoring, strengths,
   waivers, decisions needed, coverage, and a YAML findings block.
-- **Survey report**: one row per operation the code exposes, every way it builds an error body, no findings.
+- **Message examples**: one JSON file for each form of each message, in `messages_path`. A new form is a new file; the
+  old one is removed, and named in `messages_retired`, when nothing sends or holds it any more.
+- **Survey report**: one row per operation the code exposes and per message it sends, every way it builds an error body,
+  no findings.
 - **Pattern references**: one file per adopted pattern in `pattern_refs`, with the code reference and its commit.
 - **ADRs**: decisions and waivers, offered to the `adr` skill as proposed.
 
@@ -58,7 +62,11 @@ run in the `api-reviewer` agent, independent of whoever wrote the code.
 - Only contracts generated from the code: a hand-written contract the code is checked against is not supported
   yet, and with it the skill applies the rules by reading and runs no check.
 - Sets up, checks and reviews the contract; designing or changing individual endpoints is not covered yet.
-- REST with OpenAPI only, in JSON: no YAML contracts, gRPC, GraphQL or message contracts.
+- REST with OpenAPI only, in JSON: no YAML contracts, gRPC or GraphQL.
+- Messages in JSON only, by example: no schema registry, Avro or Protobuf. The check compares files; that the code
+  produces and reads them is proved by the project's own tests.
+- Which parts exchange messages, and with which guarantees, belongs to
+  [`integration-design`](../integration-design/README.md).
 - Not for gateways and API products, application-layer design (`clean-architecture`) or API reference prose
   (`technical-writing`).
 - Reviews and surveys change nothing in the project; the drift check rebuilds the contract and puts it back.

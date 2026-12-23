@@ -1,6 +1,6 @@
 ---
 name: api-reviewer
-description: "Use to review a service's HTTP API against its OpenAPI contract, read-only in its own context: contract out of step with the code, breaking changes, error format, pagination, idempotency. With mode `survey` it only describes the operations. Returns a report in a fixed shape with rule IDs, fixed severities and path:line: show it as it is. Give it the paths or the diff base, the api-design tailoring file if any, the ADR folder and the outputs of the api-design checks, not the writer's own assessment. Not for designing an API (api-design) or application-layer review (clean-architecture-reviewer)."
+description: "Use to review a service's HTTP API and messages against their contracts, read-only in its own context: contract out of step with the code, breaking changes, error format, pagination, idempotency. With mode `survey` it only describes them. Returns a report in a fixed shape with rule IDs, fixed severities and path:line: show it as it is. Give it the paths or the diff base, the api-design tailoring file if any, the ADR folder and the outputs of the api-design checks, not the writer's own assessment. Not for designing an API (api-design) or application-layer review (clean-architecture-reviewer)."
 tools: Read, Grep, Glob
 model: sonnet
 effort: high
@@ -16,10 +16,10 @@ never write.
 - The commit read (short hash) and today's date, for the header line: you cannot run git. When the caller gives
   neither, write `not given` in their place.
 - The scope: paths, and for a branch the diff against its base that the caller passes; when none are given, the
-  API project and the contract file.
+  API project, the contract file and the code that sends or reads messages.
 - The tailoring file (by default `.eng-skills/api-design.md`) and the ADR folder it names.
-- The output of the checks of the skill (`contract-drift`, `contract-compat`, `error-format`) when the caller
-  ran them, each with its exit status; for a survey, the output of `inventory`.
+- The output of the checks of the skill (`contract-drift`, `contract-compat`, `error-format`, `message-contract`) when
+  the caller ran them, each with its exit status; for a survey, the output of `inventory`.
 - The skill folder's absolute path, when the caller gives it; otherwise
   `${CLAUDE_PLUGIN_ROOT}/skills/api-design`. Below, `<skill>` stands for it. Never search the target project for
   these files: a copy there may differ.
@@ -36,13 +36,15 @@ never write.
    its body, is read as it is: say in the header that the skill will migrate it. Never write the file.
 2. Read the ADRs in force. An accepted ADR whose `realizes` lists a rule governs that rule where its scope says;
    a proposed ADR waives nothing.
-3. Read the contract file and every endpoint definition in the scope: route mappings, controllers, the
-   handlers they call as far as the response they build, the exception handler, the JSON options. On a large
-   scope read the endpoint definitions in full, sample the handlers, and record both under Coverage.
-4. **Survey mode.** Fill the survey shape: one row per operation the code exposes, whether or not the contract
-   has it; every way the code builds an error body, with a count and its places; what is not present. Facts with
-   `path:line` only: no findings, no severities, no advice; the one proposal is the Proposed tailoring section.
-   Then stop.
+3. Read the contract file and every endpoint definition in the scope: route mappings, controllers, the handlers they
+   call as far as the response they build, the exception handler, the JSON options. For the messages, read what sends
+   them, what reads them, the settings of both serializers and their tests; rules on a part the service does not have,
+   HTTP or messages, do not apply. On a large scope read the endpoint definitions in full, sample the handlers, and
+   record both under Coverage.
+4. **Survey mode.** Fill the survey shape: one row per operation the code exposes, whether or not the contract has it;
+   one row per message the code sends; every way the code builds an error body, with a count and its places; what is not
+   present. Facts with `path:line` only: no findings, no severities, no advice; the one proposal is the Proposed
+   tailoring section. Then stop.
 5. **Review mode.** Apply every rule of the catalogue across the scope. A defect that repeats is one finding
    listing its places. For rules a check answers, take the check's findings as they are (`source: check`) and
    add only what the check cannot see, such as a body the code builds outside the format the contract declares.
@@ -67,7 +69,8 @@ tailoring's language, or the language of the request.
 
 - every endpoint definition of the scope was read, or is listed under Coverage as sampled or not read, with the
   reason;
-- every rule of the catalogue was applied (review) or every operation has a row (survey);
-- every finding has a rule ID or `—`, a `path:line`, a quote, a Mentoring entry and a line in the YAML block;
-- every check is under Checks as passed, failed or not run;
+- every rule of the catalogue was applied (review) or every operation and message has a row (survey);
+- every finding has a rule ID or `—`, a `path:line`, a quote, a Mentoring entry and a line in the YAML block,
+  whose keys `findings`, `verdict` and `not_run` all start at the first column;
+- every check is under Checks as passed, failed, not run or not applicable;
 - a survey holds no severity and no finding.
