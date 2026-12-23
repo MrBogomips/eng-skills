@@ -13,6 +13,7 @@ The guide stack is React, TypeScript, Storybook and Playwright. The rules of the
 | `PRINCIPLES.md` | Generated copy of the suite principles. Never edited by hand |
 | `skills/`, `agents/` | Plugin content. The check scripts and their tests are in `skills/ui-check/scripts/` |
 | `scripts/record-run.mjs` | Writes the execution trace of a skill's own run: each skill calls it first and when it stops |
+| `evals/` | Eval cases. `evals/shared/` prepares their project: it takes the installed files from the plugin itself |
 | `trial/` | Minimal React project used to try the toolchain the plugin configures. Not part of the plugin |
 
 A skill reads only its own tailoring file, except that:
