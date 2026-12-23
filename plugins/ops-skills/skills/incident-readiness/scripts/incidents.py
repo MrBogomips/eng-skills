@@ -34,7 +34,7 @@ except ImportError:  # reported as not run
 TAILORING = ".ops-skills/incident-readiness.md"
 PASS, FAIL, NOT_RUN = 0, 1, 2
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}
-PLUGIN, VERSION = "ops-skills", "0.3.0"  # the plugin's manifest; a unit test keeps them equal
+PLUGIN, VERSION = "ops-skills", "0.4.0"  # the plugin's manifest; a unit test keeps them equal
 SKILL, SCRIPT = "incident-readiness", "skills/incident-readiness/scripts/incidents.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 SEVERITY = {"OPS-I1": "high", "OPS-I2": "medium", "OPS-I3": "medium", "OPS-I4": "high"}

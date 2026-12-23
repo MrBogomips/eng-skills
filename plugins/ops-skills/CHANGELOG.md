@@ -2,7 +2,9 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
-## Unreleased
+## 0.4.0
+
+Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
 
 ### release-rollout
 
@@ -10,6 +12,8 @@ All notable changes to this plugin. Versions follow semantic versioning; in 0.x 
   project's feature flags with owner and end date. Rules `OPS-L1` to `OPS-L9`, three executable checks (`flags`,
   `expired`, `release`), a survey, and tailoring in `.ops-skills/release-rollout.md`. It prepares releases and never
   runs one.
+- Known limits of `flags`: a call it cannot follow to a name is a notice, and then a flag that nothing seems to read is a
+  notice too; a JSON register that gives a flag twice keeps the last one.
 - `delivery-reviewer` reviews this subject too, under the scope `release-rollout`. In every scope it opens the decision
   behind a waiver, and keeps a finding when the project itself lacks what a draft leaves out.
 
@@ -19,6 +23,8 @@ All notable changes to this plugin. Versions follow semantic versioning; in 0.x 
   for the page to arrive, and blameless analyses whose actions have owner and date. Rules `OPS-I1` to `OPS-I10`, three
   executable checks (`runbooks`, `actions`, `due`), a survey, and tailoring in `.ops-skills/incident-readiness.md`. It
   does not handle an incident in progress.
+- Known limits of the checks: alarms with the same name share one entry of `known`, and a YAML document that is a bare
+  list is skipped with no notice.
 - `delivery-reviewer` reviews this subject too, under the scope `incident-readiness`.
 
 ### performance-engineering
@@ -27,6 +33,8 @@ All notable changes to this plugin. Versions follow semantic versioning; in 0.x 
   noise, and changes made one at a time on evidence. Rules `OPS-P1` to `OPS-P8`, three executable checks (`objectives`,
   `limits`, `compare`) and the command `measure`, a survey, and tailoring in `.ops-skills/performance-engineering.md`. It
   never puts load on a live system.
+- Known limits of `measure`: it sends GET requests with no sign-in, and cannot tell that a local address leads to another
+  machine. `limits` and `compare` need five runs.
 - `delivery-reviewer` reviews this subject too, under the scope `performance-engineering`.
 
 ## 0.3.0

@@ -43,7 +43,7 @@ except ImportError:  # reported as not run
 TAILORING = ".ops-skills/performance-engineering.md"
 PASS, FAIL, NOT_RUN = 0, 1, 2
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}
-PLUGIN, VERSION = "ops-skills", "0.3.0"  # the plugin's manifest; a unit test keeps them equal
+PLUGIN, VERSION = "ops-skills", "0.4.0"  # the plugin's manifest; a unit test keeps them equal
 SKILL, SCRIPT = "performance-engineering", "skills/performance-engineering/scripts/performance.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 SEVERITY = {"OPS-P2": "medium", "OPS-P6": "medium"}
@@ -298,7 +298,7 @@ def samples(file: str) -> dict[str, dict[int, list[float]]]:
 
 
 def percentile(times: list[float], share: float) -> float:
-    return sorted(times)[max(math.ceil(share / 100 * len(times)), 1) - 1]
+    return sorted(times)[max(math.ceil(share * len(times) / 100 - 1e-6), 1) - 1]
 
 
 def of_runs(runs: dict[int, list[float]], share: float) -> list[float]:

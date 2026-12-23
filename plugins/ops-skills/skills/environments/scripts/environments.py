@@ -35,7 +35,7 @@ from settings_sources import (MARK, SUFFIXES, Given, NotRun, Read, Reader, canon
 TAILORING = ".ops-skills/environments.md"
 PASS, FAIL, NOT_RUN = 0, 1, 2
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}
-PLUGIN, VERSION = "ops-skills", "0.3.0"  # the plugin's manifest; a unit test keeps them equal
+PLUGIN, VERSION = "ops-skills", "0.4.0"  # the plugin's manifest; a unit test keeps them equal
 SKILL, SCRIPT = "environments", "skills/environments/scripts/environments.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 COMMANDS = ("settings", "choices", "table")

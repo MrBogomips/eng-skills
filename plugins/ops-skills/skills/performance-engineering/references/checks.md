@@ -87,7 +87,9 @@ Finds an objective that got slower. For each run it takes the percentile, the me
 then asks how often runs of one and the same version would differ this much by their order alone (Mann-Whitney, exact
 when no two runs are equal). Under 1 time in 100 the difference is shown. Otherwise the notice says that no difference
 is shown, which is not the same as no difference: five runs show only one so large that the two sides do not overlap.
-More runs, or a quieter machine, show smaller ones. A slowdown of the median under 5% is a notice and does not fail.
+More runs, or a quieter machine, show smaller ones. A slowdown of the median from 0 to 5% is a notice and does not fail;
+when the runs are slower by their order and their median is lower, the check fails, because the times fall in separate
+groups.
 
 It takes 5 to 60 runs on each side; other objectives are named and not compared. It shows a difference, not its cause:
 two sides measured on different days, machines or data differ for reasons that are not the version.

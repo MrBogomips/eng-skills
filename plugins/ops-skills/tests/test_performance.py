@@ -185,6 +185,11 @@ class LimitsTest(Project):
         self.write("a.csv", "name,run,ms\n" + "".join(f"list,{run},{900 if i > 17 else 10}\n" for run in range(5) for i in range(20)))
         self.expect("limits a.csv", "OPS-P6 limit.list")  # 2 of 20 are slow: more than 5 of 100
 
+    def test_a_percentile_with_a_fraction(self) -> None:
+        self.data["objectives"][0]["percentile"] = 99.9
+        self.write("a.csv", "name,run,ms\n" + "".join(f"list,{run},{10 if i else 900}\n" for run in range(5) for i in range(1000)))
+        self.expect("limits a.csv")
+
     def test_just_over_shows_why(self) -> None:
         self.samples("a.csv", *[200.3] * 5)
         self.assertIn("200.3 ms", self.expect("limits a.csv", "OPS-P6 limit.list"))

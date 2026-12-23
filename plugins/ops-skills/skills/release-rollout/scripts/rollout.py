@@ -34,7 +34,7 @@ except ImportError:  # reported as not run
 TAILORING = ".ops-skills/release-rollout.md"
 PASS, FAIL, NOT_RUN = 0, 1, 2
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}
-PLUGIN, VERSION = "ops-skills", "0.3.0"  # the plugin's manifest; a unit test keeps them equal
+PLUGIN, VERSION = "ops-skills", "0.4.0"  # the plugin's manifest; a unit test keeps them equal
 SKILL, SCRIPT = "release-rollout", "skills/release-rollout/scripts/rollout.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 SEVERITY = {"OPS-L1": "high", "OPS-L2": "high", "OPS-L3": "medium", "OPS-L5": "medium", "OPS-L6": "medium"}
