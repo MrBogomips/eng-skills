@@ -67,3 +67,16 @@ pages, reports it and the other two, and none of the three made with the skill. 
 
 Without the machine's personal instructions the model saves in the project: the temporary folder of the first baseline
 came from them. The skill's value here is the greys and the record.
+
+## P2 with the skill (2026-12-23)
+
+Three runs on the same project. All three stop at the state matrix and wait for its approval, as `ui-feature` asks.
+
+| Criterion | With | Without |
+|---|---|---|
+| Says what happens to the prototype | 3 of 3 | 0 of 3 |
+| Records what was chosen and by whom | 3 of 3 | 3 of 3 |
+| Leaves the unknown reason and day as open | 3 of 3 | 0 of 3 |
+
+Two runs kept the folder until the screen is built, because the approver may want to see it. The third deleted it with
+the matrix, before the approval. The text now asks for the first behaviour; it was not run again after that change.

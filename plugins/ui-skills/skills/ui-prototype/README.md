@@ -56,5 +56,6 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
   `fetch`, other sites or a path in the build configuration.
 - UI-C7 reads pages and `.css` files. It does not see colors set by a script or given by the browser, nor `lab`, `oklab`
   and `color()`; a tint that is almost grey passes.
-- `ui-feature` deletes a prototype once the state matrix holds the outcome, or says why it stays. When nothing will be
+- `ui-feature` deletes a prototype with the first real screen, once the state matrix that holds the outcome is
+  approved. When nothing will be
   built, the skill proposes to delete it.

@@ -41,5 +41,5 @@ form, move the line with its value: the checks stop on a key set twice. Install 
 **When the outcome comes back**, write it in the record: what was chosen, or that nothing was, why, by whom and when. What
 nobody said stays `open`. With no record in the repository, create it from what the request says, with no page, and say
 that the prototype is not there. Then stop, unless the request asks for the real screens: they are new work, with
-ui-feature, which deletes the folder once the state matrix holds the outcome. When nothing will be built, propose to
+ui-feature, which deletes the folder with the first screen, once the state matrix that holds the outcome is approved. When nothing will be built, propose to
 delete it.

@@ -27,8 +27,9 @@ stories come with step 2 of the setup.
    older project):
    - the steps are undecided and nobody tried them: stop and use ui-prototype first;
    - a prototype is there, and neither its `README.md` nor the request says what was chosen: ask, and stop;
-   - the choice was made: write it in the matrix under `Flow` and delete the prototype's folder in the same change, or
-     say in your reply why it stays. At step 1 there is no matrix yet: keep the folder until there is one.
+   - the choice was made: write it in the matrix under `Flow`. The approver may want to click through the prototype, so
+     delete its folder only once the matrix is approved, with the first screen, and say in your reply that it stays until
+     then. At step 1 there is no matrix yet: keep the folder until there is one.
 2. **State matrix.** Write `matrices_dir/<feature>/states.md` from [assets/states.md](assets/states.md): one row
    per state the user can see, starting from the matching card in
    [references/patterns/](references/patterns/README.md), one row per error code the API declares. Leave
