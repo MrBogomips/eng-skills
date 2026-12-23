@@ -152,6 +152,10 @@ class S { public void M() { } }
                 status, reasons = self.outcome("ATest.java", source)
                 self.assertEqual((status, len(reasons)), (1, 1), reasons)
 
+    def test_property_in_java_production_code_is_not_a_test(self):
+        self.write("Config.java", "class Config { @Property private String name; @Property @Ignore private String b; }")
+        self.assertEqual(self.run_script().returncode, 2)
+
     def test_a_property_of_a_class_is_not_a_test(self):
         self.write("ATests.cs", '[Property("Area", "x")]\nclass A { [Test] public void B() { } }')
         self.assertIn("| Total | 1 | 0 |", self.run_script("--count").stdout)

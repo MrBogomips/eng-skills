@@ -38,7 +38,7 @@ TOKENS = {
 }
 TEST = {
     ".cs": re.compile(r"\w*(?:Fact|Theory|TestMethod)|Test|TestCase|TestCaseSource|Property"),
-    ".java": re.compile(r"Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate|Theory|Property"),
+    ".java": re.compile(r"Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate|Theory"),
 }
 SKIP_NAMES = {".cs": {"Ignore"}, ".java": {"Disabled", "Ignore"}}
 UNDER_A_CONDITION = {"SkipWhen", "SkipUnless"}
