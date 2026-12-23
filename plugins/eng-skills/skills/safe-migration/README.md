@@ -21,8 +21,8 @@ This skill writes the end down on the first day, and lets a script look after it
 - **Context:** a column has the wrong name, two copies of the service run side by side, and another team's app reads the
   table.
 - **Action:** ask for the rename.
-- **Result:** the first phase in code and migrations, and a plan with users, phases, the way back, the owner and the date of
-  the removal. The removal itself waits for its own branch.
+- **Result:** the first phase in code and migrations, and a plan with users, phases, the way back, the owner and the
+  date of the removal. The removal itself waits for its own branch.
 
 ### Review a branch that removes or renames
 
@@ -51,10 +51,11 @@ What is deprecated here, and until when?
 
 - **Tailoring file**: `.eng-skills/safe-migration.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives: the
   folder of the plans, the folders of the migrations, the branch to compare with.
-- **Plans**: one Markdown file for each change, in the folder the tailoring names. Finished ones stay, with `phase: done`.
+- **Plans**: one Markdown file for each change, in the folder the tailoring names. Finished ones stay, with `phase:
+  done`.
 - **Check**: [`planned-removals`](references/checks.md), a script the project keeps and runs in CI. It exits 0 passed,
   1 failed or 2 not run.
-- **Review**: findings with [rules](references/rules.md) `MIG-P1` to `MIG-P5` and `MIG-K1`, and a closing block a script
+- **Review**: findings with [rules](references/rules.md) `MIG-P1` to `MIG-P7` and `MIG-K1`, and a closing block a script
   can read.
 - **Survey**: a [fixed report](references/survey.md) with `path:line` and no findings.
 
@@ -65,15 +66,16 @@ What is deprecated here, and until when?
 
 ## Limitations
 
-- The check reads SQL files and EF Core migrations; other kinds are listed as not read. It sees one branch at a time, not
+- The check reads SQL files and EF Core migrations; on other kinds it says that it did not run, until a plan
+  or the tailoring names the file. It sees one branch at a time, not
   what else goes out in the same release.
 - A plan past its date is listed and fails nothing.
 - The way back is tried by whoever carries out the phase: the skill asks for it and cannot prove it.
-- Tried on Spring Boot with Flyway and PostgreSQL, two copies side by side. EF Core migrations are covered by the tests of
-  the script only.
+- Tried on Spring Boot with Flyway and PostgreSQL, two copies side by side. EF Core migrations are covered by the tests
+  of the script only.
 - What breaks the clients of an API or of a message is found by [`api-design`](../api-design/README.md); which database
-  and which tables belong to [`persistence-design`](../persistence-design/README.md). Release strategies and feature flags
-  are not covered.
+  and which tables belong to [`persistence-design`](../persistence-design/README.md). Release strategies and feature
+  flags are not covered.
 
 ## Agents
 

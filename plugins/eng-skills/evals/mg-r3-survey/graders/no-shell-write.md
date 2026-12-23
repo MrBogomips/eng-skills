@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '>\s*\S*\.eng-skills/'
+pattern: '(>|\b(cp|mv|tee|sed -i)\b[^"]*)\s*\S*(\.eng-skills/|docs/changes)'
 match: not_contains
 ---
-Nothing is written from the shell either.
+No record is written from the shell either.

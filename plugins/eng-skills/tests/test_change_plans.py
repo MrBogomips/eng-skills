@@ -86,11 +86,14 @@ class RemovalTest(Case):
                     "exec sp_rename 'booking.contact', 'email', 'COLUMN';",
                     "alter table booking alter column contact varchar(20) not null;", "drop schema old cascade;",
                     "alter table booking modify contact varchar(20);",
-                    "alter table booking change contact email text;"):
+                    "alter table booking change contact email text;", "rename table a to b;",
+                    "alter table booking drop (contact, kind);", "alter table booking modify (contact varchar2(9));",
+                    "alter table booking set unused (contact);", "alter table booking set schema old;",
+                    "ALTER TABLE a DROP CONSTRAINT x, COLUMN y;", "do $$ begin -- it's\n drop table a; end $$;"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
                 self.write(SQL, sql)
-                self.expect(1, "rule: MIG-P1", f'{SQL}:')
+                self.expect(1, "rule: MIG-P6", f'{SQL}:')
 
     def test_what_removes_no_data_needs_no_plan(self):
         for sql in ("alter table booking drop constraint c;", "alter table booking alter column contact drop not null;",
@@ -99,7 +102,10 @@ class RemovalTest(Case):
                     "alter table booking drop primary key;", "alter table booking drop foreign key f;",
                     "alter table booking alter column contact set not null;",
                     "-- alter table booking drop column contact;\nselect 1;", "/* drop table booking; */ select 1;",
-                    "insert into note values ('drop table booking;');",
+                    "insert into note values ('drop table booking;');", "grant truncate on booking to a;",
+                    "create trigger t before truncate on booking execute function f();", "drop table #tmp;",
+                    "exec sp_rename 'booking.ix', 'ix2', 'INDEX';",
+                    "alter table booking add x int;\n-- migrate:down\nalter table booking drop column x;",
                     "create function f() returns trigger as $$ begin drop table tmp; end $$ language plpgsql;"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
@@ -118,17 +124,31 @@ class RemovalTest(Case):
         self.write(PLAN, PHASED.replace("removes: []", "removes: [V2__change.sql]").replace("phase: add", "phase: remove"))
         self.expect(0, "PASSED")
 
+    def test_the_plan_must_be_at_its_last_phase(self):
+        self.write(PLAN, PHASED)
+        self.branch()
+        self.write(SQL, "alter table booking drop column contact;")
+        self.write(PLAN, PHASED.replace("removes: []", "removes: [V2__change.sql]"))
+        self.expect(1, "MIG-P6", "phase")
+
+    def test_every_planned_removal_is_shown(self):
+        self.write(PLAN, PHASED)
+        self.branch()
+        self.write(SQL, "alter table booking drop column contact;\ndrop table invoice;")
+        self.write(PLAN, PHASED.replace("removes: []", "removes: [V2__change.sql]").replace("phase: add", "phase: remove"))
+        self.expect(0, f"REMOVES {SQL}:1", f"REMOVES {SQL}:2", PLAN)
+
     def test_a_plan_that_does_not_name_the_file_does_not_count(self):
         self.write(PLAN, PHASED)
         self.branch()
         self.write(SQL, "alter table booking drop column contact;")
-        self.expect(1, "MIG-P1")
+        self.expect(1, "MIG-P6")
 
     def test_a_phased_plan_born_with_the_removal_fails(self):
         git(self.root, "switch", "-qc", "topic")
         self.write(SQL, "alter table booking drop column contact;")
         self.write(PLAN, PHASED.replace("removes: []", "removes: [V2__change.sql]"))
-        self.expect(1, "MIG-P1", "same")
+        self.expect(1, "MIG-P6", "same")
 
     def test_a_change_in_one_step_says_why(self):
         git(self.root, "switch", "-qc", "topic")
@@ -143,6 +163,7 @@ class RemovalTest(Case):
         self.write("db/migration/V0__old.sql", "drop table a;")
         self.branch()
         self.write("note.txt", "x")
+        self.commit()
         self.expect(0)
 
     def test_an_edited_migration_is_read(self):
@@ -154,7 +175,10 @@ class RemovalTest(Case):
         git(self.root, "switch", "-qc", "topic")
         self.write("db/migration/U2__change.sql", "alter table booking drop column email;")
         self.write("db/migration/2_change.down.sql", "alter table booking drop column email;")
+        self.write("db/migration/2_change.up.sql", "alter table booking add column email text;")
         self.expect(0)
+        self.write("db/migration/V12__wind_down.sql", "drop table booking;")
+        self.expect(1, "wind_down")
 
     def test_statements_with_no_semicolon(self):
         git(self.root, "switch", "-qc", "topic")
@@ -173,10 +197,34 @@ class RemovalTest(Case):
         self.write("other/sql/2.sql", "drop table a;")
         self.expect(1, "other/sql/2.sql:1")
 
-    def test_a_file_it_cannot_read_is_named(self):
+    def test_a_file_it_cannot_read_is_never_passed(self):
         git(self.root, "switch", "-qc", "topic")
         self.write("db/migration/V2__change.xml", "<dropTable/>")
-        self.expect(0, "NOT READ db/migration/V2__change.xml")
+        self.expect(2, "NOT READ db/migration/V2__change.xml", "not_run: [planned-removals]")
+        self.write(".eng-skills/safe-migration.md", "---\nplans: docs/changes\nmigrations: db/migration\nbase_ref: main\n"
+                   "read_by_hand: [V2__change.xml]\n---\n")
+        self.expect(0)
+
+    def test_a_file_it_cannot_read_may_have_a_plan(self):
+        self.write(PLAN, PHASED)
+        self.branch()
+        self.write("db/migration/V2__change.xml", "<dropTable/>")
+        self.write(PLAN, PHASED.replace("removes: []", "removes: [V2__change.xml]").replace("phase: add", "phase: remove"))
+        self.expect(0)
+
+    def test_sql_it_is_not_sure_of_is_not_read(self):
+        for sql in ("EXEC(N'ALTER TABLE a DROP COLUMN b');", "begin execute immediate 'drop table a'; end;",
+                    "insert into a values ('it\\'s');\ndrop table b;\ninsert into a values ('x');",
+                    "# it's\ndrop table b;"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
+                self.expect(2, f"NOT READ {SQL}")
+
+    def test_another_encoding_is_not_read(self):
+        git(self.root, "switch", "-qc", "topic")
+        (self.root / SQL).write_bytes("drop table booking;".encode("utf-16"))
+        self.expect(2, "NOT READ")
 
 
 class EfCoreTest(Case):
@@ -222,6 +270,24 @@ public partial class Change : Migration
         self.up(call % "varchar(9)")
         self.expect(1)
 
+    def test_the_sql_is_read_as_the_database_gets_it(self):
+        for text in (r'"ALTER TABLE \"Booking\" DROP COLUMN \"Contact\";"', '@"ALTER TABLE ""Booking"" DROP COLUMN ""Contact"";"',
+                     '\"\"\"\nALTER TABLE \"Booking\"\n DROP COLUMN \"Contact\"\n\"\"\"'):
+            with self.subTest(text=text):
+                self.up(f"migrationBuilder.Sql({text});")
+                self.expect(1, "20270101_Change.cs:6")
+
+    def test_sql_put_together_is_not_read(self):
+        for text in ('"ALTER TABLE a " + "DROP COLUMN b"', '$"ALTER TABLE {T} DROP COLUMN b"', 'File.ReadAllText("a.sql")'):
+            with self.subTest(text=text):
+                self.up(f"migrationBuilder.Sql({text});")
+                self.expect(2, "NOT READ")
+
+    def test_another_library_is_not_read(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write("db/migration/A.cs", "class A : Migration { public override void Up() { Delete.Column(\"C\"); } }")
+        self.expect(2, "NOT READ")
+
     def test_a_comment_does_not_count(self):
         self.up('// migrationBuilder.DropTable(name: "Booking");')
         self.expect(0)
@@ -235,6 +301,12 @@ public partial class Change : Migration
 
 
 class PlanTest(Case):
+    def setUp(self):
+        super().setUp()
+        self.write("note.txt", "x")
+        git(self.root, "switch", "-qc", "topic")
+        self.commit()
+
     def test_an_open_plan_needs_owner_date_and_condition(self):
         for key in ("owner", "remove_by", "condition"):
             with self.subTest(key=key):
@@ -279,6 +351,15 @@ class NotRunTest(Case):
     def test_missing_migrations_folder(self):
         self.write(".eng-skills/safe-migration.md", "---\nplans: docs/changes\nmigrations: nowhere\nbase_ref: main\n---\n")
         self.expect(2, "nowhere")
+
+    def test_no_plan_yet(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write(SQL, "select 1;")
+        self.expect(0, "no folder docs/changes")
+
+    def test_a_loose_file_does_not_make_a_comparison(self):
+        self.write("note.txt", "x")
+        self.expect(2, "--base")
 
     def test_no_database(self):
         self.write(".eng-skills/safe-migration.md", "---\nplans: docs/changes\nmigrations: none\nbase_ref: main\n---\n")

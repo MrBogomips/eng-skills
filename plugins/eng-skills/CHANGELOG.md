@@ -15,7 +15,7 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
   taxonomy nodes `persistence.database`, `persistence.orm`, `architecture.tenancy` and `operations.reporting`.
 - `safe-migration`: what others use is changed or removed with a plan, one file for each change, that names its users, the
   way back of each phase, the owner and the date of the removal; the check `planned-removals` (`change_plans.py`) on SQL
-  and EF Core migrations; a review with rules `MIG-P1` to `MIG-P5` and `MIG-K1`; a survey. It covers the taxonomy node
+  and EF Core migrations; a review with rules `MIG-P1` to `MIG-P7` and `MIG-K1`; a survey. It covers the taxonomy node
   `architecture.evolution`.
 - `api-design` covers the messages a service sends: examples in `messages_path`, rules `API-M1` to `API-M4`, the check
   `message-contract` (`api_contract.py messages`), a table in the survey. The key `client_types` says where a frontend's

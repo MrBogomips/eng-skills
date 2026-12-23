@@ -1,6 +1,6 @@
 ---
 name: safe-migration
-description: "Plans how something that others use is changed or removed while the system runs: a column, a table, an API operation, a message, a public function. In one step or in phases, who still uses the old form, when it goes and who removes it. Use when renaming, retyping, dropping, replacing or deprecating such a thing, when a branch does it, or when asked what is half migrated. Adds a tailoring file, `.eng-skills/safe-migration.md`, and one plan for each change. Not for choosing a database (persistence-design), API contract checks (api-design), or refactoring inside one module."
+description: "Plans how something that others use is changed or removed while the system runs: a column, a table, an API operation, a message, a public function. In one step or in phases, who still uses the old form, when it goes and who removes it. Use when renaming, retyping, dropping, replacing or deprecating such a thing, when a branch does it, or when asked what is half migrated. Adds a tailoring file, `.eng-skills/safe-migration.md`, one plan for each change and a check for CI. Not for choosing a database (persistence-design), API contract checks (api-design), or refactoring inside one module."
 metadata:
   minimum-model: Sonnet class or above
 ---
@@ -34,10 +34,12 @@ Read `.eng-skills/safe-migration.md`, or the path the project's `AGENTS.md` / `C
 of its YAML front matter; keep the keys you do not know. When there is none, create it from
 [assets/tailoring.md](assets/tailoring.md) with the project's own values, and tell the user.
 
+A question, such as whether a column can go, is answered first, from what uses it; the plan is then offered, and nothing
+is written.
+
 The project runs its own copy of [scripts/change_plans.py](scripts/change_plans.py), as
 [references/checks.md](references/checks.md) says: add it, or replace an older one. When the project has CI, show the
-step as a diff and apply it on the user's yes, or at once when nobody can answer; without CI, give the command in the
-reply.
+step as a diff and apply it on the user's yes; when nobody can answer, or there is no CI, give the step in the reply.
 
 The tailoring never waives a rule. A waiver is an accepted decision whose `realizes` names the rule and whose text
 allows what the rule forbids.
@@ -45,23 +47,30 @@ allows what the rule forbids.
 ## 2. Plan and first phase
 
 1. Find who uses the old form: the code, the copy of the service that still runs during a release, other systems and
-   teams the documents name, reports, scripts, stored data and messages waiting in a queue. Write each one in the plan
-   with the place that shows it. What the repository cannot show is written as not known, with who can tell.
+   teams the documents name, reports, scripts, stored data and messages waiting in a queue; and, when the project has
+   them, `readers` in `.eng-skills/persistence-design.md` and `exchanges` in `.eng-skills/integration-design.md`. Write
+   each one in the plan with the place that shows it. What the repository cannot show is written as not known, with who
+   can tell.
 2. Choose the way. `one-step` only when nothing outside the change uses the old form at the moment of the release: no
    copy of the old version running, no other reader. `why` says how you know. Otherwise `phased`.
 3. Write the plan from [assets/plan.md](assets/plan.md), in the folder `plans`, one file for each change. `condition` is
    something a person can look up, a query, a log or a version in use, not "when everybody has moved". `remove_by` is a
-   date and `owner` a person or a team: ask for both. When nobody can answer, choose, name them in `proposed`, and say so.
-   The date leaves the slowest user the time for a release.
-4. For each phase the plan says how to go back and how that was tried, or `none` and what is lost. Dropping a column or a
+   date and `owner` a person or a team: ask for both. When nobody can answer, choose, name them in `proposed`, and say
+   so. The date leaves the slowest user the time for a release.
+4. For each phase the plan says how to go back, and how that was tried or who tries it before the phase goes out; or
+   `none`, and what is lost. Never write that something was tried when it was not. Dropping a column or a
    table has no way back but a backup.
 5. In a phase the old and the new version work together, in both directions: what one writes, the other reads. Say which
-   part keeps the two forms equal, and when the rows already there are copied.
+   part keeps the two forms equal, and when the rows already there are copied. The code leaves the old form in `move`,
+   never in the release that drops it: the copy still running would fail. With EF Core the drop is generated as soon as
+   the property leaves the model: take it out of that migration and keep it for `remove`.
 6. When the user asked for the change, do the first phase only, in code and migrations, with its tests. The removal is
-   not written in the migrations folder: a tool would run it with this release. Its text goes in the plan.
+   not written in the migrations folder: a tool would run it with this release. Its text goes in the plan. In one step
+   the removal is the change: write it now, and name its migration in `removes`.
 7. To take a plan to its next phase, check its `condition` first and write in the plan what you saw. A condition that
    the repository cannot show is asked to the user; without an answer the phase does not change. The removal is a branch
-   of its own, and names its migration in `removes`.
+   of its own, and names its migration in `removes`; for what is not in a database the log of the plan says
+   which release removed it.
 8. Run the check, and read the plan again: valid YAML, no example left, every rule held or named in the reply. The reply
    opens with what is still there, until when, and who removes it.
 
@@ -91,6 +100,7 @@ one sentence that says where there is something to look at, and offers a review.
 
 A library's price field `cost` becomes `price`, in its HTTP answer and in the table. The plan is `phased`: the shop's
 till reads `cost` and is updated when its supplier comes, twice a year. First phase: the table gets `price`, both are
-written, the answer carries both; going back is releasing the version before, tried on the test system. `condition`: the
-access log has no answer to a till older than 4.2 for 30 days. `remove_by: 2027-06-30`, `owner: catalogue team`, both in
-`proposed`. The migration that drops `cost` is in the plan as text; the check would refuse it in this branch.
+written, the answer carries both; going back is releasing the version before, which the catalogue team tries on the test
+system before the release. `condition`: the access log has no answer to a till older than 4.2 for 30 days. `remove_by:
+2027-06-30`, `owner: catalogue team`, both in `proposed`. The migration that drops `cost` is in the plan as text; the
+check would refuse it in this branch.

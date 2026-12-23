@@ -3,6 +3,7 @@
 plans: docs/changes                  # one file for each change in progress; finished ones stay, with phase: done
 migrations: src/main/resources/db/migration    # one folder, or [one, two]; none when there is no database
 base_ref: origin/main                # what a branch is compared with
+read_by_hand: []                     # migrations the check cannot read and somebody did: they remove nothing
 adr_dir: docs/adr                    # decisions; take it away when there is none
 language: en                         # of the plans, the reviews and the surveys
 ---

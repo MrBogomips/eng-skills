@@ -2,7 +2,7 @@
 checks:
   - id: planned-removals
     run: "python3 .eng-skills/safe-migration/change_plans.py"
-    rules: [MIG-P1, MIG-P3]
+    rules: [MIG-P3, MIG-P6]
 ---
 
 # Executable checks
@@ -17,24 +17,31 @@ reported as such and is never read as passed. The output ends with the findings 
 Fails on:
 
 - a migration, added or edited since the commit the branch started from, that drops, renames or retypes a table or a
-  column, or empties a table, and that no plan names in `removes` (MIG-P1);
-- one named by a plan in phases that is new in the same branch (MIG-P1): the plan comes with the first phase, the removal
-  with a later one;
+  column, or empties a table, and that no plan names in `removes` (MIG-P6);
+- one named by a plan in phases that is new in the same branch, or that is not at `phase: remove` (MIG-P6): the plan
+  comes with the first phase, the removal with a later one;
 - an open plan with no `owner`, `condition` or `remove_by`, and a plan in one step with no `why` (MIG-P3).
 
-Lists every plan, with `OVERDUE` on those past their date. A date that passes fails nothing: it must not stop work that
+Did not run (`2`) when a migration is of a kind it does not read (Java, XML, YAML, another library in C#), in another
+encoding than UTF-8, or holds SQL it is not sure to understand, such as SQL run from a text or put together with values:
+the file is listed as `NOT READ`. Name it in the `removes` of its plan or, once somebody saw that it removes nothing, in
+the tailoring: `read_by_hand: [V5__copy.java]`.
+
+Lists every removal that a plan names, for the reviewer to compare with the plan: the name covers the whole file. Lists
+every plan, with `OVERDUE` on those past their date. A date that passes fails nothing: it must not stop work that
 has nothing to do with it. To be told, run it on a schedule too and look for that word.
 
 Reads SQL files and the `Up` method of EF Core migrations, the SQL in its texts included. Does not see:
 
-- other kinds of migrations (Java, XML, YAML): they are listed as `NOT READ`, and the pull request says what they do;
 - what was merged before and is not released yet: two branches of the same release pass one by one;
 - a column that becomes required, a constraint, data deleted by a `delete`: the review reads those;
-- undo files (`U2__….sql`, `….down.sql`), which are the way back;
+- views, and what a function removes when it is called;
+- undo files (`U2__….sql`, `….down.sql` beside its `….up.sql`) and what follows a `-- migrate:down` line, which are the
+  way back;
 - operations, messages and functions: `api-design` has checks for the first two.
 
-It takes for a removal, and asks a plan in one step for, the drop of a table made in the same branch, and an
-`AlterColumn` of EF Core that does not write both types.
+It takes for a removal, and asks a plan in one step for, the drop of a table made in the same branch, a `MODIFY` or an
+`ALTER COLUMN` that writes the same type again, and an `AlterColumn` of EF Core that does not write both types.
 
 ## In CI
 

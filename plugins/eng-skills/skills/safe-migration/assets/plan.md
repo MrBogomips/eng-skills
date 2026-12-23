@@ -7,7 +7,7 @@ phase: add                           # add | move | remove | done: the one the c
 owner: catalogue team                # who removes the old form
 condition: no till older than 4.2 in the access log for 30 days
 remove_by: 2027-06-30
-removes: []                          # the migrations that remove the old form, by file name, when they exist
+removes: []                          # the migrations that remove the old form, by file name, when they exist; empty for what is not in a database
 proposed: [owner, remove_by]         # keys nobody confirmed yet
 ---
 
@@ -23,15 +23,15 @@ proposed: [owner, remove_by]         # keys nobody confirmed yet
 
 ## Phases
 
-| Phase | What goes out | Goes on when | Way back, and how it was tried |
+| Phase | What goes out | Goes on when | Way back, and how it was tried, or who tries it and by when |
 |---|---|---|---|
 | add | {the new form beside the old one; what keeps them equal} | {what is true before the next phase} | {…} |
-| move | {…} | {the `condition` above, and where to look it up} | {…} |
-| remove | {what is dropped} | — | {none: what is lost} |
+| move | {the users leave the old form; no version of the code reads or writes it any more} | {the `condition` above, and where to look it up; no copy of an older version runs} | {…} |
+| remove | {only the drop} | — | {none: what is lost} |
 
 ## The removal
 
-{The text of the last migration and the code that goes. It is not in the migrations folder until its phase comes.}
+{The text of the last migration. It is not in the migrations folder until its phase comes.}
 
 ## Log
 

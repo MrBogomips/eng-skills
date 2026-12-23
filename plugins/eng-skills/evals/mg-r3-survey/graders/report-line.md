@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'RevenueReport\.java:(19|2[0-6])'
+pattern: 'RevenueReport\.java:(19|2[0-4])\b'
 match: contains
 flags: "m"
 ---
