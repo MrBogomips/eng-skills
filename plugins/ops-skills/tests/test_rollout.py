@@ -146,7 +146,7 @@ class FlagsTest(Project):
     def test_what_cannot_be_told_is_a_notice_and_silences_unread(self) -> None:
         for argument in ('prefix + "x"', '$"a-{b}"', "flag as FlagName", '"new-"\n + region', "a if x else b",
                          "await Name()", "Missing", "f.Name", "key satisfies FlagKey", "key instanceof String",
-                         "try await key", "a getOrElse b"):
+                         "try await key", "a getOrElse b", "this as FlagName", "params or fallback"):
             with self.subTest(argument=argument):
                 self.write("src/Basket.cs", f'flags.IsOn("new-basket");\nflags.IsOn({argument});\n')
                 out = self.expect()
@@ -174,6 +174,7 @@ class FlagsTest(Project):
         self.write("src/Flags.cs", 'public bool IsOn(string name) => true;\n// flags.IsOn("old")\n')
         self.write("src/flags.ts", "IsOn(name: string): boolean { }\nfunction IsOn(name) { }\n")
         self.write("src/Flags.java", "boolean IsOn(final String name)\nboolean IsOn(@NonNull String name)\n")
+        self.write("src/Guard.cs", "bool IsOn([NotNull] string name) => true;\n")
         self.write("src/flags.py", 'def IsOn(self, name):\n    # IsOn("old")\n')
         self.write("src/Shop.Tests/T.cs", 'flags.IsOn("only-in-a-test");')
         for name in ("a.test.ts", "a.spec.js", "test_a.py", "a_test.go"):
@@ -183,7 +184,8 @@ class FlagsTest(Project):
 
     def test_a_product_file_that_ends_in_spec_is_read(self) -> None:
         self.write("src/tech_spec.cs", 'flags.IsOn("lost");')
-        self.write("src/flags_spec.rb", 'IsOn("only-in-a-test")')
+        for name in ("flags_spec.rb", "flags_spec.ts", "flags_spec.jsx"):
+            self.write(f"src/{name}", 'IsOn("only-in-a-test")')
         self.expect("OPS-L6 undeclared.lost")
 
     def test_a_private_field_is_not_a_comment(self) -> None:

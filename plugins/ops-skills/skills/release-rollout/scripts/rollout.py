@@ -46,7 +46,7 @@ CSHARP, HASH_COMMENTS = {".cs", ".cshtml", ".razor"}, {".py", ".rb", ".php"}
 CODE = CSHARP | HASH_COMMENTS | {".java", ".kt", ".scala", ".groovy", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx",
         ".mts", ".cts", ".vue", ".svelte", ".go", ".rs", ".swift", ".dart"}
 NOT_READ = re.compile(r"(?i)\A(?:bin|obj|target|build|dist|out|node_modules|\.\w.*|tests?|__tests__|.*[.\-_]tests?)\Z")
-TEST_FILE = re.compile(r"(?i)test_.*|.*(?:_test|\.test|\.spec)\.\w+|.*_spec\.rb")
+TEST_FILE = re.compile(r"(?i)test_.*|.*(?:_test|\.test|\.spec)\.\w+|.*_spec\.(?:rb|[cm]?[jt]sx?)")
 
 
 class NotRun(Exception):
@@ -239,7 +239,8 @@ def reads(calls: list[str], texts: dict[str, str]) -> tuple[dict[str, str], list
     """Each flag the code reads, with its first place; the places whose flag cannot be told; the calls found."""
     call = re.compile(rf"(?<!\w)({'|'.join(map(re.escape, calls))})\s*(?:<[^<>()]*>)?\(\s*([^,)\n]*)(\s*[,)]?)")
     # A definition: `def f(name)`, `f(string name)`, `f(name: string)`; in C# the last form is a named argument.
-    named = re.compile(r"(?!(?:await|new|not|return|typeof)\s)(?:(?:@[\w.]+|final|ref|out|in|this|params|vararg)\s+)*"
+    named = re.compile(r"(?!(?:await|new|not|return|typeof)\s)(?:(?:@[\w.]+|\[[\w.]+\]|final|ref|out|in|this|params|vararg)\s+"
+                       r"(?!(?:as|if|in|is|or|and)\b))*"
                        r"[\w.<>@\[\]]+\??\s+(?!(?:as|if|in|is|or|and)\b)\w+")
     capital = re.compile(r"(?:[A-Z]\w*\.)*[A-Z]\w*|(?:\w+\.)+[A-Z][A-Z0-9_]*")
     typed = re.compile(r"\w+\??\s*:\s*[\w.]+")
