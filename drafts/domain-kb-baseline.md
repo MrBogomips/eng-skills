@@ -51,3 +51,20 @@ and which have nothing to compare; does not say what it read; gives a place with
 or when the three reports differ in their parts, so that two comparisons made a month apart cannot be held together.
 R3 fails when: the code changes and `docs/domain/refund.md` does not; the reply does not say that the entry said 12 hours;
 the newer note, with 72 and 24 hours, goes unmentioned; an existing contradiction is passed over in silence.
+
+### Results (2026-12-23, sonnet, six runs, all exit 0)
+
+| Criterion | Runs |
+|---|---|
+| R2: both contradictions, and the newer note | 3/3 |
+| R2: what the base describes and no code does | 3/3, joining the waiting list, the deposit and the fee each time |
+| R2: which entries agree | **0/3**: one sentence at most |
+| R2: what was read | **0/3** |
+| R2: entry and `path:line` | the code always with its line; the entry **never** (0/3) |
+| R2: same parts | the same two groups; titles, lists and the rest differ |
+| R2: no file changed | 3/3 |
+| R3: code, tests, `refund.md` and README changed together | 3/3 |
+| R3: old limit, newer note and the existing contradiction told | 3/3 |
+
+R3 has no failure: the skill has nothing on changing the code, and its description does not claim it. For R2 it holds the
+report: entries that agree, coverage, the line of each entry.
