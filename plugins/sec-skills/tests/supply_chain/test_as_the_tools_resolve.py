@@ -101,7 +101,7 @@ MAVEN = {
     "a parent with a file name": ({"pom.xml": pom(needs(None), head=PARENT.format("<relativePath>parent-pom.xml</relativePath>")),
                                    "parent-pom.xml": pom(f"<dependencyManagement>{needs('[2.0,)')}</dependencyManagement>", "p")}, PINS, "[2.0,)"),
     "a fixture with the name of a package": ({"pom.xml": pom(needs("[2.0,)")), "fixtures/pom.xml": pom("", "a", "<groupId>g</groupId><version>1</version>")}, PINS, "[2.0,)"),
-    "a module of the project": ({"pom.xml": pom(needs("${project.version}", "t")), "a/pom.xml": pom("", "a", "<groupId>t</groupId><version>1</version>")}, PINS, None),
+    "a module of the project": ({"pom.xml": pom("<modules><module>a</module></modules>" + needs("${project.version}", "t")), "a/pom.xml": pom("", "a", "<groupId>t</groupId><version>1</version>")}, PINS, None),
     "a repository of the settings file": ({"pom.xml": pom(needs("1.0")), ".mvn/maven.config": "-s\nci/settings.xml\n", "ci/settings.xml":
                                            f"<settings><profiles><profile><id>a</id>{OTHERS}</profile></profiles></settings>"}, SOURCES, "2 repositories (ok, central)"),
     "a settings file out of the project": ({"pom.xml": pom(needs("1.0")), ".mvn/maven.config": "-s\n/tmp/x.xml\n"}, SOURCES, "/tmp/x.xml"),

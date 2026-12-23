@@ -13,7 +13,8 @@ from pathlib import Path
 
 from sec_common import Finding, NotRun, Tailoring
 from supply_maven import pom_license, wrapper_findings
-from supply_model import PINNED_FORMS, Dependency, Project, Source, folder_of, folders_up, joined, norm, not_fixed, unique
+from supply_model import (PINNED_FORMS, SECRET, Dependency, Project, Source, folder_of, folders_up, joined, norm, not_fixed, unique,
+                          without_secrets)
 from supply_text import Block, Script, Statement, Toml, arguments, closing, strings, without_strings
 from supply_values import Values
 
@@ -43,6 +44,16 @@ COMMAND_FINDING = ("a command runs Gradle with a script the project does not hol
                    "commit the script, or declare the repository in the settings file and the tailoring")
 
 
+IN_CODE = re.compile(rf"""(\b\w*(?:{SECRET}|user(?:name)?)\w*\b["']?\s*\]?\s*(?:[=:,(]\s*|\s)["']).*?(["'])""", re.IGNORECASE)
+ASSIGNED_CALL = re.compile(r"([A-Za-z_][\w.]*)\s*(?=[({\"'])")
+ADDING = re.compile(r"\b(?:\w*(?:mplementation|[aA]pi|Only|lasspath|rocessor)|add)\b[ \t]*[(\"']")
+READ_CALLS = {"platform", "enforcedPlatform", "testFixtures", "project", "files", "fileTree", "kotlin", "get", "property", "findProperty",
+              "hasProperty", "getProperty", "gradleProperty", "environmentVariable", "systemProperty", "getOrElse", "getOrNull", "orElse",
+              "listOf", "setOf", "mapOf", "arrayOf", "arrayListOf", "mutableListOf", "to", "if", "else", "when", "toString", "trim", "toBoolean",
+              "toInteger", "toInt", "equals", "contains", "startsWith", "endsWith", "split", "replace", "extra", "getenv", "of", "file"}
+BUILD_FILE = re.compile(r"\b(?:buildFileName\s*=(?!=)|setBuildFileName\b\s*\(?|buildFile\s*=(?!=))\s*")
+
+
 def _of_the_build(name: str) -> bool:
     """Code that belongs to the build: it may hold the versions, and add packages and repositories."""
     return name.endswith((".kt", ".java", ".groovy")) and any(f"/{folder}/" in f"/{name}" for folder in ("buildSrc", "build-logic"))
@@ -50,7 +61,8 @@ def _of_the_build(name: str) -> bool:
 
 def _short(code: str) -> str:
     """A piece of a build file on one line, whole when it is short: an exception is given to this text and no other."""
-    text = " ".join(code.split())
+    text = re.sub(r"(\bcredentials\s*(?:\([^()]*\)\s*)?\{)[^{}]*\}", r"\1 *** }", without_secrets(" ".join(code.split())))
+    text = IN_CODE.sub(r"\1***\2", text)
     return text if len(text) <= 160 else f"{text[:140]}... #{hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:8]}"
 
 
@@ -329,8 +341,17 @@ class Gradle:
                 if not st.inners():
                     out += self._declared(st, re.sub(r"^(?:if\s*\([^\n]*?\)|else)\s*", "", st.head), kind, target)
                 continue
-            if re.match(r"(?:val|var|def|import)\b", st.text) or re.match(r"[\w.]+\s*=(?!=)", st.text):
-                continue                    # its value is read where it is used
+            if any(ADDING.search(block.source.mask, inner.start, inner.end) for inner in st.inners()):
+                out += self._cannot_read(st, "declaration", st.text) or []      # a package added while configuring another one
+                continue
+            named = re.match(r"(?:val|var|def|import)\b[^=]*(?:=(?!=)\s*|$)|[\w.]+\s*=(?!=)\s*", st.text)
+            if named:                       # its value is read where it is used, unless giving it adds a package
+                value = st.text[named.end():]
+                calls = ASSIGNED_CALL.findall(without_strings(value)) if not st.text.startswith("import") else []
+                if any(c.rsplit(".", 1)[-1] not in READ_CALLS for c in calls):
+                    whole = re.match(r"[\w.]+\s*(?:\((?s:.*)\)|[\"'].*)$", value) and st.inner() is None
+                    out += self._declared(st, value, kind, target) if whole else self._cannot_read(st, "declaration", st.text) or []
+                continue
             out += self._declared(st, st.head, kind, target)
         return out
 
@@ -434,7 +455,7 @@ class Gradle:
 
     def _in_plugins(self, block: Block) -> list[Dependency]:
         out, file = [], block.source.name
-        for st in (s for s in block.statements() if not re.match(r"(?:val|var|def)\b", s.text)):
+        for st in (s for s in block.statements() if not re.match(r"(?:val|var|def)\b(?!.*\b(?:id|kotlin|alias)\b\s*[(\"'])", s.text)):
             accessor = re.search(r"\balias\s*\(?\s*([\w.]+)", st.text)
             named = re.search(r"""\b(id|kotlin)\s*\(?\s*["']([\w.-]+)["']\s*\)?(?:\s*\.?version\s*\(?\s*(?:["']([^"']+)["']|([\w.]+(?:\(\))?)))?""", st.text)
             if accessor:
@@ -485,7 +506,20 @@ class Gradle:
     def unread(self) -> list[Finding]:
         """Declarations of packages, plugins and repositories this reader could not make out."""
         self.dependencies(), self.repositories(), self.applied()
-        return unique(self._unread)
+        return unique(self._unread + self._other_build_files())
+
+    def _other_build_files(self) -> list[Finding]:
+        """Build files the settings give another name, which this reader does not take for one."""
+        out = []
+        for name in self.builds:
+            script = self.script(name)
+            for match in BUILD_FILE.finditer(script.mask):
+                given = script.code[match.end():].split("\n")[0].split(";")[0]
+                if not re.search(r"\.gradle(?:\.kts)?[\"']\s*\)*\s*\}*\s*$", given):
+                    shown = _short(script.code[match.start():match.end()] + given)
+                    out += [Finding(rule, script.where(match.start()), f"build file not read: {shown}",
+                                    "give the build file a name that ends in .gradle or .gradle.kts", shown) for rule in ("SEC-S1", "SEC-S2")]
+        return out
 
     # ------------------------------------------------------------------------ SEC-S1
 
@@ -594,7 +628,7 @@ class Gradle:
         named = re.search(r"""\bname\s*=?\s*["']([^"']+)["']""", st.text)
         filtered = bool(re.search(r"\b(?:content|mavenContent)\s*\{[^}]*\binclude\w+", without_strings(st.text)))
         for url in urls:
-            key = word if url == BUILT_IN.get(word) else (named.group(1) if named else re.sub(r"^\w+://([^/]+).*", r"\1", url))
+            key = word if url == BUILT_IN.get(word) else (named.group(1) if named else re.sub(r"^\w+://([^/]+).*", r"\1", without_secrets(url)))
             out.append(Repository(Source(key, url, f"{file}:{st.line}"), filtered, exclusive, scope, self._file_of(st.block)))
         return out
 
@@ -634,7 +668,8 @@ class Gradle:
                         if target:
                             self._applied.append((target, self._file_of(block), "all" if self._scope(block) == "all" else "project"))
                         elif re.match(r"https?://", path):
-                            self._downloaded.append(Finding("SEC-S2", script.where(match.start()), f"the build runs a script from {path}", "commit the script", path))
+                            self._downloaded.append(Finding("SEC-S2", script.where(match.start()), f"the build runs a script from {without_secrets(path)}",
+                                                            "commit the script", without_secrets(path)))
                         else:
                             shown = _short(script.code[match.start():match.end()] + line)
                             self._unread += [Finding(rule, script.where(match.start()), f"script not read: {shown}",

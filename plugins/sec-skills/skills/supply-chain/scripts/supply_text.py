@@ -11,19 +11,13 @@ from dataclasses import dataclass, field
 from typing import Iterator
 
 from sec_common import NotRun
+from supply_code import STRING, readable
 
 OPEN, CLOSE = "([{", ")]}"
-STRING = re.compile(r'"""(.*?)"""|\'\'\'(.*?)\'\'\'|"((?:\\.|\$\{[^{}\n]*\}|[^"\\\n])*)"|\'((?:\\.|[^\'\\\n])*)\'', re.DOTALL)
-TOKEN = re.compile(STRING.pattern + r"|//[^\n]*|/\*.*?\*/", re.DOTALL)
 
 
 def _blank(text: str) -> str:
     return re.sub(r"[^\n]", " ", text)
-
-
-def without_comments(text: str) -> str:
-    """The same text, at the same offsets, with spaces where the comments were."""
-    return TOKEN.sub(lambda m: _blank(m.group(0)) if m.group(0).startswith(("//", "/*")) else m.group(0), text)
 
 
 def without_strings(code: str) -> str:
@@ -153,7 +147,7 @@ class Statement:
 
 class Script:
     def __init__(self, name: str, text: str):
-        self.name, self.code = name, without_comments(text)
+        self.name, self.code = name, readable(name, text)
         self.mask = without_strings(self.code)
         self.top = Block(self, "", 0, len(self.code), 1)
         self._nest()

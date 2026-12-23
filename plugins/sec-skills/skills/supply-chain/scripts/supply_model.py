@@ -90,6 +90,7 @@ class Project:
     def __init__(self, root: Path):
         self.root = root
         self.names = [n for n in common.project_files(root) if not n.startswith(OWN_FOLDER)]
+        self._known = set(self.names)
         self.opened: set[str] = set()
         self._parsed: dict = {}
 
@@ -117,7 +118,15 @@ class Project:
         return False
 
     def has(self, name: str) -> bool:
-        return name in self.names
+        """Whether the project holds the file. A link that leads nowhere is none, and one that leads outside stops the reading."""
+        if name not in self._known:
+            return False
+        if (self.root / name).is_symlink():
+            target, label = common.link_target(self.root, name)
+            if target is not None and label is None:
+                raise common.unread_link(name)
+            return target is not None and target.is_file()
+        return True
 
     def text(self, name: str) -> str:
         self.opened.add(name)
@@ -130,7 +139,13 @@ class Project:
         return self._parsed[(kind, name)]
 
     def xml(self, name: str) -> Node:
-        return self._once("xml", name, lambda: parse_xml((self.root / name).read_bytes(), name))
+        def parse():
+            try:
+                data = (self.root / name).read_bytes()
+            except OSError as exc:
+                raise NotRun(f"{name}: not readable ({exc.strerror})") from exc
+            return parse_xml(data, name)
+        return self._once("xml", name, parse)
 
     def json(self, name: str) -> dict:
         def parse():
@@ -211,18 +226,32 @@ class Dependency:
     reason: str = ""       # why the version is not fixed, when the form does not say it
 
 
+SECRET = r"(?:pass(?:word|wd|phrase)?|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|signature|sig|credentials?|auth)"
+IN_ADDRESS = re.compile(r"""(\w://)[^\s/"'`|<>]*@""")
+IN_QUERY = re.compile(rf"""([?&;][\w.-]*{SECRET}[\w.-]*=)[^&\s"'`|<>#]+""", re.IGNORECASE)
+
+
+def without_secrets(text: str) -> str:
+    """The text without the user, the password and the tokens an address can carry: reports are read by more people."""
+    return IN_QUERY.sub(r"\1***", IN_ADDRESS.sub(r"\1", text))
+
+
 @dataclass(frozen=True)
 class Source:
     key: str
     url: str
     where: str
 
+    def __post_init__(self) -> None:
+        for name in ("key", "url"):
+            object.__setattr__(self, name, without_secrets(getattr(self, name)))
+
 
 SAME_PLACE = {"https://repo1.maven.org/maven2": "https://repo.maven.apache.org/maven2"}
 
 
 def norm(url: str) -> str:
-    url = url.strip().rstrip("/").lower()
+    url = without_secrets(url).strip().rstrip("/").lower()
     return SAME_PLACE.get(url, url)
 
 

@@ -35,7 +35,7 @@ import supply_maven
 import supply_nuget
 import supply_scan
 from sec_common import EXIT_CLEAN, EXIT_NOT_RUN, Finding, NotRun, Tailoring, cell, one_line, yaml_text
-from supply_model import Dependency, Project, norm, unique
+from supply_model import Dependency, Project, norm, unique, without_secrets
 
 SKILL, SCRIPT = "supply-chain", "skills/supply-chain/scripts/supply_chain.py"
 TAILORING = ".sec-skills/supply-chain.md"
@@ -177,7 +177,7 @@ def _in_commands(repo: Repo) -> list[Finding]:
                 given = posixpath.normpath(named.get("file") or named.get("config") or "/")
                 if match and not (repo.files.has(given) and module.reads("declared-sources", posixpath.basename(given).lower(), given)):
                     text, fix = module.COMMAND_FINDING
-                    out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {' '.join(match.group(0).split())}"))
+                    out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {without_secrets(' '.join(match.group(0).split()))}"))
     return out
 
 
@@ -222,6 +222,12 @@ def _stopped(exc: Exception) -> str:
     return f"the script stopped on a file it cannot handle ({type(exc).__name__}: {str(exc)[:120]})"
 
 
+def _show(exc: Exception) -> None:
+    """The traceback, for who corrects the script, as harmless as a report: it can hold names the project chose."""
+    lines = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)).splitlines()
+    sys.stderr.write("".join(f"{one_line(without_secrets(line))}\n" for line in lines))
+
+
 def _check(name: str, root: Path, label: str) -> int:
     findings, reason, coverage, uncovered = None, "", [], list(NOT_COVERED)
     try:
@@ -247,11 +253,11 @@ def _check(name: str, root: Path, label: str) -> int:
     except NotRun as exc:
         findings, reason = None, str(exc)
     except Exception as exc:                        # a traceback would exit with 1, which says findings
-        traceback.print_exc()
+        _show(exc)
         findings, reason = None, _stopped(exc)
     elsewhere = {r: f"see the check `{c}`" for c, rs in CHECK_RULES.items() if c != name for r in rs}
     head = common.header(f"Supply chain check: {name}", root, label if (root / label).is_file() else "none", "supply_chain.py")
-    sys.stdout.write(common.check_report(name, head, uncovered, RULES, CHECK_RULES[name], elsewhere, findings, reason, coverage))
+    sys.stdout.write(without_secrets(common.check_report(name, head, uncovered, RULES, CHECK_RULES[name], elsewhere, findings, reason, coverage)))
     return common.exit_status(findings)
 
 
@@ -297,7 +303,7 @@ def survey(repo: Repo, tailoring: str, caches: dict) -> str:
     out += ["", "```yaml", f"survey: {{commit: {yaml_text(common.git_state(root))}, rows: {len(rows)}}}", "dependencies:" if rows else "dependencies: []"]
     out += [f"  - {{ecosystem: {eco}, kind: {d.kind}, name: {yaml_text(d.name)}, version: {yaml_text(d.version)}, form: {d.form}, "
             f"where: {yaml_text(d.where)}, sources: {yaml_text(d.sources)}, license: {yaml_text(d.license)}}}" for eco, d in rows]
-    return "\n".join(out + ["```", ""])
+    return without_secrets("\n".join(out + ["```", ""]))
 
 
 # ---------------------------------------------------------------------------- check selection
@@ -402,11 +408,11 @@ def run(args: argparse.Namespace) -> int:
         caches = {"nuget": args.packages_dir, "maven": args.maven_repo, "gradle": args.gradle_cache}
         text = survey(Repo(root), args.tailoring if (root / args.tailoring).is_file() else "none", caches)
     except NotRun as exc:
-        print(f"{args.command} not run: {one_line(exc)}", file=sys.stderr)
+        print(f"{args.command} not run: {one_line(without_secrets(str(exc)))}", file=sys.stderr)
         return EXIT_NOT_RUN
     except Exception as exc:
-        traceback.print_exc()
-        print(f"{args.command} not run: {one_line(_stopped(exc))}", file=sys.stderr)
+        _show(exc)
+        print(f"{args.command} not run: {one_line(without_secrets(_stopped(exc)))}", file=sys.stderr)
         return EXIT_NOT_RUN
     if args.out:
         common.write_text(Path(args.out), text)

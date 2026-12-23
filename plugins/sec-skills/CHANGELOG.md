@@ -19,6 +19,7 @@
 - `supply-chain`, for .NET: `packages.config`, the shared MSBuild files and the content of the lock file are read; the
   decision of an added source must exist and be accepted, in the new `decisions_dir`; an accepted decision can waive a
   finding; tools and MSBuild SDKs no longer need brackets. The texts of SEC-S4 and SEC-S5 cover the three ecosystems.
+- `supply-chain`: reports leave out the user, the password and the tokens written in an address.
 - `supply-chain`: its scripts are now several files and share `sec_common.py` with the other skills. A project with the
   single script of 0.2 gets a proposal to update. The survey names the ecosystem of each row, and the skill records its
   own run.

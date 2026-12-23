@@ -32,6 +32,11 @@ def reads(check: str, name: str, _path: str = "") -> bool:
     return name.endswith((".xml", ".pom")) or name in ("maven.config", WRAPPER) or _filter_file(name)     # a module can name any file
 
 
+def _open(version: str | None) -> bool:
+    """A version Maven looks up in the repositories, also when a module of the project has the same text."""
+    return version_form(version) == "range" or (version or "").upper() in MOVING
+
+
 def version_form(version: str | None) -> str:
     """How a Maven version is written. A bare version is one version: Maven never looks for a later one."""
     if not version:
@@ -65,20 +70,69 @@ class Maven:
         self.settings = [n for n in self.settings if project.xml(n).tag == "settings"]
         self._deps: list | None = None
         self._modules: dict | None = None
+        self._together: dict | None = None
+        self._unread: list[Finding] = []
         self._add_named_poms()
 
     def _add_named_poms(self) -> None:
         """POM files with a name of their own, which a module or a parent path names."""
+        for config in self.configs:                         # `-f`: the POM the command builds
+            words = self.files.text(config).split()
+            for word, after in zip(words, [*words[1:], ""]):
+                given = re.fullmatch(r"(?:-f|--file)(?:=(.+))?", word)
+                path = joined(folder_of(folder_of(config)), given.group(1) or after) if given else ""
+                if path not in self.poms and self.files.has(path) and self.files.xml(path).tag == "project":
+                    self.poms.append(path)
         todo = list(self.poms)
         while todo:
             pom = todo.pop()
-            root, parent = self.files.xml(pom), self.files.xml(pom).child("parent")
-            named = [m.text.strip() for part in self._parts(pom) for m in part.below("modules", "module")]
-            named += [parent.value("relativePath")] if parent is not None and parent.value("relativePath") else []
-            for path in (joined(folder_of(pom), n) for n in named if "$" not in n):
-                if self.files.has(path) and path not in self.poms and self.files.xml(path).tag == root.tag:
+            parent = self.files.xml(pom).child("parent")
+            named = self._module_paths(pom)
+            named += [joined(folder_of(pom), parent.value("relativePath"))] if parent is not None and parent.value("relativePath") else []
+            for path in named:
+                if path not in self.poms and self.files.has(path) and self.files.xml(path).tag == "project":
                     self.poms.append(path)
                     todo.append(path)
+                    self._modules = self._together = None
+        for pom in self.poms:
+            for part in self._parts(pom):
+                for node in part.below("modules", "module"):
+                    for name in self._module_names(pom, node):
+                        if "$" in name:
+                            self._unread += [Finding(rule, f"{pom}:{node.line}", f"module not read: {name}", "write the path of the module, "
+                                                     "or give its property a value in the POM", name) for rule in ("SEC-S1", "SEC-S2")]
+
+    def _module_names(self, pom: str, node: Node) -> list[str]:
+        written = re.sub(r"\$\{(?:project\.|pom\.)?basedir\}/?", "", node.text.strip())
+        return [n for n in self._expand(written, self._properties(pom)) if n] if "$" in written else [written]
+
+    def _module_paths(self, pom: str) -> list[str]:
+        """The files a POM names as its modules: a file, or the pom.xml of a folder."""
+        names = [joined(folder_of(pom), n) for part in self._parts(pom) for m in part.below("modules", "module")
+                 for n in self._module_names(pom, m) if "$" not in n]
+        return [path for n in names for path in (n, joined(n, "pom.xml"))]
+
+    def _built_with(self, pom: str) -> set[str]:
+        """The POMs Maven builds together with this one: those an aggregator above it, or its parent, reaches through its modules."""
+        if self._together is None:
+            self._together = {p: {p} for p in self.poms}
+            links = {p: [m for m in self._module_paths(p) if m in self._together] for p in self.poms}
+            for top in self.poms:
+                reached, todo = {top}, [top]
+                while todo:
+                    more = [m for m in links[todo.pop()] if m not in reached]
+                    reached.update(more)
+                    todo += more
+                for one in reached if len(reached) > 1 else ():
+                    if folder_of(top) in folders_up(folder_of(one)) or top in self._parents_by_path(one):
+                        self._together[one] |= reached
+        return self._together[pom]
+
+    def _parents_by_path(self, pom: str) -> list[str]:
+        out = [pom]
+        while (above := self._parent_by_path(out[-1])) and above not in out:
+            out.append(above)
+        return out
 
     def present(self) -> bool:
         return bool(self.poms)
@@ -103,10 +157,10 @@ class Maven:
         root = self.files.xml(pom)
         parent = root.child("parent")
         own = root.value("version") or (parent.value("version") if parent else None)
-        return own == version or "${" in f"{own}{version}"
+        return (own == version and not _open(version)) or "${" in f"{own}{version}"
 
-    def _parent(self, pom: str) -> str | None:
-        """The parent when it is a POM of the project, where Maven looks for it, or wherever it is."""
+    def _parent_by_path(self, pom: str) -> str | None:
+        """The parent where `relativePath` says, when it is the one asked for."""
         parent = self.files.xml(pom).child("parent")
         if parent is None:
             return None
@@ -117,7 +171,15 @@ class Maven:
             for candidate in (path, joined(path, "pom.xml")):
                 if candidate in self.poms and self._coordinates(candidate) == wanted and self._is_version_of(candidate, parent.value("version")):
                     return candidate
-        return next((p for p in self.modules().get(wanted, []) if p != pom and self._is_version_of(p, parent.value("version"))), None)
+        return None
+
+    def _parent(self, pom: str) -> str | None:
+        """The parent when it is a POM of the project: where Maven looks for it, or among those it builds together."""
+        parent, found = self.files.xml(pom).child("parent"), self._parent_by_path(pom)
+        if parent is None or found:
+            return found
+        return next((p for p in self.modules().get((parent.value("groupId"), parent.value("artifactId")), [])
+                     if p != pom and p in self._built_with(pom) and self._is_version_of(p, parent.value("version"))), None)
 
     def lineage(self, pom: str) -> list[str]:
         """The POM, its parent, the parent's parent, as far as the project holds them."""
@@ -226,7 +288,7 @@ class Maven:
 
     def _rows(self, kind: str, node: Node, pom: str, props: dict, managed: dict, sources: list[str]) -> list[Dependency]:
         name = self._name(node, props)
-        own = self.modules().get(tuple(name.split(":")), [])
+        own = [p for p in self.modules().get(tuple(name.split(":")), []) if p in self._built_with(pom)]
         where = f"{pom}:{node.line}"
         written = [(v, where) for v in self._expand(node.value("version"), props) if v]
         if not written:
@@ -234,7 +296,7 @@ class Maven:
                        for v in self._expand(m.version, props)]
         if own:                                         # another module of this project, unless the version is another one
             versions = {v for p in own for v in self._expand("${project.version}", self._properties(p))}
-            written = [(v, place) for v, place in written if v not in versions]
+            written = [(v, place) for v, place in written if v not in versions or _open(v)]
             if not written:
                 return []
         if written:
@@ -265,7 +327,7 @@ class Maven:
                 if place and (dep.name, dep.version, place.group(1)) in managed:
                     continue                            # reported once, where the version is managed
                 out.append(not_fixed(dep, fixes.get(dep.kind, FIX)))
-        return unique(out)
+        return unique(out + [f for f in self._unread if f.rule == "SEC-S1"])
 
     # ------------------------------------------------------------------------ repositories
 
@@ -344,7 +406,7 @@ class Maven:
         return name in self.filters and any(line.strip() and not line.startswith("#") for line in self.files.text(name).splitlines())
 
     def source_findings(self) -> list[Finding]:
-        out = []
+        out = [f for f in self._unread if f.rule == "SEC-S2"]
         for pom in self.poms:
             out += [Finding("SEC-S2", f"{pom}:1", f".mvn/maven.config names a settings file the project does not hold: {named}",
                             "commit the settings file, without credentials", named) for named in self._named_settings(pom)[1]]

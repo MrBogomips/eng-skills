@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 
 from supply_model import folder_of, folders_up
-from supply_text import STRING, Script, arguments, closing, strings
+from supply_code import STRING
+from supply_text import Script, arguments, closing, strings
 
 UNKNOWN = "${?}"
 PREFIXES = re.compile(r"^(?:(?:rootProject|project|settings|gradle|this|ext|extra|properties)\.)+(?=\w)")

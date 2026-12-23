@@ -69,8 +69,8 @@ class Case(unittest.TestCase):
         return path
 
     def run_cli(self, *args: str) -> tuple[int, str]:
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        out, self.errors = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(self.errors):
             code = sc.main([*args, "--root", str(self.root)])
         return code, out.getvalue()
 

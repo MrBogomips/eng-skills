@@ -29,12 +29,13 @@ Every direct dependency resolves to one version fixed in the repository.
   - Gradle: every `dependencies` and `constraints` block, forced versions, plugins, the build script's own packages and
     the version catalogs, entries no build file uses included: code of the build can use them.
 - **Does not apply to:** transitive dependencies, except with the `lock-file` variant; the build tool (SEC-S5); modules
-  of the same project; a dependency without a version that a BOM, a platform or a parent manages: the version of that
-  BOM, platform or parent is what must be fixed.
+  that the same build makes; a dependency without a version that a BOM, a platform or a parent manages: the version of
+  that BOM, platform or parent is what must be fixed.
 - **What counts as not fixed:** a range, `1.+`, `1.*`, `latest.release`, `RELEASE`, `LATEST`, a `-SNAPSHOT` or changing
   module, a Maven plugin with no version, a property with no value in the project. When a name can have several values,
   each one counts, and so does each value a condition chooses between. In Gradle, a declaration the check cannot read,
-  because code builds it, is a finding too: nobody can say that it is fixed.
+  because code builds it, or a build file or a Maven module it cannot find, is a finding too: nobody can say that it is
+  fixed.
 - **Variants** (tailoring key `pinning`, one for the project or one for each ecosystem, as in `{nuget: bracketed}`):
   - `exact-version` (default): one version, `1.2.3` or `[1.2.3]`. NuGet restores the lowest version that satisfies the
     reference, so a bare one holds as long as the source still has it. Maven takes a bare version as it is. Gradle can

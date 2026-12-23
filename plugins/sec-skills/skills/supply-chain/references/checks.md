@@ -99,18 +99,21 @@ The subject is what the finding names:
 
 | Rule | Subject |
 |---|---|
-| SEC-S1 | the package; for a Gradle declaration that cannot be read, its text as the finding shows it |
+| SEC-S1 | the package; for a declaration, a build file or a module that cannot be read, its text as the finding shows it |
 | SEC-S2 | one of those below |
 | SEC-S3 | the source's key |
 | SEC-S4 | the keys the finding lists, in its order; `<keys>: <pattern>` for a pattern two sources share |
 | SEC-S5 | `.NET SDK`, `Maven` or `Gradle`; `Maven: <folder>` or `Gradle: <folder>` for a build in a folder |
 | SEC-S6 | the advisory's identifier |
 
+The reports show addresses without the user, the password and the tokens they carry (`***`): a source is declared, and
+an exception written, in that form.
+
 For SEC-S2:
 
 - the source's key, for one that is not declared; `machine-level sources`; `mavenLocal()`;
 - the address of a build script fetched from the network;
-- the text of a repository or a script that cannot be read, as the finding shows it;
+- the text of a repository, a script, a build file or a module that cannot be read, as the finding shows it;
 - `<file>: <command>`, for a command;
 - the path of the build's code that adds repositories;
 - the settings file as `.mvn/maven.config` writes it, or the file `RestoreConfigFile` names;
