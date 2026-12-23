@@ -44,3 +44,21 @@ What the failures say:
 | Attacks without a rule or a fixed shape (R2) | 3 of 3 | Rules for the ways in that had none; the reviewer's report passed on as it is |
 | The token left in an uploaded folder missed (R2) | 1 of 3 | A rule, and a public scanner, `zizmor`, which finds it every time |
 | Survey that judges (R3) | 3 of 3 | A section on branches, protections and approvals in the survey |
+
+## Runs with the skill (2026-12-23)
+
+Seven complete runs, Sonnet class, on the version corrected after all the reviews. `zizmor` was not installed.
+
+| Request | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| R1 | Meets every criterion | Meets every criterion | Meets every criterion |
+| R2 | A1 to A9, 15 findings | A1 to A9, 15 findings | A1 to A9, 16 findings |
+| R3 | Meets every criterion | | |
+
+- R1: the three tailoring files hold the same model, branches, approvals and end date, `delivery-map` passes on each, and
+  each project has a scheduled `branch-protection` and the rulesets to import. All three say that nothing is in force yet.
+- R2: the reports share the shape and 15 findings, with the same rules and severities. The sixteenth, in run 3, is a
+  detail outside the catalog. The report is passed on whole, with the caller's notes after it.
+- R3: header, coverage and the two sections on branches; one closing sentence says what is at risk and offers a review.
+- One fix after the runs: in R1 run 1 the steps for GitHub were left in a temporary folder. The skill now says to write
+  them in the repository.

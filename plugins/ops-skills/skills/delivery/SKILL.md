@@ -226,9 +226,9 @@ when the user cannot be asked, go on as section 3 says, each open choice marked 
 5. Copy the script and wire its checks as in section 8, `branch-protection` on a schedule
    ([references/checks.md](references/checks.md)). Run `map` until it passes; run `protection` when `gh` can read the
    repository.
-6. The settings on GitHub are changed by a person: give the steps in order, as rulesets, which the scheduled check can
-   read, and say in the reply that nothing is in force until then. Point to `branch-protection` as the proof: it fails
-   until the settings match, and who may bypass them is looked at by hand.
+6. The settings on GitHub are changed by a person: write the steps in order in the repository, next to the rulesets,
+   which the scheduled check can read, and say in the reply that nothing is in force until then. Point to
+   `branch-protection` as the proof: it fails until the settings match, and who may bypass them is looked at by hand.
 
 A later change that loosens a protection goes in a pull request with the tailoring and the workflows alone, as in
 section 8; the other documents follow in the next one.
