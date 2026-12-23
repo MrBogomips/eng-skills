@@ -116,8 +116,9 @@ For SEC-S2:
 - the source's key, for one that is not declared; `machine-level sources`; `mavenLocal()`;
 - the address of a build script fetched from the network;
 - the text of a repository, a script, a build file or a module that cannot be read, as the finding shows it;
-- `<file>: <what the command gives the build>`, for a command: its options that name a source, a settings file, a script
-  or a POM, such as `ci/build.sh: mvn -s ci/settings.xml`;
+- `<file>: <what the command gives the build> #<mark>`, for a command, as the finding shows it after the last colon of
+  its sentence, such as `ci/build.sh: mvn -s ci/settings.xml #1a2b3c4d`. The mark stands for the whole command: when a
+  word of it changes, other than a secret, the exception has to be given again;
 - the path of the build's code that adds repositories;
 - the settings file as `.mvn/maven.config` writes it, or the file `RestoreConfigFile` names;
 - the build file, such as `app/build.gradle`, when no repository was found for its packages.

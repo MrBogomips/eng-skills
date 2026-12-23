@@ -9,8 +9,9 @@ skill copy the scripts of every sec-skills skill again: their version is now 0.5
 
 - `supply-chain`: one definition of a name that goes with a secret, for addresses, build files and commands. Its whole
   value is hidden, quoted or not, and so is everything in `credentials { }`. A finding on a command now shows what the
-  command gives the build, such as `mvn -s ci/settings.xml`, and no other word of it. An exception for a command, or for
-  a text with a secret in it, may need to be written again, in the form the report shows.
+  command gives the build, such as `mvn -s ci/settings.xml`, and a mark that stands for the whole command, but no other
+  word of it. An exception for a command, or for a text with a secret in it, may need to be written again, in the form
+  the report shows.
 - `supply-chain`: a POM with another name than `pom.xml` is read when a module, a parent, `.mvn/maven.config` or a
   command names it. A sample POM no longer makes a project a Maven one, and an XML file that is a link to outside the
   project no longer stops the checks. A missing module is a finding in a POM the project builds; elsewhere it is

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass
 from typing import Iterator
 
 import sec_common as common
-from supply_model import SECRET, Project
-from supply_text import shortened
+from supply_model import SECRET, Project, without_secrets
 
 SCRIPT_SUFFIXES = (".sh", ".ps1", ".cmd", ".bat", ".yml", ".yaml", ".rsp")
 SCRIPT_NAMES = ("dockerfile", "containerfile", "makefile", "jenkinsfile", "justfile")
@@ -23,6 +23,7 @@ CMD = {'"': POWERSHELL['"']}                                        # and so is 
 PLAIN = re.compile(r"[^\s\"'\\;&|$(){}]+")
 MSBUILD_PROPERTY = re.compile(r"(?:--?|/)(?:p|property)[:=]", re.IGNORECASE)
 VARIABLE = re.compile(r"\$|%[A-Za-z_]\w*%|%~\w")
+PLAIN_VALUE = re.compile(r"[\w./:\\@~%?&=,;${}*-]*")
 GIVEN_NAME = re.compile(r"(?<![\w.-])([\w.-]+)=[^\s;]+")
 
 
@@ -42,10 +43,21 @@ class Given:
     file: str = ""
 
 
+def _masked(text: str) -> str:
+    return without_secrets(GIVEN_NAME.sub(lambda m: f"{m.group(1)}=***" if SECRET.search(m.group(1)) else m.group(0), text))
+
+
 def subject(command: Command, given: list[Given]) -> str:
-    """What the command gives the build, and nothing else of it: the other words can hold secrets no name gives away."""
-    text = " ".join([SHOWN[command.tool], *(g.text for g in given)])
-    return shortened(GIVEN_NAME.sub(lambda m: f"{m.group(1)}=***" if SECRET.search(m.group(1)) else m.group(0), text))
+    """What the command gives the build, and a mark of the whole command: an exception is for this one and no other.
+
+    The other words are not shown, nor is a value that is more than a path or an address: no name gives away the secrets they hold.
+    """
+    options = (g.text.partition(" ") for g in given)
+    shown = " ".join([SHOWN[command.tool], *(f"{name} {value if PLAIN_VALUE.fullmatch(value) else '***'}".strip() if space else name
+                                             for name, space, value in options)])
+    mark = hashlib.sha256(" ".join(_masked(w) for w in command.words).encode("utf-8", "replace")).hexdigest()[:8]
+    shown = _masked(shown)
+    return f"{shown if len(shown) <= 160 else shown[:140] + '...'} #{mark}"
 
 
 def is_script(name: str) -> bool:
@@ -65,7 +77,10 @@ def split(line: str, quotes: dict = QUOTED) -> list[list[str]]:
     while at < len(line):
         ch, plain = line[at], PLAIN.match(line, at)
         quoted = quotes[ch].match(line, at) if ch in quotes and ch not in never else None
-        if plain:
+        if ch == "," and line[at - 1:at] in quotes and line[at + 1:at + 2] in quotes:
+            end_word()                              # `["mvn","-s","x"]`
+            at += 1
+        elif plain:
             text.append(plain.group(0))
             at = plain.end()
         elif quoted:
@@ -98,11 +113,14 @@ def _in_a_word(line: str, at: int, text: list[str]) -> bool:
     return line[at] == ";" and bool(text) and bool(MSBUILD_PROPERTY.match("".join(text[:4]))) and not line[at + 1:at + 2].isspace()
 
 
-def _in_code(words: list[str], quotes: dict) -> list[str]:
-    """The words, with those of a text that code puts together: `"mvn " + args + " -s x"`."""
+def _in_code(words: list[str], quotes: dict, depth: int = 0) -> list[str]:
+    """The words, with those of a text that code puts together, `"mvn " + args + " -s x"`, or that holds options of its own."""
     out = []
     for before, word, after in zip(["", *words], words, [*words[1:], ""]):
-        out += [w for part in split(word, quotes) for w in part] if "+" in (before, after) else [word]
+        joined, options = "+" in (before, after), re.search(r"\s(?:-|/p)", word) and not word.startswith("-")
+        parts = split(word, quotes) if depth < 3 and (joined and re.search(r"[\s'\"]", word) or options) else []
+        apart = joined or len(parts) == 1 or not any(tool.search(word) for tool in TOOLS.values())      # not `"cd x && mvn -s y"`
+        out += _in_code([w for part in parts for w in part], quotes, depth + 1) if parts and apart else [word]
     return out
 
 
@@ -165,7 +183,7 @@ def _pairs(command: Command) -> Iterator[tuple[str, str]]:
 
 def _value(text: str) -> str:
     """The value of an option, without what closes the text around the command."""
-    text = text.strip("\"'`,]")
+    text = text.strip("\"'`,]") or text
     return text.rstrip(")") if text.count(")") > text.count("(") else text
 
 
@@ -177,7 +195,7 @@ def maven_options(command: Command) -> list[Given]:
         value = _value(word[settings.end():] or after) if settings else ""
         out += [Given(f"{settings.group(0).rstrip('=')} {value}")] if value else []
         given = after if word in ("-D", "--define") else re.sub(r"^(?:-D|--define=)", "", word)
-        out += [Given(f"-D{_value(given)}")] if given.startswith(("remoteRepositories=", "maven.repo.remote=")) else []
+        out += [Given("-D" + _value(given).replace("=", " ", 1))] if given.startswith(("remoteRepositories=", "maven.repo.remote=")) else []
         pom = re.fullmatch(r"(?:-f(?!ae$|f$|n$|ail-)|--file(?==|$))=?(.*)", word)
         value = _value(pom.group(1) or after) if pom else ""
         out += [Given(f"-f {value}", value)] if value else []
@@ -192,20 +210,8 @@ def gradle_options(command: Command) -> list[Given]:
 
 
 def _added(words: list[str]) -> str:
-    """The words of `add source`, whose address can be any of them, without the user and the password."""
-    out, hide = [], False
-    for word in words:
-        option = re.match(r"--?[\w-]+", word)
-        name = option.group(0) if option and SECRET.search(option.group(0)) else word[:2] if re.match(r"-[pu]", word, re.IGNORECASE) else ""
-        if hide:
-            out.append("***")
-        elif name and not name.lower().endswith("text"):        # not `--store-password-in-clear-text`, which has no value
-            out.append(name if word == name else f"{name}***")
-        else:
-            name = ""
-            out.append(word)
-        hide = not hide and word == name
-    return " ".join(out)
+    """The address `add source` gives: any of its words can be it."""
+    return next((w.rstrip(";") for w in words if re.match(r"\w+://", w)), "")
 
 
 def nuget_options(command: Command) -> list[Given]:
@@ -221,7 +227,7 @@ def nuget_options(command: Command) -> list[Given]:
             elif re.match(r"push\b", verb):                     # its source is where it writes
                 own = restores = exe = False
             elif re.match(r"sources? (?:add|update)\b|(?:add|update) source\b", verb):
-                return [*out, Given(_added(words[index + 1:]))]
+                return [*out, Given("add"), Given("source " + _added(words[index + 1:]))]
             exe = exe or bool(re.match(r"(?:restore|install|update)\b", verb)) and "nuget" in tool.group(0).lower()
             continue
         source = re.fullmatch(r"(--(?:add-|nuget-)?source|-s)(?:[=:](.*))?", word, re.IGNORECASE)
@@ -232,10 +238,10 @@ def nuget_options(command: Command) -> list[Given]:
         out += [Given(f"--configfile {value}", value)] if value else []
         given = MSBUILD_PROPERTY.match(word)
         properties = word[given.end():] if given else after if low in ("-p", "/p", "-property", "/property", "--property") else ""
-        for one in re.split("[;,]", properties):
+        for one in re.split(r"[;,](?=\s*\w+=)", properties):
             name, _, value = one.strip().partition("=")
             if name.lower() in ("restoresources", "restoreadditionalprojectsources", "restoreconfigfile") and _value(value):
-                out.append(Given(f"-p:{name}={_value(value)}", _value(value) if name.lower() == "restoreconfigfile" else ""))
+                out.append(Given(f"-p:{name} {_value(value)}", _value(value) if name.lower() == "restoreconfigfile" else ""))
     return out
 
 

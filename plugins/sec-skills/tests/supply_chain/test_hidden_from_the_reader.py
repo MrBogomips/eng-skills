@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import unittest
@@ -145,7 +146,9 @@ class HiddenFromTheReader(Case):
             with self.subTest(command):
                 self.found({**files, "b.sh": command + "\n"}, SOURCES, "gives Maven repositories")
         self.found({**files, "b.sh": "mvn -f build.txt package\n", "build.txt": pom(RANGE)}, PINS, "[1.0,)")
-        tail = 'decisions_dir: docs\nexceptions:\n  - {rule: SEC-S2, subject: "b.sh: mvn -s ci/s.xml", decision: A1}\n'
+        tail = 'decisions_dir: docs\nexceptions:\n  - {rule: SEC-S2, subject: "b.sh: mvn -s ci/s.xml #MARK", decision: A1}\n'
+        mark = hashlib.sha256(b"mvn -s ci/s.xml package").hexdigest()[:8]
+        tail = tail.replace("MARK", mark)
         decided = {"docs/1.md": "---\nid: A1\nstatus: accepted\nrealizes: [SEC-S2]\n---\n"}
         for command, wanted in (("mvn -s ci/s.xml package", common.EXIT_CLEAN), ("mvn -s /tmp/evil.xml package", common.EXIT_FINDINGS)):
             code, out = self.checked({**files, **decided, "b.sh": command + "\n"}, SOURCES, tail)

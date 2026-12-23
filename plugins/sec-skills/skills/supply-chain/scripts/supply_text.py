@@ -75,9 +75,9 @@ def closing(code: str, at: int) -> int:
 
 
 WORD = re.compile(r"[\w-]+")
-SECRET_TEXT = re.compile(r"(?<![\w.-])([\w.-]+)\s*(?:=|:\s)\s*")          # `user=ci;password=x`, `Authorization: x`
-CALLED = re.compile(r"[ \t]*\]?(?:\s*\??\.\s*\w+|\(\s*\))*[ \t]*")
-GIVEN = re.compile(r"(?:\+?=|:(?!:)|\?:|to\b)")
+SECRET_TEXT = re.compile(r"""(?<![\w.-])([\w.-]+)(?:\\?["']\s*:|\s*(?:=|:\s))\s*""")          # `user=ci;password=x`, `Authorization: x`
+CALLED = re.compile(r"[ \t]*[\]`]?(?:\s*\??\.\s*\w+|\(\s*\))*[ \t]*")
+GIVEN = re.compile(r"\s*(?:\+?=|<<|:(?!:)|\?:|to\b)")
 STEP = re.compile(r"[\n;,()\[\]{}]")
 
 
@@ -134,19 +134,20 @@ def hidden(code: str) -> str:
         at, key = word.end(), bool(text and word.start() < text.end())
         if key:                                     # in a string: the name of an entry, or text that holds a secret itself
             at = passed = text.end()
-            content = text.group(0).strip("\"'")
             close = at - (3 if text.group(0)[:3] in ('"""', "'''") and len(text.group(0)) > 5 else 1)
             given = next((m for m in SECRET_TEXT.finditer(code, text.start(), close) if SECRET.search(m.group(1))), None)
-            if given:
+            if given and given.end() < close:
                 hide(given.end(), close)
-            if given or not re.fullmatch(r"[\w. -]+", content):
                 continue
         called = False
         while (at := CALLED.match(mask, at).end()) < len(mask) and mask[at] in "({[":
             end = pairs.get(at, len(mask))
             hide(at + 1, end, " *** " if mask[at] == "{" else "***")
             at, called = min(end + 1, len(mask)), True
-        given = GIVEN.match(mask, at) or (re.compile(",").match(mask, at) if key else None)
+        given = GIVEN.match(mask, at)
+        if key and not given:                       # `"password: " + x`, and `header("token", x)`
+            named = re.fullmatch(r"[\w./ -]+", text.group(0).strip("\"'"))
+            given = re.compile(r"\s*\+").match(mask, at) or (re.compile(",").match(mask, at) if named else None)
         if given:
             start = re.compile(r"[ \t]*").match(mask, given.end()).end()
             hide(start, _value_end(mask, pairs, start, False))

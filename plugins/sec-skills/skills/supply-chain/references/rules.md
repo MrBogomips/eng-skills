@@ -66,8 +66,9 @@ Packages are restored only from sources declared in the tailoring.
   - Options and files that add a source, or build a POM the project does not hold, on command lines: in scripts, any
     YAML file (CI workflows included), MSBuild response files, Dockerfiles, Makefiles, `Jenkinsfile` and `justfile`. A
     POM whose path holds a variable, or that a Dockerfile names and the project does not hold there, is not followed:
-    "Coverage" names the command. A command is split as its shell splits it: an option in quotes nested inside the same
-    kind of quotes is not seen.
+    "Coverage" names the command. A command is split as its shell splits it: an option after quotes nested inside the
+    same kind of quotes, or after a quoted path that ends in `\`, can be missed. A word that is the name of a tool
+    counts as the tool: `docker build -t acme/mvn -f Dockerfile .` is a finding.
 - **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts
   its `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`.
   `.mvn/maven.config` names no settings file from outside the project. A build script fetched from the network counts as
