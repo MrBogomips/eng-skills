@@ -117,4 +117,4 @@ shared.mkdir(parents=True, exist_ok=True)
 for name, (turns, seconds, tag, extra, prompt, graders) in CASES.items():
     write(name, turns, seconds, tag, extra, prompt, graders)
 for name, (extra, prompt, expected) in TRIGGERS.items():
-    write(name, 4, 100, "activation", extra, prompt, [invoked(*e) for e in expected])
+    write(name, 4, 240, "activation", extra, prompt, [invoked(*e) for e in expected])

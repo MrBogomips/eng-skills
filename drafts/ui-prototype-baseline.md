@@ -80,3 +80,18 @@ Three runs on the same project. All three stop at the state matrix and wait for 
 
 Two runs kept the folder until the screen is built, because the approver may want to see it. The third deleted it with
 the matrix, before the approval. The text now asks for the first behaviour; it was not run again after that change.
+
+## Activation (2026-12-23)
+
+Thirteen requests, three runs each, with all the skills of the plugin present.
+
+| Requests | Result |
+|---|---|
+| `t1-prototype`, `t1-prototype-outcome` | `ui-prototype`, 3 of 3 each |
+| `t1-not-prototype`, `t1-not-screen`, `t1-not-prototype-kit` | the neighbour skill and not `ui-prototype`, 3 of 3 each |
+| the seven others of `ui-setup` | 3 of 3 each |
+| `t1-not-token` | `ui-tokens`, 6 of 9 over three rounds |
+
+The missed runs of `t1-not-token` first looked like a time limit, so it was raised from 100 to 240 seconds. The trace of
+one shows otherwise: the model finds the color, edits the style sheets and never calls a skill. Open: the description of
+`ui-tokens`.
