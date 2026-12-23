@@ -6,12 +6,14 @@ make out is for the caller to report, never to skip in silence.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 from typing import Iterator
 
 from sec_common import NotRun
 from supply_code import STRING, readable
+from supply_model import without_secrets
 
 OPEN, CLOSE = "([{", ")]}"
 
@@ -44,8 +46,21 @@ def strings(code: str) -> Iterator[tuple[int, str]]:
         yield match.start(), text
 
 
+def unescaped(text: str) -> str:
+    """The text a string stands for: `\\u002b` is a plus. An escaped `$` is one that names nothing."""
+    def character(match: re.Match) -> str:
+        code, long, octal, other = match.groups()
+        code = code or (long if long and int(long, 16) < 0x110000 else None)
+        if long and not code:
+            return match.group(0)
+        if other is not None:
+            return {"\n": "", "$": "\0", "n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "s": " "}.get(other, other)
+        return (chr(int(code, 16)) if code else chr(int(octal, 8))).replace("$", "\0")
+    return re.sub(r"\\(?:u+([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|([0-3]?[0-7]{1,2})|(.))", character, text, flags=re.DOTALL)
+
+
 def _content(match: re.Match) -> str:
-    text = next(g for g in match.groups() if g is not None)
+    text = unescaped(next(g for g in match.groups() if g is not None))
     return text.replace("$", "\0") if match.group(0).startswith("'") else text
 
 
@@ -57,6 +72,32 @@ def closing(code: str, at: int) -> int:
         if depth == 0:
             return i + 1
     return len(code)
+
+
+SECRET_NAME = "(?:Password|Passwd|Passphrase|Pwd|Secret|Token|Api_?Key|Access_?Key|Private_?Key|User(?:_?[Nn]ame)?)"
+SECRETS = re.compile(rf"\b(?:\w*[cC]redentials|\w*{SECRET_NAME}|(?i:(?:\w*_)?{SECRET_NAME}))\b")
+
+
+def _hidden(code: str) -> str:
+    """The code without the strings that go with a password, a user or a token, up to the end of their statement."""
+    mask, out, at = without_strings(code), "", 0
+    while found := SECRETS.search(code, at):
+        end, depth = found.end(), 0
+        while end < len(mask) and depth >= 0:
+            depth += (mask[end] in OPEN) - (mask[end] in CLOSE)
+            carries_on = mask[:end].rstrip().endswith(("+", "=", ",", ":")) or mask[end:].lstrip().startswith((".", "+", "?", "{"))
+            if depth == 0 and mask[end] in "\n;" and not carries_on:
+                break
+            end += 1
+        out += code[at:found.start()] + STRING.sub("'***'", code[found.start():end])
+        at = end
+    return out + code[at:]
+
+
+def short(code: str, secrets: bool = False) -> str:
+    """A piece of a build file on one line, whole when it is short: an exception is given to this text and no other."""
+    text = without_secrets(" ".join((_hidden(code) if secrets else code).split()))
+    return text if len(text) <= 160 else f"{text[:140]}... #{hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:8]}"
 
 
 def arguments(code: str) -> list[str]:
@@ -243,7 +284,8 @@ class Toml:
     def _value(self):
         text = self._take(r"""\"\"\".*?\"\"\"|"(?:\\.|[^"\\\n])*"|'[^'\n]*'""")
         if text is not None:
-            return text.strip("\"'")
+            plain = text.strip("\"'")
+            return plain if text[0] == "'" else unescaped(plain).replace("\0", "$")
         if self._take(r"\["):
             out = []
             while self._space(newlines=True) and not self._take(r"\]"):

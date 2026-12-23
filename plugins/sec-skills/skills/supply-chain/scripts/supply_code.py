@@ -87,14 +87,12 @@ class _Reader:
         return size
 
     def _comment_end(self, at: int) -> int:
+        if not self.kotlin:                                 # only Kotlin nests its comments
+            end = self.text.find("*/", at + 2)
+            return end + 2 if end >= 0 else self._stop(at, "a comment is not closed")
         depth = 0
         for mark in re.compile(r"/\*|\*/").finditer(self.text, at):
-            if mark.group(0) == "*/":
-                if mark.start() < at + 2:
-                    continue
-                depth -= 1
-            elif depth == 0 or self.kotlin:                 # only Kotlin nests its comments
-                depth += 1
+            depth += 1 if mark.group(0) == "/*" else -1
             if depth == 0:
                 return mark.end()
         return self._stop(at, "a comment is not closed")
@@ -118,8 +116,9 @@ class _Reader:
     def _to(self, at: int, quote: str, opens: str, escapes: bool, one_line: bool, escape: str = "\\") -> tuple[int, list]:
         """The offset after the closing quote, and the `${ }` on the way."""
         start, templates = at, []
+        tick = opens[:-1] + "`" if self.kotlin and opens else ""
         marks = re.compile("|".join(re.escape(m) for m in (quote, opens, "\n" if one_line else "", escape if escapes else "",
-                                                           "$`" if self.kotlin else "") if m))
+                                                           tick) if m))
         while mark := marks.search(self.text, at):
             found = mark.group(0)
             if found == quote:
@@ -129,8 +128,9 @@ class _Reader:
             if found == opens:
                 at = self._code(mark.end(), True)
                 templates.append((mark.start(), at))
-            elif found == "$`":
-                at = max(self.text.find("`", mark.end()), mark.end()) + 1
+            elif found == tick:
+                name = re.compile(r"[^`\n]+`").match(self.text, mark.end())
+                at = name.end() if name else mark.end()
             else:
                 at = mark.end() + 1
         return self._stop(start, "a string is not closed")
