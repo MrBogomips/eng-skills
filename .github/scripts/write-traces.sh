@@ -40,10 +40,11 @@ case "${plugin}" in
     python3 "${root}/skills/observability/scripts/observability.py" objectives || true
     python3 "${root}/skills/environments/scripts/environments.py" settings || true
     python3 "${root}/skills/resilience/scripts/resilience.py" data || true
+    python3 "${root}/skills/release-rollout/scripts/rollout.py" release || true
     # The event of a skill's own run.
     started="$(python3 "${root}/scripts/record_run.py" start --skill observability)"
     python3 "${root}/scripts/record_run.py" end --skill observability --started "${started}" --outcome ok --mode review
-    expect_events 7
+    expect_events 8
     ;;
   sec-skills)
     script=skills/supply-chain/scripts/supply_chain.py

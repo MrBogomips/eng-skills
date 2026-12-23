@@ -1,19 +1,20 @@
 ---
-summary: Claude Code skills for platform and operations work - delivery pipelines and branches, observability, environments, and resilience - each checked against what the project declared.
+summary: Claude Code skills for platform and operations work - pipelines and branches, observability, environments, resilience, release rollout - each checked against what the project declared.
 ---
 
 # ops-skills
 
-A Claude Code plugin for platform and operations work: how changes reach production, what the running services show,
-where they run and what it costs, and what happens when something fails. Each skill records the project's decisions in
-one file and brings checks that compare the repository with it.
+A Claude Code plugin for platform and operations work: how changes are built, approved and promoted, what the running
+services show, where they run and what it costs, what happens when something fails, and how a new version reaches its
+users. Each skill records the project's decisions in one file and brings checks that compare the repository with it.
 
 ## Why
 
 Asked to set up a pipeline, service objectives or backups, a model does it well, but records the decisions in a
 different place and form each time. Nobody notices later that a protection was never switched on, that a new service has
-no time limit, or that no copy was ever restored. These skills keep the decisions in one place, in a form a script can
-read, and check them in CI. Reviews follow fixed rules with fixed severities, so two reviews can be compared.
+no time limit, that no copy was ever restored, or that nobody tried the rollback. These skills keep the decisions in one
+place, in a form a script can read, and check them in CI. Reviews follow fixed rules with fixed severities, so two
+reviews can be compared.
 
 ## Included components
 
@@ -25,10 +26,12 @@ read, and check them in CI. Reviews follow fixed rules with fixed severities, so
   environment gives the services.
 - [`resilience`](skills/resilience/README.md): what happens when a dependency stops, and how data is copied, restored
   and deleted.
+- [`release-rollout`](skills/release-rollout/README.md): who gets a new version first, what stops it, how it is taken
+  back, and which feature flags exist and until when.
 
 ## Agents
 
-- `delivery-reviewer`: reviews one of the four subjects independently, read-only, in a fixed report.
+- `delivery-reviewer`: reviews one of the five subjects independently, read-only, in a fixed report.
 
 ## Installation
 
@@ -37,7 +40,7 @@ read, and check them in CI. Reviews follow fixed rules with fixed severities, so
 /plugin install ops-skills@mrbogomips
 ```
 
-Install the whole plugin: the four skills hand their reviews to `delivery-reviewer`.
+Install the whole plugin: the five skills hand their reviews to `delivery-reviewer`.
 
 ## Quick start
 
@@ -58,8 +61,8 @@ nothing changed in the repository.
 ## Configuration
 
 Each skill keeps its settings in `.ops-skills/<skill>.md` at the project root, in the YAML front matter. The skill
-writes the file the first time it designs something, never during a review, and the project commits it. The keys are in
-each skill's README.
+writes the file the first time it designs something, never during a review, and the project commits it. The comments in
+the file say what each key means.
 
 ## Conformance
 

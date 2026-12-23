@@ -1,0 +1,5 @@
+spring:
+  application.name: courier
+  datasource.url: ${DATABASE_URL}
+flags:
+  file: /srv/lockers/current/flags.yml
