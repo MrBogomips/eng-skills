@@ -21,8 +21,15 @@ before it freezes them.
 - `ui-lint` reports color names, such as `white`, where a color goes (UI-T3). Freeze the existing ones in the same way.
 - `toolchain` fails when the Storybook preview does not set `a11y: { test: 'error' }` (UI-A1).
 
+- `ui-lint` also reads the pages, styles and scripts in `prototype_dir`: a prototype that uses a file of the application
+  is a violation (UI-C5). The rules on style no longer apply there. New projects keep prototypes in `prototypes/`,
+  outside the source folder; the key `prototype_dir` is now in `.ui-skills/ui-prototype.md`, and where it is
+  already set in `.ui-skills/ui-feature.md` it keeps working.
+
 ### Added
 
+- `ui-prototype` skill: one throwaway page in greys for one open question about a new flow, with a record of what to
+  watch, who decides and when it ends. `ui-feature` moves the outcome into the state matrix and deletes the prototype.
 - `ui-setup` skill: three steps taken one at a time (tokens and lint; Storybook, state matrices and API types; visual
   references and the slow level), a survey of an existing frontend, templates of the configuration files and a GitHub
   Actions workflow, and tailoring in `.ui-skills/ui-setup.md`.

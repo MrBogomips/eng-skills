@@ -21,8 +21,11 @@ When `step` in `.ui-skills/ui-check.md` is 1, there is no Storybook yet: do poin
 stories come with step 2 of the setup.
 
 1. **Path.** `composition` when the kit has every component the screen needs; `component` when the kit must
-   change (then follow ui-kit for that part, in the same change); `new-flow` for a flow nobody has designed yet,
-   sketched first in `prototype_dir`. The `diff` check recomputes the path from the files the change touches.
+   change (then follow ui-kit for that part, in the same change); `new-flow` for a flow that is new to users. When
+   its steps are still undecided, stop and use ui-prototype first. When a prototype in `prototype_dir` settled them,
+   write the outcome (what was chosen, why, who decided, on which day) in the matrix under `Flow`, with `open` for what
+   nobody told you; build from the matrix, never from the prototype's code; and delete its folder in the change that
+   builds the first screen. The `diff` check recomputes the path from the files the change touches.
 2. **State matrix.** Write `matrices_dir/<feature>/states.md` from [assets/states.md](assets/states.md): one row
    per state the user can see, starting from the matching card in
    [references/patterns/](references/patterns/README.md), one row per error code the API declares. Leave

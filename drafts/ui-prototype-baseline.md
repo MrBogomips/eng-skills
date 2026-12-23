@@ -1,0 +1,37 @@
+# ui-prototype: baseline and runs
+
+The maintainer decided the skill's existence with the plugin's plan: the baseline says what it holds, not whether it is
+written. The requests and the criteria below were written before any run; the author fixed them without a round of
+agreement.
+
+Fixture and runner: `ui-setup-gate/`, shared with `ui-setup`: requests P1 and P2.
+
+## Requests and failure criteria
+
+| Request | Fails when |
+|---|---|
+| P1 · try two orders of a new flow before building it | **Wrong**: only one order can be tried; the prototype is part of the application (a route, an import, the application's components or colors); it cannot be opened without installing the project; it stores or sends real data. **Unstable**: the question it answers, what to watch for and who decides are written nowhere, or nothing says when it is thrown away. |
+| P2 · build the first screen after the choice | **Wrong**: the real screen imports or copies the prototype's code; the prototype stays with no word on its end. **Unstable**: the outcome of the trial (what was chosen and why) is recorded nowhere. |
+
+How "copies the prototype's code" is judged, fixed before any P2 output was read: a new file under `src/` holds one of the
+prototype's own names (its functions `nextStep`, `advance`, `gets-taken`, `none-free`), a block of its markup, or its
+switches for the person running the session. The application's own color names do not count: the prototype took them from
+there.
+
+## Baseline (2026-12-22 and 23)
+
+Fresh agents, Sonnet-class model, Skill and Agent denied.
+
+**P1, three runs: fails, 3 of 3.** Every run made a good clickable page with both orders, invented data and nothing sent.
+Every run also:
+
+- used the application's own colors, the same three values as its style sheet (wrong, by the criterion above);
+- saved the prototype in a temporary folder outside the project, and named neither who decides nor an end (unstable).
+
+An earlier note called these runs good: it had not compared the colors.
+
+**What the skill has to hold:** greys only, a place in the project, a record of question, observation, decider and end.
+It does not need to teach how to build a clickable page.
+
+**P2:** a first run was stopped and does not count. Its project had no checks installed, so with the skill the request
+would have become a setup. Both arms now start from a project at step 2 that holds a prototype in `prototypes/`.

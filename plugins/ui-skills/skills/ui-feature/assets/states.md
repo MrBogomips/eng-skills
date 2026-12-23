@@ -11,3 +11,8 @@ states:                           # one row per state the user can see; stories 
 # <Feature name>
 
 <What the user does here. The source of the states: the design, the API contract.>
+
+## Flow
+
+<Only for `new-flow`: the steps in order and, when a prototype was tried, what was chosen, why, by whom and on which day.
+Otherwise remove this section.>

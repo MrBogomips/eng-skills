@@ -4,8 +4,8 @@ After it, `level fast` fails on a new hand-written value, a kit style overridden
 kit has one, a view that imports the data layer, or a new kit component nobody approved. What was there is frozen.
 
 1. **Scripts.** Copy the check scripts, without `test/`, to `.ui-skills/scripts/`. Add `yaml` as a dev dependency.
-2. **Tailoring.** In `.ui-skills/`, the files `ui-setup.md`, `ui-check.md`, `ui-tokens.md`, `ui-kit.md` and
-   `ui-feature.md`.
+2. **Tailoring.** In `.ui-skills/`, the files `ui-setup.md`, `ui-check.md`, `ui-tokens.md`, `ui-kit.md`,
+   `ui-feature.md` and `ui-prototype.md`.
    - `kit_dir` is the folder that already holds the shared components, `features_dir` the one with the screens.
      Never move files to fit the template.
    - `kit_type` and `kit_packages`: the adopted library, or the unstyled primitives under a kit of the project's own.

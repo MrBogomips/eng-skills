@@ -88,18 +88,39 @@ export function lintImports(rel, text, ctx) {
     if (isView && isUnder(target, ctx.dataDir)) {
       out.push(finding('UI-C4', where, `a view imports the data layer ("${m[1]}"): go through a container`))
     }
-    if (!isUnder(rel, ctx.prototypeDir) && isUnder(target, ctx.prototypeDir)) {
+    if (isUnder(target, ctx.prototypeDir)) {
       out.push(finding('UI-C5', where, `imports "${m[1]}" from the prototype folder`))
     }
   }
   if (!storyOrTest) {
-    if (!isUnder(rel, ctx.kitDir) && !isUnder(rel, ctx.prototypeDir) && ctx.kitElements.length) {
+    if (!isUnder(rel, ctx.kitDir) && ctx.kitElements.length) {
       for (const m of matches(text, new RegExp(`<(${ctx.kitElements.join('|')})(?=[\\s/>])`, 'g'))) {
         out.push(finding('UI-K8', `${rel}:${lineOf(text, m.index)}`, `native <${m[1]}> outside the kit: use the kit's component`))
       }
     }
     for (const m of matches(text, /\bstyle=\{\{/g)) {
       out.push(finding('UI-T3', `${rel}:${lineOf(text, m.index)}`, 'inline style: use a class with semantic tokens'))
+    }
+  }
+  return out
+}
+
+const PAGE = /\.(html?|css|tsx?|jsx?|mjs|cjs)$/
+const REFERENCE = /(?<![\w@])(?:from\s*|import\s*\(?\s*)["']([^"']+)["']|\b(?:href|src)\s*=\s*["']([^"']+)["']|(?:\burl\(\s*["']?|@import\s+["'])([^"')]+)/g
+
+/** A prototype is thrown away: no rule on style holds for it, but it takes nothing of the application. */
+export function lintPrototype(rel, text, ctx) {
+  const out = []
+  for (const m of matches(text, REFERENCE)) {
+    const spec = (m[1] ?? m[2] ?? m[3]).trim().replace(/[?#].*$/, '')
+    if (spec === '' || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(spec)) continue
+    const fromRoot = spec.startsWith('/')
+    // In a page and in a style sheet a bare name is a file beside it; in code it is a package.
+    const local = m[1] || Object.keys(ctx.aliases).some((prefix) => spec.startsWith(prefix)) ? spec : spec.replace(/^(?!\.)/, './')
+    const target = fromRoot ? path.posix.normalize(spec.slice(1)) : resolveImport(rel, local, ctx.aliases)
+    if (target === null || isUnder(target, ctx.prototypeDir)) continue
+    if ([ctx.sourceDir, ctx.kitDir, ctx.tokensOut].some((d) => isUnder(target, d))) {
+      out.push(finding('UI-C5', `${rel}:${lineOf(text, m.index)}`, `the prototype uses "${spec}" of the application: it stands alone`))
     }
   }
   return out
@@ -145,8 +166,13 @@ export function lintContext(settings) {
 /** Every violation in the project, or in the files of `scope` only, before the baseline is applied. */
 export function lintProject(root, ctx, scope = null) {
   const out = []
+  for (const rel of listFiles(root, ctx.prototypeDir)) {
+    if ((scope && !scope.has(rel)) || !PAGE.test(rel)) continue
+    out.push(...lintPrototype(rel, readFileSync(path.join(root, rel), 'utf8'), ctx))
+  }
   for (const dir of ctx.scanDirs) {
     for (const rel of listFiles(root, dir)) {
+      if (isUnder(rel, ctx.prototypeDir)) continue
       if (scope && !scope.has(rel)) continue
       if (isUnder(rel, ctx.tokensOut)) continue
       const isCss = rel.endsWith('.css')
