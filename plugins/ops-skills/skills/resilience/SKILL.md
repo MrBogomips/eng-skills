@@ -1,6 +1,6 @@
 ---
 name: resilience
-description: "Decides and checks what a system does when something fails, and how its data survives. Use when an outage or a slow dependency stopped a service or repeated an effect, when adding or changing a call to an external service, a time limit, a retry, a circuit breaker or a fallback, when deciding backups, restores, how much data may be lost or how long business data is kept, or when reviewing or describing how a system copes with failures. Keeps a tailoring file and a script in `.ops-skills/`. Not for logs, how long they are kept, or alerts (observability), hosting (environments), or which data is personal."
+description: "Decides and checks what a system does when something fails and how its data survives. Use when an outage or a slow dependency stopped a service or repeated an effect, when adding or changing a call to another service, a time limit, a retry, a circuit breaker or fallback, when deciding backups, restores, how much data may be lost or how long business data is kept, or when reviewing or describing how a system copes with failures. Adds a tailoring file and script in `.ops-skills/`. Not for logs, how long they are kept, or alerts (observability), hosting (environments), or which data is personal."
 metadata:
   minimum-model: Sonnet class or above
 ---
