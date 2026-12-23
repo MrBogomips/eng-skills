@@ -298,7 +298,7 @@ def samples(file: str) -> dict[str, dict[int, list[float]]]:
 
 
 def percentile(times: list[float], share: float) -> float:
-    return sorted(times)[max(math.ceil(share / 100 * len(times)), 1) - 1]
+    return sorted(times)[max(math.ceil(share * len(times) / 100 - 1e-6), 1) - 1]
 
 
 def of_runs(runs: dict[int, list[float]], share: float) -> list[float]:
