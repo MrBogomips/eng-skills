@@ -51,8 +51,8 @@ Members can hold six loans now, not five. Correct the rule.
 - **Input**: notes, a conversation, documents, the project itself.
 - **Entries**: one Markdown file each in `docs/domain/`, with a type (`concept`, `rule`, `process`, `actor`,
   `business-choice`), a title, a few sentences and links. The full form is in [entry.md](references/entry.md).
-- **Tailoring file**: `.eng-skills/domain-kb-write.md`, created on first use: the folder, the contexts when each has its
-  own glossary, who confirms what the domain says, the language.
+- **Tailoring file**: `.eng-skills/domain-kb-write.md`, created on first use: the folder, the contexts, where one word can mean two
+  things, who confirms what the domain says, the language.
 - **One line in `AGENTS.md`** (or `CLAUDE.md`), when a base is started: where it is, and that a change to a rule changes
   its entry in the same pull request.
 - **Reply**: the entries touched, what the code does differently, what was left out, what a person has to confirm.

@@ -24,7 +24,7 @@ fill in what the project shows, take away the keys nothing shows, and read it ag
 
 List the entries, and read those that share a word with what you were given. A base in another form, such as a glossary
 in one page, is moved into entries only when the user agrees: propose it. Until then write in the form that is there,
-and start no second base.
+and start no second base: sections 3 and 4 then hold for the content, not for the files.
 
 ## 2. Sort what you were given
 
@@ -32,9 +32,9 @@ and start no second base.
 |---|---|
 | Meaning of a word, a rule, a process, who takes part, a choice of the business with its reason | an entry |
 | A choice about how the software is built | the decisions of the project: offer it, through the `adr` skill when it is installed |
-| A rule decided and not yet in force | the reply, under "To confirm", with its date |
+| A rule decided and not yet in force | the reply, under "To confirm", with its date: offer a task for that day |
 | A wish, a task, a defect, a technical note | the reply, under "Left out" |
-| Facts about a person: health, contacts, absences | nowhere: say in the reply that they are left out and still in the source, without repeating them |
+| Facts about a person: health, contacts, absences | nowhere: say in the reply that they are left out and still in the file they came from, if any, without repeating them |
 
 A single case is not a rule. When you suspect a rule behind it, ask.
 

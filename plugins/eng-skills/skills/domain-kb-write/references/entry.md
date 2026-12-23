@@ -3,8 +3,9 @@
 One Markdown file for each entry, directly in the folder of the base. `README.md` is not an entry.
 
 - **Name of the file**: the identifier, in the `language` of the tailoring or else of the project, with ASCII lowercase
-  letters, digits and dashes: `loan-limit.md`. A word with two meanings is two entries, each with its context, one of
-  the `contexts`, in the name: `lending-account`, `billing-account`. A rename is a deletion and a new entry, with every
+  letters, digits and dashes: `loan-limit.md`. A word with two meanings is two entries, each with its context in the
+  name, from `contexts` when the tailoring lists them: `lending-account`, `billing-account`. Other entries carry no
+  context. A rename is a deletion and a new entry, with every
   link to it corrected.
 - **Front matter**: `type`, from this closed list, and the two optional keys on the code.
 
