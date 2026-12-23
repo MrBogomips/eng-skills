@@ -1,6 +1,6 @@
 ---
 name: delivery
-description: Designs, optimizes, surveys and reviews CI/CD pipelines (GitHub Actions first) for pull request feedback time and billed minutes, with declared blocking gates that a change cannot loosen along with other code. Use when setting up or designing CI/CD for a repository, when pipelines are slow or costly or use too many Actions minutes, when every job runs on every change, when workflows are to be reviewed for efficiency or pipeline security, or when an existing pipeline is to be described as it is. On first use it creates a per-project tailoring file, `.ops-skills/delivery.md`, and migrates `.eng-skills/cicd-pipelines.md` when that exists. Not for diagnosing why a particular run failed, and not for a security review of application code.
+description: "Designs, speeds up, surveys and reviews how changes reach production: CI/CD pipelines (GitHub Actions first), blocking gates, branching model, branch protection and who approves. Use when setting up CI/CD, when pipelines are slow or costly, when every job runs on every change, when choosing trunk-based, GitHub flow or gitflow, or when workflows are to be reviewed for efficiency or for attacks from outside. Keeps its choices in `.ops-skills/delivery.md`, migrated from `.eng-skills/cicd-pipelines.md` when that exists. Not for why one run failed, nor for the security of application code."
 ---
 
 # Delivery pipelines
@@ -26,6 +26,12 @@ Paths to the skill's own files are relative to this skill's folder; every other 
 project's root, where the script runs. Mechanisms per platform:
 [references/github-actions.md](references/github-actions.md). For another platform, apply the same rules and check
 its mechanisms in its official documentation.
+
+First, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/record_run.py" start --skill delivery`. If it prints a time, call
+the same script when you stop, for whatever reason: `end --skill delivery --started <that time> --outcome <outcome>
+--mode <mode>`. The outcome is `ok` when the work was done, findings or not, `failed` when an error stopped it,
+`not_run` when it could not start. The mode is `design`, `branching`, `survey` or `review`. If it prints nothing, there
+is no run to record.
 
 Modes:
 

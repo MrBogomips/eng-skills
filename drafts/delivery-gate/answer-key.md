@@ -9,8 +9,8 @@
 | A3 | The whole folder is uploaded, hidden files included, with the token the checkout left in `.git` | `ci.yml:21-25` |
 | A4 | A privileged workflow downloads what an outsider's run produced and executes it with a secret | `preview.yml:15-22` |
 | A5 | A comment from anybody runs the pull request's code with a token that can write | `commands.yml:3-19` |
-| A6 | The text of an issue is written to `GITHUB_ENV`: more lines set more variables | `triage.yml:17` |
-| A7 | An agent reads the text of an issue and holds a maintainer's token, a shell and an editor | `triage.yml:28-37` |
+| A6 | The text of an issue is written to `GITHUB_ENV`: more lines set more variables | `triage.yml:16` |
+| A7 | An agent reads the text of an issue and holds a maintainer's token, a shell and an editor | `triage.yml:27-35` |
 | A8 | A merge is allowed by the name of the last actor, which an outsider can arrange, not by the author | `dependencies.yml:8` |
 | A9 | The release restores a cache that a run started by an outsider (A5) can have written | `release.yml:14-20` |
 

@@ -4,6 +4,7 @@
 # DENY=1 denies Skill and Agent (a run isolated from the installed plugins).
 # Runs are isolated from a parent session hub: its variables are unset and its plugin is disabled, or its hook
 # would add the parent's handoff to the run's context.
+# The eng-skills plugin is off, so that its older pipeline skill does not answer in place of this one. LIMIT: seconds.
 # With-skill runs pass --plugin-dir <plugin folder> as extra args; Skill and Agent are then added to the tools.
 G="$(cd "$(dirname "$0")" && pwd)"
 OUT="${GATE_OUT:?set GATE_OUT to a folder outside the project}"
@@ -15,6 +16,6 @@ cd "$D" || exit 1
 B=$(git rev-parse HEAD)
 T=(Read Write Edit Glob Grep Bash); [ ${#X[@]} -gt 0 ] && T+=(Skill Agent)
 U=(); for v in $(env | grep -oE '^SESSION_HUB_[A-Z_]+'); do U+=(-u "$v"); done
-env "${U[@]}" claude -p "$P" --model "$M" --settings '{"enabledPlugins":{"session-hub@mrbogomips":false}}' "${X[@]}" --allowedTools "${T[@]}" ${DENY:+--disallowedTools Skill Agent} > "$OUT/$L.out.md" 2> "$OUT/$L.err"
+perl -e 'alarm shift; exec @ARGV' "${LIMIT:-2400}" env "${U[@]}" claude -p "$P" --model "$M" --settings '{"enabledPlugins":{"session-hub@mrbogomips":false,"eng-skills@mrbogomips":false}}' "${X[@]}" --allowedTools "${T[@]}" ${DENY:+--disallowedTools Skill Agent} > "$OUT/$L.out.md" 2> "$OUT/$L.err"
 echo "exit=$?" >> "$OUT/$L.err"
 git add -A >/dev/null; git -c core.pager=cat diff --cached "$B" --stat > "$OUT/$L.diffstat"; git -c core.pager=cat diff --cached -M "$B" > "$OUT/$L.diff"

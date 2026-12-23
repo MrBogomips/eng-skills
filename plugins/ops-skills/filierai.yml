@@ -8,7 +8,7 @@ skills:
     capabilities: [C1, C2, C4, C5, C7, C9]
     rule_prefixes: [OPS-D]
     severity_extensions: [critical]   # above high, declared as the contract allows (C2)
-    nodes: [platform.pipeline, platform.ci-product]
+    nodes: [platform.branching, platform.pipeline, platform.ci-product]
   observability:
     capabilities: [C1, C2, C3, C4, C5, C7, C9]
     rule_prefixes: [OPS-O]
@@ -23,8 +23,3 @@ skills:
     rule_prefixes: [OPS-R]
     nodes: [operations.resilience, operations.data-lifecycle]
 decisions_register: adr
-known_deviations:
-  - skill: delivery
-    capability: C9
-    reason: the bundled scripts write their events; a run of the skill itself, driven by its instructions, writes none
-    closed_by: an event for the skill's own run, written by a recorder the skill calls at the end of a run
