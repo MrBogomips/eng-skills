@@ -27,7 +27,8 @@ Every direct dependency resolves to one version fixed in the repository.
   - Maven: dependencies, imported BOMs, an external parent, plugins with their own dependencies, build extensions,
     annotation processors, files the dependency plugin copies, profiles included.
   - Gradle: every `dependencies` and `constraints` block, forced versions, plugins, the build script's own packages and
-    the version catalogs, entries no build file uses included: code of the build can use them.
+    the version catalogs, entries no build file uses included: code of the build can use them. An open version in any
+    other string of a build file counts too, such as `'org.example:a:1.+'` given to a method the check does not know.
 - **Does not apply to:** transitive dependencies, except with the `lock-file` variant; the build tool (SEC-S5); modules
   that the same build makes (one that only a profile builds is none, for a `-SNAPSHOT`); a dependency without a version
   that a BOM, a platform or a parent manages: the version of that BOM, platform or parent is what must be fixed.
@@ -61,8 +62,8 @@ Packages are restored only from sources declared in the tailoring.
   - Gradle: every repository except those that publish; also the source repositories of `sourceControl`, and the Gradle
     Plugin Portal when no block replaces it.
   - The address a wrapper downloads Maven, Gradle or its own jar from, when it is not the official one.
-  - Options and files that add a source on command lines: in scripts, any YAML file (CI workflows included), MSBuild
-    response files, Dockerfiles, Makefiles, `Jenkinsfile` and `justfile`.
+  - Options and files that add a source, or build a POM the check has not read, on command lines: in scripts, any YAML
+    file (CI workflows included), MSBuild response files, Dockerfiles, Makefiles, `Jenkinsfile` and `justfile`.
 - **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts
   its `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`.
   `.mvn/maven.config` names no settings file from outside the project. A build script fetched from the network counts as

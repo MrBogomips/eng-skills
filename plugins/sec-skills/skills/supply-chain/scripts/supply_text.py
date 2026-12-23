@@ -49,11 +49,14 @@ def strings(code: str) -> Iterator[tuple[int, str]]:
 def unescaped(text: str) -> str:
     """The text a string stands for: `\\u002b` is a plus. An escaped `$` is one that names nothing."""
     def character(match: re.Match) -> str:
-        code, octal, other = match.groups()
+        code, long, octal, other = match.groups()
+        code = code or (long if long and int(long, 16) < 0x110000 else None)
+        if long and not code:
+            return match.group(0)
         if other is not None:
             return {"\n": "", "$": "\0", "n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f", "s": " "}.get(other, other)
         return (chr(int(code, 16)) if code else chr(int(octal, 8))).replace("$", "\0")
-    return re.sub(r"\\(?:u+([0-9a-fA-F]{4})|([0-3]?[0-7]{1,2})|(.))", character, text, flags=re.DOTALL)
+    return re.sub(r"\\(?:u+([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|([0-3]?[0-7]{1,2})|(.))", character, text, flags=re.DOTALL)
 
 
 def _content(match: re.Match) -> str:
@@ -72,15 +75,28 @@ def closing(code: str, at: int) -> int:
 
 
 SECRET_NAME = "(?:Password|Passwd|Passphrase|Pwd|Secret|Token|Api_?Key|Access_?Key|Private_?Key|User(?:_?[Nn]ame)?)"
-IN_CODE = re.compile(rf"""(\b(?:\w*{SECRET_NAME}|(?i:(?:\w*_)?{SECRET_NAME}))\b["']?\s*\]?\s*(?:[=:,(]\s*|\s))(?:{STRING.pattern})""", re.DOTALL)
-CREDENTIALS = re.compile(r"\bcredentials\b\s*(?:\([^(){}]*\)\s*)?(?=\{)")
+SECRETS = re.compile(rf"\b(?:\w*[cC]redentials|\w*{SECRET_NAME}|(?i:(?:\w*_)?{SECRET_NAME}))\b")
 
 
-def short(code: str) -> str:
+def _hidden(code: str) -> str:
+    """The code without the strings that go with a password, a user or a token, up to the end of their statement."""
+    mask, out, at = without_strings(code), "", 0
+    while found := SECRETS.search(code, at):
+        end, depth = found.end(), 0
+        while end < len(mask) and depth >= 0:
+            depth += (mask[end] in OPEN) - (mask[end] in CLOSE)
+            carries_on = mask[:end].rstrip().endswith(("+", "=", ",", ":")) or mask[end:].lstrip().startswith((".", "+", "?", "{"))
+            if depth == 0 and mask[end] in "\n;" and not carries_on:
+                break
+            end += 1
+        out += code[at:found.start()] + STRING.sub("'***'", code[found.start():end])
+        at = end
+    return out + code[at:]
+
+
+def short(code: str, secrets: bool = False) -> str:
     """A piece of a build file on one line, whole when it is short: an exception is given to this text and no other."""
-    while found := CREDENTIALS.search(code):
-        code = f"{code[:found.start()]}credential\0 {{ *** }}{code[closing(code, found.end()):]}"
-    text = without_secrets(" ".join(IN_CODE.sub(r"\1'***'", code.replace("\0", "s")).split()))
+    text = without_secrets(" ".join((_hidden(code) if secrets else code).split()))
     return text if len(text) <= 160 else f"{text[:140]}... #{hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:8]}"
 
 

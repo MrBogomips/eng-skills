@@ -116,8 +116,9 @@ class _Reader:
     def _to(self, at: int, quote: str, opens: str, escapes: bool, one_line: bool, escape: str = "\\") -> tuple[int, list]:
         """The offset after the closing quote, and the `${ }` on the way."""
         start, templates = at, []
+        tick = opens[:-1] + "`" if self.kotlin and opens else ""
         marks = re.compile("|".join(re.escape(m) for m in (quote, opens, "\n" if one_line else "", escape if escapes else "",
-                                                           "$`" if self.kotlin else "") if m))
+                                                           tick) if m))
         while mark := marks.search(self.text, at):
             found = mark.group(0)
             if found == quote:
@@ -127,7 +128,7 @@ class _Reader:
             if found == opens:
                 at = self._code(mark.end(), True)
                 templates.append((mark.start(), at))
-            elif found == "$`":
+            elif found == tick:
                 name = re.compile(r"[^`\n]+`").match(self.text, mark.end())
                 at = name.end() if name else mark.end()
             else:

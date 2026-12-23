@@ -36,6 +36,7 @@ import supply_nuget
 import supply_scan
 from sec_common import EXIT_CLEAN, EXIT_NOT_RUN, Finding, NotRun, Tailoring, cell, one_line, yaml_text
 from supply_model import Dependency, Project, norm, unique, without_secrets
+from supply_text import short
 
 SKILL, SCRIPT = "supply-chain", "skills/supply-chain/scripts/supply_chain.py"
 TAILORING = ".sec-skills/supply-chain.md"
@@ -165,6 +166,12 @@ def _is_script(name: str) -> bool:
     return name.endswith(SCRIPT_SUFFIXES) or name.startswith(SCRIPT_NAMES)
 
 
+def _held(repo: Repo, module, named: dict) -> bool:
+    """Whether the file a command names is one of the project that the check reads."""
+    given = posixpath.normpath(named.get("file") or named.get("config") or "/")
+    return repo.files.has(given) and module.reads("declared-sources", posixpath.basename(given).lower(), given)
+
+
 def _in_commands(repo: Repo) -> list[Finding]:
     """Scripts and CI workflows that give the build a source on the command line."""
     out, present = [], {r.name for r in repo.readers}
@@ -172,14 +179,16 @@ def _in_commands(repo: Repo) -> list[Finding]:
         for number, line in _commands(repo.files.text(name)):
             line = f"msbuild {line}" if name.lower().endswith(".rsp") else line
             for module, reader in ((supply_nuget, "nuget"), (supply_maven, "maven"), (supply_gradle, "gradle")):
-                match = module.COMMAND.search(line) if reader in present else None
-                named = match.groupdict() if match else {}
-                given = posixpath.normpath(named.get("file") or named.get("config") or "/")
-                held = any(p == given or p.endswith(f"/{given}") for r in repo.readers if r.name == "maven" for p in r.poms) if reader == "maven" \
-                    else repo.files.has(given) and module.reads("declared-sources", posixpath.basename(given).lower(), given)
-                if match and not held:
-                    text, fix = module.COMMAND_FINDING
-                    out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {without_secrets(' '.join(match.group(0).split()))}"))
+                if reader not in present:
+                    continue
+                matches = [m for m in module.COMMAND.finditer(line) if not _held(repo, module, m.groupdict())]
+                if module is supply_maven:
+                    maven = next(r for r in repo.readers if r.name == "maven")
+                    matches += [m for m in module.POM_COMMAND.finditer(line) if not maven.builds(m.group("file"))]
+                text, fix = module.COMMAND_FINDING
+                for match in matches:               # the whole command: another file or address is another exception
+                    command = re.split(r"[;&|]", line[match.start():])[0]
+                    out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {short(command, True)}"))
     return out
 
 
