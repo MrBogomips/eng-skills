@@ -63,7 +63,7 @@ class Finding:
 
 @dataclass(frozen=True)
 class Call:
-    kind: str       # log, context, metric, span
+    kind: str       # log, context, metric, span; doubtful when only the method's name says it is a log call
     name: str       # the method called
     path: str
     line: int
@@ -134,12 +134,13 @@ def sensitive_names(data: dict) -> list[list[str]]:
 
 def names_sensitive(name: str, sensitive: list[list[str]]) -> bool:
     """`phone` is in `customerPhone`, `phones` and `phoneNumber`, and not in `phoneId` or `phoneHash`: the last words
-    say what a value is."""
+    say what a value is. The plural of `token` is left out: `maxTokens` is a count."""
     have = words(name)
     ends = [have]
     while ends[-1] and ends[-1][-1] in STILL_THE_VALUE:
         ends.append(ends[-1][:-1])
-    return any(end[-len(s):] in (s, [*s[:-1], s[-1] + "s"]) for end in ends for s in sensitive)
+    forms = [*sensitive, *([*s[:-1], s[-1] + "s"] for s in sensitive if s[-1] != "token")]
+    return any(end[-len(s):] == s for end in ends for s in forms)
 
 
 # ---------------------------------------------------------------- source
@@ -166,7 +167,9 @@ CALLS = {
 # Receivers whose `setAttribute` has nothing to do with a span.
 NOT_SPANS = ("request", "req", "session", "model", "servletcontext", "element", "node")
 CLOSING = {"(": ")", "{": "}"}
-LOGGER = re.compile(r"\b(?:\w*[lL]og(?:ger)?|LOG(?:GER)?)\b")
+# What tells a logger in a chain of calls, `AUDIT_LOG.atInfo().log(...)`: its name, or a method only loggers have.
+LOGGER = re.compile(r"\b\w*log(?:ger)?s?\b|\.\s*(?:at(?:Trace|Debug|Info|Warn|Error|Level)|ForContext|setCause|setMessage)\s*[(<]",
+                    re.IGNORECASE)
 
 
 def end_of_interpolated(text: str, start: int, verbatim: bool) -> int:
@@ -258,6 +261,23 @@ def closing(masked: str, opening: int) -> int:
     return len(masked)
 
 
+def chain_before(masked: str, end: int) -> str:
+    """The chain of calls that ends at `end`: `_log.ForContext(x => { f(); })` before `.Error(...)`."""
+    i, depth = end, 0
+    while i > 0:
+        char = masked[i - 1]
+        if char in ")]}>" and masked[i - 2:i] != "=>" and masked[i - 2:i] != "->":
+            depth += 1
+        elif char in "([{<" and not depth:
+            break
+        elif char in "([{<":
+            depth -= 1
+        elif not depth and not (char.isalnum() or char in "_.?!" or char.isspace()):
+            break
+        i -= 1
+    return masked[i:end]
+
+
 def calls_of(text: str, stack: str, path: str) -> list[Call]:
     masked, literals = mask(text)
     found = []
@@ -266,10 +286,11 @@ def calls_of(text: str, stack: str, path: str) -> list[Call]:
         receiver = re.search(r"(\w*)\Z", masked[max(0, match.start() - 60):match.start()]).group(1).lower()
         if match.group(match.lastgroup) == ".setAttribute" and receiver.endswith(NOT_SPANS):
             continue
-        if match.group().startswith(")") and not LOGGER.search(masked[max(0, match.start() - 2000):match.start()].rpartition(";")[2]):
-            continue  # `Result.Fail(x).Error(y)`: a method with the name of a log call
+        kind = match.lastgroup
+        if match.group().startswith(")") and not LOGGER.search(chain_before(masked, match.start() + 1)):
+            kind = "doubtful"  # `Result.Fail(x).Error(y)`: a method with the name of a log call
         end = closing(masked, opening)
-        found.append(Call(match.lastgroup, match.group(match.lastgroup).strip(").[ \n"), path,
+        found.append(Call(kind, match.group(match.lastgroup).strip(").[ \n"), path,
                           masked.count("\n", 0, match.start()) + 1,
                           tuple((k - opening - 1, *v) for k, v in sorted(literals.items()) if opening < k < end),
                           masked[opening + 1:end]))
@@ -394,7 +415,7 @@ def names_in(call: Call, redactors: list[str]) -> list[str]:
         position = next(i for i, (_, end) in enumerate(spans) if offset <= end)
         if braces:
             names += [n for h in holes(text, braces) for n in names_of(without_redacted(h, redactors)[0])]
-        elif call.kind == "log" or (call.name.endswith("BeginScope") and not is_key(call, offset, text, position)):
+        elif call.kind in ("log", "doubtful") or (call.name.endswith("BeginScope") and not is_key(call, offset, text, position)):
             for placeholder in re.findall(r"\{[@$]?([A-Za-z_]\w*)", text):
                 counted[position] = i = counted.get(position, position) + 1
                 if i >= len(parts) or not parts[i][1]:
@@ -425,6 +446,11 @@ def check_source(data: dict) -> tuple[list[Finding], list[str]]:
     findings, reported = [], set()
     for call in calls:
         hits = {" ".join(words(n)): n for n in names_in(call, redactors) if names_sensitive(n, sensitive)}
+        if call.kind == "doubtful":
+            if hits:
+                notices.append(f"{call.where}: {', '.join(f'`{n}`' for n in hits.values())} goes to a call named {call.name}, on an "
+                               "object not recognised as a logger, so it was not judged")
+            continue
         if hits and (call.where, call.kind) not in reported:  # nested calls are one leak
             reported.add((call.where, call.kind))
             names = ", ".join(f"`{n}`" for n in hits.values())

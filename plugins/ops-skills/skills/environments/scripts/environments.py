@@ -168,8 +168,8 @@ class Picture:
         self.reads += code.reads
         self.sections += [(name, prefix) for prefix in code.sections]
         self.branches += code.branches
-        self.notices += [f"service {name}: `{p}` is bound to a type the source does not show, or shows twice, so it was only compared "
-                         "between environments" for p in code.untyped]
+        self.notices += [f"service {name}: `{p}` is bound to a type the source does not show, shows twice or nests too "
+                         "deep, so it was only compared between environments" for p in code.untyped]
         self.notices += [f"{where}: the name of the setting is not a literal, so it was not read" for where in code.built]
         self.notices += [f"{where}: `{key}` is read from an object not recognised as the configuration, so it was not compared: "
                          "if it is a setting, list its whole name in `reads`" for where, key in code.unknown]
@@ -184,9 +184,13 @@ class Picture:
             runtime = str(environment.get("runtime_name") or label)
             own = [g for f in own_files(service, runtime) for g in given_by(f, stack)]
             own = self.spring(own, name, label) if stack == "java" else own
-            rows = [g for f, explicit in for_service(environment, "files", "path", name)
-                    for g in self.from_file(f, explicit, service, label)]
-            active = {p.strip() for p in runtime.split(",")}
+            rows, active = [], {p.strip() for p in runtime.split(",")}
+            for path, explicit in for_service(environment, "files", "path", name):
+                given = self.from_file(path, explicit, service, label)
+                profiles = {g.profile for g in given if g.profile}
+                if profiles and not any(profile_matches(p, active) for p in profiles):
+                    self.notices.append(f"{path}: its parts are for other profiles than {runtime}; set `runtime_name`")
+                rows += given
             merged = [g for g in common + own + rows if profile_matches(g.profile, active)]
             self.given[(name, label)] = {canonical(g.name, stack): g for g in merged}
             self.stores[(name, label)] = {n for n, _ in for_service(environment, "store", "name", name)}
@@ -553,11 +557,13 @@ def apart_known(data: dict, check: str, findings: list[Finding]) -> tuple[list[F
             notices.append(f"`known` lists {finding.rule} {finding.name}, found in {', '.join(sorted(twins))}: name its `service`")
             matching = [k for k in matching if "service" in k]
         covered = {str(place) for k in matching for place in k.get("in", [])}
-        entry = next((k for k in matching if k.get("decision")), matching[0]) if matching else None
-        if entry and not set(finding.places) <= covered:
-            entry = None  # the same setting, somewhere new
-        new += entry is None
-        marked.append(replace(finding, waived_by=str(entry["decision"])) if entry and entry.get("decision") else finding)
+        listed_here = bool(matching) and set(finding.places) <= covered  # else the same setting, somewhere new
+        new += not listed_here
+        decided = [k for k in matching if k.get("decision")]
+        if listed_here and decided and set(finding.places) <= {str(place) for k in decided for place in k.get("in", [])}:
+            useful = [k for k in decided if not finding.places or set(finding.places) & set(map(str, k.get("in", [])))]
+            finding = replace(finding, waived_by=", ".join(dict.fromkeys(str(k["decision"]) for k in useful)))
+        marked.append(finding)
     return marked, new, list(dict.fromkeys(notices)) + [
         f"`known` lists {k['rule']} {k['name']}, which is no longer found: take it away"
         for k in listed if k["rule"] in RULES[check] and not any(same(k, f) for f in findings)]

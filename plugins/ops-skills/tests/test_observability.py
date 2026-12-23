@@ -204,6 +204,11 @@ class SourceTest(Project):
             with self.subTest(name=name):
                 self.assertEqual(self.rules(dotnet=f'logger.LogInformation("Exit {{A}}", {name});\n'), [])
 
+    def test_a_count_of_tokens_is_no_token(self) -> None:
+        self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace("api_key]", "api_key, token]"))
+        self.assertEqual(self.rules(dotnet='logger.LogInformation("Used {TotalTokens} of {MaxTokens}", a, b);\n'), [])
+        self.assertEqual(self.rules(dotnet='logger.LogInformation("Used {A}", accessToken);\n'), ["OPS-O3"])
+
     def test_scopes(self) -> None:
         for line in ('logger.BeginScope("Exit {Plate}", p);', 'logger.BeginScope(("plate", p));'):
             with self.subTest(line=line):
@@ -231,7 +236,19 @@ class SourceTest(Project):
 
     def test_methods_with_the_name_of_a_log_call(self) -> None:
         self.assertEqual(self.rules(java="f(a).log(plate);\n"), [])
+        self.assertIn("Receipts.java:1: `plate` goes to a call named", self.run_check("source").stdout)
         self.assertEqual(self.rules(dotnet="return Result.Fail(x).Error(plate);\n"), [])
+        self.assertIn("Exits.cs:1: `plate` goes to a call named", self.run_check("source").stdout)
+
+    def test_fluent_calls_on_any_logger(self) -> None:
+        for line in ('AUDIT_LOG.atInfo().log("Paid {}", plate);', 'SECURITY_LOGGER.atWarn().setCause(e).log("No {}", plate);',
+                     'AUDIT.atInfo().setMessage(() -> { f(); return "x"; }).log("No {}", plate);'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(java=line + "\n"), ["OPS-O3"])
+        for line in ('AUDIT_LOG.ForContext("a", 1).Error("No {A}", plate);', '_audit.ForContext("a", 1).Error("No {A}", plate);',
+                     'Logs.For<P>().Error("No {A}", plate);', '_log\n  .With(x => { f(); return x; })\n  .Error("No {A}", plate);'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), ["OPS-O3"])
 
     def test_a_verbatim_string_does_not_hide_what_follows(self) -> None:
         self.assertEqual(self.rules(dotnet='var q = @"""Cars"" WHERE id = 1";\nlogger.LogInformation("{A}", plate);\n'

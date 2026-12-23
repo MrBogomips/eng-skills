@@ -314,9 +314,31 @@ class CodeTest(Project):
         self.assertEqual(self.missing("src/Gate/Card.cs", 'public class Card {\n  [Required]\n  [ConfigurationKeyName("merchant-id")]\n'
                                       '  public string Merchant { get; set; }\n  public string Url { get; set; }\n}\n'
                                       'services.Configure<Card>(configuration.GetSection("Card"));\n'), {"Card:merchant-id", "Card:Url"})
+        for between in (" public required ", "\n  public virtual ", '\n  [RegularExpression("^[a-z]+$")]\n  public '):
+            with self.subTest(between=between):
+                self.assertEqual(self.missing("src/Gate/Card.cs", 'public class Card {\n  [ConfigurationKeyName("merchant-id")]' + between
+                                              + 'string Merchant { get; set; }\n  public string Url { get; set; }\n}\n'
+                                              'services.Configure<Card>(configuration.GetSection("Card"));\n'),
+                                 {"Card:merchant-id", "Card:Url"})
         self.write("src/Gate/Card.cs", "")
         self.assertEqual(self.missing("billing/src/main/java/Card.java", '@ConfigurationProperties("card")\n'
                                       'public record Card(@Name("import") String imp) {}\n'), {"card.import"})
+
+    def test_a_generic_type_of_the_same_name(self) -> None:
+        self.assertEqual(self.missing("src/Gate/Card.cs", "public class Card<T> { public T Value { get; set; } }\n"
+                                      "public class Card { public string Url { get; set; } }\n"
+                                      'services.Configure<Card>(configuration.GetSection("Card"));\n'), {"Card:Url"})
+
+    def test_many_types_take_no_time(self) -> None:
+        for i in range(200):
+            self.write(f"src/Gate/Part{i}.cs", f"public class Part{i} {{ public string Url {{ get; set; }} }}\n" + "class Filler { void F() { } }\n" * 200)
+        self.write("src/Gate/Card.cs", "".join(f'services.Configure<Part{i}>(configuration.GetSection("P{i}"));\n' for i in range(100)))
+        related = "".join(f"  private T{j} t{j};\n" for j in range(9))
+        self.write("billing/src/main/java/A.java", '@ConfigurationProperties("a")\nclass A { private T0 t; }\n'
+                   + "".join(f"class T{i} {{\n{related}}}\n" for i in range(9)))
+        started = time.monotonic()
+        self.assertEqual(len(self.findings()), 100)
+        self.assertLess(time.monotonic() - started, 20)
 
     def test_a_long_comment_takes_no_time(self) -> None:
         self.write("src/Gate/Card.cs", "/*" + "x y\n" * 20000 + "*/\n" + "// old line of code (); \n" * 4000 + 'var a = configuration["Card:Url"];\n')
@@ -334,11 +356,18 @@ class CodeTest(Project):
         self.missing("src/Gate/Card.cs", 'var a = section.GetValue<string>("Url");\n')
         self.assertIn("src/Gate/Card.cs:1: `Url` is read from an object", self.run_script("settings").stdout)
         self.write("src/Gate/Card.cs", "")
-        for code in ('ctx.getEnvironment().getProperty("card.url")', 'System.getProperty("card.url")'):
+        self.assertEqual(self.missing("billing/src/main/java/A.java", 'String a = ctx.getEnvironment().getProperty("card.url");\n'),
+                         {"card.url"})
+        for code in ('props.getProperty("card.url")', 'System.getProperty("card.url", "x")'):
             with self.subTest(code=code):
-                self.assertEqual(self.missing("billing/src/main/java/A.java", f"String a = {code};\n"), {"card.url"})
-        self.missing("billing/src/main/java/A.java", 'String a = props.getProperty("card.url");\n')
-        self.assertIn("A.java:1: `card.url` is read from an object", self.run_script("settings").stdout)
+                self.assertEqual(self.missing("billing/src/main/java/A.java", f"String a = {code};\n"), set())
+                self.assertIn("A.java:1: `card.url` is read from an object", self.run_script("settings").stdout)
+        self.assertEqual(self.missing("billing/src/main/java/A.java", 'env.getProperty("user.home");\nSystem.getProperty("file.upload-dir");\n'), set())
+        self.assertIn("A.java:2: `file.upload-dir` is read from an object", self.run_script("settings").stdout)
+        for name in ("user.timezone", "javax.net.ssl.trustStore", "http.proxyHost", "catalina.base"):
+            with self.subTest(name=name):
+                self.assertEqual(self.missing("billing/src/main/java/A.java", f'System.getProperty("{name}");\n'), set())
+                self.assertNotIn("is read from an object", self.run_script("settings").stdout)
 
     def test_the_line_of_a_read_with_a_default_below(self) -> None:
         self.write("src/Gate/Card.cs", 'var a = configuration["Card:Url"]\n\n    ?? "x";\n')
@@ -457,6 +486,26 @@ class FilesTest(Project):
         self.assertEqual(self.both(".env", "PAY_URL=x\n"), [])
         self.assertEqual(self.both(".env", "CARD_URL=x\n"), [])
         self.assertIn(("OPS-E1", "billing/src/main/java/A.java:1"), self.both(".env", ""))
+
+    def test_a_listed_file_for_other_profiles(self) -> None:
+        self.write("src/Gate/Card.cs", "")
+        self.write("billing/src/main/java/A.java", '@Value("${card.url}") String u;\n')
+        text = "spring.config.activate.on-profile: prod\ncard.url: x\n"
+        self.assertEqual({r for r, _ in self.both(".yml", text)}, {"OPS-E1"})
+        self.assertIn("deploy/live.yml: its parts are for other profiles than live; set `runtime_name`", self.run_script("settings").stdout)
+
+    def test_a_password_that_begins_with_a_dollar(self) -> None:
+        self.write("src/Gate/Card.cs", "")
+        self.write("src/Gate/appsettings.json", '{"Mq": "amqp://app:$ummer24@mq/x"}')
+        self.assertEqual([r for r, _ in self.findings()], ["OPS-E2"])
+
+    def test_a_decision_covers_only_its_places(self) -> None:
+        known = [{"rule": "OPS-E1", "name": "Card:Url", "in": ["trial"], "decision": "ADR-7"},
+                 {"rule": "OPS-E1", "name": "Card:Url", "in": ["live"]}]
+        self.assertEqual(self.both(".env", "", code=0, known=known), [self.missing])
+        self.assertNotIn("ADR-7", self.run_script("settings").stdout)
+        self.both(".env", "", code=0, known=[{**k, "decision": "ADR-7"} for k in known])
+        self.assertIn('waived_by: "ADR-7"', self.run_script("settings").stdout)
 
     def test_two_secrets_on_a_line(self) -> None:
         self.write("src/Gate/Card.cs", "")

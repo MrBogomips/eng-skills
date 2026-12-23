@@ -150,7 +150,7 @@ def references(text: str, spring: bool) -> list[tuple[int, int, tuple, str | Non
 
 def given(name: str, where: str, value: str, spring: bool = False, **more) -> Given:
     value = re.sub(r"\$\((\w+)\)", r"${\1}", value)  # Kubernetes writes $(NAME)
-    value = re.sub(r"\A\s*\$(\w+)\s*\Z|(?<=:)\$(\w+)(?=@)", lambda m: f"${{{m.group(1) or m.group(2)}}}", value)
+    value = re.sub(r"\A\s*\$(\w+)\s*\Z|(?<=:)\$([A-Z_][A-Z0-9_]*)(?=@)", lambda m: f"${{{m.group(1) or m.group(2)}}}", value)
     if STORE_REFERENCE.fullmatch(value):
         return Given(name, where, "", external=True, **more)
     if re.fullmatch(r"\s*<[^<>]*>\s*", value):  # `<set by the operator>` is a note, not a value
@@ -360,10 +360,14 @@ VARIABLE = re.compile(rf"\bGetEnvironmentVariable\(\s*({KEY})\s*\)\s*{OR_ELSE}")
 BOUND = re.compile(r"\.\s*(?:Configure<(\w+)>|AddOptions(?:WithValidateOnStart)?<(\w+)[^>()]*>\([^()]*\)\s*\.\s*"
                    r"(?:Bind(?P<named>Configuration)?))(\()")
 JAVA_VALUE = re.compile(r'@Value\(\s*(?:value\s*=\s*)?"((?:\\.|[^"\\])*)"')
-JAVA_READ = re.compile(r'\bSystem\.getenv\(\s*"([^"]+)"\s*\)|(?:\b\w*[eE]nv(?:ironment)?|\bgetEnvironment\(\s*\)'
-                       r'|\bSystem)\s*\.get(?:Required)?Property\(\s*"([^"]+)"\s*(,)?')
-JAVA_UNKNOWN = re.compile(r'\b(?!System\b|\w*[eE]nv(?:ironment)?\b)\w+\s*\.getProperty\(\s*"([^"]+)"')
+JAVA_READ = re.compile(r'\bSystem\.getenv\(\s*"([^"]+)"\s*\)|(?:\b\w*[eE]nv(?:ironment)?|\bgetEnvironment\(\s*\))'
+                       r'\s*\.get(?:Required)?Property\(\s*"([^"]+)"\s*(,)?')
+# With `System.getProperty`: the option of the command line that gives it is in no file.
+JAVA_UNKNOWN = re.compile(r'\b(?!\w*[eE]nv(?:ironment)?\b)\w+\s*\.getProperty\(\s*"([^"]+)"')
+OF_THE_JVM = re.compile(r"(?:random|java|javax|jdk|sun|user|os|http|https|ftp|catalina|jboss|jetty)\."
+                        r"|(?:file|path|line)\.separator$|\w+\.encoding$|socksProxy")
 OWN_NAME = re.compile(r'ConfigurationKeyName\(\s*"([^"]+)"|@Name\(\s*"([^"]+)"')
+ATTRIBUTES = re.compile(r'(?:\[(?:"(?:\\.|[^"\\])*"|[^\]"])*\]\s*)*(?:\b(?:public|required|virtual)\s+)*\Z')
 JAVA_BOUND = re.compile(r'@ConfigurationProperties\(\s*(?:(?:prefix|value)\s*=\s*)?"([^"]+)"[^)]*\)'
                         r"(?:\s*@\w+(?:\([^)]*\))?)*\s*(?:(?:public|final)\s+)*(?:(?:class|record)\s+(\w+))?")
 BRANCHES = {
@@ -407,6 +411,11 @@ def split_parameters(text: str) -> list[tuple[int, str]]:
     return [*parts, (start, text[start:])]
 
 
+DECLARED = re.compile(r"\b(partial\s+)?(?:class|record(?:\s+(?:class|struct))?|struct)\s+(?!(?:class|struct)\b)(\w+)\b(?!\s*<)"
+                      r"(?=[^({;]*[({])")
+DEEPEST = 5  # types inside types: entities that refer to each other have no end
+
+
 class Reader:
     """Reads the source of one service."""
 
@@ -415,6 +424,10 @@ class Reader:
         self.files = {path: without_comments(text) for path, text in files.items()}
         self.reads, self.sections, self.untyped, self.branches, self.built, self.unknown = [], [], [], [], [], []
         self.typed = set()  # prefixes a type was found for
+        self.declared = {}  # name of a type -> (path, offset, partial) of its declarations
+        for path, text in self.files.items():
+            for match in DECLARED.finditer(text):
+                self.declared.setdefault(match.group(2), []).append((path, match.start(), bool(match.group(1))))
 
     def run(self) -> Code:
         for path, text in self.files.items():
@@ -483,9 +496,11 @@ class Reader:
         for match in JAVA_VALUE.finditer(text):
             self.reads += placeholder_reads(match.group(1), self.service, f"{path}:{line_of(text, match.start())}")
         for match in JAVA_READ.finditer(text):
-            if not RUNTIME_NAMES.match(match.group(2) or ""):
-                self.add(match.group(1) or match.group(2), f"{path}:{line_of(text, match.start())}", bool(match.group(3)))
-        self.unknown += [(f"{path}:{line_of(text, m.start())}", m.group(1)) for m in JAVA_UNKNOWN.finditer(text)]
+            if match.group(2) and RUNTIME_NAMES.match(match.group(2)):
+                continue
+            self.add(match.group(1) or match.group(2), f"{path}:{line_of(text, match.start())}", bool(match.group(3)))
+        self.unknown += [(f"{path}:{line_of(text, m.start())}", m.group(1)) for m in JAVA_UNKNOWN.finditer(text)
+                         if not (m.group().startswith("System") and OF_THE_JVM.match(m.group(1)))]
         for match in JAVA_BOUND.finditer(text):
             self.bind(match.group(1), match.group(2), (path, match.start(), match.end() + 1))
 
@@ -499,8 +514,7 @@ class Reader:
     def types(self, kind: str, near: tuple) -> list[tuple[str, int]] | None:
         """(path, offset) of the declaration of a type, or of its parts: inside the type that uses it, else in the same
         file, else anywhere. None when several types have that name there."""
-        declared = re.compile(rf"\b(partial\s+)?(?:class|record(?:\s+(?:class|struct))?|struct)\s+{re.escape(kind)}\b(?=[^({{;]*[({{])")
-        every = [(path, m.start(), bool(m.group(1))) for path, text in self.files.items() for m in declared.finditer(text)]
+        every = self.declared.get(kind, [])
         path, start, end = near
         for close in ([t for t in every if t[0] == path and start <= t[1] < end], [t for t in every if t[0] == path], every):
             if close:
@@ -512,9 +526,8 @@ class Reader:
     def declarations(self, kind: str, text: str, only: int | None = None) -> list[tuple[int, int, bool]]:
         """(start, end, positional) of the parameters and of the body of a type; `only`: declared at that offset."""
         found = []
-        for match in re.finditer(rf"\b(?:partial\s+)?(?:class|record(?:\s+(?:class|struct))?|struct)\s+{re.escape(kind)}\b[^({{;]*([({{])", text):
-            if only is not None and match.start() != only:
-                continue
+        declared = re.compile(rf"\b(?:partial\s+)?(?:class|record(?:\s+(?:class|struct))?|struct)\s+{re.escape(kind)}\b[^({{;]*([({{])")
+        for match in declared.finditer(text) if only is None else filter(None, [declared.match(text, only)]):
             opening = match.start(1)
             end = closing(text, opening)
             if text[opening] == "(":
@@ -532,6 +545,9 @@ class Reader:
         if found is None and seen:  # a member with a type of a name used twice: said, not guessed
             self.untyped.append(prefix)
             return True
+        if found and len(seen) >= DEEPEST:
+            self.untyped.append(sep.join(prefix.split(sep)[:2]) + f"{sep}…")
+            return True
         for path, offset in found or []:
             text = self.files[path]
             for start, end, positional in self.declarations(kind, text, offset):
@@ -546,7 +562,7 @@ class Reader:
                            else [(m.start("type"), m) for m in PROPERTY[self.stack].finditer(body)])
                 whole = closing(text, text.find("{", offset)) if "{" in text[offset:] else end
                 for at, member in members:
-                    above = re.search(r"(?:\[[^\]]*\]\s*)*(?:\bpublic\s*)?\Z", body[:at][-400:]).group()
+                    above = ATTRIBUTES.search(body[max(0, at - 400):at]).group()
                     own = OWN_NAME.search((member.groupdict().get("note") or "") + above)
                     name = next(g for g in own.groups() if g) if own else member["name"]
                     self.member(f"{prefix}{sep}{name}", member, f"{path}:{line_of(text, start + at)}",
