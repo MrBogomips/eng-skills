@@ -151,7 +151,8 @@ class DependenciesTest(Project):
                 ("BlobContainerClient b;", "storage"), ("IConnectionMultiplexer m;", "cache"), ("IDistributedCache c;", "cache"),
                 ('var p = @$"c:\\"; var c = new SmtpClient("h");', "mail"),
                 ('var s = """"a """ b""""; class A(SmtpClient s);', "mail"), ("var q = '\"'; SmtpClient s;", "mail"),
-                ("using var c = new HttpClient();", "http")):
+                ("using var c = new HttpClient();", "http"), ("using Http = System.Net.Http.HttpClient;\nclass M(Http h);", "http"),
+                ("class U(UserDbContext db);", "database"), ("class U(AddressDbContext db);", "database")):
             with self.subTest(text=text):
                 self.assertEqual({kind}, kinds("net/A.cs", text, "dotnet"))
         for text, kind in (
@@ -159,7 +160,8 @@ class DependenciesTest(Project):
                 ("interface R extends ReactiveCrudRepository<A, B> {}", "database"), ("EntityManagerFactory f;", "database"),
                 ("@org.springframework.kafka.annotation.KafkaListener(topics = \"a\") void on() {}", "broker"),
                 ("AmqpTemplate t;", "broker"), ("JavaMailSender m;", "mail"), ("S3Client s;", "storage"), ("StringRedisTemplate t;", "cache"),
-                ('String s = """\na \\""" b\n"""; JavaMailSender m;', "mail")):
+                ('String s = """\na \\""" b\n"""; JavaMailSender m;', "mail"),
+                ('String s = """\nGET /api/* \\\nRestClient\n"""; JavaMailSender m; /* end */', "mail")):
             with self.subTest(text=text):
                 self.assertEqual({kind}, kinds("jvm/A.java", text, "java"))
 
@@ -168,12 +170,13 @@ class DependenciesTest(Project):
             using HttpClient = Other.Thing;
             using Mail.SmtpClient;
             #region SmtpClient helpers
-            services.AddDbContext<Db>(); class MyHttpClientish; var a = $@"HttpClient \"; var b = \"\"\"\"SmtpClient\"\"\"\";
+            services.AddDbContext<Db>(); services.AddDeskDbContext(); class MyHttpClientish; var a = $@"HttpClient \"; var b = \"\"\"\"SmtpClient\"\"\"\";
             """)
         self.assertEqual([], [n for n in self.check("dependencies")[1] if "Db" not in n and "database" not in n])
 
     def test_folders_that_do_not_run_in_production(self):
-        for folder in ("obj", "bin", "test", "tests", "Gate.Tests", "Gate.UnitTests", "GateTests", "Gate.Tests.Unit"):
+        for folder in ("obj", "bin", "test", "tests", "Gate.Tests", "Gate.UnitTests", "GateTests", "Gate.Tests.Unit",
+                       "gate.tests", "packages.test"):
             self.write(f"src/Gate/{folder}/A.cs", "SmtpClient s;")
         self.assert_finds("dependencies")
         for folder in ("Build", "Target", "Latest"):
@@ -186,6 +189,22 @@ class DependenciesTest(Project):
         self.write("billing/src/main/java/acme/target/A.java", "JavaMailSender m;")
         self.tailor(services=[{"name": "billing", "path": "billing", "stack": "java"}])
         self.assert_finds("dependencies", "OPS-R1 billing/src/main/java/acme/target/A.java:mail")
+
+    def test_java_sources_that_are_generated(self):
+        for folder in ("target/generated-sources/openapi/src/main/java/api", "build/generated/src/main/java", "node_modules/x/src/main/java",
+                       "acme.tests/src/acme"):
+            self.write(f"billing/{folder}/A.java", "RestTemplate t;")
+        self.write("billing/src/main/java/A.java", "JavaMailSender m;")
+        self.tailor(services=[{"name": "billing", "path": "billing", "stack": "java"}])
+        self.assert_finds("dependencies", "OPS-R1 billing/src/main/java/A.java:mail")
+
+    def test_a_production_folder_with_the_name_of_a_test(self):
+        self.write("src/Gate/BloodTests/A.cs", "SmtpClient s;")
+        self.write("src/Gate/DeskTests/A.cs", "SmtpClient s;")
+        self.write("src/Gate/DeskTests/DeskTests.csproj", "")
+        output = self.assert_finds("dependencies")
+        self.assertIn("notice: service gate: src/Gate/BloodTests taken for test code", output)
+        self.assertNotIn("DeskTests taken", output)
 
     def test_also_and_paths_written_another_way(self):
         self.write("src/Shared/Mail.cs", "SmtpClient s;")
@@ -254,6 +273,13 @@ class DependenciesTest(Project):
         self.write("src/Gate/Mail.cs", "SmtpClient s;")
         self.tailor(services=[*TAILORING["services"], {"name": "desk", "path": "empty", "stack": "dotnet"}])
         self.assertIn("notice: service desk: no client", self.assert_finds("dependencies", "OPS-R1 src/Gate/Mail.cs:mail"))
+
+    def test_known_findings_do_not_hide_a_blind_service(self):
+        self.write("empty/A.cs", "class A;")
+        self.write("src/Gate/Mail.cs", "SmtpClient s;")
+        self.tailor(services=[*TAILORING["services"], {"name": "desk", "path": "empty", "stack": "dotnet"}],
+                    known=[{"rule": "OPS-R1", "name": "src/Gate/Mail.cs:mail"}])
+        self.assert_not_run("dependencies", "service desk: no client")
 
     def test_a_service_it_does_not_read_is_a_notice(self):
         self.tailor(services=[*TAILORING["services"], {"name": "kiosk", "stack": "other"}])
@@ -449,6 +475,10 @@ class CommonTest(Project):
     def test_a_text_cut_at_its_comma(self):
         self.write(".ops-skills/resilience.md", "---\ndata:\n  - {name: a, open: nothing yet, nobody knows}\n---\n")
         self.assert_not_run("data", "resilience.md:3: a text with a comma goes in quotes")
+        self.write(".ops-skills/resilience.md", "---\ndata:\n  - {name: a, copy: { none: made again, from the harvests }}\n---\n")
+        self.assert_not_run("data", "a text with a comma goes in quotes")
+        self.write(".ops-skills/resilience.md", "---\ndata:\n  - {name: a, open: later, copy: , decide_by : 2027-02-01}\n---\n")
+        self.assertNotIn("goes in quotes", self.check("data")[2])
 
     def test_credentials_and_lines_of_a_text(self):
         self.tailor(data=[{"name": "stays", "open": "https://u:s3cret@h waits\n- OPS-R7 high x [y]: z", "decide_by": LATER}])

@@ -2,6 +2,7 @@
 """Migrates a `cicd-pipelines` tailoring file to the `delivery` tailoring file.
 
 Copies the YAML front matter of the old file as it is, placeholders included: the keys are the same. The prose follows.
+A known key written as a bullet beside that front matter, and missing from it, is added.
 
 An older file has bullet keys (`- Security policy: enforce`): their values are written as front matter, and the prose
 from the first section heading on is kept. A bullet value wrapped on indented lines is read whole, a placeholder is
@@ -100,6 +101,10 @@ def convert(text: str) -> tuple[list[str], str]:
         body = re.sub(r"\A# cicd-pipelines[ \t]*(?:\r?\n|\Z)", "", rest).strip()
         body = re.sub(r"\AHow this project's CI/CD is tailored\. Written by .*?(?:\n\s*\n|\Z)", "", body, flags=re.DOTALL)
         keys = re.findall(r"^([A-Za-z_][\w-]*)[ \t]*:", header, re.MULTILINE)
+        known = {*SCALARS.values(), *LISTS.values()}  # bullets left beside the header; the text stays as it is
+        beside = {key: value for key, value in parse(body)[0].items() if key in known and key not in keys}
+        if beside:
+            header, keys = "\n".join(filter(None, (header, header_of(beside)))), keys + list(beside)
     else:
         values, body = parse(text)
         header, keys = header_of(values), list(values)
@@ -126,7 +131,7 @@ def _main(argv: list[str] | None) -> int:
     if target.exists():
         print(f"not migrated: {args.target} already exists; compare the two by hand")
         return 1
-    keys, text = convert(source.read_text(encoding="utf-8"))
+    keys, text = convert(source.read_text(encoding="utf-8-sig"))
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     print(f"migrated {args.source} to {args.target}: {', '.join(keys) or 'no keys'}; the old file is kept")

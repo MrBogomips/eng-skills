@@ -52,11 +52,13 @@ Does not see:
 
 - a second service called from a file an entry already covers;
 - a client of a library it does not know, or wrapped by the project's own;
-- test code, build output, and folders named `test` or `tests`;
+- build output and test code: folders named `test` or `tests`, or whose name ends like a test project's (`Gate.Tests`,
+  `GateTests`). A C# folder such as `BloodTests`, with a client and no project file in it, is named in a notice: when it
+  runs in production, list it in the service's `also`;
 - whether the time limit is applied. A type of the project with the name of a client, such as an enumeration called
   `DataSource`, counts as one.
 
-Not run when no client is recognised in a C# or Java service and nothing else was found, when a folder is missing, or
+Not run when no client is recognised in a C# or Java service and nothing new was found besides what `known` lists, when a folder is missing, or
 when `services`, `dependencies`, a `kind` or a `stack` is missing or not one of the values.
 
 ## `data`

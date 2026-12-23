@@ -239,6 +239,26 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn("continue-on-error", result.stdout)
 
+    def test_second_job_with_the_identifier_continuing_on_error_fails(self) -> None:
+        self.repo.write(".github/workflows/z.yml", WORKFLOW)
+        self.repo.commit("two workflows")
+        git(self.repo.root, "branch", "-f", "main", "HEAD")
+        self.repo.write(".github/workflows/z.yml", WORKFLOW.replace("  check:\n", "  check:\n    continue-on-error: true\n"))
+        self.repo.write("src/app.txt", "v2\n")
+        result = self.guard()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("z.yml", result.stdout)
+
+    def test_workflow_with_an_accented_name(self) -> None:
+        self.repo.delete(".github/workflows/ci.yml")
+        self.repo.write(".github/workflows/déploi.yml", WORKFLOW)
+        self.repo.commit("renamed")
+        git(self.repo.root, "branch", "-f", "main", "HEAD")
+        self.repo.write(".github/workflows/déploi.yml", WORKFLOW.replace("  check:\n", "  other:\n"))
+        self.assertEqual(self.guard().returncode, 0, "alone, a workflow is not code")
+        self.repo.write("src/app.txt", "v2\n")
+        self.assertEqual(self.guard().returncode, 1)
+
     def test_gate_job_removed_with_code_fails(self) -> None:
         self.repo.write(".github/workflows/ci.yml", WORKFLOW.replace(
             "  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./check.sh\n", ""))
@@ -365,6 +385,10 @@ class BranchingTest(unittest.TestCase):
         self.fails("ci.yml: pull_request names the branch develop", workflow=WORKFLOW.replace(
             "  pull_request:\n", "  pull_request:\n    branches: [develop, main]\n"))
 
+    def test_a_repeated_character_is_a_pattern(self) -> None:
+        result = self.on("  pull_request:\n    branches: [main, 'release/1+']\n")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_other_events_naming_an_undeclared_branch(self) -> None:
         result = self.on("  pull_request:\n  push:\n    branches: [gh-pages, main]\n")
         self.assertEqual(result.returncode, 0, result.stdout)
@@ -458,6 +482,20 @@ class BranchingTest(unittest.TestCase):
                 self.repo.write("src/app.txt", "v2\n")
                 result = self.repo.run("guard", "--base", "main")
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+    def test_approvals_lowered_beside_a_wrong_code_owners(self) -> None:
+        for value in ("", '"true"', "1"):
+            wrong = MAIN.replace("approvals: 1, code_owners: true", f"approvals: 2, code_owners: {value}")
+            self.repo.write(".ops-skills/delivery.md", branching("github-flow", wrong))
+            self.repo.commit("wrong value")
+            git(self.repo.root, "branch", "-f", "main", "HEAD")
+            self.repo.write("src/app.txt", f"v{value}\n")
+            self.assertEqual(self.repo.run("guard", "--base", "main").returncode, 0)
+            for change in (wrong.replace("approvals: 2", "approvals: 0"), wrong[:wrong.index(", protection")] + "}"):
+                with self.subTest(value=value, change=change):
+                    self.repo.write(".ops-skills/delivery.md", branching("github-flow", change))
+                    result = self.repo.run("guard", "--base", "main")
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
 
 
 FAKE_GH = """\
@@ -574,6 +612,12 @@ class ProtectionTest(unittest.TestCase):
         self.assertEqual(self.check().returncode, 0, self.check().stdout)
         self.answer("repos/o/r/rules/branches/release_2Fx?per_page=100&page=1", [])  # classic rules may cover it
         self.assertEqual(self.check().returncode, 2, self.check().stdout)
+
+    def test_pattern_with_a_class_is_asked_with_one_of_it(self) -> None:
+        self.repo.write(".ops-skills/delivery.md", branching(
+            "github-flow", MAIN, OLD.replace("name: v2", 'name: "v[0-9]+/*"')))
+        self.answer("repos/o/r/rules/branches/v0_2Fx?per_page=100&page=1", RULES)
+        self.assertEqual(self.check().returncode, 0, self.check().stdout)
 
     def test_renamed_branch_is_missing(self) -> None:
         self.answer("repos/o/r/branches/main", {"name": "trunk", "protection": {"enabled": False}})

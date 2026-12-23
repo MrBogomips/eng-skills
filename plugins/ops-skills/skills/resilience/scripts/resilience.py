@@ -41,6 +41,7 @@ SEVERITY = {"OPS-R1": "medium", "OPS-R2": "high", "OPS-R3": "high", "OPS-R7": "h
 RULES = {"dependencies": ("OPS-R1", "OPS-R2", "OPS-R3"), "data": ("OPS-R7", "OPS-R8", "OPS-R9", "OPS-R10")}
 MECHANISMS = ("library-policies", "service-mesh", "none")  # the options of the shared taxonomy
 SUFFIXES = {"dotnet": ".cs", "java": ".java"}
+TEST_ENDINGS = (".test", ".tests")
 RESTORE_DAYS = 90    # used, with a notice, when the project gives no figure
 LONGEST_OPEN = 180   # days an entry may stay open
 # Findings that come with the passing of time: `known` covers them only with an accepted decision.
@@ -51,7 +52,7 @@ CLIENTS = {
     "dotnet": {
         "http": r"HttpClient|IHttpClientFactory|HttpMessageInvoker|I?RestClient|GrpcChannel|HttpWebRequest|RestService|AddRefitClient",
         "database": r"NpgsqlDataSource|NpgsqlConnection|SqlConnection|MySqlConnection|SqliteConnection|OracleConnection"
-                    r"|(?!Add|Use)\w*DbContext|IDbContextFactory|IDbConnection|I?MongoClient|CosmosClient",
+                    r"|(?!(?:Add|Use)[A-Z])\w*DbContext|IDbContextFactory|IDbConnection|I?MongoClient|CosmosClient",
         "broker": r"I?ConnectionFactory|ServiceBusClient|ServiceBusSender|ServiceBusProcessor|ServiceBusReceiver"
                   r"|IPublishEndpoint|IBus|IProducer|IConsumer|ProducerBuilder|ConsumerBuilder|IAmazonSQS"
                   r"|IAmazonSimpleNotificationService",
@@ -76,8 +77,8 @@ KINDS = (*CLIENTS["dotnet"], "other")
 STRING = r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'|//[^\n]*|/\*[\s\S]*?\*/'
 NOT_CODE = {
     "dotnet": re.compile(r'(?P<raw>"{3,})[\s\S]*?(?P=raw)|(?:@\$?|\$@)"(?:""|[^"])*"|' + STRING
-                         + r"|^[ \t]*#(?:region|endregion)[^\n]*|^[ \t]*(?:global\s+)?using\s+(?:static\s+)?(?:\w+\s*=\s*)?[\w.<>]+\s*;", re.MULTILINE),
-    "java": re.compile(r'"""(?:\\.|[^\\])*?"""|' + STRING + r"|^[ \t]*import\s[^;]+;", re.MULTILINE),
+                         + r"|^[ \t]*#(?:region|endregion)[^\n]*|^[ \t]*(?:global\s+)?using\s+(?:\w+\s*=|(?:static\s+)?[\w.<>]+\s*;)", re.MULTILINE),
+    "java": re.compile(r'"""(?:\\[\s\S]|[^\\])*?"""|' + STRING + r"|^[ \t]*import\s[^;]+;", re.MULTILINE),
 }
 
 class NotRun(Exception):
@@ -95,22 +96,22 @@ class Finding:
 
 # ---------------------------------------------------------------- tailoring
 
-def well_written(node, path: str) -> None:
+def well_written(node, path: str, text: str) -> None:
     """Refuse what YAML would take in silence: a key given twice, and a text cut at its comma."""
     if isinstance(node, yaml.SequenceNode):
         for item in node.value:
-            well_written(item, path)
+            well_written(item, path, text)
     elif isinstance(node, yaml.MappingNode):
         seen = set()
         for key, value in node.value:
             where = f"{path}:{key.start_mark.line + 2}"
             if key.value in seen and isinstance(key.value, str):
                 raise NotRun(f"{where}: a key is given twice")
-            if node.flow_style and value.start_mark.index == key.end_mark.index:
+            if node.flow_style and not value.value and ":" not in text[key.end_mark.index:value.end_mark.index]:
                 raise NotRun(f"{where}: a text with a comma goes in quotes inside {{ }}")
             if isinstance(key.value, str):
                 seen.add(key.value)
-            well_written(value, path)
+            well_written(value, path, text)
 
 
 def tailoring(path: str) -> dict:
@@ -124,7 +125,7 @@ def tailoring(path: str) -> dict:
     match = re.match(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(\r?\n|\Z)", text, re.DOTALL)
     try:
         tree = yaml.compose(match.group(1)) if match else None
-        well_written(tree, path)
+        well_written(tree, path, match.group(1) if match else "")
         data = yaml.safe_load(match.group(1)) if match else None
     except (yaml.YAMLError, ValueError) as exc:  # ValueError: a date that does not exist
         mark = getattr(exc, "problem_mark", None)  # never the parser's message, which can quote a value
@@ -217,31 +218,50 @@ def declared_only(entry: dict, places: dict) -> list[str]:
 def is_production(parts: tuple, stack: str) -> bool:
     """Whether a folder, relative to the service, holds code that runs in production."""
     if stack == "java":
+        built = {"build", "target", "node_modules", ".gradle"}
         for i, part in enumerate(parts):
             if part == "src" and parts[i + 2:i + 3] == ("java",):
-                return parts[i + 1] == "main"
-        return not {"build", "target", "test", "tests", ".gradle"} & set(parts)
-    return not any(p.lower() in ("bin", "obj", "test", "tests", "node_modules")
+                return parts[i + 1] == "main" and not built & set(parts[:i])
+        return not (built | {"test", "tests"}) & set(parts) and not any(p.lower().endswith(TEST_ENDINGS) for p in parts)
+    return not any(p.lower() in ("bin", "obj", "test", "tests", "node_modules") or p.lower().endswith(TEST_ENDINGS)
                    or re.search(r"(?:^|\.)\w*Tests?(?:\.|$)", p) for p in parts)
 
 
-def clients(service: dict) -> list[tuple[str, str, str]]:
-    """(kind, file, file:line) of the first client of each kind in each source file of a service."""
-    found, stack = [], service["stack"]
+def doubtful(root: Path, parts: tuple) -> str:
+    """The folder left out only because its name ends like a test's, with no project file to confirm it."""
+    for i, part in enumerate(parts):
+        folder = root.joinpath(*parts[:i + 1])
+        if re.fullmatch(r"\w+Tests?", part) and is_production(parts[:i] + parts[i + 1:], "dotnet") \
+                and not any(folder.glob("*.csproj")):
+            return folder.as_posix()
+    return ""
+
+
+def clients_in(file: Path, stack: str) -> list[tuple[str, int]]:
+    """The first client of each kind in a source file, with its line."""
+    text = NOT_CODE[stack].sub(lambda m: re.sub(r"[^\n]", " ", m.group()),
+                               file.read_text(encoding="utf-8-sig", errors="replace"))
+    matches = {kind: re.search(rf"(?<![\w@])(?:{types})(?!\w)", text) for kind, types in CLIENTS[stack].items()}
+    return [(kind, text.count("\n", 0, match.start()) + 1) for kind, match in matches.items() if match]
+
+
+def clients(service: dict) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """(kind, file, file:line) of the first client of each kind in each source file of a service, and notices."""
+    found, notices, stack = [], [], service["stack"]
     for folder in [service["path"], *paths(service.get("also"))]:
         root = Path(os.path.normpath(folder))
         if not root.is_dir():
             raise NotRun(f"service {service['name']}: no folder {folder}")
         for file in sorted(root.rglob(f"*{SUFFIXES[stack]}")):
-            if not file.is_file() or not is_production(file.relative_to(root).parts[:-1], stack):
+            parts = file.relative_to(root).parts[:-1]
+            if not file.is_file():
                 continue
-            text = NOT_CODE[stack].sub(lambda m: re.sub(r"[^\n]", " ", m.group()),
-                                       file.read_text(encoding="utf-8-sig", errors="replace"))
-            for kind, types in CLIENTS[stack].items():
-                match = re.search(rf"(?<![\w@])(?:{types})(?!\w)", text)
-                if match:
-                    found.append((kind, file.as_posix(), f"{file.as_posix()}:{text.count(chr(10), 0, match.start()) + 1}"))
-    return found
+            if is_production(parts, stack):
+                found += [(kind, file.as_posix(), f"{file.as_posix()}:{line}") for kind, line in clients_in(file, stack)]
+            elif stack == "dotnet" and (folder := doubtful(root, parts)) and clients_in(file, stack):
+                notices.append(f"service {service['name']}: {folder} taken for test code by its name, and it holds a "
+                               "client: if it runs in production, list it in `also`")
+    return found, notices
 
 
 def covers(entry: dict, kind: str, file: str) -> bool:
@@ -287,7 +307,8 @@ def uncovered(services: list[dict], declared: list[dict]) -> tuple[list[Finding]
             raise NotRun(f"service {name}: `stack` is dotnet, java or other")
         if not said(service.get("path")):
             raise NotRun(f"service {name}: no `path`")
-        found = clients(service)
+        found, left_out = clients(service)
+        notices += left_out
         if not found:
             blind.append(f"service {name}: no client recognised in {service['path']}; correct the path, or set "
                          "`stack: other` and list its dependencies by hand")
@@ -297,7 +318,8 @@ def uncovered(services: list[dict], declared: list[dict]) -> tuple[list[Finding]
     return list(findings.values()), notices, blind
 
 
-def check_dependencies(data: dict, today: date) -> tuple[list[Finding], list[str]]:
+def check_dependencies(data: dict, today: date) -> tuple[list[Finding], list[str], list[str]]:
+    """Findings, notices, and the services that could not be read."""
     services, declared = entries(data, "services"), entries(data, "dependencies")
     for entry in declared:
         if entry.get("kind") not in KINDS:
@@ -322,9 +344,7 @@ def check_dependencies(data: dict, today: date) -> tuple[list[Finding], list[str
             findings, notices = findings + late, notices + said_open
             continue
         findings += [Finding(rule, f"{name}.{what}", where, f"{name}: {text}") for rule, what, text in dependency_gaps(entry)]
-    if blind and not findings:
-        raise NotRun(blind[0])
-    return findings, notices + blind
+    return findings, notices, blind
 
 
 # ---------------------------------------------------------------- data
@@ -434,7 +454,7 @@ def data_gaps(entry: dict, by_name: dict, last: dict, every: float, today: date)
     return copy_gaps(entry) + restores + keep_gaps(entry, copy.get("kept_days", "") if copy else None, today)
 
 
-def check_data(data: dict, today: date) -> tuple[list[Finding], list[str]]:
+def check_data(data: dict, today: date) -> tuple[list[Finding], list[str], list[str]]:
     kinds, every, notices = entries(data, "data"), data.get("restore_every_days"), []
     if every is None:
         every, notices = RESTORE_DAYS, [f"`restore_every_days` is not given: {RESTORE_DAYS} was used"]
@@ -456,7 +476,7 @@ def check_data(data: dict, today: date) -> tuple[list[Finding], list[str]]:
             late, said_open = open_state(entry, "OPS-R7", today)
             findings, notices, gaps = findings + late, notices + said_open, [g for g in gaps if not g[3]]
         findings += [Finding(rule, f"{entry['name']}.{what}", entry[""], f"{entry['name']}: {text}") for rule, what, text, _ in gaps]
-    return findings, notices
+    return findings, notices, []
 
 
 CHECKS = {"dependencies": check_dependencies, "data": check_data}
@@ -532,8 +552,10 @@ def run_command(argv: list[str] | None) -> int:
         if yaml is None:
             raise NotRun("PyYAML is not installed (pip install pyyaml)")
         data = tailoring(args.tailoring)
-        findings, notices = CHECKS[args.check](data, args.today)
+        findings, notices, blind = CHECKS[args.check](data, args.today)
         findings, new, stale = apart_known(data, args.check, findings)
+        if blind and not new:
+            raise NotRun(blind[0])
     except Exception as exc:  # never the text of an unexpected error, which can quote a value
         reason = clean(exc) if isinstance(exc, NotRun) else f"unexpected {type(exc).__name__}"
         print(f"{args.check}: not run: {reason}")
@@ -541,7 +563,7 @@ def run_command(argv: list[str] | None) -> int:
         return NOT_RUN
     kept = f", {len(findings) - new} listed in `known`" if len(findings) > new else ""
     print(f"{args.check}: {'failed' if new else 'passed'}{kept}")
-    for line in dict.fromkeys(notices + stale):
+    for line in dict.fromkeys(notices + blind + stale):
         print(f"notice: {clean(line)}")
     print(report(args.check, findings))
     return FAIL if new else PASS

@@ -127,6 +127,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 ```
 
+On GitHub Enterprise Server `gh` reads the token from `GH_ENTERPRISE_TOKEN` instead of `GH_TOKEN`.
+
 It is not a gate: a setting changed on GitHub would block changes that have nothing to do with it.
 
 ## `workflow-attacks`
