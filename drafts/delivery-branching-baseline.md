@@ -62,3 +62,32 @@ Seven complete runs, Sonnet class, on the version corrected after all the review
 - R3: header, coverage and the two sections on branches; one closing sentence says what is at risk and offers a review.
 - One fix after the runs: in R1 run 1 the steps for GitHub were left in a temporary folder. The skill now says to write
   them in the repository.
+- One more R2 run with `zizmor` installed gives the same 15 findings; 7 of them come from the scanner.
+
+## Eval cases (2026-12-23)
+
+| Case | With the skill | Without the plugin |
+|---|---|---|
+| `d1-branching` | 1.00, three runs | 0.13, three runs |
+| `d2-attacks` | 1.00, three runs | 0.00, three runs |
+| `d3-branch-survey` | 1.00, one run | 0.20, one run |
+
+The scores without the plugin are low mostly by construction: many graders read the skill's own file, rule names or
+format.
+
+Activation: 11 of the 12 cases right in the first round. The skill started on "do a security review of this PR", so the
+description now leaves that request out: right in 3 of 3 afterwards. The eight cases where the skill has to start were
+repeated once with the new description, all right. The other three were not repeated.
+
+The five older cases on pipelines, one run each, are all below 1.00:
+
+| Case | Score | What was read in the files of the run |
+|---|---|---|
+| `c1-optimize-monorepo` | 0.78 | The two behaviours are there, in the detector script; the grader sees only `ci.yml` |
+| `c2-design-monorepo` | 0.33 | The same, for four graders |
+| `c3-small-service` | 0.80 | The detector answers `none` for a README, and the tests and the image wait for it; the judge says no |
+| `c4-security-policy` | 0.67 | `pull_request_target` is still there, moved to `preview.yml`; the grader reads only `ci.yml` |
+| `c5-affected-graph` | 0.50 | A real miss: no package is selected through Turborepo's graph, everything runs over its cache |
+
+`c5` was repeated: 1 pass in 3 with this version, 2 in 3 with the version before the change. The text on the subject is
+the same in both, so the instability was there already, but three runs cannot rule out a small effect.
