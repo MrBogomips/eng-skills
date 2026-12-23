@@ -43,13 +43,15 @@ same version; `limits` judges everything it finds in the file.
 
 It refuses an address that is not this machine, unless `hosts` names it. It cannot tell a local address that leads to
 another machine, such as a tunnel, nor which database the application uses. It stops, with nothing added for that run,
-when an answer is an error or a redirect, takes more than two minutes, or is smaller than `at_least_bytes`. It sends no
-header of yours, so an address that needs a sign-in is measured with another tool, and opens a new connection for each
-request. A program that compiles while it runs may need more than one round to warm up: measure once into a file you
-throw away.
+when an answer is an error or a redirect, breaks off, takes more than two minutes, or is smaller than `at_least_bytes`.
+After an error the message comes at once, and the program ends when the other requests of that round do; an answer whose
+headers trickle in has no time limit. It sends no header of yours, so an address that needs a sign-in is measured with
+another tool, and opens a new connection for each request. A program that compiles while it runs may need more than one
+round to warm up: measure once into a file you throw away.
 
 To compare two versions that can run side by side, measure them in turn, one run each time, so that what else the
-machine does falls on both. The front matter is the same, with the other `base_url` in a second file:
+machine does falls on both. Start with no `before.csv` and no `after.csv`: `--add` would mix today with another day. The
+front matter is the same, with the other `base_url` in a second file:
 
 ```sh
 for i in 1 2 3 4 5; do

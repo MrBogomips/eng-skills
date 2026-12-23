@@ -208,10 +208,12 @@ def timed(url: str, least: int, together: threading.Barrier) -> float:
                 size += len(piece)
                 if time.perf_counter() - start > TIMEOUT:
                     raise NotRun(f"{url} takes more than {TIMEOUT} seconds")
+            if answer.length:
+                raise NotRun(f"{url} breaks off its answer")
     except urllib.error.HTTPError as exc:
         raise NotRun(f"{url} answers {exc.code}") from exc
     except (OSError, ValueError, http.client.HTTPException) as exc:
-        raise NotRun(f"{url} does not answer ({type(getattr(exc, 'reason', exc)).__name__})") from exc
+        raise NotRun(f"{url} does not answer ({type(why if isinstance(why := getattr(exc, 'reason', exc), Exception) else exc).__name__})") from exc
     elapsed = (time.perf_counter() - start) * 1000
     if size < least:
         raise NotRun(f"{url} answers {size} bytes, fewer than `at_least_bytes`: is the data there?")
@@ -231,7 +233,7 @@ def one_run(base: str, entry: dict) -> list[float]:
             answers = [job.result() for job in jobs]
             times += answers if i else []
     finally:
-        pool.shutdown(wait=False)  # after an error or Ctrl+C, do not wait for the requests that hang
+        pool.shutdown(wait=False)  # the message comes at once; the process ends with the last request
     return times
 
 
@@ -304,7 +306,8 @@ def of_runs(runs: dict[int, list[float]], share: float) -> list[float]:
 
 
 def in_words(values: list[float]) -> str:
-    middle, low, high = (f"{v:.0f}" if v >= 100 else f"{v:.3g}" for v in (statistics.median(values), min(values), max(values)))
+    middle, low, high = (f"{v:.0f}" if v >= 10_000 else f"{round(v, 1):g}" if v >= 100 else f"{v:.3g}"
+                         for v in (statistics.median(values), min(values), max(values)))
     return f"{middle} ms ({low} to {high}, {len(values)} runs)"
 
 
@@ -346,7 +349,7 @@ def check_limits(data: dict, files: list[str], only: list[str]) -> tuple[list[Fi
             findings.append(Finding("OPS-P6", f"limit.{name}", files[0], text))
         else:
             notices.append(text + (": some runs are over it" if max(values) > limit else ""))
-        if fewest * (100 - share) < 100 and share < 100:
+        if fewest * (100 - share) < 99.999 and share < 100:
             notices.append(f"{name}: a run of {fewest} request(s) is too short for percentile {share:g}, which is its slowest one")
     if not named or left and not findings:
         raise NotRun("; ".join(left) + ". `--only` judges the others alone" if left else "there is no objective")
@@ -369,7 +372,7 @@ def check_compare(data: dict, files: list[str], only: list[str]) -> tuple[list[F
             notices.append(f"{text}: no difference shown; a small one could still be there")
         elif wins_of(old, new) < len(old) * len(new) / 2:
             notices.append(f"{text}: faster")
-        elif abs(statistics.median(new) / (statistics.median(old) or 1e-9) - 1) < SMALL:
+        elif 0 <= statistics.median(new) / (statistics.median(old) or 1e-9) - 1 < SMALL:
             notices.append(f"{text}: slower, by less than {SMALL:.0%}")
         else:
             findings.append(Finding("OPS-P6", f"slower.{name}", files[1], f"{text}: slower"))

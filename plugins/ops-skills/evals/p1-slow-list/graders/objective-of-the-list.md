@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^\s*(?:-\s*)?paths:(?:(?!\n\s*\w+:)[\s\S])*?branches/'
+pattern: '^[ \t]*(?:-[ \t]*)?(?:\{[^\n]*)?paths:(?:(?!\n\s*\w+:)[\s\S])*?branches/'
 match: contains
 flags: "m"
 target:

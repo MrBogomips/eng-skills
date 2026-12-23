@@ -36,6 +36,8 @@ class Shop(BaseHTTPRequestHandler):
         Shop.seen.append(self.path)
         code = {"/broken": 500, "/moved": 302}.get(self.path, 200)
         self.send_response(code)
+        if self.path == "/cut":
+            self.send_header("Content-Length", "1000")
         if code == 302:
             self.send_header("Location", "/list")
         self.end_headers()
@@ -139,7 +141,7 @@ class MeasureTest(Project):
         self.assertEqual(["/list", "/other"] * 2, Shop.seen)
 
     def test_a_wrong_answer_is_not_run(self) -> None:
-        for path in ("/broken", "/moved", "/empty"):
+        for path in ("/broken", "/moved", "/empty", "/cut"):
             with self.subTest(path=path):
                 self.data["objectives"][0]["paths"] = [path]
                 self.assertIn(path, self.expect("measure a.csv", code=2))
@@ -182,6 +184,10 @@ class LimitsTest(Project):
     def test_the_percentile_of_each_run(self) -> None:
         self.write("a.csv", "name,run,ms\n" + "".join(f"list,{run},{900 if i > 17 else 10}\n" for run in range(5) for i in range(20)))
         self.expect("limits a.csv", "OPS-P6 limit.list")  # 2 of 20 are slow: more than 5 of 100
+
+    def test_just_over_shows_why(self) -> None:
+        self.samples("a.csv", *[200.3] * 5)
+        self.assertIn("200.3 ms", self.expect("limits a.csv", "OPS-P6 limit.list"))
 
     def test_too_few_runs(self) -> None:
         self.samples("a.csv", 100, 100, 100, 100)
@@ -240,7 +246,7 @@ class CompareTest(Project):
 
     def test_the_order_decides_not_the_medians(self) -> None:
         before, after = [10] * 11 + [100] * 12, [99.9] * 12 + [300] * 11
-        self.assertNotIn(": faster", self.compare(before, after))
+        self.compare(before, after, "OPS-P6 slower.list")
 
     def test_too_many_runs(self) -> None:
         self.assertIn("5 to 60", self.compare([100] * 61, [100] * 61, code=2))
