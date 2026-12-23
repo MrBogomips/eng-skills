@@ -1,0 +1,17 @@
+# kind: release (temporary, until everyone has the feature) or operations (a switch we keep)
+flags:
+  - name: new-pin-check
+    kind: release
+    owner: marta
+    expires: 2026-09-30
+    on: true
+  - name: bulk-dropoff
+    kind: release
+    owner: ivo
+    expires: 2027-11-30
+    percent: 20
+  - name: night-rate
+    kind: release
+    owner: lena
+    expires: 2027-06-30
+    on: false

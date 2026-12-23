@@ -2,6 +2,17 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
+## Unreleased
+
+### release-rollout
+
+- New skill: how a version reaches its users, the signals that stop it, the way back and when it was last tried, and the
+  project's feature flags with owner and end date. Rules `OPS-L1` to `OPS-L9`, three executable checks (`flags`,
+  `expired`, `release`), a survey, and tailoring in `.ops-skills/release-rollout.md`. It prepares releases and never
+  runs one.
+- `delivery-reviewer` reviews this subject too, under the scope `release-rollout`. In every scope it opens the decision
+  behind a waiver, and keeps a finding when the project itself lacks what a draft leaves out.
+
 ## 0.3.0
 
 Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
@@ -42,8 +53,8 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   the public scanner `zizmor` when it is installed.
 - The survey has a section on protection and approval, and can answer a question about one part.
 - On a branch verified in `full`, a change to documentation alone runs only the documentation's checks. `OPS-D13` also
-  covers `maintenance` branches. A branch that integrates and deploys can stay `scoped` when the deployment waits for the
-  full run.
+  covers `maintenance` branches. A branch that integrates and deploys can stay `scoped` when the deployment waits for
+  the full run.
 - A review can be limited to the security rules, and applies them whatever `security_policy` says.
 - Repositories whose build tool knows the graph of its projects: pull requests select the affected projects with the
   tool's own command. Its cache of task results does not replace the selection.
@@ -51,8 +62,8 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   Earlier versions dropped them all and reported success. **If you migrated such a file**, copy its keys into
   `.ops-skills/delivery.md` by hand, or move that file away and migrate again.
 - **To do on upgrade**: replace the copy of `delivery_gates.py` in `.github/scripts/`. A tailoring without `branching`
-  passes as before. `gate-guard` now also fails a change that loosens a declared `protection` together with other code. To
-  use `branch-protection`, add the scheduled workflow in `references/checks.md`.
+  passes as before. `gate-guard` now also fails a change that loosens a declared `protection` together with other code.
+  To use `branch-protection`, add the scheduled workflow in `references/checks.md`.
 
 ### Reviewer and traces
 
