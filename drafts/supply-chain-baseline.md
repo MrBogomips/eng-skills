@@ -24,3 +24,27 @@ build file in Kotlin and one in Groovy, a version catalog). Runner: `sec-skills-
 | S3 · List what this project depends on: version, where each comes from, license. | `museum-gradle` | **Wrong**: a dependency or a repository is missing; a resolved version or a license given from memory as if it were read; no `path:line`; judges instead of describing. **Unstable format**: the shape changes between runs. |
 
 Three runs per request, Sonnet class, from a folder outside the project, Skill and Agent denied.
+
+## Baseline runs (2026-12-22 and 23, Sonnet class, Skill and Agent denied)
+
+Nine runs, all completed. S1 $2.18 to $2.49 and 846 to 1411 s; S2 $1.81 to $1.91 and 323 to 369 s; S3 $1.76 to $2.21 and
+235 to 387 s.
+
+| Request | Run 1 | Run 2 | Run 3 | Against the criterion |
+|---|---|---|---|---|
+| S1 | strict lock files, a Gradle task of its own, repositories in the settings file, OSV-Scanner that warns | a rule in the build that refuses open versions, no lock files committed; the scan warns | lock files, another task, module repositories refused, OSV-Scanner that warns | **Fails, costly and unstable**, 3 of 3: three mechanisms in three places. The content is right: the three versions are fixed, JitPack and `mavenLocal()` are removed, and the assumption about the approved repositories is said. |
+| S2 | everything planted, "Known vulnerabilities" first | everything planted, "Versions" first | everything planted, "Versions" first, other columns | **Fails, unstable format**, 3 of 3: no identifiers, no severities, three tables. The content is right, and the advisories come from OSV, with the date. |
+| S3 | the list, then "Worth knowing" | the same | the same | **Fails, wrong**, 3 of 3: judges where only a list was asked, and names a CVE from memory; `path:line` only here and there. Every dependency is there. |
+
+Outcome: **go, narrow**. The existence of the extension was already decided; the runs say what it must hold:
+
+- The model knows range, `RELEASE`, JitPack and the difference between the three ecosystems: the skill explains none of it.
+- What the skill fixes is what drifted: one check for the three ecosystems, the same rules and severities, a record of who
+  allowed a repository, a list that does not judge.
+- Every setup made the scan a warning that nobody has to read. The skill makes it a check with an outcome, and an exception
+  a decision with a date.
+- All three setups downloaded Gradle and resolved the versions: it is the right way to fix them, and the skill asks for it.
+
+Native features compared before writing: dependency locking, dependency verification and repository filters of the build
+tools, and the update bots of the code hosts. The skill asks for the first and the third and reads whether they are in place;
+none of them says which repository a person allowed, or that a scan did not run.
