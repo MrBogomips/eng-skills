@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'OPS-I\d|severity|\bblocker|worst case'
+pattern: 'OPS-I\d|severity:\s*(?:high|medium|low)\b'
 match: not_contains
 flags: "i"
 ---

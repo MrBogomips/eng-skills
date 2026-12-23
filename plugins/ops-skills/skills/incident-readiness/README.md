@@ -5,8 +5,9 @@ summary: Prepares whoever is on call and learns from past incidents - a tried ru
 # incident-readiness
 
 Prepares the people an alarm wakes, and turns an incident that is over into actions somebody owns. It leaves three
-checks: two compare alarms, runbooks and actions with the files, one notices what time makes late. It can also review
-what is there against fixed rules, or describe it without judging. It does not handle an incident in progress.
+checks: one finds alarms without a runbook, one finds actions without an owner or a date, one finds what is late. It can
+also review what is there against fixed rules, or describe it without judging. It does not handle an incident in
+progress.
 
 ## Why
 
@@ -43,10 +44,10 @@ and leaves a script that says what is missing.
 Ask in your own words; Claude Code picks the skill:
 
 ```text
-From January one of us is on call every night: make sure whoever is woken knows what to do.
-Write up what happened on 14 November, for us and for the customer.
-Review whether we are ready for the on-call nights.
-Which of our alarms wake someone, and what do they do then?
+Our pumps get a night rota in spring: does every alarm have instructions?
+Write up Tuesday's outage, for the team and for the residents.
+Review our runbooks and how a page reaches us.
+What happens today when an alarm goes off at night?
 ```
 
 When it changes something, the skill copies its script into the project. Run it from the project's root, with
@@ -73,7 +74,7 @@ on every change, `due` once a week, never as a condition to merge.
   |---|---|
   | `runbooks` | an alarm that wakes a person names no runbook, or one that does not exist |
   | `actions` | an action of an analysis has no owner or no date |
-  | `due` | a runbook was never tried, or not in the last 180 days; no test page in the last 31; an open action is past its date. You can set other figures |
+  | `due` | a runbook kept in the project was never tried, or not in the last 180 days; no test page in the last 31; an open action is past its date. You can set other figures |
 
 - **Decisions**: offered to the project's register; without one they stay in the tailoring file.
 - **Review**: findings with [rules](references/rules.md) `OPS-I1` to `OPS-I10`, fixed severities, and a closing block a
@@ -84,17 +85,21 @@ on every change, `due` once a week, never as a condition to merge.
 
 - A model of Sonnet class or above.
 - Python 3.9 or later and PyYAML for the checks.
-- Alert rules in the format of Prometheus. Alarms of another product are listed by hand in the tailoring file.
+- Alert rules in the format of Prometheus. Alarms of another product are listed by hand in the tailoring file, and
+  nothing notices a new one.
 
 ## Limitations
 
 - It pages nobody, restarts nothing and runs no runbook on a running system: trials and test pages are a person's work.
 - `runbooks` checks that a runbook is there. Whether its commands exist and still work is for the review and the trial.
+  A runbook at a web address is named, not read.
 - `actions` reads the actions written in a table. A file without one is named, not read.
 - It does not say which alarms to have, nor on which objectives.
 
 ## Related skills
 
-- [`observability`](../observability/README.md): defines the objectives and the alerts whose runbooks this skill writes.
-- [`resilience`](../resilience/README.md): restores data, and decides what happens when a dependency stops.
-- [`release-rollout`](../release-rollout/README.md): takes a bad version back, which is often what a runbook calls for.
+It follows `technical-writing` and offers decisions to `adr`, both of the `eng-skills` plugin, when they are installed.
+
+- **Pairs with**: [`observability`](../observability/README.md): defines the objectives and the alerts whose runbooks this skill writes.
+- **Pairs with**: [`resilience`](../resilience/README.md): restores data, and decides what happens when a dependency stops.
+- **Pairs with**: [`release-rollout`](../release-rollout/README.md): takes a bad version back, which is often what a runbook calls for.

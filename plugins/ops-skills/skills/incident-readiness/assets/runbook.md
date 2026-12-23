@@ -11,5 +11,5 @@ Last tried: never
 
 **Never** {the command that looks right and makes it worse, and what it destroys}.
 
-Not solved after {minutes}: call {role, number}.
+Not solved after {minutes}: call {role, number, or where the number is kept when others can read this repository}.
 It is over when {what must be true, and where to look}.
