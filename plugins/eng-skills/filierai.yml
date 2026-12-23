@@ -47,6 +47,14 @@ skills:
     nodes:
       - integration.api-style
       - integration.contracts
+  integration-design:
+    capabilities: [C1, C2, C4, C5, C9]
+    rule_prefixes: [INT-E, INT-J, INT-R]
+    nodes:
+      - architecture.communication
+      - architecture.consistency
+      - integration.messaging
+      - integration.scheduling
   test-strategy:
     capabilities: [C1, C2, C4, C5, C7, C9]
     rule_prefixes: [TST-S, TST-D]
