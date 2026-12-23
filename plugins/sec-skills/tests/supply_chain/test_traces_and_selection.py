@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -11,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from test_supply_chain import Case, project, sc
+from test_supply_chain import Case, common, project, sc
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 TRACE_FIELDS = {"plugin", "version", "skill", "script", "start", "duration_ms", "outcome"}
@@ -52,7 +54,7 @@ class Traces(Case):
         for event in events:
             self.assertLessEqual(TRACE_FIELDS, set(event))
             self.assertEqual(event["plugin"], "sec-skills")
-            self.assertEqual(event["version"], sc.PLUGIN_VERSION)
+            self.assertEqual(event["version"], common.PLUGIN_VERSION)
             self.assertEqual(event["skill"], "supply-chain")
             self.assertEqual(event["script"], "skills/supply-chain/scripts/supply_chain.py")
             self.assertRegex(event["start"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
@@ -61,11 +63,11 @@ class Traces(Case):
         self.assertEqual([e["check"] for e in events], ["toolchain", "pinned-versions"])
 
     def test_outcome_follows_the_exit_status(self):
-        self.assertEqual(self.run_traced("check", "toolchain")[0], sc.EXIT_CLEAN)
+        self.assertEqual(self.run_traced("check", "toolchain")[0], common.EXIT_CLEAN)
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.*" />'))
-        self.assertEqual(self.run_traced("check", "pinned-versions")[0], sc.EXIT_FINDINGS)
+        self.assertEqual(self.run_traced("check", "pinned-versions")[0], common.EXIT_FINDINGS)
         (self.root / ".sec-skills" / "supply-chain.md").unlink()
-        self.assertEqual(self.run_traced("check", "toolchain")[0], sc.EXIT_NOT_RUN)
+        self.assertEqual(self.run_traced("check", "toolchain")[0], common.EXIT_NOT_RUN)
         self.assertEqual([e["outcome"] for e in self.events()], ["ok", "failed", "not_run"])
 
     def test_event_holds_no_project_content(self):
@@ -87,10 +89,23 @@ class Traces(Case):
         expected = self.run_cli("check", "toolchain")
         self.assertEqual(self.run_traced("check", "toolchain", trace_dir=str(blocker / "x")), expected)
 
+    def test_the_skill_records_its_own_run(self):
+        with mock.patch.dict(os.environ, {"HARNESS_TRACE_DIR": str(self.traces)}), contextlib.redirect_stdout(io.StringIO()) as out:
+            sc.main(["skill-run"])
+            sc.main(["skill-run", "--since", out.getvalue().strip(), "--outcome", "ok"])
+        event = self.events()[0]
+        self.assertEqual((event["skill"], event["outcome"]), ("supply-chain", "ok"))
+        self.assertNotIn("script", event)
+
+    def test_the_shared_file_is_the_one_of_the_other_skills(self):
+        copies = {p.read_bytes() for p in (PLUGIN_ROOT / "skills").glob("*/scripts/sec_common.py")}
+        self.assertEqual(len(copies), 1)
+        self.assertTrue((PLUGIN_ROOT / "skills/supply-chain/scripts/sec_common.py").is_file())
+
     def test_plugin_version_matches_the_manifest(self):
         manifest = json.loads((PLUGIN_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(sc.PLUGIN_NAME, manifest["name"])
-        self.assertEqual(sc.PLUGIN_VERSION, manifest["version"])
+        self.assertEqual(common.PLUGIN_NAME, manifest["name"])
+        self.assertEqual(common.PLUGIN_VERSION, manifest["version"])
 
 
 @unittest.skipUnless(shutil.which("git"), "git not installed")
@@ -115,7 +130,7 @@ class Selection(Case):
 
     def test_nothing_changed_selects_nothing(self):
         code, values = self.select()
-        self.assertEqual(code, sc.EXIT_CLEAN)
+        self.assertEqual(code, common.EXIT_CLEAN)
         self.assertEqual(self.selected(values), set())
 
     def test_documentation_change_selects_nothing(self):
@@ -124,13 +139,16 @@ class Selection(Case):
 
     def test_project_file_selects_the_checks_that_read_it(self):
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.2.4" />'))
-        self.assertEqual(self.selected(self.select()[1]), {"pinned-versions", "declared-sources"})
+        self.assertEqual(self.selected(self.select()[1]), {"pinned-versions", "declared-sources", "known-vulnerabilities"})
 
     def test_lock_file_global_json_and_config(self):
-        cases = {"src/App/packages.lock.json": {"pinned-versions"},
-                 "global.json": {"pinned-versions", "toolchain"},
-                 "nuget.config": {"declared-sources"},
-                 "build/restore.sh": {"declared-sources"}}
+        cases = {"src/App/packages.lock.json": {"pinned-versions", "known-vulnerabilities"},
+                 "global.json": {"pinned-versions", "declared-sources", "toolchain", "known-vulnerabilities"},
+                 "nuget.config": {"pinned-versions", "declared-sources", "known-vulnerabilities"},
+                 "build/restore.sh": {"declared-sources", "known-vulnerabilities"},
+                 "Dockerfile": {"declared-sources", "known-vulnerabilities"},
+                 "web/package-lock.json": {"known-vulnerabilities"}, ".trivyignore": {"known-vulnerabilities"},
+                 "gradlew": {"toolchain", "known-vulnerabilities"}, "a/pom.xml": set(c for c in sc.CHECKS)}
         for rel, expected in cases.items():
             with self.subTest(rel=rel):
                 self.git("reset", "-q", "--hard")
@@ -153,9 +171,30 @@ class Selection(Case):
 
     def test_unknown_ref_selects_everything(self):
         code, values = self.select("no-such-ref")
-        self.assertEqual(code, sc.EXIT_CLEAN)
+        self.assertEqual(code, common.EXIT_CLEAN)
         self.assertEqual(self.selected(values), set(sc.CHECKS))
         self.assertIn("diff not computed", values["reason"])
+
+    def test_every_file_a_check_opens_selects_it(self):
+        for fixture in ("cinema-maven", "museum-gradle", "library-net"):
+            for check in ("pinned-versions", "declared-sources", "toolchain"):
+                repo = sc.Repo(PLUGIN_ROOT / "evals" / "fixtures" / fixture)
+                tail = common.Tailoring("t", {"pinning": "lock-file", "sdk_roll_forward": "patch",
+                                              "sources": [{"key": "k", "url": "u", "origin": "setup"}]}, {})
+                sc.CHECKS[check](repo, tail)
+                self.assertTrue(repo.files.opened or check == "toolchain")
+                for name in repo.files.opened:
+                    with self.subTest(fixture=fixture, check=check, name=name):
+                        self.assertTrue(sc._reads(check, name))
+
+    def test_an_option_in_place_of_a_ref_selects_everything(self):
+        out = self.run_cli("select", "--since=--output=x")[1]
+        self.assertIn("diff not computed", out)
+        self.assertFalse((self.root / "x").exists())
+
+    def test_a_decision_selects_everything(self):
+        self.write("docs/adr/0001.md", "---\nid: ADR-1\n---\n")
+        self.assertEqual(self.selected(self.select()[1]), set(sc.CHECKS))
 
     def test_output_is_key_value_lines_only(self):
         out = self.run_cli("select", "--since", "HEAD")[1]

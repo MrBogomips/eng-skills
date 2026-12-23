@@ -78,7 +78,8 @@ unasked.
    `SEC_SKILLS_STORED_FIELDS` names. When nothing declares the schema, say that the list is not checked.
 5. If `.sec-skills/scripts/sec_common.py` exists with another `SCRIPT_VERSION` than this skill's, propose updating the
    scripts of every sec-skills skill the project uses, and copy nothing until the person agrees: they share that folder,
-   and scripts of different releases stop. Otherwise copy the files of [scripts/](scripts/) into `.sec-skills/scripts/`.
+   and scripts of different releases stop. Otherwise copy the `.py` files of [scripts/](scripts/) into
+   `.sec-skills/scripts/`.
 6. Run the three checks, fix what `census-values` and `census-complete` report and run them again. Name a file in
    `enforced_by` only when its code uses the time in `keep`, something starts it and it reaches every copy: otherwise
    leave it `null`, so that `retention-enforced` keeps failing, say what the code does instead, and offer to write it
@@ -102,14 +103,16 @@ Explain a finding from its row and its rule, and propose the correction.
 
 ## 4. Review
 
-1. When there is a tailoring, run `census-values` and `retention-enforced` from this skill's folder with `--root
-   <project>`: they only read. `census-complete` executes a command written in the project under review: leave it out,
-   and report it as `not run: it executes the project's code`, unless the person has seen the command and agreed.
+1. Run `census-values` and `retention-enforced` from this skill's folder with `--root <project>`: they only read, and
+   without a tailoring they print `not run` and the reason. `census-complete` executes a command written in the project
+   under review: leave it out, and report it as `not run: it executes the project's code`, unless the person has seen
+   the command and agreed.
 2. Hand the review to the `security-design-reviewer` agent with: skill `data-protection`, the commit (`git rev-parse
-   --short HEAD`) and today's date, the scope, the paths of the tailoring and of the census, the decisions folder, the
-   documents that promise something about data (privacy notice, README), the outputs of step 1 and the absolute path of
-   this skill's folder. For a branch, add `git diff <base>...HEAD`: the agent cannot run git. Do not add your own
-   assessment.
+   --short HEAD`, with "uncommitted changes" when `git status --porcelain` prints any), today's date, the language of
+   the person's request, the scope, the project's threat model when it has one, the paths of the tailoring and of the
+   census, the decisions folder, the documents that promise something about data (privacy notice, README), the outputs
+   of step 1 and the absolute path of this skill's folder. For a branch, add `git diff <base>...HEAD`: the agent cannot
+   run git. Do not add your own assessment.
 3. Give the person the agent's report as it is, in the reply, headings and closing block included.
 4. If the agent cannot start or stops halfway, start it once more. If it fails again, read
    [../../agents/security-design-reviewer.md](../../agents/security-design-reviewer.md) and carry out the review
@@ -122,9 +125,9 @@ Read every entity, its mapping, and every place that logs, sends, returns, expor
 who read it; then fill [assets/survey.md](assets/survey.md), with its headings, columns and order, and give it in the
 reply, or in the file the person asked for. One row per personal field.
 
-A survey describes: add no findings, severities, advice, or order of what to fix, and no words such as "too much" or
-"should". A difference between a document and the code is written as two facts, each with its `path:line`. In one
-closing sentence, say that a review is what judges it.
+A survey describes: add no findings, severities, advice, or order of what to fix, and nothing that calls a fact missing,
+weak or excessive. A difference between a document and the code is written as two facts, each with its `path:line`. In
+one closing sentence, say that a review is what judges it.
 
 ## 6. Decisions
 
@@ -132,4 +135,5 @@ Changing a retention time or a class that is in force, and every exception, is a
 proposed in the decision register of an installed plugin that keeps one (for example with an ADR skill); without one,
 propose a file in `decisions_dir` with the fields that [references/checks.md](references/checks.md) lists. A register
 that keeps them elsewhere, such as the status in the text, needs those keys in the front matter before an exception can
-cite it. A person accepts it, never this skill.
+cite it. Write the proposal with `status: proposed`: a person accepts it, never this skill.
+Once they have said so, record `accepted`.

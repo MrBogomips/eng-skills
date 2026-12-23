@@ -55,8 +55,10 @@ A setup asks who may do what where the project's documents do not say: that is y
   ASP.NET Core a gRPC service, a hub or a GraphQL endpoint is one operation.
 - They verify that a refusal test exists, is not skipped and names a refusal. They do not run it.
 - Data rules, token validation and calls between services are for the review, not for the checks.
-- Not a penetration test nor a vulnerability scan, and not for secrets, personal data or threat models.
+- Not a penetration test nor a vulnerability scan, and not for secrets, personal data (`data-protection`) or threat
+  models (`threat-modeling`).
 
 ## Related skills
 
 - **Pairs with**: [`data-protection`](../data-protection/README.md): which personal data the operations store and return, and how long it stays.
+- **Pairs with**: [`threat-modeling`](../threat-modeling/README.md): the model this review reads first, when the project has one.

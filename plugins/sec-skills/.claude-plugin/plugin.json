@@ -1,7 +1,7 @@
 {
   "name": "sec-skills",
-  "version": "0.2.1",
-  "description": "Skills for technical security decisions: access control, data protection, supply chain. Ships access-control (a permission on every operation, a generated inventory, refusal tests; ASP.NET Core and Spring), data-protection (a census of personal data checked against the data model, retention tied to code), supply-chain (survey and checks of .NET dependencies and package sources) and the security-design-reviewer agent.",
+  "version": "0.3.0",
+  "description": "Skills for technical security decisions: access control, data protection, threat modeling, supply chain. Ships access-control (a permission on every operation, a generated inventory, refusal tests; ASP.NET Core and Spring), data-protection (a census of personal data checked against the data model, retention tied to code), threat-modeling (boundaries, threats, invariants and accepted risks in one file that reviewers read and CI keeps current), supply-chain (survey and checks of NuGet, Maven and Gradle dependencies, their sources and what the project's vulnerability tool reports) and the security-design-reviewer agent.",
   "author": {
     "name": "Giovanni Costagliola"
   },

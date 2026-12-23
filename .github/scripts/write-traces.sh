@@ -44,11 +44,13 @@ case "${plugin}" in
   sec-skills)
     script=skills/supply-chain/scripts/supply_chain.py
     project="$(mktemp -d)"
+    stamp="$(python3 "${script}" skill-run)"
     python3 "${script}" survey --root "${project}" > /dev/null
     status=0
     python3 "${script}" check toolchain --root "${project}" > /dev/null || status=$?
     test "${status}" -eq 2 # not run: the project has no toolchain file
     python3 "${script}" select --since HEAD --root "${project}" > /dev/null
+    python3 "${script}" skill-run --since "${stamp}" --outcome ok > /dev/null
     script=skills/access-control/scripts/access_control.py
     stamp="$(python3 "${script}" skill-run)"
     python3 "${script}" inventory --root "${root}/evals/fixtures/docks-net" > /dev/null
@@ -62,7 +64,13 @@ case "${plugin}" in
     python3 "${script}" check census-values --root "${project}" > /dev/null || status=$?
     test "${status}" -eq 2 # not run: the project has no tailoring
     python3 "${script}" skill-run --since "${stamp}" --outcome ok > /dev/null
-    expect_events 8
+    script=skills/threat-modeling/scripts/threat_modeling.py
+    stamp="$(python3 "${script}" skill-run)"
+    status=0
+    python3 "${script}" check model-current --root "${project}" > /dev/null || status=$?
+    test "${status}" -eq 2 # not run: the project has no tailoring
+    python3 "${script}" skill-run --since "${stamp}" --outcome ok > /dev/null
+    expect_events 11
     ;;
   *)
     echo "::error::${plugin}: list its traced scripts in .github/scripts/write-traces.sh"
