@@ -74,9 +74,10 @@ Packages are restored only from sources declared in the tailoring.
   `.mvn/maven.config` names no settings file from outside the project. A build script fetched from the network counts as
   an undeclared source, and so does code in `buildSrc` or `build-logic` that adds repositories, because the check does
   not follow it.
-- **Not seen:** a Gradle command that builds another project or build file (`-p`, `-b`, `--include-build`), and a
-  repository added through a variable that holds the list of repositories. Properties that multiply one another can hold
-  a check for minutes: run it with a time limit on a project you do not trust.
+- **Not seen:** a Gradle command that builds another project or build file (`-p`, `-b`, `--include-build`), an option
+  with an empty value, a repository added through a variable that holds the list of repositories, and one added inside
+  `.let` or `.also` on the repositories the build publishes to. Properties that multiply one another can hold a check
+  for minutes: run it with a time limit on a project you do not trust.
 - **Does not apply to:** the offline folders the .NET SDK adds by itself; credentials for a source, which belong to the
   project's secrets; the `settings.xml` and init scripts of the machine, which the repository cannot switch off; the
   repositories that the POM of a package adds for its own dependencies, which Maven ignores with `-itr`.
