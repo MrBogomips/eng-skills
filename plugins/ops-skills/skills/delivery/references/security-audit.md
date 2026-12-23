@@ -24,8 +24,13 @@ Whatever the policy:
   permission to the job that needs it.
 
 Each check is a rule of [rules.md](rules.md), and a finding takes that rule's severity: **critical** when untrusted
-code can reach secrets or a write token (OPS-D10, OPS-D11); **high** when a write token is broader than the job needs
-(OPS-D9); **medium** for supply-chain exposure (OPS-D12); **low** for waste without exposure (OPS-D8).
+code can reach secrets or a write token (OPS-D10, OPS-D11, OPS-D19, OPS-D20, OPS-D22); **high** when a write token is
+broader than the job needs or outsiders reach the project's machines (OPS-D9, OPS-D21); **medium** for supply-chain
+exposure and for what a run leaves behind (OPS-D12, OPS-D23); **low** for waste without exposure (OPS-D8).
+
+Run the check `workflow-attacks` first when the scanner is there ([checks.md](checks.md)), then read for what it does
+not see. For each finding say who can start it and what they get. An outsider needs only an account to open an issue,
+comment, or send a pull request.
 
 ## Checks
 
@@ -39,11 +44,11 @@ Fix: `permissions: contents: read` (or `{}`) at workflow level, and each job ele
 `permissions: {}` the token has no scope at all: every job that checks out the repository must grant
 `contents: read` again, or the checkout fails on a private repository.
 
-### 2. `pull_request_target` with a checkout of the pull request head (OPS-D10)
+### 2. A privileged job that runs a pull request's code (OPS-D10)
 
-Look for: a workflow triggered by `pull_request_target` (or `workflow_run` after a pull request workflow) that checks
-out the pull request's code (`ref:` set to the head SHA or head ref, or a fetch of the pull request ref) and then
-builds, installs or runs anything from it. The job runs with the base repository's secrets and a write token, on
+Look for: a workflow triggered by `pull_request_target`, `workflow_run` or `issue_comment` that gets the pull request's
+code (`ref:` set to the head SHA or head ref, `gh pr checkout`, a fetch of the pull request ref, or an artifact its run
+uploaded) and then builds, installs or runs anything from it. The job runs with the base repository's secrets and a write token, on
 code the pull request author controls. Critical.
 
 Fix: build and test pull request code under `pull_request`, which gets no secrets from forks and a read-only token.
@@ -78,3 +83,58 @@ last commit.
 Fix: on pull requests, scan the commits between the base and the head of the pull request (with a checkout deep
 enough to contain both); keep a full-history scan, if any, on a schedule or on the integration branch. Mechanism:
 [github-actions.md](github-actions.md).
+
+### 6. Outsiders' text that becomes code (OPS-D19)
+
+Look for: `${{ }}` with a title, body, comment, branch name or commit message inside `run:` or a script input; the same
+text passed to a local action whose steps paste the input; a write of it to `GITHUB_ENV` or `GITHUB_PATH`, where a
+second line sets another variable.
+
+Fix: `env: TITLE: ${{ … }}` on the step that needs it, and `"$TITLE"` in the script. Nothing from outside goes into the
+environment file.
+
+### 7. Who may start a privileged job (OPS-D20)
+
+Look for: commands in comments with no look at who wrote them; `github.actor` compared with a bot's name, when an
+outsider can make the bot the last to act on their pull request; a label that approves code which can change after it.
+
+Fix: ask the platform for the commenter's permission on the repository, or test the pull request's author and that it
+does not come from a fork; act on the commit that was read, by its SHA. This decides who starts the job; it does not
+make a pull request's code safe to run there (OPS-D10).
+
+### 8. The project's own runners (OPS-D21)
+
+Look for: `self-hosted` or a label of the project in a workflow that a pull request from a fork starts, also behind an
+expression or a matrix.
+
+Fix: the platform's runners for those events. Changing the line is not enough, because a pull request brings its own
+workflow file: take the runner away from the repository, or restrict it in the runner group's settings.
+
+### 9. Agents that read what outsiders write (OPS-D22)
+
+Look for: a step that puts an issue, a comment or a diff into a prompt and has a token that writes, a personal token, a
+shell, an editor or web access. The text can give the agent orders.
+
+Fix: only the read token and the model's key; the agent's answer is an output that another job, with no model in it,
+checks and posts. Whoever has write access starts anything more.
+
+### 10. What a run leaves behind (OPS-D23)
+
+Look for: an upload of the whole folder after a checkout, which keeps its token in `.git` unless `persist-credentials:
+false`; a release job that restores a cache by a prefix.
+
+Fix: upload only the built files; build a release from a clean install.
+
+## What the platform blocks by itself
+
+GitHub narrowed some of these ways in during 2026. They lower the odds; they close no finding, because a setting, a
+pinned older version or another server brings them back.
+
+- Since June, runs that an outsider can start get a read-only cache on the default branch.
+- Since June, and since July for the supported older majors when referenced by their moving tag, `actions/checkout`
+  refuses the code of a fork under `pull_request_target` and `workflow_run`. `issue_comment` and a fetch with `git` or `gh` are
+  not covered.
+- Since 2 December, `pull_request_target` does not run in public repositories unless an Actions policy allows it.
+  Private repositories and GitHub Enterprise Server are not affected.
+
+Say in the finding when one of them probably stops the attack today.

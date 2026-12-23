@@ -21,6 +21,7 @@ holds what the repository cannot tell, plus the declared gates and path map that
 | `scoping` | `affected-graph`, `detector` | the build tool's project graph, an existing `changes` job | variant of OPS-D3; leave out when every change runs everything |
 | `safety_net` | `merge-queue`, `integration-branch`, `scheduled-run` | a `merge_group` trigger, a push trigger on the integration branch, a `schedule` trigger | variant of OPS-D6: where the jobs a pull request skipped run on the full change |
 | `branches` | list of branches with their role and depth of verification | branch rules, deployment workflows, environments | OPS-D6, OPS-D13; the depth each branch gets |
+| `branching` | `model`: `trunk-based`, `github-flow`, `gitflow`, `other`; `why`, `decision` | the long-lived branches, the triggers, the contributing guide | OPS-D16; with it, every entry of `branches` declares its `protection` |
 | `pin_platform_actions` | `sha`, `tag` | the existing `uses:` references | variant of OPS-D12, for the platform's own actions |
 | `gates` | list of gates | required checks, the aggregate job, jobs that fail the pipeline | OPS-D1, OPS-D2 and the checks in [checks.md](checks.md) |
 | `paths` | list of path entries | an existing detector, workflow-level filters | OPS-D2; the map the detector implements |
@@ -70,7 +71,8 @@ its job is removed or set to continue on error. That change goes in a pull reque
 ### `branches`
 
 The branches the project integrates and promotes through, and how deep the verification goes on each (OPS-D6,
-OPS-D13). Leave the key out when the project has one integration branch verified by the `safety_net` alone.
+OPS-D13). Leave the key out when the project has one integration branch verified by the `safety_net` alone and declares
+no `branching`.
 
 ```yaml
 branches:
@@ -81,7 +83,8 @@ branches:
 ```
 
 - `name`: the branch.
-- `role`: `development`, `acceptance`, `pre-production` or `production`.
+- `role`: `development`, `acceptance`, `pre-production`, `production`, or `maintenance` for an older version that only
+  gets fixes. A branch with more than one role takes the last one its changes reach: `production` when a merge deploys.
 - `verification`, for a change that targets the branch:
   - `full`: every job, on every change, blocking;
   - `scoped`: the jobs the change scoping selects; the rest runs in the `safety_net`;
@@ -90,9 +93,41 @@ branches:
     suites can wait for the night.
 - `deferred`: identifiers of workflow jobs; only with `light`.
 
-`pre-production` and `production` are always `full`: tailoring chooses a variant, it does not waive OPS-D13. For
+- `until`: the date on which a `maintenance` branch ends. Required for that role.
+- `protection`: what the branch asks of a change (OPS-D17, OPS-D18), below.
+
+`pre-production`, `production` and `maintenance` are always `full`: tailoring chooses a variant, it does not waive OPS-D13. For
 `acceptance` the team decides; the skill advises `scoped` or `full`, by what reaches the acceptance environment. The
 `delivery-map` check fails a declaration that breaks these constraints or names a job that does not exist.
+
+### `branching` and `protection`
+
+Which branches live, what protects them and who approves:
+
+```yaml
+required_checks: [ci-passed]
+branching: {model: github-flow, decision: "0004"}
+branches:
+  - name: main
+    role: production
+    verification: full
+    protection: {approvals: 1, code_owners: true}
+  - name: "station-2.x"
+    role: maintenance
+    verification: full
+    until: 2028-03-31
+    protection: {approvals: 1, code_owners: true}
+```
+
+- `model`: `trunk-based`, small changes merged into one branch at least daily, unfinished work behind a switch;
+  `github-flow`, one branch and a short-lived one for each change; `gitflow`, a development and a production branch, with
+  release and hotfix branches between them; `other`, with `why`.
+- `decision`: the record of the choice in the project's register, when it has one.
+- `protection.approvals`: approvals by somebody other than the author. `0` needs `why`, such as a single maintainer.
+- `protection.code_owners`: `true` when the owners in `CODEOWNERS` have to approve what they own.
+
+Pull requests, no force push, no deletion, a new approval after a new commit, and the checks in `required_checks` hold
+for every branch with a `protection`: they are not keys. The check `branch-protection` compares all of it with GitHub.
 
 ### `paths`
 

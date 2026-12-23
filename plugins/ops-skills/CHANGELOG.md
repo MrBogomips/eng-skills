@@ -25,13 +25,23 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
   data is kept. Rules `OPS-R1` to `OPS-R12`, two executable checks (`dependencies`, `data`), a survey, and tailoring in
   `.ops-skills/resilience.md`. `dependencies` reads C# and Java.
 
+### delivery
+
+- Branches, protection and approval: `branching` and `branches[].protection` in the tailoring, rules `OPS-D16` to
+  `OPS-D18`, more findings from `delivery-map` and `gate-guard` when they are declared, and the check
+  `branch-protection`, which compares them with what GitHub enforces. A branch can have the role `maintenance`.
+- Attacks on workflows: rules `OPS-D19` to `OPS-D23`, a wider `OPS-D10`, and the check `workflow-attacks`, which runs
+  the public scanner `zizmor` when it is installed.
+- The survey has a section on protection and approval.
+- **To do on upgrade**: replace the copy of `delivery_gates.py` in `.github/scripts/`. A tailoring without `branching`
+  passes as before. `gate-guard` now also fails a change that loosens a declared `protection` together with other code.
+
 ### Reviewer and traces
 
 - `delivery-reviewer` also reviews logs, correlation, metrics and objectives, environments, settings and platform
   choices, and how a system copes with failures: the caller names the scope. Its description was not valid YAML, and is
   now shorter.
-- `scripts/record_run.py` writes the execution trace of a skill's own run. `observability`, `environments`
-  and `resilience` use it.
+- `scripts/record_run.py` writes the execution trace of a skill's own run. All the skills use it.
 
 ## 0.2.1
 

@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Checks the pipeline against the gates and path map declared in the delivery tailoring file.
+"""Checks the pipeline and the branches against what the delivery tailoring file declares.
 
 Subcommands, run from the project root:
 
   map     every job named in `gates`, `paths` and `branches` exists in the workflows, the job of a blocking
           gate does not continue on error, a pipeline with jobs declares at least one gate, and the declared
-          branches keep a full verification on pre-production and production (OPS-D1, OPS-D2, OPS-D6, OPS-D13);
-  guard   a change that removes or loosens a blocking gate carries nothing but the tailoring file and the
-          workflows (OPS-D1).
+          branches keep a full verification where a release starts (OPS-D1, OPS-D2, OPS-D6, OPS-D13); with a
+          `branching` model, the branches fit it, are protected, and are the ones the workflows name
+          (OPS-D16, OPS-D17, OPS-D18);
+  guard   a change that removes or loosens a blocking gate or a protection carries nothing but the tailoring
+          file and the workflows (OPS-D1);
+  protection   what GitHub enforces on each declared branch is not weaker than its `protection` (OPS-D16 to
+          OPS-D18). It reads with `gh api`, never writes.
 
 Exit status: 0 passed, 1 failed, 2 not run. The last line states the outcome.
-Requires Python 3.9+ and PyYAML.
+Requires Python 3.9+ and PyYAML; `protection` also needs `gh`, signed in.
 
 When the environment variable HARNESS_TRACE_DIR names a folder, each run appends one event to
 `<plugin>.jsonl` there: names, times and the outcome only. The file is copied alone into projects, so
@@ -20,6 +24,8 @@ the writer is inline and the plugin's name and version are constants.
 from __future__ import annotations
 
 import argparse
+import datetime
+import fnmatch
 import json
 import os
 import re
@@ -28,6 +34,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import PurePosixPath
+from urllib.parse import quote
 
 TAILORING = ".ops-skills/delivery.md"
 WORKFLOWS = ".github/workflows"
@@ -36,9 +43,11 @@ PLUGIN, VERSION = "ops-skills", "0.2.1"  # the plugin's manifest; a unit test ke
 SCRIPT = "skills/delivery/scripts/delivery_gates.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}
-ROLES = ("development", "acceptance", "pre-production", "production")
+ROLES = ("development", "acceptance", "pre-production", "production", "maintenance")
 VERIFICATIONS = ("full", "scoped", "light")
-PROMOTION_ROLES = ("pre-production", "production")
+PROMOTION_ROLES = ("pre-production", "production", "maintenance")
+MODELS = ("trunk-based", "github-flow", "gitflow", "other")
+CODEOWNERS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
 
 try:
     import yaml
@@ -59,6 +68,7 @@ class Job:
     workflow: str
     line: int
     continue_on_error: bool
+    triggers: dict
 
     @property
     def where(self) -> str:
@@ -160,8 +170,130 @@ def jobs_of(files: dict[str, str]) -> dict[str, Job]:
             continue
         for name, body in data["jobs"].items():
             body = body if isinstance(body, dict) else {}
-            jobs.setdefault(str(name), Job(rel, job_line(text, str(name)), body.get("continue-on-error") is True))
+            jobs.setdefault(str(name), Job(rel, job_line(text, str(name)), body.get("continue-on-error") is True,
+                                           triggers_of(data)))
     return jobs
+
+
+def triggers_of(workflow: dict) -> dict[str, dict]:
+    """The events of a workflow, each with its filters. YAML 1.1 reads the key `on` as true."""
+    events = workflow.get("on", workflow.get(True))
+    if isinstance(events, dict):
+        return {str(name): body if isinstance(body, dict) else {} for name, body in events.items()}
+    names = events if isinstance(events, list) else [events] if events else []
+    return {str(name): {} for name in names}
+
+
+# ---------------------------------------------------------------- branching
+
+
+@dataclass(frozen=True)
+class Protection:
+    approvals: int
+    code_owners: bool
+
+
+def as_list(value: object) -> list[str]:
+    return [str(v) for v in value] if isinstance(value, list) else [str(value)] if value else []
+
+
+def declared_branches(data: dict) -> list[dict]:
+    entries = data.get("branches") or []
+    return [e for e in entries if isinstance(e, dict) and e.get("name")] if isinstance(entries, list) else []
+
+
+def protection_of(entry: dict) -> Protection | None:
+    body = entry.get("protection")
+    approvals = body.get("approvals") if isinstance(body, dict) else None
+    if isinstance(approvals, bool) or not isinstance(approvals, int) or approvals < 0:
+        return None
+    return Protection(approvals, body.get("code_owners") is True)
+
+
+def covers(patterns: list[str], branch: str) -> bool:
+    """Whether a list of branch filters selects a branch: the last pattern that matches decides, `!` excludes."""
+    chosen = False
+    for pattern in patterns:
+        if fnmatch.fnmatchcase(branch, pattern.lstrip("!")) or pattern.lstrip("!") == branch:
+            chosen = not pattern.startswith("!")
+    return chosen
+
+
+def runs_on_pull_requests_to(branch: str, triggers: dict) -> bool:
+    if "merge_group" in triggers or "workflow_call" in triggers:  # the queue, or the workflow that calls it, decides
+        return True
+    if "pull_request" not in triggers:
+        return False
+    filters = triggers["pull_request"]
+    if "branches" in filters:
+        return covers(as_list(filters["branches"]), branch)
+    return not covers(as_list(filters.get("branches-ignore")), branch)
+
+
+def model_findings(data: dict, where: str) -> list[str]:
+    body = data["branching"] if isinstance(data["branching"], dict) else {}
+    model, branches = body.get("model"), declared_branches(data)
+    if model not in MODELS:
+        return [f"{where}: branching.model must be one of {', '.join(MODELS)} (OPS-D16)"]
+    if not branches:
+        return [f"{where}: branching: no branches declared (OPS-D16)"]
+    lines = [b["name"] for b in branches if b.get("role") != "maintenance"]
+    roles = {b.get("role") for b in branches}
+    if model == "other" and not body.get("why"):
+        return [f"{where}: branching: model other needs `why` (OPS-D16)"]
+    if model == "gitflow" and not {"development", "production"} <= roles:
+        return [f"{where}: branching: gitflow needs a development and a production branch (OPS-D16)"]
+    if model in ("trunk-based", "github-flow") and len(lines) != 1:
+        return [f"{where}: branching: {model} has one long-lived branch besides those in maintenance, "
+                f"not {len(lines)}: {', '.join(map(str, lines))} (OPS-D16)"]
+    return []
+
+
+def protection_findings(entry: dict, where: str) -> list[str]:
+    name, body = entry["name"], entry.get("protection")
+    if not isinstance(body, dict):
+        return [f"{where}: branch {name}: no protection declared (OPS-D17)"]
+    declared = protection_of(entry)
+    if declared is None:
+        return [f"{where}: branch {name}: protection.approvals must be a number, 0 or more (OPS-D18)"]
+    if declared.approvals == 0 and not body.get("why"):
+        return [f"{where}: branch {name}: a branch with no approval needs `why` in its protection (OPS-D18)"]
+    if declared.code_owners and not any(os.path.isfile(path) for path in CODEOWNERS):
+        return [f"{where}: branch {name}: code owners have to approve, but there is no CODEOWNERS file (OPS-D18)"]
+    return []
+
+
+def trigger_findings(data: dict, where: str, jobs: dict[str, Job], gates: dict[str, Gate]) -> list[str]:
+    """Workflows that name a branch nobody declares, and gates that never run on a declared one."""
+    branches = declared_branches(data)
+    names = [str(b["name"]) for b in branches]
+    named = {(job.workflow, event, pattern) for job in jobs.values() for event, filters in job.triggers.items()
+             for pattern in as_list(filters.get("branches")) if not pattern.startswith("!")}
+    findings = [f"{workflow}: {event} names the branch {pattern}, which `branches` does not declare (OPS-D16)"
+                for workflow, event, pattern in sorted(named)
+                if not re.search(r"[*?\[+]", pattern) and not covers(names, pattern)]
+    for entry in branches:
+        if entry.get("role") == "maintenance" or "*" in str(entry["name"]):
+            continue
+        for gate in gates.values():
+            job = jobs.get(gate.stage)
+            if gate.blocking and job and not runs_on_pull_requests_to(str(entry["name"]), job.triggers):
+                findings.append(f"{job.where}: gate {gate.id} does not run on pull requests to {entry['name']} (OPS-D17)")
+    return findings
+
+
+def branching_findings(data: dict, where: str, jobs: dict[str, Job], gates: dict[str, Gate]) -> tuple[list, list]:
+    """Returns (findings, notices) on the branching model; nothing when the project declares none."""
+    if data.get("branching") is None:
+        return [], []
+    findings, notices = model_findings(data, where), []
+    for entry in declared_branches(data):
+        findings += protection_findings(entry, where)
+        if entry.get("role") == "maintenance":
+            notices.append(f"branch {entry['name']}: its workflows are the ones on that branch, not read here")
+            if not isinstance(entry.get("until"), datetime.date):
+                findings.append(f"{where}: branch {entry['name']}: a maintenance branch needs `until`, a date (OPS-D16)")
+    return findings + trigger_findings(data, where, jobs, gates), notices
 
 
 def is_workflow(rel: str) -> bool:
@@ -216,7 +348,8 @@ def base_workflows(base: str) -> dict[str, str]:
 # ---------------------------------------------------------------- checks
 
 
-def check_map(tailoring: str) -> list[str]:
+def check_map(tailoring: str) -> tuple[list[str], list[str]]:
+    """Returns (findings, notices)."""
     data = front_matter(read_tailoring(tailoring), tailoring)
     workflows = worktree_workflows()
     if not workflows:
@@ -235,7 +368,8 @@ def check_map(tailoring: str) -> list[str]:
     for stage in sorted(set(path_stages(data, tailoring))):
         if stage not in jobs:
             findings.append(f"{tailoring}: paths: no job {stage} in the workflows (OPS-D2)")
-    return findings + branch_findings(data, tailoring, jobs)
+    more, notices = branching_findings(data, tailoring, jobs, gates)
+    return findings + branch_findings(data, tailoring, jobs) + more, notices
 
 
 def loosenings(old: dict[str, Gate], new: dict[str, Gate], old_jobs: dict[str, Job],
@@ -266,6 +400,26 @@ def loosenings(old: dict[str, Gate], new: dict[str, Gate], old_jobs: dict[str, J
     return out
 
 
+def protection_loosenings(old: dict, new: dict) -> list[str]:
+    now, out = {str(b["name"]): b for b in declared_branches(new)}, []
+    for entry in declared_branches(old):
+        name, before = str(entry["name"]), protection_of(entry)
+        if before is None:
+            continue
+        after = protection_of(now[name]) if name in now else None
+        if after is None:
+            out.append(f"protection of branch {name} removed")
+            continue
+        if after.approvals < before.approvals:
+            out.append(f"branch {name}: {after.approvals} approvals instead of {before.approvals}")
+        if before.code_owners and not after.code_owners:
+            out.append(f"branch {name}: code owners no longer have to approve")
+    if old.get("branching") is not None:
+        gone = sorted(set(as_list(old.get("required_checks"))) - set(as_list(new.get("required_checks"))))
+        out += [f"check {name} no longer required" for name in gone]
+    return out
+
+
 def check_guard(tailoring: str, base: str) -> tuple[list[str], list[str]]:
     """Returns (findings, notices)."""
     head_text = read_tailoring(tailoring)
@@ -276,9 +430,10 @@ def check_guard(tailoring: str, base: str) -> tuple[list[str], list[str]]:
     base_text = at_base(merge_base, tailoring)
     if base_text is None:
         return [], [f"{tailoring} is new in this change: no gate to compare with"]
-    old = gates_of(front_matter(base_text, f"{base}:{tailoring}"), f"{base}:{tailoring}")
-    new = gates_of(front_matter(head_text, tailoring), tailoring)
+    old_data, new_data = front_matter(base_text, f"{base}:{tailoring}"), front_matter(head_text, tailoring)
+    old, new = gates_of(old_data, f"{base}:{tailoring}"), gates_of(new_data, tailoring)
     found = loosenings(old, new, jobs_of(base_workflows(merge_base)), jobs_of(worktree_workflows()))
+    found += protection_loosenings(old_data, new_data)
     if not found:
         return [], []
     changed = git("diff", "--name-only", "--no-renames", merge_base).splitlines()
@@ -289,6 +444,139 @@ def check_guard(tailoring: str, base: str) -> tuple[list[str], list[str]]:
     findings = [f"{item} (OPS-D1)" for item in found]
     findings.append("the same change also touches: " + ", ".join(others))
     return findings, []
+
+
+# ---------------------------------------------------------------- GitHub
+
+
+class Missing(Exception):
+    """GitHub answered that the thing asked for does not exist, or is not visible to this account."""
+
+
+@dataclass
+class Enforced:
+    """What GitHub enforces on a branch, whatever the number of rulesets it comes from."""
+    pull_request: bool = False
+    approvals: int = 0
+    code_owners: bool = False
+    fresh: bool = False  # a commit after the approval calls for a new one
+    checks: frozenset = frozenset()
+    no_force: bool = False
+    no_delete: bool = False
+
+    def review(self, body: dict, owners: str, stale: str) -> None:
+        self.pull_request = True
+        self.approvals = max(self.approvals, int(body.get("required_approving_review_count") or 0))
+        self.code_owners |= body.get(owners) is True
+        self.fresh |= body.get(stale) is True or body.get("require_last_push_approval") is True
+
+
+def gh(path: str) -> object:
+    try:
+        result = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    except OSError as exc:
+        raise NotRun("gh is not installed") from exc
+    if result.returncode != 0:
+        reason = (result.stderr.strip().splitlines() or ["failed"])[-1]
+        raise (Missing if "HTTP 404" in result.stderr else NotRun)(f"gh api {path}: {reason}")
+    try:
+        return json.loads(result.stdout)
+    except ValueError as exc:
+        raise NotRun(f"gh api {path}: the answer is not JSON") from exc
+
+
+def read_rules(repo: str, branch: str) -> Enforced:
+    found = Enforced()
+    for rule in gh(f"repos/{repo}/rules/branches/{quote(branch, safe='')}?per_page=100"):
+        kind, body = rule.get("type"), rule.get("parameters") or {}
+        if kind == "pull_request":
+            found.review(body, "require_code_owner_review", "dismiss_stale_reviews_on_push")
+        elif kind == "required_status_checks":
+            found.checks |= {c.get("context") for c in body.get("required_status_checks") or []}
+        found.no_force |= kind == "non_fast_forward"
+        found.no_delete |= kind == "deletion"
+    return found
+
+
+def add_classic(found: Enforced, body: dict) -> bool:
+    """Adds the classic protection of a branch; returns whether administrators are bound by it."""
+    if body.get("required_pull_request_reviews"):
+        found.review(body["required_pull_request_reviews"], "require_code_owner_reviews", "dismiss_stale_reviews")
+    found.checks |= set((body.get("required_status_checks") or {}).get("contexts") or [])
+    found.no_force |= (body.get("allow_force_pushes") or {}).get("enabled") is False
+    found.no_delete |= (body.get("allow_deletions") or {}).get("enabled") is False
+    return (body.get("enforce_admins") or {}).get("enabled") is True
+
+
+def gaps(name: str, declared: Protection, checks: list[str], found: Enforced) -> list[str]:
+    out = []
+    if not found.pull_request:
+        out.append(f"{name}: a change needs no pull request (OPS-D17)")
+    elif found.approvals < declared.approvals:
+        out.append(f"{name}: {found.approvals} approvals required, {declared.approvals} declared (OPS-D18)")
+    if found.pull_request and declared.approvals and not found.fresh:
+        out.append(f"{name}: an approval survives later commits (OPS-D18)")
+    if found.pull_request and declared.code_owners and not found.code_owners:
+        out.append(f"{name}: code owners do not have to approve (OPS-D18)")
+    out += [f"{name}: check {check} is not required (OPS-D17)" for check in checks if check not in found.checks]
+    if not found.no_force:
+        out.append(f"{name}: force pushes are allowed (OPS-D17)")
+    if not found.no_delete:
+        out.append(f"{name}: it can be deleted (OPS-D17)")
+    return out
+
+
+def compare_branch(repo: str, entry: dict, checks: list[str]) -> tuple[list[str], list[str]]:
+    """Returns (findings, notices) on one branch. Raises NotRun when what GitHub enforces cannot be read."""
+    name, declared = str(entry["name"]), protection_of(entry)
+    if declared is None:
+        raise NotRun("no valid `protection` is declared: run `map`")
+    if re.search(r"[*?]", name):  # the rules of a branch that does not exist are the ones it would get
+        example = re.sub(r"[*?]+", "x", name)
+        return gaps(name, declared, checks, read_rules(repo, example)), [
+            f"{name}: asked as {example}; classic branch protection of a pattern is not read"]
+    try:
+        branch = gh(f"repos/{repo}/branches/{quote(name, safe='')}")
+    except Missing:
+        return [f"{name}: no such branch on GitHub (OPS-D16)"], []
+    found, notices = read_rules(repo, name), []
+    missing = gaps(name, declared, checks, found)
+    if missing and (branch.get("protection") or {}).get("enabled"):
+        try:
+            if not add_classic(found, gh(f"repos/{repo}/branches/{quote(name, safe='')}/protection")):
+                notices.append(f"{name}: administrators are not bound by its classic protection")
+        except Missing as exc:
+            raise NotRun("its classic protection is read by an administrator only") from exc
+        missing = gaps(name, declared, checks, found)
+    return missing, notices
+
+
+def check_protection(tailoring: str, repo: str | None, today: datetime.date) -> tuple[list[str], list[str]]:
+    """Returns (findings, notices)."""
+    data = front_matter(read_tailoring(tailoring), tailoring)
+    branches = [b for b in declared_branches(data) if b.get("protection") is not None]
+    if not branches:
+        raise NotRun(f"{tailoring} declares no branch with a `protection`")
+    if not repo:
+        raise NotRun("no repository: pass --repo OWNER/NAME")
+    try:
+        gh(f"repos/{repo}")
+    except Missing as exc:
+        raise NotRun(str(exc)) from exc
+    findings, notices, unread = [], [], []
+    for entry in branches:
+        until = entry.get("until")
+        if isinstance(until, datetime.date) and until < today:
+            findings.append(f"{entry['name']}: kept until {until}, which has passed (OPS-D16)")
+        try:
+            found, told = compare_branch(repo, entry, as_list(data.get("required_checks")))
+        except NotRun as exc:
+            unread.append(f"{entry['name']}: not compared: {exc}")
+            continue
+        findings, notices = findings + found, notices + told
+    if unread and not findings:
+        raise NotRun("; ".join(unread))
+    return findings, notices + unread + ["who may bypass the rules is not read: look at each ruleset's bypass list"]
 
 
 # ---------------------------------------------------------------- trace
@@ -331,20 +619,29 @@ def main(argv: list[str] | None = None) -> int:
         write_trace(started, time.monotonic() - clock, outcome)
 
 
+CHECKS = {"map": "delivery-map", "guard": "gate-guard", "protection": "branch-protection"}
+
+
 def run_checks(argv: list[str] | None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("command", choices=["map", "guard"])
+    parser.add_argument("command", choices=list(CHECKS))
     parser.add_argument("--tailoring", default=TAILORING, help=f"tailoring file (default {TAILORING})")
     parser.add_argument("--base", help="base ref for guard (default origin/$GITHUB_BASE_REF or origin/HEAD)")
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"),
+                        help="OWNER/NAME for protection (default $GITHUB_REPOSITORY)")
+    parser.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.date.today(),
+                        help="date for protection to count from (YYYY-MM-DD)")
     args = parser.parse_args(argv)
-    check = f"delivery-{args.command}" if args.command == "map" else "gate-guard"
+    check = CHECKS[args.command]
     try:
         if yaml is None:
             raise NotRun("PyYAML is not installed (pip install pyyaml)")
         if args.command == "map":
-            findings, notices = check_map(args.tailoring), []
-        else:
+            findings, notices = check_map(args.tailoring)
+        elif args.command == "guard":
             findings, notices = check_guard(args.tailoring, args.base or default_base())
+        else:
+            findings, notices = check_protection(args.tailoring, args.repo, args.today)
     except NotRun as exc:
         print(f"{check}: not run: {exc}")
         return NOT_RUN

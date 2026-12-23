@@ -1,7 +1,7 @@
 # Survey of an existing pipeline
 
-The survey describes the pipeline as it is, with evidence, and judges nothing: no findings, no severities, no
-"should". It is the starting point for the tailoring file and for a review. Every reference is `path:line`.
+The survey describes the pipeline and the branches as they are, with evidence, and judges nothing: no findings, no
+severities, no "should", no first things to fix. It is the starting point for the tailoring file and for a review. Every reference is `path:line`.
 
 ## Header
 
@@ -71,6 +71,16 @@ A change detector, an affected-graph command, workflow-level path filters, or "n
 The branches pull requests target or deployments start from, with the jobs each runs, and every `schedule` trigger
 with what it runs and against which base ("the whole repository" when it diffs against nothing).
 
+### Protection and approval
+
+| Branch | Change needs | Approved by | Enforced by | Who may bypass |
+|---|---|---|---|---|
+
+One row per long-lived branch, those only a document or a workflow names included. `Enforced by` is the ruleset or the
+classic protection as read, "a document only, `path:line`", or "not read". Below the table, one line for each: where
+new work starts and where it is merged; what a merge into each branch sets off; which versions still get fixes, on
+which branch and until when; who can publish.
+
 ### Third-party actions
 
 | Action | Reference | Where |
@@ -82,3 +92,11 @@ with what it runs and against which base ("the whole repository" when it diffs a
 
 The survey may end with a proposed tailoring file (gates and path map as the pipeline is today, plus the values the
 repository shows). It is a diff: it is written only after the person agrees.
+
+## A question about one part
+
+A question about the branches, or another single part, gets the header, the sections it touches ("Branches and scheduled
+runs" and "Protection and approval" for the branches) and nothing else.
+
+If users or secrets are at risk right now, add after the report, below a horizontal line, one sentence that says where
+and offers a review, with no advice on what to do about it.

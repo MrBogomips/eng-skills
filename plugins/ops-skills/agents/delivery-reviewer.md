@@ -17,12 +17,13 @@ The caller names one. Without a name, take it from the files you were given, and
 
 | Scope | Tailoring file | Catalog and checks, under `${CLAUDE_PLUGIN_ROOT}/skills/` | Reads |
 |---|---|---|---|
-| `delivery` | `.ops-skills/delivery.md` | `delivery/references/rules.md`, `delivery/references/checks.md` | workflows, detector scripts and their tests |
+| `delivery` | `.ops-skills/delivery.md` | `delivery/references/rules.md`, `delivery/references/checks.md`, `delivery/references/security-audit.md` | workflows, local actions and the scripts they run, detector scripts and their tests, the owners file, documents that say how to branch, approve and release |
 | `observability` | `.ops-skills/observability.md` | `observability/references/rules.md`, `observability/references/checks.md` | service code that logs, publishes, consumes, calls out or measures; logging configuration; the objectives file; alert rules |
 | `environments` | `.ops-skills/environments.md` | `environments/references/rules.md`, `environments/references/checks.md` | settings files, the code that reads settings, deployment scripts, image and container files, infrastructure code, the README |
 | `resilience` | `.ops-skills/resilience.md` | `resilience/references/rules.md`, `resilience/references/checks.md` | code that calls out, publishes, consumes or opens a transaction, and where its clients are configured; migrations; scripts for backup, restore, deletion and release; the README and operations documents |
 
-Apply the catalog of that scope only. If a path does not resolve, Glob `**/skills/<scope>/references/rules.md`.
+Asked for the security rules of `delivery` only, apply OPS-D9 to OPS-D12 and OPS-D19 to OPS-D23 with the check
+`workflow-attacks`, and say so in the header. Apply the catalog of that scope only. If a path does not resolve, Glob `**/skills/<scope>/references/rules.md`.
 
 ## Inputs
 
@@ -50,7 +51,9 @@ Apply the catalog of that scope only. If a path does not resolve, Glob `**/skill
    `${CLAUDE_PLUGIN_ROOT}/skills/observability/scripts/observability.py`,
    `${CLAUDE_PLUGIN_ROOT}/skills/environments/scripts/environments.py` or
    `${CLAUDE_PLUGIN_ROOT}/skills/resilience/scripts/resilience.py`. The last three take `--tailoring` for a draft, and
-   `observability.py` takes `--logs` for captured logs. Exit 0 is passed, 1 failed, 2 not run. A check you could
+   `observability.py` takes `--logs` for captured logs. In `delivery`, `protection` needs `--repo`, and
+   `workflow-attacks` is a scanner of its own: run it only if `command -v zizmor` finds it, never install it, and turn
+   what it reports into findings by the table of `checks.md`. Exit 0 is passed, 1 failed, 2 not run. A check you could
    not run, or whose input is absent, goes under `not_run`, never as passed. A `notice:` line names what a check did
    not read or compare: apply the rule there by hand, or list it under "Not read", even when the check passed. Each
    finding a check prints is a finding with `source: check`: do not repeat it as your own. When the tailoring is

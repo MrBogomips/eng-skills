@@ -1,7 +1,9 @@
-"""Tests for skills/delivery/scripts/delivery_gates.py (checks delivery-map and gate-guard)."""
+"""Tests for skills/delivery/scripts/delivery_gates.py (checks delivery-map, gate-guard and branch-protection)."""
 
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -75,8 +77,9 @@ class Repo:
         git(self.root, "add", "-A")
         git(self.root, "commit", "-q", "-m", message, "--allow-empty")
 
-    def run(self, *args: str) -> subprocess.CompletedProcess:
-        return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.root, capture_output=True, text=True)
+    def run(self, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.root, capture_output=True, text=True,
+                              env={**os.environ, **(env or {})})
 
     def close(self) -> None:
         self._tmp.cleanup()
@@ -278,6 +281,251 @@ class GuardTest(unittest.TestCase):
             self.assertEqual(repo.run("guard", "--base", "main").returncode, 0)
         finally:
             repo.close()
+
+
+MAIN = "{name: main, role: production, verification: full, protection: {approvals: 1, code_owners: true}}"
+OLD = "{name: v2, role: maintenance, verification: full, until: 2027-12-31, protection: {approvals: 1}}"
+
+
+def branching(model: str = "github-flow", *entries: str, extra: str = "") -> str:
+    block = f"required_checks: [check]\nbranching: {{model: {model}{extra}}}\nbranches:\n"
+    block += "".join(f"  - {e}\n" for e in entries or (MAIN, OLD))
+    return TAILORING.replace("paths:\n", block + "paths:\n")
+
+
+class BranchingTest(unittest.TestCase):
+    """The branching model and the protections, as far as the repository alone can tell."""
+
+    def setUp(self) -> None:
+        self.repo = Repo(branching())
+        self.repo.write(".github/CODEOWNERS", "* @team/maintainers\n")
+
+    def tearDown(self) -> None:
+        self.repo.close()
+
+    def map(self, tailoring: str | None = None, workflow: str | None = None) -> subprocess.CompletedProcess:
+        if tailoring is not None:
+            self.repo.write(".ops-skills/delivery.md", tailoring)
+        if workflow is not None:
+            self.repo.write(".github/workflows/ci.yml", workflow)
+        return self.repo.run("map")
+
+    def fails(self, words: str, tailoring: str | None = None, workflow: str | None = None) -> None:
+        result = self.map(tailoring, workflow)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(words, result.stdout)
+
+    def test_declared_model_passes(self) -> None:
+        result = self.map()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("notice: branch v2: its workflows are the ones on that branch", result.stdout)
+
+    def test_unknown_model_fails(self) -> None:
+        self.fails("branching.model must be one of", branching("feature-branches"))
+
+    def test_other_needs_a_reason(self) -> None:
+        self.fails("needs `why`", branching("other"))
+        self.assertEqual(self.map(branching("other", extra=", why: one branch for each customer")).returncode, 0)
+
+    def test_github_flow_has_one_line_of_development(self) -> None:
+        self.fails("one long-lived branch", branching(
+            "github-flow", MAIN, "{name: develop, role: development, verification: scoped, protection: {approvals: 1}}"))
+
+    def test_gitflow_needs_a_development_branch(self) -> None:
+        self.fails("gitflow needs", branching("gitflow", MAIN))
+
+    def test_model_without_branches_fails(self) -> None:
+        self.fails("no branches declared", TAILORING.replace("paths:\n", "branching: {model: trunk-based}\npaths:\n"))
+
+    def test_branch_without_protection_fails(self) -> None:
+        self.fails("branch main: no protection", branching("github-flow", "{name: main, role: production, verification: full}"))
+
+    def test_approvals_are_a_number(self) -> None:
+        self.fails("approvals must be", branching("github-flow", MAIN.replace("approvals: 1", "approvals: yes")))
+
+    def test_no_approval_needs_a_reason(self) -> None:
+        alone = "{name: main, role: production, verification: full, protection: {approvals: 0%s}}"
+        self.fails("needs `why`", branching("github-flow", alone % ""))
+        self.assertEqual(self.map(branching("github-flow", alone % ", why: one maintainer")).returncode, 0)
+
+    def test_code_owners_need_their_file(self) -> None:
+        self.repo.delete(".github/CODEOWNERS")
+        self.fails("no CODEOWNERS file")
+
+    def test_maintenance_branch_is_verified_in_full(self) -> None:
+        self.fails("verified in full", branching("github-flow", MAIN, OLD.replace("full", "scoped")))
+
+    def test_maintenance_branch_needs_an_end(self) -> None:
+        self.fails("needs `until`", branching("github-flow", MAIN, OLD.replace("until: 2027-12-31, ", "")))
+
+    def test_workflow_naming_a_branch_that_is_gone_fails(self) -> None:
+        self.fails("ci.yml: push names the branch develop", workflow=WORKFLOW.replace(
+            "  pull_request:\n", "  pull_request:\n  push:\n    branches: [develop, main]\n"))
+
+    def test_branch_the_gate_never_runs_on_fails(self) -> None:
+        self.fails("gate build-and-test does not run on pull requests to main", workflow=WORKFLOW.replace(
+            "  pull_request:\n", "  pull_request:\n    branches: [v2]\n"))
+
+    def test_gate_with_no_pull_request_trigger_fails(self) -> None:
+        self.fails("does not run on pull requests to main", workflow=WORKFLOW.replace("  pull_request:\n", "  push:\n"))
+
+    def test_triggers_as_a_list_and_patterns_pass(self) -> None:
+        self.assertEqual(self.map(workflow=WORKFLOW.replace("on:\n  pull_request:\n", "on: [pull_request]\n")).returncode, 0)
+        result = self.map(workflow=WORKFLOW.replace("  pull_request:\n", "  pull_request:\n    branches: ['m*', 'v[0-9]', '!x']\n"))
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_called_workflow_and_merge_queue_are_not_judged(self) -> None:
+        for event in ("workflow_call", "merge_group"):
+            self.assertEqual(self.map(workflow=WORKFLOW.replace("pull_request:", f"{event}:")).returncode, 0)
+
+    def test_ignored_branch_is_not_covered(self) -> None:
+        self.fails("does not run on pull requests to main", workflow=WORKFLOW.replace(
+            "  pull_request:\n", "  pull_request:\n    branches-ignore: [main]\n"))
+
+    def test_nothing_changes_without_a_model(self) -> None:
+        self.assertEqual(self.map(TAILORING).returncode, 0)
+
+    def test_loosened_protection_with_code_fails_the_guard(self) -> None:
+        self.repo.commit("owners")
+        git(self.repo.root, "branch", "-f", "main", "HEAD")
+        for change in (branching("github-flow", MAIN.replace("approvals: 1", "approvals: 0, why: hurry"), OLD),
+                       branching("github-flow", MAIN.replace(", code_owners: true", ""), OLD),
+                       branching("github-flow", MAIN),
+                       branching().replace("required_checks: [check]", "required_checks: []")):
+            with self.subTest(change=change):
+                self.repo.write(".ops-skills/delivery.md", change)
+                self.repo.write("src/app.txt", "v2\n")
+                result = self.repo.run("guard", "--base", "main")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+
+FAKE_GH = """\
+#!/bin/sh
+# gh api <path>: answers from the file named after the path; a missing file is the error GitHub gives.
+file="$FAKE_GH/$(printf %s "$2" | tr '/%' '__').json"
+[ -f "$file" ] && exec cat "$file"
+echo "gh: Not Found (HTTP 404)" >&2
+exit 1
+"""
+RULES = [
+    {"type": "deletion"}, {"type": "non_fast_forward"},
+    {"type": "pull_request", "parameters": {"required_approving_review_count": 1, "require_code_owner_review": True,
+                                            "require_last_push_approval": True, "dismiss_stale_reviews_on_push": False}},
+    {"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "check"}]}},
+]
+CLASSIC = {
+    "required_pull_request_reviews": {"required_approving_review_count": 1, "require_code_owner_reviews": True,
+                                      "dismiss_stale_reviews": True},
+    "required_status_checks": {"contexts": ["check"]},
+    "allow_force_pushes": {"enabled": False}, "allow_deletions": {"enabled": False}, "enforce_admins": {"enabled": False},
+}
+
+
+@unittest.skipIf(os.name == "nt", "the stand-in for gh is a shell script")
+class ProtectionTest(unittest.TestCase):
+    """What GitHub enforces against what the tailoring declares."""
+
+    def setUp(self) -> None:
+        self.repo = Repo(branching("github-flow", MAIN))
+        self._tmp = tempfile.TemporaryDirectory()
+        self.bin = Path(self._tmp.name)
+        (self.bin / "gh").write_text(FAKE_GH, encoding="utf-8")
+        (self.bin / "gh").chmod(0o755)
+        self.answer("repos/o/r", {"name": "r"})
+        self.branch("main", RULES)
+
+    def tearDown(self) -> None:
+        self.repo.close()
+        self._tmp.cleanup()
+
+    def answer(self, path: str, data: object) -> None:
+        (self.bin / (path.replace("/", "_").replace("%", "_") + ".json")).write_text(json.dumps(data), encoding="utf-8")
+
+    def branch(self, name: str, rules: list, classic: bool = False) -> None:
+        self.answer(f"repos/o/r/branches/{name}", {"protection": {"enabled": classic}})
+        self.answer(f"repos/o/r/rules/branches/{name}?per_page=100", rules)
+
+    def check(self, *args: str) -> subprocess.CompletedProcess:
+        env = {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "FAKE_GH": str(self.bin)}
+        return self.repo.run("protection", "--repo", "o/r", "--today", "2026-12-23", *args, env=env)
+
+    def fails(self, *words: str) -> None:
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        for word in words:
+            self.assertIn(word, result.stdout)
+
+    def test_matching_rules_pass(self) -> None:
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("who may bypass", result.stdout)
+
+    def test_nothing_applied_fails(self) -> None:
+        self.branch("main", [])
+        self.fails("main: a change needs no pull request", "main: force pushes are allowed", "main: it can be deleted",
+                   "main: check check is not required")
+
+    def test_weaker_rules_fail(self) -> None:
+        weak = json.loads(json.dumps(RULES))
+        weak[2]["parameters"].update(required_approving_review_count=0, require_code_owner_review=False,
+                                     require_last_push_approval=False)
+        self.branch("main", weak)
+        self.fails("main: 0 approvals required, 1 declared", "main: code owners do not have to approve",
+                   "main: an approval survives later commits")
+
+    def test_two_rulesets_add_up(self) -> None:
+        self.branch("main", RULES[:2] + RULES[3:] + [
+            {"type": "pull_request", "parameters": {"required_approving_review_count": 1}},
+            {"type": "pull_request", "parameters": {"required_approving_review_count": 0, "require_code_owner_review": True,
+                                                    "dismiss_stale_reviews_on_push": True}}])
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_classic_protection_is_read(self) -> None:
+        self.branch("main", [], classic=True)
+        self.answer("repos/o/r/branches/main/protection", CLASSIC)
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("administrators are not bound", result.stdout)
+
+    def test_classic_protection_that_cannot_be_read_is_not_run(self) -> None:
+        self.branch("main", [], classic=True)
+        result = self.check()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("administrator", result.stdout)
+
+    def test_unreadable_branch_does_not_hide_a_finding(self) -> None:
+        self.repo.write(".ops-skills/delivery.md", branching())
+        self.branch("main", [], classic=True)
+        self.branch("v2", [])
+        self.fails("v2: a change needs no pull request", "notice: main: not compared")
+
+    def test_missing_branch_fails(self) -> None:
+        self.repo.write(".ops-skills/delivery.md", branching())
+        self.fails("v2: no such branch on GitHub")
+
+    def test_pattern_is_asked_with_an_example(self) -> None:
+        self.repo.write(".ops-skills/delivery.md", branching(
+            "github-flow", MAIN, OLD.replace("name: v2", 'name: "release/*"')))
+        self.answer("repos/o/r/rules/branches/release_2Fx?per_page=100", RULES)
+        self.assertEqual(self.check().returncode, 0, self.check().stdout)
+
+    def test_branch_past_its_end_fails(self) -> None:
+        self.repo.write(".ops-skills/delivery.md", branching("github-flow", MAIN, OLD.replace("2027-12-31", "2026-11-30")))
+        self.branch("v2", RULES)
+        self.fails("v2: kept until 2026-11-30, which has passed")
+
+    def test_unreachable_repository_is_not_run(self) -> None:
+        for path in self.bin.glob("*.json"):
+            path.unlink()
+        self.assertEqual(self.check().returncode, 2)
+
+    def test_nothing_declared_is_not_run(self) -> None:
+        self.repo.write(".ops-skills/delivery.md", TAILORING)
+        self.assertEqual(self.check().returncode, 2)
+
+    def test_missing_gh_is_not_run(self) -> None:
+        result = self.repo.run("protection", "--repo", "o/r", env={"PATH": "/nonexistent"})
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
 
 
 class FrontMatterTest(unittest.TestCase):

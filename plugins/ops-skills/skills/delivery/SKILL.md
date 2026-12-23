@@ -10,7 +10,8 @@ required check, timeouts, versions from one source, dependency caches. Apply the
 wrong without it: measuring before and after, change scoping that fails open, documentation changes that run no
 tests, a depth of verification per branch role, a nightly run over the day's changes only, caches written only from
 the integration branch, a secret scan limited to the pull request, the security policy the project chose, blocking
-gates declared in a file and guarded by a check, and when to look at the pipeline again.
+gates declared in a file and guarded by a check, branches and approvals on record and compared with the platform's
+settings, and when to look at the pipeline again.
 
 Every verification is sized to the change it checks, and the full verification moves, it never disappears: each
 design says where every job runs on the full change (the merge queue, the integration branch, the scheduled run, the
@@ -35,12 +36,16 @@ is no run to record.
 
 Modes:
 
-- **Design or optimize**: sections 1 to 10.
-- **Survey** an existing pipeline, describing without judging: read the tailoring as in section 1, without creating
+- **Design or optimize** a pipeline: sections 1 to 10.
+- **Branching**: which branches live, what protects them, who approves: sections 1 and 11.
+- **Survey** a pipeline or the branches as they are, describing without judging, also when the request is a plain
+  question ("how do we branch today?"): read the tailoring as in section 1, without creating
   it, then write the report in [references/survey.md](references/survey.md). No findings, no severities. A proposed
   tailoring file is a diff, written only after the person agrees.
 - **Review**: hand it to the `delivery-reviewer` agent with the repository root, the tailoring path, the decisions
-  folder if any and the base ref, not your own assessment. Show its report as it is.
+  folder if any and the base ref, not your own assessment. For a question about attacks or security alone, ask it for
+  the security rules only. Its report is the reply, pasted whole: same rows, rule identifiers and words, closing block
+  included. What you know better goes in a note after it.
 
 ## 1. Tailoring
 
@@ -191,6 +196,27 @@ review, each checkable from that commit:
   again: `gh pr list --state merged --base <integration branch> --search "merged:>=<review date>" --limit <n>`
   (squash merges leave no merge commit to count with `git log`).
 
+## 11. Branches, protection and approval (OPS-D16 to OPS-D18)
+
+Decide from the project's facts: how soon finished work has to reach its users, which versions still get fixes and until
+when, where a fix was lost or an unread change got in, who can publish, and how many people can approve.
+
+1. Record the choice in the tailoring first: `branching`, `required_checks`, and in `branches` every long-lived branch
+   with its `protection`, a version kept for fixes included
+   ([references/configuration.md](references/configuration.md)). The checks read that. Any other document, ruleset or
+   owners file follows from it and points to it.
+2. Tell people in one place, the contributing guide when there is one: where work starts, how a fix reaches each
+   version, who approves what, who publishes. When the project keeps a decision register, record the choice and the
+   options left out there, and put its number in `decision`.
+3. Bring the workflows in line: the required checks run on pull requests to every branch, and no trigger names a branch
+   that goes. A maintenance branch runs its own copy of the workflows: prepare the change for that branch too.
+4. A workflow that merges, pushes or approves with a token goes around the protection. Name each one with its rule, and
+   change it only when the policy cannot hold with it.
+5. Copy the script and wire its checks as in section 8, `branch-protection` on a schedule
+   ([references/checks.md](references/checks.md)). Run `map`; run `protection` when `gh` can read the repository.
+6. The settings on GitHub are changed by a person: give the steps in order, and say in the reply that nothing is in
+   force until then. `branch-protection` fails until it is done, and passing is the proof.
+
 ## Common mistakes
 
 | Mistake | Instead |
@@ -204,5 +230,6 @@ review, each checkable from that commit:
 | A nightly that re-runs the whole repository | The changes since its last successful run (OPS-D15) |
 | A lighter verification on a release or production branch | Every job, blocking, before a promotion (OPS-D13) |
 | Turning a gate off in the change it blocks | A pull request of its own; the guard fails a mixed one |
+| A branching policy in a document alone | The tailoring first, then `branch-protection` against the platform |
 | Findings with a severity of your own | The rule's severity from the catalog, cited by identifier |
 | YAML first, rationale after | Proposal first; in a non-interactive run, proposal then YAML with assumptions |

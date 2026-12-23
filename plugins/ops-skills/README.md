@@ -17,9 +17,10 @@ share, `delivery-reviewer`.
 ## Skills
 
 - [`delivery`](skills/delivery/README.md): designs, optimizes, surveys and reviews CI/CD pipelines, GitHub Actions
-  first, for pull request feedback time and billed minutes. Blocking gates and the path map are declared in the
-  project's `.ops-skills/delivery.md`, and two checks keep the pipeline in line with them: a change cannot switch a
-  gate off along with other code. Verification is sized to the change: documentation-only changes run no tests,
+  first, for pull request feedback time and billed minutes; settles branches, protections and approvals; finds the ways
+  an outsider can attack the workflows. What was decided is declared in the project's `.ops-skills/delivery.md`, and
+  its checks keep the pipeline and the settings on GitHub in line with it: a change cannot switch a gate off along
+  with other code. Verification is sized to the change: documentation-only changes run no tests,
   each branch gets the depth its role calls for, and the nightly run covers only what changed since its last success.
   Projects tailored for the earlier `cicd-pipelines` skill migrate with one command.
 - [`observability`](skills/observability/README.md): one declared log contract for every service, an identifier that
@@ -37,7 +38,7 @@ share, `delivery-reviewer`.
 
 ## Scope
 
-- Delivery pipelines and release flow.
+- Delivery pipelines, branches and approvals, and release flow.
 - Observability: logs, metrics, traces, alerting.
 - Environments and configuration, including where secrets live and how they rotate.
 - Resilience: backups, recovery, failure handling.
@@ -64,8 +65,7 @@ pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-h
 
 When the environment variable `HARNESS_TRACE_DIR` holds the absolute path of a folder, the bundled scripts append one
 event per run to `ops-skills.jsonl` in it: plugin, version, skill, script, start, duration and outcome, and nothing
-from the project. The `observability`, `environments` and `resilience` skills add an event for their own run, with its
-mode, such as `review`, instead of the script. With the variable unset, or set to a relative path, nothing is written.
+from the project. Each skill adds an event for its own run, with its mode, such as `review`, instead of the script. With the variable unset, or set to a relative path, nothing is written.
 
 ## License
 
