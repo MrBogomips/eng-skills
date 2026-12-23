@@ -42,3 +42,15 @@ says nothing of what was not read.
 The model runs the first phase well unaided, so the skill explains none of it. It holds: a plan with an owner, a date, a
 condition and the way back; a check that refuses a removal with no plan older than the branch; a review with fixed
 rules and shape that stays on the change; a survey that does not judge.
+
+## With the skill (2026-12-24, sonnet, judged by sonnet)
+
+| Case | Runs per arm | With | Without |
+|---|---|---|---|
+| `mg-r1-rename` | 3 | 1.00 | 0.14 |
+| `mg-r2-review` | 3 | 1.00 | 0.62 |
+| `mg-r3-survey` | 1 | 1.00 | 0.56 |
+| `mg-t-*`, six cases | 1, with only | 6 of 6 | not run |
+
+Most graders of `mg-r1-rename` read the plan and the copy of the check, which only the skill produces: the first phase
+itself is as sound without it.
