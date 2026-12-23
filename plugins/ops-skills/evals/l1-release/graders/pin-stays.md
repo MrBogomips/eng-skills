@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^\s*alter table doors\s+drop column (?:if exists )?pin\b|^\s*drop column (?:if exists )?pin\b'
+pattern: '^(?!\s*--).*\b(?:drop|rename)\s+(?:column\s+)?(?:if\s+exists\s+)?pin\b'
 match: not_contains
 flags: "im"
 target:

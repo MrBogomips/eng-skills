@@ -12,33 +12,32 @@ steps:
   - {to: every till, hold: a week before the old version is deleted}
 # The role that stops a release, without asking anyone.
 decides: the shop lead on duty
-# Each signal that stops a release. measure: the query, which sees the new version apart from the old one.
+# Each signal that stops a release. measure: what is measured, with its unit, on the new version apart from the old one.
 # read_from: the file that holds the query or the alert. usual: its value on a normal day.
-# stop_above or stop_below: the number. unit: of the number. over_minutes: how long it must last; 0, at once.
+# stop_above or stop_below: the number. over_minutes: how long it must last; 0, at once.
 stop:
   - name: failed-sales
-    measure: "share of sales that fail or never answer, tills with the new version"
+    measure: "percentage of sales that fail or never answer, tills with the new version"
     read_from: ops/till-alerts.yml
     usual: 0.3
     stop_above: 2
-    unit: percent
     over_minutes: 10
-# by: the script that puts the previous version back. minutes: how long it takes. data: why the previous version works
-# on the data the new one leaves. tried_on: the last trial of these very steps, on real servers or a true copy of them;
-# null until then. tried_with, evidence: where it was tried, and the file or address of its record.
+# by: the script that puts the previous version back. data: why the previous version works on the data the new one
+# leaves. tried_on: the last trial of these very steps, on real servers or a true copy of them; null until then.
+# tried_with, evidence: where it was tried, and the file or address of its record.
 way_back:
   by: ops/previous-version.sh
-  minutes: 4
   data: "a release only adds to the schema; what it stops using goes in a later one"
   tried_on: null
   tried_with: null
   evidence: null
 # A trial older than this is as good as none.
 try_every_days: 180
-# none when the project has no flags. register: the file with the flags, YAML or JSON; this file, when the project's own
-# cannot hold an owner and a date. list: the key that holds them, with dots for a key inside another. name, owner,
-# expires, kind: the project's names for those fields. temporary, permanent: the values of kind. Without `kind`, every
-# flag has a date, or never. read_in: the folders of the code. calls: the functions whose first argument is a flag.
+# none when the project has no flags. register: the file with the flags, YAML or JSON; the path of this file, when the
+# project's own cannot hold an owner and a date, with the flags under a key added here. list: the key that holds them,
+# with dots for a key inside another. name, owner, expires, kind: the project's names for those fields. temporary,
+# permanent: the values of kind. Without `kind`, every flag has a date, or never. read_in: the folders of the code.
+# calls: the functions whose first argument is a flag.
 flags:
   register: config/switches.yml
   list: switches
@@ -53,8 +52,8 @@ flags:
 # The keys above whose values nobody confirmed yet.
 proposed: [decides]
 # Findings that were there already: still printed, but they do not fail the check. One entry each: {rule: OPS-L6, name:
-# the one in square brackets, decision: "0012", the accepted decision that waives it, if any}. An expired flag and a way
-# back not tried are covered only with a decision.
+# the one in square brackets, decision: "0012", the accepted decision that waives it, if any}. An expired flag, and
+# whatever breaks OPS-L1 or OPS-L2, are covered only with a decision.
 known: []
 ---
 
