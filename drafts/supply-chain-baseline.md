@@ -57,3 +57,25 @@ none of them says which repository a person allowed, or that a scan did not run.
   the scripts. Every case that did is now in `tests/supply_chain/test_as_the_tools_resolve.py` or beside it.
 - Ten public repositories were read without a crash, the slowest in about ten seconds a check. What a build computes in code
   stays unread and is reported as such: 113 findings in `kafka`, which keeps its versions in maps chosen by conditions.
+
+## Runs with the skill (2026-12-23, Sonnet class)
+
+| Request | Result |
+|---|---|
+| S1 · setup | 3 of 3 meet every grader: the same tailoring, scripts and CI steps in the same places, JitPack and `mavenLocal()` not approved. $0.32 to $0.41 a run |
+| S2 · review | 3 of 3 meet every grader: every planted defect with its rule and severity, the scan reported as not run. $0.27 to $0.30 |
+| S3 · survey | 1 of 1: the fixed tables, no judgement |
+| Triggers | 9 of 9, one run each: four that must start the skill, five that must not |
+
+These are the second runs of S1 and S2. In the first ones no run met every grader but one of S2, for three reasons:
+
+- **The skill.** Two reviews of three left the `Correction` column out, and nothing said which workflow holds the steps. `SKILL.md`
+  now says both.
+- **Two graders of S1** looked for the steps in `ci.yml`; all three runs had written them in `supply-chain.yml`, which the skill
+  now suggests.
+- **One grader of S1** wanted guava at a fixed version. The runs have no network and no Java, and the skill forbids a version
+  taken from memory: all three left the versions open and gave the command that prints them. The grader now asks for that, or
+  for the source of the version. So these runs do not show the skill fixing a version.
+
+The runs of S1 without the skill had network access and fixed the versions: the costs and the outcomes of the two arms are not
+to be compared on that point. Two trigger cases failed at first for an expired login and were repeated.

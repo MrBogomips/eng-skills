@@ -46,7 +46,8 @@ know.
 
 If the file is missing, propose it from [assets/supply-chain.md](assets/supply-chain.md), and ask the person, in one
 message with a recommendation for each, what the project does not show. When nobody can answer, go on with the
-recommendation, write it under "To confirm" in the file and list it in your reply.
+recommendation, write it under "To confirm" in the file and list it in your reply, with the sources you allowed and
+those you left out.
 
 - `sources`: the sources the project declares today, from the "Package sources" table of the survey. The public home of
   an ecosystem (nuget.org, Maven Central, the Gradle Plugin Portal, Google's repository for Android) is `origin: setup`.
@@ -81,8 +82,8 @@ never take it from memory, or from the latest release. With `lock-file`, generat
 upgrade, a removed package or a removed repository is a change of its own: propose it. After the corrections run the
 checks again, and report the findings that stay open.
 
-For CI, propose one step per check, through the project's own CI conventions or skill when it has one, so that each
-keeps its own exit status:
+For CI, propose one step per check, so that each keeps its own exit status. The project's own CI conventions or skill
+say where; without them, a workflow of its own, such as `.github/workflows/supply-chain.yml`:
 
 - **When.** On a pull request a step runs when `select` says so; on every push to the integration branch and on a
   schedule (for example nightly) all of them run.
@@ -123,8 +124,9 @@ absolute path with `--tailoring`, and say that this is what the project was comp
 unasked.
 
 Report each outcome with the words the script prints: `failed`, `no findings on the rules verified`, or
-`not run: <reason>`. Give the findings tables as printed, then what the checks did not cover, then propose fixes as
-diffs. Never write "passed", "green", "secure" or an overall verdict, and never count a check that did not run as clean.
+`not run: <reason>`. Give the findings tables as printed, with all their columns, `Correction` included, then what the checks did
+not cover, then propose fixes as diffs. Never write "passed", "green", "secure" or an overall verdict, and never count a
+check that did not run as clean.
 
 `known-vulnerabilities` starts a command written in the project under review: read `vulnerability_command` first. If the
 project comes from somebody else, or the command does more than start a vulnerability tool, leave the check out and
