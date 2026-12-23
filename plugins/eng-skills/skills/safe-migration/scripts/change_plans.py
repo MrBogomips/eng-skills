@@ -36,6 +36,8 @@ SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b|\bsp_executesql\b|\bprepare\b", re
 SQL_IN_TEXT = re.compile(r"\b(?:drop|alter|rename|truncate)\b.*\btable\b|\brename\b.*\bcolumn\b", re.IGNORECASE | re.DOTALL)
 ALTER_TABLE = re.compile(rf"\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s+"
                          r"(?P<clauses>(?:(?!\balter\s+table\b|^\s*go\s*$)[^;])*)", re.IGNORECASE | re.MULTILINE)
+UNKNOWN_TABLE = re.compile(rf"\balter\s+table\s+(?!(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s)|\$\{{",
+                           re.IGNORECASE)
 REMOVING_CLAUSE = re.compile(
     r"\s*(?:drop\s*(?!\s*(?:constraint|primary|foreign|index|key|check|default|partition|not)\b)[\w\"`\[(]"
     r"|column\s"  # SQL Server: drop constraint x, column y
@@ -44,7 +46,7 @@ REMOVING_CLAUSE = re.compile(
     r"(?!set\s+(?!data\b)|(?:drop|add|reset|restart)\b)\w)", re.IGNORECASE)
 REMOVING_STATEMENT = re.compile(
     r"\bdrop\s+(?:schema\b|table\s+(?:if\s+exists\s+)?(?!\#|if\s))|\brename\s+table\b"
-    r"|(?:(?<=;)|\A|(?<=\n))\s*truncate\s+(?!on\b)|\bsp_rename\b(?![^;\n]*'(?:INDEX|STATISTICS)')", re.IGNORECASE)
+    r"|\btruncate\s+table\b|(?:(?<=;)|\A|(?<=\n)|\b(?:begin|then|else)\b)\s*truncate\s+(?!on\b)|\bsp_rename\b(?![^;\n]*'(?:INDEX|STATISTICS)')", re.IGNORECASE)
 CS_TOKENS = re.compile(r'(?P<comment>//[^\n]*|/\*.*?\*/)|(?P<text>\$*(?P<raw>"{3,}).*?(?P=raw)'
                        r'|(?:\$@|@\$?)"(?:[^"]|"")*"|\$?"(?:\\.|[^"\\\n])*")', re.DOTALL)
 CS_REMOVAL = re.compile(r"\.\s*(?:Drop(?:Column|Table|Schema)|Rename(?:Column|Table)|AlterColumn)\b")
@@ -182,13 +184,14 @@ def sql_removals(source: str) -> list[int] | None:
 
     def token(match: re.Match) -> str:
         if match[0].startswith("$") and re.search(r"\bdo\s*$", source[:match.start()], re.IGNORECASE):
-            return SQL_COMMENT.sub(lambda m: blank(m[0]), match[0])  # a block that runs now
+            mark = len(match[1]) + 2  # a block that runs now: what it holds is read like the rest
+            return " " * mark + SQL_TOKENS.sub(token, match[0][mark:-mark]) + " " * mark
         if match[0].startswith("'"):
             texts.append(match[0])
         return blank(match[0])
     code = SQL_TOKENS.sub(token, source)
     runs_text = SQL_RUNS_TEXT.search(code)
-    if re.search(r"'", code) or any(SQL_IN_TEXT.search(text) and (runs_text or "\n" in text) for text in texts):
+    if "'" in code or UNKNOWN_TABLE.search(code) or any(SQL_IN_TEXT.search(text) and (runs_text or "\n" in text) for text in texts):
         return None
     # sp_rename says in its third text what it renames, so it is read where the texts still are.
     readable = SQL_COMMENT.sub(lambda m: blank(m[0]), source)
@@ -201,7 +204,7 @@ def sql_removals(source: str) -> list[int] | None:
 
 def cs_text(token: str) -> str | None:
     """What a C# text holds; None when it is put together with values."""
-    if token.startswith("$"):
+    if "$" in token[:token.index('"')]:
         return None
     if token.startswith('"""'):
         return token.strip('"')

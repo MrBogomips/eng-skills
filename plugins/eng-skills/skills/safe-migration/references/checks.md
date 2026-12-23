@@ -23,9 +23,9 @@ Fails on:
 - an open plan with no `owner`, `condition` or `remove_by`, and a plan in one step with no `why` (MIG-P3).
 
 Did not run (`2`) when a migration is of a kind it does not read (Java, XML, YAML, another library in C#), in another
-encoding than UTF-8, or holds SQL it is not sure to understand, such as SQL run from a text or put together with values:
-the file is listed as `NOT READ`. Name it in the `removes` of its plan or, once somebody saw that it removes nothing, in
-the tailoring: `read_by_hand: [V5__copy.java]`.
+encoding than UTF-8, or holds SQL it is not sure to understand, such as SQL run from a text, put together with values or
+with a placeholder in it: the file is listed as `NOT READ`. Name it in the `removes` of its plan or, once somebody saw
+that it removes nothing, in the tailoring: `read_by_hand: [V5__copy.java]`.
 
 Lists every removal that a plan names, for the reviewer to compare with the plan: the name covers the whole file. Lists
 every plan, with `OVERDUE` on those past their date. A date that passes fails nothing: it must not stop work that

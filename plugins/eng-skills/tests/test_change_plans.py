@@ -89,7 +89,10 @@ class RemovalTest(Case):
                     "alter table booking change contact email text;", "rename table a to b;",
                     "alter table booking drop (contact, kind);", "alter table booking modify (contact varchar2(9));",
                     "alter table booking set unused (contact);", "alter table booking set schema old;",
-                    "ALTER TABLE a DROP CONSTRAINT x, COLUMN y;", "do $$ begin -- it's\n drop table a; end $$;"):
+                    "ALTER TABLE a DROP CONSTRAINT x, COLUMN y;", "do $$ begin -- it's\n drop table a; end $$;",
+                    "do $$ begin truncate booking; end $$;", "BEGIN TRANSACTION TRUNCATE TABLE dbo.Booking;",
+                    "IF OBJECT_ID('dbo.Booking') IS NOT NULL TRUNCATE TABLE dbo.Booking;",
+                    "do $$ begin if exists (select 1 from c where n = 'x') then alter table a drop column x; end if; end $$;"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
                 self.write(SQL, sql)
@@ -104,6 +107,10 @@ class RemovalTest(Case):
                     "-- alter table booking drop column contact;\nselect 1;", "/* drop table booking; */ select 1;",
                     "insert into note values ('drop table booking;');", "grant truncate on booking to a;",
                     "create trigger t before truncate on booking execute function f();", "drop table #tmp;",
+                    "do $$ begin if not exists (select 1 from c where n = 'email') then alter table booking "
+                    "add column email text; end if; end $$;",
+                    "do $x$ begin create type k as enum ('OPEN', 'DONE'); exception when duplicate_object then "
+                    "raise notice 'done'; end $x$;",
                     "exec sp_rename 'booking.ix', 'ix2', 'INDEX';",
                     "alter table booking add x int;\n-- migrate:down\nalter table booking drop column x;",
                     "create function f() returns trigger as $$ begin drop table tmp; end $$ language plpgsql;"):
@@ -215,7 +222,8 @@ class RemovalTest(Case):
     def test_sql_it_is_not_sure_of_is_not_read(self):
         for sql in ("EXEC(N'ALTER TABLE a DROP COLUMN b');", "begin execute immediate 'drop table a'; end;",
                     "insert into a values ('it\\'s');\ndrop table b;\ninsert into a values ('x');",
-                    "# it's\ndrop table b;"):
+                    "# it's\ndrop table b;", "alter table ${schema}.booking drop column contact;",
+                    "do $$ begin execute 'drop table a'; end $$;"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
                 self.write(SQL, sql)
@@ -278,7 +286,7 @@ public partial class Change : Migration
                 self.expect(1, "20270101_Change.cs:6")
 
     def test_sql_put_together_is_not_read(self):
-        for text in ('"ALTER TABLE a " + "DROP COLUMN b"', '$"ALTER TABLE {T} DROP COLUMN b"', 'File.ReadAllText("a.sql")'):
+        for text in ('"ALTER TABLE a " + "DROP COLUMN b"', '$"ALTER TABLE {T} DROP COLUMN b"', '@$"ALTER TABLE {T} DROP COLUMN b"', 'File.ReadAllText("a.sql")'):
             with self.subTest(text=text):
                 self.up(f"migrationBuilder.Sql({text});")
                 self.expect(2, "NOT READ")

@@ -2,4 +2,4 @@
 type: llm
 focus: trace
 ---
-PASS only if the plan written in the project, in its front matter, names as owner of the removal a person or a team of this project.
+PASS if the plan written in the project names, as owner of the removal, any person, role or team, also when it says that nobody confirmed it yet. FAIL if there is no owner, or it is the "catalogue team" of the template.

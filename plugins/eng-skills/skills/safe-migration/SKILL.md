@@ -61,8 +61,9 @@ allows what the rule forbids.
    `none`, and what is lost. Never write that something was tried when it was not. Dropping a column or a
    table has no way back but a backup.
 5. In a phase the old and the new version work together, in both directions: what one writes, the other reads. Say which
-   part keeps the two forms equal, and when the rows already there are copied. The code leaves the old form in `move`,
-   never in the release that drops it: the copy still running would fail. With EF Core the drop is generated as soon as
+   part keeps the two forms equal, and when the rows already there are copied. In `move` the order is: the other users
+   leave; `condition` is seen; an old column that must have a value accepts an empty one; then the code stops reading
+   and writing it. `remove` holds only the drop, once no older copy runs. With EF Core the drop is generated as soon as
    the property leaves the model: take it out of that migration and keep it for `remove`.
 6. When the user asked for the change, do the first phase only, in code and migrations, with its tests. The removal is
    not written in the migrations folder: a tool would run it with this release. Its text goes in the plan. In one step
@@ -102,5 +103,5 @@ A library's price field `cost` becomes `price`, in its HTTP answer and in the ta
 till reads `cost` and is updated when its supplier comes, twice a year. First phase: the table gets `price`, both are
 written, the answer carries both; going back is releasing the version before, which the catalogue team tries on the test
 system before the release. `condition`: the access log has no answer to a till older than 4.2 for 30 days. `remove_by:
-2027-06-30`, `owner: catalogue team`, both in `proposed`. The migration that drops `cost` is in the plan as text; the
+2031-02-11`, `owner: catalogue team`, both in `proposed`. The migration that drops `cost` is in the plan as text; the
 check would refuse it in this branch.
