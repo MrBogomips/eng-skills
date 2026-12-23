@@ -83,3 +83,21 @@ What the runs also show:
   record in all of them, which is what the skill asks.
 - One R1 run left its two test containers running, and one R2 run left anonymous volumes behind until it removed them.
   The skill does not cover the cleaning up of trials.
+
+| Eval case | With the skill | Without |
+|---|---|---|
+| `r1-outage` | 1.00, 1.00, 1.00 | 0.40, 0.40, 0.40 |
+| `r2-data` | 1.00, 1.00, 1.00 | 0.17, 0.17, 0.00 |
+| `r3-review` | 1.00 | 0.00 |
+| `r4-survey` | 1.00 | 0.20 |
+
+Many graders look for the skill's own file, rule names or format, which a run without the skill cannot have: the gap
+measures a lasting record and a stable shape, not knowledge. In `r1-outage` the two graders on the code pass in both
+arms. The run of `r3-review` without the skill did find the repeated charge. Activation: 11 of 11 on the `t4-*` cases.
+
+The session was cut off during these evals. The three runs of `r1-outage` and one of `r2-data` without the skill were
+made again, from a folder that holds the cases and no plugin; one of them had been judged while it was being stopped,
+and is not counted.
+
+Running evals on a machine with Volta: take its folder off `PATH`. In the sealed home of an eval its `node` calls
+itself without end, and one `node -v` starts thousands of processes.
