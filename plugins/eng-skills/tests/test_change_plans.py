@@ -1,0 +1,301 @@
+"""Tests of skills/safe-migration/scripts/change_plans.py, on throwaway repositories."""
+
+import io
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "skills" / "safe-migration" / "scripts"))
+
+import change_plans  # noqa: E402
+
+SQL = "db/migration/V2__change.sql"
+PLAN = "docs/changes/booking-email.md"
+PHASED = """---
+change: the column contact of booking is called email
+way: phased
+phase: add
+owner: booking team
+condition: no query on contact for 14 days
+remove_by: 2027-04-30
+removes: []
+---
+"""
+
+
+def git(root, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args],
+                   cwd=root, check=True, capture_output=True)
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        git(self.root, "init", "-q", "-b", "main")
+        self.write(".eng-skills/safe-migration.md",
+                   "---\nplans: docs/changes\nmigrations: db/migration\nbase_ref: main\n---\n")
+        self.write("db/migration/V1__start.sql", "create table booking (id uuid, contact text);\n")
+        self.commit()
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self):
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "x")
+
+    def branch(self):
+        self.commit()
+        git(self.root, "switch", "-qc", "topic")
+
+    def check(self, *args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = change_plans.main(["--root", str(self.root), "--today", "2027-01-10", *args])
+        return code, out.getvalue()
+
+    def expect(self, code, *words):
+        found, out = self.check()
+        self.assertEqual(found, code, out)
+        for word in words:
+            self.assertIn(word, out)
+        return out
+
+
+class RemovalTest(Case):
+    def test_an_addition_needs_no_plan(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write(SQL, "alter table booking add column email text;\nupdate booking set email = contact;\n")
+        self.expect(0, "PASSED")
+
+    def test_a_removal_with_no_plan_fails(self):
+        for sql in ("alter table booking drop column contact;", "ALTER TABLE booking\n  DROP contact;",
+                    "alter table booking rename column contact to email;", "alter table booking rename contact to email;",
+                    "alter table booking rename to bookings;", "drop table if exists booking;",
+                    "alter table booking alter column contact type varchar(20);",
+                    "alter table booking alter column contact set data type int;",
+                    "alter table booking add column email text, drop column contact;", "truncate booking;",
+                    "exec sp_rename 'booking.contact', 'email', 'COLUMN';",
+                    "alter table booking alter column contact varchar(20) not null;", "drop schema old cascade;",
+                    "alter table booking modify contact varchar(20);",
+                    "alter table booking change contact email text;"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
+                self.expect(1, "rule: MIG-P1", f'{SQL}:')
+
+    def test_what_removes_no_data_needs_no_plan(self):
+        for sql in ("alter table booking drop constraint c;", "alter table booking alter column contact drop not null;",
+                    "alter table booking alter contact set default 'x';", "alter table booking rename constraint a to b;",
+                    "alter index a rename to b;", "drop index i;", "drop trigger t on booking;", "drop function f();",
+                    "alter table booking drop primary key;", "alter table booking drop foreign key f;",
+                    "alter table booking alter column contact set not null;",
+                    "-- alter table booking drop column contact;\nselect 1;", "/* drop table booking; */ select 1;",
+                    "insert into note values ('drop table booking;');",
+                    "create function f() returns trigger as $$ begin drop table tmp; end $$ language plpgsql;"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
+                self.expect(0)
+
+    def test_the_line_of_the_removal(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write(SQL, "-- first\nalter table booking add x int;\n\nalter table booking\n  drop column contact;\n")
+        self.expect(1, f'{SQL}:4')
+
+    def test_a_removal_planned_before_passes(self):
+        self.write(PLAN, PHASED)
+        self.branch()
+        self.write(SQL, "alter table booking drop column contact;")
+        self.write(PLAN, PHASED.replace("removes: []", "removes: [V2__change.sql]").replace("phase: add", "phase: remove"))
+        self.expect(0, "PASSED")
+
+    def test_a_plan_that_does_not_name_the_file_does_not_count(self):
+        self.write(PLAN, PHASED)
+        self.branch()
+        self.write(SQL, "alter table booking drop column contact;")
+        self.expect(1, "MIG-P1")
+
+    def test_a_phased_plan_born_with_the_removal_fails(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write(SQL, "alter table booking drop column contact;")
+        self.write(PLAN, PHASED.replace("removes: []", "removes: [V2__change.sql]"))
+        self.expect(1, "MIG-P1", "same")
+
+    def test_a_change_in_one_step_says_why(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write(SQL, "drop table old_note;")
+        plan = "---\nchange: old_note goes\nway: one-step\nwhy: nobody reads it, see the log of 30 days\nremoves: [V2__change.sql]\n---\n"
+        self.write(PLAN, plan)
+        self.expect(0)
+        self.write(PLAN, plan.replace("why: nobody reads it, see the log of 30 days\n", ""))
+        self.expect(1, "why")
+
+    def test_removals_already_released_are_not_judged(self):
+        self.write("db/migration/V0__old.sql", "drop table a;")
+        self.branch()
+        self.write("note.txt", "x")
+        self.expect(0)
+
+    def test_an_edited_migration_is_read(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write("db/migration/V1__start.sql", "drop table booking;")
+        self.expect(1)
+
+    def test_the_way_back_is_not_a_removal(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write("db/migration/U2__change.sql", "alter table booking drop column email;")
+        self.write("db/migration/2_change.down.sql", "alter table booking drop column email;")
+        self.expect(0)
+
+    def test_statements_with_no_semicolon(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write(SQL, "ALTER TABLE a ADD x int\nGO\nALTER TABLE b DROP COLUMN c\nGO\n")
+        self.expect(1, f"{SQL}:3")
+
+    def test_a_block_that_runs_is_read(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write(SQL, "do $$ begin drop table booking; end $$;")
+        self.expect(1)
+
+    def test_several_folders(self):
+        self.write(".eng-skills/safe-migration.md",
+                   "---\nplans: docs/changes\nmigrations: [db/migration, other/sql]\nbase_ref: main\n---\n")
+        self.branch()
+        self.write("other/sql/2.sql", "drop table a;")
+        self.expect(1, "other/sql/2.sql:1")
+
+    def test_a_file_it_cannot_read_is_named(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write("db/migration/V2__change.xml", "<dropTable/>")
+        self.expect(0, "NOT READ db/migration/V2__change.xml")
+
+
+class EfCoreTest(Case):
+    CODE = """namespace X;
+public partial class Change : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        %s
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(name: "Email", table: "Booking");
+    }
+}
+"""
+
+    def up(self, line):
+        git(self.root, "switch", "-qC", "topic", "main")
+        self.write("db/migration/20270101_Change.cs", self.CODE % line)
+
+    def test_only_what_it_applies_counts(self):
+        self.up('migrationBuilder.AddColumn<string>(name: "Email", table: "Booking");')
+        self.expect(0)
+
+    def test_removals(self):
+        for line in ('migrationBuilder.DropColumn(name: "Contact", table: "Booking");',
+                     'migrationBuilder.DropTable(name: "Booking");',
+                     'migrationBuilder.RenameColumn(name: "Contact", table: "Booking", newName: "Email");',
+                     'migrationBuilder.RenameTable(name: "A", newName: "B");',
+                     'migrationBuilder.AlterColumn<int>(name: "Contact", table: "Booking");',
+                     'migrationBuilder.Sql("alter table booking drop column contact;");',
+                     'migrationBuilder.Sql(@"alter table booking\n drop column contact");'):
+            with self.subTest(line=line):
+                self.up(line)
+                self.expect(1, "20270101_Change.cs:6")
+
+    def test_only_a_new_type_counts(self):
+        call = 'migrationBuilder.AlterColumn<string>(name: "C", table: "B", type: "text", nullable: true, oldType: "%s");'
+        self.up(call % "text")
+        self.expect(0)
+        self.up(call % "varchar(9)")
+        self.expect(1)
+
+    def test_a_comment_does_not_count(self):
+        self.up('// migrationBuilder.DropTable(name: "Booking");')
+        self.expect(0)
+
+    def test_the_snapshot_is_left_out(self):
+        git(self.root, "switch", "-qc", "topic")
+        self.write("db/migration/KilnModelSnapshot.cs", "class S {}")
+        self.write("db/migration/1_A.Designer.cs", "class S {}")
+        out = self.expect(0)
+        self.assertNotIn("NOT READ", out)
+
+
+class PlanTest(Case):
+    def test_an_open_plan_needs_owner_date_and_condition(self):
+        for key in ("owner", "remove_by", "condition"):
+            with self.subTest(key=key):
+                self.write(PLAN, "\n".join(l for l in PHASED.splitlines() if not l.startswith(key)) + "\n")
+                self.expect(1, "rule: MIG-P3", key)
+
+    def test_a_date_that_is_no_date(self):
+        self.write(PLAN, PHASED.replace("2027-04-30", "next spring"))
+        self.expect(1, "MIG-P3")
+
+    def test_an_overdue_plan_is_listed_and_does_not_fail(self):
+        self.write(PLAN, PHASED.replace("2027-04-30", "2027-01-09"))
+        self.expect(0, "OVERDUE", "booking team", "2027-01-09")
+
+    def test_the_last_day_is_not_overdue(self):
+        self.write(PLAN, PHASED.replace("2027-04-30", "2027-01-10"))
+        self.assertNotIn("OVERDUE", self.expect(0))
+
+    def test_a_finished_plan_asks_for_nothing(self):
+        self.write(PLAN, PHASED.replace("phase: add", "phase: done").replace("2027-04-30", "2026-01-01"))
+        self.assertNotIn("OVERDUE", self.expect(0))
+
+    def test_an_unknown_way_or_phase(self):
+        self.write(PLAN, PHASED.replace("way: phased", "way: quick"))
+        self.expect(1, "way")
+        self.write(PLAN, PHASED.replace("phase: add", "phase: soon"))
+        self.expect(1, "phase")
+
+    def test_files_that_are_no_plan_are_left_alone(self):
+        self.write("docs/changes/README.md", "# Changes\n")
+        self.assertNotIn("README", self.expect(0))
+
+
+class NotRunTest(Case):
+    def test_no_tailoring(self):
+        (self.root / ".eng-skills/safe-migration.md").unlink()
+        self.expect(2, "NOT RUN")
+
+    def test_no_common_commit(self):
+        self.assertEqual(self.check("--base", "origin/nowhere")[0], 2)
+
+    def test_missing_migrations_folder(self):
+        self.write(".eng-skills/safe-migration.md", "---\nplans: docs/changes\nmigrations: nowhere\nbase_ref: main\n---\n")
+        self.expect(2, "nowhere")
+
+    def test_no_database(self):
+        self.write(".eng-skills/safe-migration.md", "---\nplans: docs/changes\nmigrations: none\nbase_ref: main\n---\n")
+        self.expect(0)
+
+    def test_on_the_integration_branch_it_needs_the_commit_before(self):
+        before = subprocess.run(["git", "rev-parse", "main"], cwd=self.root, capture_output=True, text=True).stdout.strip()
+        self.write(SQL, "drop table booking;")
+        self.commit()
+        self.expect(2, "--base")
+        self.assertEqual(self.check("--base", before)[0], 1)
+
+    def test_plans_are_judged_even_when_nothing_can_be_compared(self):
+        self.write(PLAN, PHASED.replace("owner: booking team\n", ""))
+        self.commit()
+        self.expect(1, "MIG-P3", "not_run: [planned-removals]")
+
+
+if __name__ == "__main__":
+    unittest.main()
