@@ -21,9 +21,9 @@ checks:
 
 Commands run from the project root. Exit status: 0 passed, 1 failed, 3 not run.
 
-- `diff` compares the branch with its base (`base_ref`, or `--base <ref>`, or `UI_CHECK_BASE`): the path of each
-  feature the change touches follows from the files, and must match the path its matrix declares. An unknown
-  base is "not run".
+- `diff` compares the branch with its base (`base_ref`, or `--base <ref>`, or `UI_CHECK_BASE`). It fails a feature
+  declared `composition` when the change touches the kit, its contracts or proposals, or a prototype; it does not
+  compare the other two paths. An unknown base is "not run".
 - `coverage` checks that every feature has an approved matrix and that every row has a page story with an
   assertion. Screens the baseline froze are left alone until a change touches them: then `diff` asks for the matrix.
 - `api-types` generates the types from `api_contract` into a temporary folder and compares them with `api_types`. A

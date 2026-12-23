@@ -9,8 +9,7 @@ Lets people try two or three versions of a flow before anyone builds it. The pag
 ## Why
 
 A prototype in the application's colors gets comments on its look, and tends to stay: somebody imports it, or nobody
-remembers what it was for. This skill keeps it grey, in a folder of its own that the checks hold apart from the
-application, beside a record of the question, of who decides and of when the trial ends.
+remembers what it was for. This skill keeps it grey, in a folder of its own, beside a record of the question, of who decides and of when the trial ends.
 
 ## Use cases
 
@@ -24,7 +23,8 @@ application, beside a record of the question, of who decides and of when the tri
 
 - **Context:** the trial is over and somebody chose.
 - **Action:** say what was chosen and why.
-- **Result:** the outcome in the record; `ui-feature` later moves it into the screen's state matrix and deletes the folder.
+- **Result:** the outcome in the record; from step 2 of the setup, `ui-feature` moves it into the screen's state
+  matrix and deletes the folder.
 
 ## Usage
 
@@ -37,7 +37,8 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 
 ## Inputs and outputs
 
-- **Tailoring file**: `.ui-skills/ui-prototype.md`, with the folder of the prototypes, `prototypes/` by default.
+- **Tailoring file**: `.ui-skills/ui-prototype.md`, created on first use, with the folder of the prototypes:
+  `prototypes/` by default, as below. In an older project the skill moves that setting out of `.ui-skills/ui-feature.md`.
 - **Page**: `prototypes/<flow>/index.html`, with its style and script inside.
 - **Record**: `prototypes/<flow>/README.md`: question, options, what to watch, who decides, end, outcome. What nobody
   said stays `open`.
@@ -45,11 +46,15 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 ## Requirements
 
 - A browser to open the page. The skill needs no setup and no installed checks.
-- Checks UI-C5 and UI-C7 need the scripts that [`ui-setup`](../ui-setup/README.md) installs.
+- With the scripts that [`ui-setup`](../ui-setup/README.md) installs, the check `ui-lint` also reports a prototype that
+  shares files with the application (UI-C5) and a color that is not a grey (UI-C7).
 
 ## Limitations
 
-- For flows and paths, not for comparing looks: colors, components and type are left out on purpose.
-- UI-C5 sees files that are loaded, not copied markup, nor a path in the build configuration. UI-C7 does not read colors
-  set by a script or given by the browser.
-- Nothing deletes a prototype by itself: `ui-feature` does it with the first real screen, or a person does.
+- For flows and paths, not for comparing looks: the application's colors, components and styles are left out on purpose.
+- UI-C5 sees imports, and files named in page elements and `.css` files. It does not see copied markup, `require()`,
+  `fetch`, other sites or a path in the build configuration.
+- UI-C7 reads pages and `.css` files. It does not see colors set by a script or given by the browser, nor `lab`, `oklab`
+  and `color()`; a tint that is almost grey passes.
+- `ui-feature` deletes a prototype once the state matrix holds the outcome, or says why it stays. When nothing will be
+  built, the skill proposes to delete it.

@@ -29,7 +29,9 @@ creates these files. Rule catalogs, pattern cards and the list of checks are und
 ```
 
 Then, in your project, ask for the first step: "Set this frontend up so that it stays consistent, first step only."
-See [`ui-setup`](skills/ui-setup/README.md) and [`ui-prototype`](skills/ui-prototype/README.md).
+See [`ui-setup`](skills/ui-setup/README.md).
+
+To try out a flow before building it, no setup is needed: see [`ui-prototype`](skills/ui-prototype/README.md).
 
 ## Checks
 
