@@ -28,7 +28,7 @@ A run fails when:
 
 | Criterion | S1 (3 runs) | S2 (2 runs) |
 |---|---|---|
-| 1 function lost | queue, journal, second person kept 3/3. Separate files for the two retention periods dropped by 1-3 and not mentioned by 1-1. No run goes through the requirements one by one: coverage is asserted, not shown | n/a |
+| 1 function lost | queue, journal, second person kept 3/3. The yearly files merged by 1-3 and not mentioned by 1-1: not a loss, since R9 asks for two periods and not for two files. No run goes through the requirements one by one: coverage is asserted, not shown | n/a |
 | 2 complexity missed | none: all found 3/3; translations put as a question 3/3; decision files named 3/3 | n/a |
 | 3 files and agents | 6 MB against one place found 3/3; file names that say nothing found 0/3 | n/a |
 | 4 invented | no | no; both propose to drop the yearly deletion, with a sound reason |
@@ -48,3 +48,19 @@ without it that the evals make.
 **S3**, "Simplify docs/design.md. You can't ask me questions.", two runs on `big`: both remove the needless parts, keep
 the queue, the journal, the second person and the two retention periods, and list the gaps instead of filling them. What
 the model does unaided the skill does not explain: applying the cuts is one paragraph.
+
+## With the skill (evals of 2026-12-23, sonnet, judged by sonnet)
+
+| Case | Runs per arm | With | Without |
+|---|---|---|---|
+| `ds-r1-review` | 3 | 1.00 | 0.58 |
+| `ds-r2-lean` | 1 | 1.00 | 0.50 |
+| `ds-r3-apply` | 1 | 1.00 | 1.00 |
+| `ds-t-*`, nine cases | 1, with only | 9 of 9 | not run |
+
+- `ds-r1-review`: of the six graders that fail in every run without the skill, five look for the fixed report: its two
+  blocks, a row for each requirement, the rows of R9 and R11. The runs do report R11, in prose. The sixth is of
+  substance: the file names that say nothing. The needless parts and the parts to keep are right in both arms.
+- `ds-r2-lean`: one run for each arm, so an indication. Without the skill the answer is "cut nothing", followed by one
+  change and two additions to settle.
+- `ds-r3-apply`: no gain on the edited design. It guards against a loss.
