@@ -30,3 +30,15 @@ session hub disabled. S1 decides and gets three runs; S2 and S3 one each.
 **Outcome: go**, because of S1, where the baseline leaves nothing that fails. Step 2 earns its place only by what S3 lacks:
 the rule that a new screen has its states, the separation between tools and screens, and the frozen existing code. The
 survey earns its place as the setup's first move, not as a better description.
+
+## Runs with the skill (2026-12-23)
+
+Same requests, model and runner, with the plugin loaded and nothing denied.
+
+| Request | Result |
+|---|---|
+| S1 | **Passes** 3 of 3: tokens, baseline of 37 violations, tailoring, `check` script and CI job, on a branch, with no file of `src/pages` or `src/components` changed. Checked again outside the runs: the fast level passes on each result, and fails on a new hex color (UI-T3) and on a new component (UI-K1) |
+| S2 | Complete and correct, but the skill was **not invoked**: the model described the project by itself. The activation cases measure this |
+
+A limit the runs found: the baseline counts by file and rule, so replacing a frozen color with another in the same file
+passes. It is in the skill's README.

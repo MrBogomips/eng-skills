@@ -55,8 +55,8 @@ The plugin has a new version: update the check scripts.
 - **Baseline**: `ui/violations/baseline.json`, the violations that were there, by file and rule.
 - **Project files**: dependencies and scripts in `package.json`, the tools' configuration, and a paragraph in `AGENTS.md`.
   Step 2 also downloads the official Storybook skills into the project.
-- **CI**: a GitHub Actions workflow. The logic is in scripts another CI can call. In step 3 one of its jobs may write to
-  the repository: it pushes the candidate images to a branch and opens a pull request.
+- **CI**: a GitHub Actions workflow. Another CI can call the same scripts. In step 3 one job may write to the
+  repository: it pushes the candidate images to a branch and opens a pull request.
 - **Decisions**: offered to the project's register; without one they stay open in the tailoring file.
 - **Survey**: a report on the terminal. It writes nothing in the project.
 
@@ -72,7 +72,8 @@ The plugin has a new version: update the check scripts.
 - Styles are read in `.css` files and in inline styles. Values in Sass, Less, utility classes or CSS in JavaScript are
   not seen; the survey says how many Sass, Less and Stylus files it left out.
 - The workflow is written for pnpm and GitHub Actions; with others, adapt it.
-- Existing violations are frozen, not fixed. Errors of the type checker are not frozen: that part stays out of the
+- Existing violations are frozen, not fixed, and counted by file and rule: replacing a frozen value with another one in
+  the same file passes. Errors of the type checker are not frozen: that part stays out of the
   level until they are fixed.
 - Simulated responses with `msw` are not proven by the plugin's CI.
 
