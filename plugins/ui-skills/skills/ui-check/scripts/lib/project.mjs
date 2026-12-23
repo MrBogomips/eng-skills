@@ -14,10 +14,11 @@ export const SETTINGS_FENCE = /^```ya?ml settings[ \t]*\n([\s\S]*?)^```/m
  * the file and do not read it. The plugin's tests keep this list equal to the keys of the tailoring templates.
  */
 export const PLUGIN_KEYS = new Set([
+  'stack', 'api_contract', 'api_types', 'api_types_command', 'api_simulation', 'decisions_dir', 'open_choices',
   'tokens_tool', 'tokens_resolver', 'tokens_out', 'primitive_token_prefixes',
-  'kit_type', 'kit_dir', 'kit_class_prefix', 'contracts_dir', 'proposals_dir', 'patterns_dir', 'kit_approver',
+  'kit_type', 'kit_packages', 'kit_elements', 'kit_dir', 'kit_class_prefix', 'contracts_dir', 'proposals_dir', 'patterns_dir', 'kit_approver',
   'features_dir', 'matrices_dir', 'data_dir', 'container_suffix', 'prototype_dir', 'feature_approver',
-  'step', 'storybook_major', 'source_dir', 'scan_dirs', 'violations_baseline', 'visual_dir', 'storybook_static_dir',
+  'step', 'storybook_major', 'source_dir', 'scan_dirs', 'import_aliases', 'violations_baseline', 'visual_dir', 'storybook_static_dir',
   'key_page_tag', 'visual_command', 'base_ref', 'protected_in_feature_changes', 'ci_only_levels',
   'level_budget_seconds', 'integration_branch', 'promotion_branches', 'changed_levels', 'unchecked_paths', 'levels',
 ])
@@ -105,6 +106,36 @@ export function listFiles(root, relDir) {
   }
   walk(relDir.replace(/\/+$/, ''))
   return out
+}
+
+const UNIT_FILE = /^([^.]+)(\.[^.]+)*\.(tsx|jsx)$/
+const NOT_A_COMPONENT = /\.(stories|test|spec)\./
+
+/** A component or a story, by its name: older projects keep components in `.js` files with a capital letter. */
+export const isComponentFile = (rel) => (/\.(tsx|jsx)$/.test(rel) || /(^|\/)[A-Z][^/]*\.js$/.test(rel)) && !/\.(test|spec)\./.test(rel)
+
+
+/**
+ * The components or screens of a folder: one per subfolder that holds a component or a story, and one per component file directly
+ * in it, as existing projects often have: `Button.context.tsx` belongs to `Button`. `rel` is what a finding names, `dir` the folder its stories are relative to.
+ */
+export function unitsOf(root, relDir) {
+  const base = relDir.replace(/\/+$/, '')
+  const abs = path.join(root, base)
+  if (!existsSync(abs)) return []
+  const units = new Map()
+  for (const name of readdirSync(abs).sort()) {
+    const rel = `${base}/${name}`
+    if (statSync(path.join(abs, name)).isDirectory()) {
+      if (!SKIPPED_DIRS.has(name) && !name.startsWith('__') && listFiles(root, rel).some(isComponentFile)) units.set(name, { id: name, rel, dir: rel })
+      continue
+    }
+    const id = NOT_A_COMPONENT.test(name) || name.startsWith('index.') ? null : name.match(UNIT_FILE)?.[1]
+    const isMain = name === `${id}.tsx` || name === `${id}.jsx`
+    const known = units.get(id)
+    if (id && (!known || (isMain && known.dir === base))) units.set(id, { id, rel, dir: base })
+  }
+  return [...units.values()]
 }
 
 export function isUnder(rel, dir) {

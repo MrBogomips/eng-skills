@@ -1,0 +1,15 @@
+{
+  "color": {
+    "palette": {
+      "$type": "color",
+      "white": { "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "hex": "#ffffff" } },
+      "ink": { "$value": { "colorSpace": "srgb", "components": [0.133, 0.133, 0.133], "hex": "#222222" } }
+    },
+    "surface": { "$type": "color", "page": { "$value": "{color.palette.white}" } },
+    "text": { "$type": "color", "default": { "$value": "{color.palette.ink}" } }
+  },
+  "space": {
+    "scale": { "$type": "dimension", "2": { "$value": { "value": 8, "unit": "px" } } },
+    "control": { "$type": "dimension", "gap": { "$value": "{space.scale.2}" } }
+  }
+}

@@ -1,0 +1,2 @@
+.plot-card { background: #fff; border: 1px solid #ddd5c3; border-radius: var(--radius); padding: calc(var(--gap) * 2); }
+.plot-card h3 { margin: 0 0 6px; color: var(--green); }

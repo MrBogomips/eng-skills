@@ -1,12 +1,34 @@
 // Proportionate levels: how deep a level runs on a branch, and which parts a change reaches.
 // A reduced run moves the full one to the integration branch; it never removes it.
 import { spawnSync } from 'node:child_process'
-import { globToRegExp, isUnder, TAILORING_DIR } from './project.mjs'
+import { NotRunError } from './outcome.mjs'
+import { globToRegExp, isUnder, setting, TAILORING_DIR } from './project.mjs'
 
 export const FULL = 'full'
 export const CHANGED = 'changed'
+/** The steps of the setup: each one works without the next. */
+export const STEPS = { 1: 'tokens and lint', 2: 'Storybook, state matrices and API types', 3: 'visual references and the slow level' }
 
 const matchesAny = (globs, value) => (globs ?? []).some((g) => globToRegExp(g).test(value))
+
+/** The step the project is at; without the setting, the last one. */
+export function projectStep(settings) {
+  const step = settings.step ?? 3
+  if (!(step in STEPS)) throw new NotRunError(`setting "step" must be 1, 2 or 3, not "${step}"`)
+  return Number(step)
+}
+
+/** Parts of a level the project has installed, and those a later step brings. */
+export function partsAtStep(parts, step) {
+  const later = parts.filter((p) => (p.step ?? 1) > step)
+  return { installed: parts.filter((p) => !later.includes(p)), later }
+}
+
+/** Puts the project's folders into the `when` of the parts: `{kit_dir}` stands for the setting of that name. */
+export function expandWhen(parts, settings) {
+  const folder = (_, key) => String(setting(settings, key)).replace(/\/+$/, '')
+  return parts.map((p) => (p?.when ? { ...p, when: p.when.map((glob) => glob.replace(/\{(\w+)\}/g, folder)) } : p))
+}
 
 /** The branch under verification and, on a pull request, the branch it goes into. */
 export function branchContext(root, env = process.env) {
@@ -69,7 +91,8 @@ export function selectParts(parts, files, { unchecked = [], otherWhen = [] } = {
   return { full: null, selected: new Map(parts.filter((p) => reached.has(p.part)).map((p) => [p.part, reached.get(p.part)])) }
 }
 
-const quote = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`
+/** Quotes a value for the shell. */
+export const quote = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`
 
 /** Command of a selected part: its `changed` form on the files it accepts, or its full `run`. */
 export function partCommand(part, matched, base, exists) {

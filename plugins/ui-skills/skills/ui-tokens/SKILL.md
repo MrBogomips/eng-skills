@@ -1,9 +1,16 @@
 ---
 name: ui-tokens
-description: Changes the design tokens of a frontend project that keeps them in the DTCG format - adding or changing a color, spacing, radius or theme value, adding a theme, or fixing a contrast failure - and keeps the compiled outputs and the token checks in step. Use when a visual choice changes, when a component needs a value no semantic token gives, or when the token check fails. On first use it creates `.ui-skills/ui-tokens.md`. Not for choosing the design itself.
+description: "Changes the design tokens of a frontend project that keeps them in the DTCG format - adding or changing a color, spacing, radius or theme value, adding a theme, or fixing a contrast failure - and keeps the compiled outputs and the token checks in step. Use when a visual choice changes, when a component needs a value no semantic token gives, or when the token check fails. On first use it creates `.ui-skills/ui-tokens.md`. Not for choosing the design itself."
 ---
 
 # ui-tokens
+
+First, run `node "${CLAUDE_SKILL_DIR}/../../scripts/record-run.mjs" start --skill ui-tokens`. If it prints a time, call the
+same script when you stop, for whatever reason: `end --skill ui-tokens --started <that time> --outcome <outcome>`, where
+the outcome is `ok` when the work was done, `failed` when an error stopped it, `not_run` when it could not start. If it
+prints nothing, there is no run to record.
+
+With no `.ui-skills/scripts/`, the checks are not installed: offer the ui-setup skill first, before any file.
 
 Paths below are the settings in the front matter of `.ui-skills/ui-tokens.md`. If the file is missing, create it
 from [assets/tailoring.md](assets/tailoring.md) with the paths the project uses, and tell the user. If its settings
@@ -12,11 +19,11 @@ are in a fenced `yaml settings` block in the body, an earlier form, convert it w
 keys you do not know.
 
 1. Change only the token source (`tokens_resolver` and the files it references). Never edit `tokens_out`: it is
-   rebuilt with `tz build`.
+   rebuilt with `pnpm exec tz build`.
 2. Components get **semantic** tokens: name them by role (`color.feedback.danger.text`), alias a primitive, and
    give them a value in every theme. A primitive token (`primitive_token_prefixes`) is never used in a style.
 3. A new text and background pair goes into the contrast pairs of the token linter's configuration.
-4. Rebuild, then run the checks of [references/checks.md](references/checks.md), or the fast level on what
+4. Rebuild and stage `tokens_out`: the check compares it with git's index. Then run the checks of [references/checks.md](references/checks.md), or the fast level on what
    the change reaches (`node .ui-skills/scripts/ui-check.mjs level fast --changed`): a token change reaches the
    tokens, the styles and the stories. CI runs the full fast level on the pull request. Rules:
    [references/rules.md](references/rules.md).

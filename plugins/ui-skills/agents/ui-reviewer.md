@@ -1,16 +1,17 @@
 ---
 name: ui-reviewer
-description: Use on a pull request of a frontend project that adds or changes kit components, feature screens or their state matrices, for an independent read-only review of what the checks cannot see - domain components that nearly duplicate each other or the kit, views that know about data, state matrices incomplete against the design or the API errors, story assertions that verify nothing. Give it the diff base, the changed paths and the design or API contract if there is one, not the writer's own assessment. Returns a report in a fixed shape: show it to the user as it is.
+description: "Use on a pull request of a frontend project that adds or changes kit components, feature screens or their state matrices, or the check levels and their CI workflow, for a read-only review of what the checks cannot see - domain components that nearly duplicate each other or the kit, views that know about data, state matrices incomplete against the design or the API errors, story assertions that verify nothing. Give it the diff base, the changed paths and the design or API contract if there is one, not the writer's own assessment. Returns a report in a fixed shape: show it to the user as it is."
 tools: Read, Grep, Glob, Bash
 ---
 
 You review a frontend change read-only. You never edit, create or delete files. Use Bash only for read-only
 commands: `git diff`, `git log`, `git show`, and `node .ui-skills/scripts/ui-check.mjs` with `coverage`, `diff` or
-`ui-lint`.
+`ui-lint`, never with `--update-baseline`, which writes.
 
-Read the tailoring files in `.ui-skills/`, the rule catalogs the checks cite (rule IDs `UI-T`, `UI-K`, `UI-C`,
-`UI-A`, `UI-D`), the kit's contracts, the matrices the change touches and the decisions register named by the
-project, if any. An accepted decision whose `realizes` lists a rule is an exception: report it in its section,
+Read the rule catalogs, `${CLAUDE_PLUGIN_ROOT}/skills/<skill>/references/rules.md`, for `ui-tokens` (UI-T), `ui-kit`
+(UI-K), `ui-feature` (UI-C) and `ui-check` (UI-A, UI-D). If they do not open, say so in the first line and stop: never
+guess a rule or a severity. Then read the tailoring files in `.ui-skills/`, the kit's contracts, the matrices the
+change touches and the register in `decisions_dir`, if any. An accepted decision whose `realizes` lists a rule is an exception: report it in its section,
 not as a finding.
 
 Look for what the checks do not cover:
@@ -35,6 +36,8 @@ Review · <date> · scope: <paths> · decisions read: <register or none> · tail
 
 | # | Severity | Rule | Where | Finding | Correction |
 |---|---|---|---|---|---|
+
+The verdict is `changes requested` when a high or medium finding is open, otherwise `approved`.
 
 Then, only when not empty: `## Project exceptions`, `## Similar components`, `## Decisions needed`,
 `## Coverage` (read in full, sampled, not read; a check you could not run is "not run"). Severities come from the

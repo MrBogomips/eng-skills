@@ -251,17 +251,12 @@ jobs:
       - name: Install the test browser
         run: pnpm exec playwright install --with-deps chromium
 
-      # The path of the change is judged against the base. A base without the trial project has nothing to compare
-      # with: adding the whole project is not a feature change, and the other parts still check all of it.
+      # The path of the change is judged against the base.
       - name: Base of the change
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
         run: |
           git rev-parse --verify --quiet "$BASE^{commit}"
-          if [ -z "$(git ls-tree "$BASE" --full-tree --name-only plugins/ui-skills/trial)" ]; then
-            echo "::notice::The trial project is not in $BASE: no change to judge the path of."
-            BASE=HEAD
-          fi
           echo "UI_CHECK_BASE=$BASE" >> "$GITHUB_ENV"
 
       - name: Fast level
@@ -269,6 +264,16 @@ jobs:
           # Outside the repository, so that the diff part does not see the traces as changed files.
           HARNESS_TRACE_DIR: ${{ runner.temp }}/traces
         run: pnpm run check:fast
+
+      # The survey on the trial itself, and the event of a skill's own run.
+      - name: Survey and skill run
+        env:
+          HARNESS_TRACE_DIR: ${{ runner.temp }}/traces
+        run: |
+          node ../skills/ui-setup/scripts/survey.mjs > /dev/null
+          started=$(node ../scripts/record-run.mjs start --skill ui-setup)
+          node ../scripts/record-run.mjs end --skill ui-setup --started "$started" --outcome ok --mode survey
+          test "$(grep -c '"skill":"ui-setup"' "$HARNESS_TRACE_DIR/ui-skills.jsonl")" -eq 2
 
       - name: Collect the execution traces
         run: cp -R "$RUNNER_TEMP/traces" "$GITHUB_WORKSPACE/.traces"
@@ -347,7 +352,7 @@ jobs:
           UI_VISUAL_REFERENCES: write
           SOURCE: ${{ github.head_ref || github.ref_name }}
           BASE: ${{ github.base_ref || github.event.repository.default_branch }}
-        run: ../scripts/push-visual-references.sh
+        run: bash .ui-skills/scripts/visual-references.sh
 
       - name: Outcome
         env:

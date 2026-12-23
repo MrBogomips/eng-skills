@@ -1,17 +1,15 @@
+import type { components } from './api'
+
+type Schemas = components['schemas']
+
 /** A support request, as the API receives it. */
-export interface NewRequest {
-  email: string
-  subject: string
-}
+export type NewRequest = Schemas['NewRequest']
 
 /** A support request, as the API stores and returns it. */
-export interface SupportRequest extends NewRequest {
-  id: string
-  status: 'open' | 'closed'
-}
+export type SupportRequest = Schemas['SupportRequest']
 
 /** Error codes the requests API declares. */
-export type RequestsErrorCode = 'REQUESTS_UNAVAILABLE' | 'REQUEST_REJECTED'
+export type RequestsErrorCode = Schemas['ErrorCode']
 
 /** A failure the API reported, with its declared code. */
 export class RequestsError extends Error {

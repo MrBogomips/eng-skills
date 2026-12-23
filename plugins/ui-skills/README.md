@@ -7,16 +7,18 @@ The guide stack is React, TypeScript, Storybook and Playwright.
 
 | Skill | What it does |
 |-------|--------------|
+| [`ui-setup`](skills/ui-setup/README.md) | Sets a project up in three steps, taken one at a time, and freezes the violations it already has; describes an existing frontend without judging it |
 | `ui-tokens` | Changes the DTCG design tokens and keeps the compiled outputs and the token checks in step |
 | `ui-kit` | Adds or changes a kit component: proposal, contract before markup, stories for every variant, state and keyboard requirement |
 | `ui-feature` | Builds a screen from the kit: decides the path (composition, component, new flow), writes and gets approval for the state matrix, one page story per state |
-| `ui-check` | Installs and runs the two check levels and reads their reports |
+| `ui-check` | Runs the two check levels and reads their reports |
 
 The `ui-reviewer` agent reviews a pull request read-only for what the checks cannot see: near-duplicate
-components, views that know about data, incomplete state matrices, assertions that verify nothing.
+components, views that know about data, incomplete state matrices, assertions that verify nothing, check levels or CI
+workflows that no longer run what they should.
 
-Each skill keeps the project's choices in `.ui-skills/<skill>.md`, created at first use, in the file's YAML front
-matter. Rule catalogs, pattern cards and the list of checks are under `skills/<skill>/references/`.
+Each skill keeps the project's choices in `.ui-skills/<skill>.md`, in the file's YAML front matter; `ui-setup`
+creates these files. Rule catalogs, pattern cards and the list of checks are under `skills/<skill>/references/`.
 
 ## Installation
 
@@ -25,18 +27,24 @@ matter. Rule catalogs, pattern cards and the list of checks are under `skills/<s
 /plugin install ui-skills@mrbogomips
 ```
 
+Then, in your project, ask for the first step: "Set this frontend up so that it stays consistent, first step only."
+See [`ui-setup`](skills/ui-setup/README.md).
+
 ## Checks
 
 The check scripts are in `skills/ui-check/scripts/`: Node.js, copied into the project's `.ui-skills/scripts/`.
 They exit with 0 when the check passed, 1 when it failed and 3 when it did not run: a check that did not run is
-never reported as passed. When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, each run
-appends one event, with names, times and outcomes only, to `ui-skills.jsonl` in that folder.
+never reported as passed. When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, each run of a
+script or of a skill appends one event, with names, times and outcomes only, to `ui-skills.jsonl` in that folder.
 
 - **Fast level**, at every close, within two minutes: Storybook version and skills, tokens, the linter, style and
   boundary rules against a frozen baseline, types, coverage of contracts and state matrices by stories with
-  assertions, the path of the change, story tests with accessibility as an error.
+  assertions, API types equal to what the contract generates, the path of the change, story tests with accessibility
+  as an error.
 - **Slow level**, in CI on every pull request: visual regression of kit stories and key pages, end-to-end flows
   with a page accessibility scan.
+
+A level runs only the parts of the steps already set up, and lists the others as not installed.
 
 Each run is sized to the change it checks, and the full run moves rather than disappears. On a pull request the
 slow level runs only the parts the change reaches; on the integration branch, and before a promotion, every level
@@ -49,8 +57,9 @@ Defenses keep a change from turning its own checks green:
 - a feature declared as a composition fails when its diff touches the kit;
 - a feature change may not touch the checks, their configuration, thresholds, baselines or visual references;
 - visual references are rendered only in CI, in a pinned browser image, and change in a pull request of their
-  own: when a story has no reference, CI pushes candidate images to `visual-references/<branch>` for a person to
-  review;
+  own: when references are missing or differ, CI pushes candidate images to `visual-references/<branch>`. The workflow
+  `ui-setup` installs then opens the pull request for a person to review, or prints its link when the repository does
+  not let GitHub Actions create pull requests;
 - frozen violations, inline rule disables and skipped tests can only decrease.
 
 ## Trial project
@@ -76,7 +85,7 @@ pnpm --dir trial run storybook    # browse the stories
 
 ## Suite conformance
 
-The plugin follows the suite contract and works on its own. `filierai.yml` declares the contract,
+The plugin follows contract 0.5 of the suite and works on its own. `filierai.yml` declares the contract,
 principles and taxonomy versions and the skills the plugin ships; `PRINCIPLES.md` is a generated copy of the
 suite principles. CI runs the suite conformance checks on every pull request.
 

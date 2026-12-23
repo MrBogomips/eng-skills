@@ -1,8 +1,12 @@
 // Coverage of the written contracts and state matrices by stories that run at least one assertion.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { finding } from './report.mjs'
-import { readFrontMatter, setting } from './project.mjs'
+import { readFrontMatter, setting, unitsOf } from './project.mjs'
+
+/** What the baseline may freeze: components and screens older than the setup, with nothing written about them. */
+export const FREEZABLE = new Set(['UI-K1', 'UI-K2', 'UI-C2'])
+const missing = (rule, where, message) => ({ ...finding(rule, where, message), absent: true })
 
 export const PATHS = ['composition', 'component', 'new-flow']
 const CONTRACT_SECTIONS = ['Props', 'Events', 'Keyboard and focus']
@@ -32,12 +36,6 @@ export function checkStory(root, dir, ref, { keyboard = false } = {}) {
   return null
 }
 
-function subfolders(root, rel) {
-  const abs = path.join(root, rel)
-  if (!existsSync(abs)) return []
-  return readdirSync(abs).filter((n) => statSync(path.join(abs, n)).isDirectory()).sort()
-}
-
 function entries(header, key) {
   return Array.isArray(header?.[key]) ? header[key] : []
 }
@@ -57,14 +55,17 @@ function checkContract(root, rel, header, body) {
     }
   }
   if (!header?.source) return out
+  // The source is the component's folder, or its file when the kit is a flat folder.
+  const source = String(header.source)
+  const storiesDir = /\.\w+$/.test(source) ? path.posix.dirname(source) : source
   for (const key of ['variants', 'states']) {
     for (const e of entries(header, key)) {
-      const problem = checkStory(root, header.source, e?.story)
+      const problem = checkStory(root, storiesDir, e?.story)
       if (problem) out.push(finding('UI-K3', where, `${key.slice(0, -1)} "${e?.id}": ${problem}`))
     }
   }
   for (const e of entries(header, 'keyboard')) {
-    const problem = checkStory(root, header.source, e?.story, { keyboard: true })
+    const problem = checkStory(root, storiesDir, e?.story, { keyboard: true })
     if (problem) out.push(finding('UI-K4', where, `keyboard "${e?.id}": ${problem}`))
   }
   return out
@@ -79,12 +80,28 @@ function checkProposal(root, proposalsDir, component) {
     .map((key) => finding('UI-K1', `${rel}:1`, `proposal without "${key}"`))
 }
 
+const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+
+/** The proposal of a component of the kit. Only its absence can be frozen: a component older than the setup has none. */
+function proposalOf(root, proposalsDir, name, rel) {
+  const file = `${proposalsDir}/${name}.md`
+  if (existsSync(path.join(root, file))) return checkProposal(root, proposalsDir, name)
+  return [missing('UI-K1', rel, `new kit component with no approved proposal (${file})`)]
+}
+
+/** Step 1: contracts and stories come later, but a new kit component already needs an approved proposal. */
+export function checkProposals(root, settings) {
+  const proposalsDir = setting(settings, 'proposals_dir')
+  return unitsOf(root, setting(settings, 'kit_dir')).flatMap(({ id, rel }) => proposalOf(root, proposalsDir, kebab(id), rel))
+}
+
 export function checkKit(root, settings) {
   const kitDir = setting(settings, 'kit_dir')
   const contractsDir = setting(settings, 'contracts_dir')
   const proposalsDir = setting(settings, 'proposals_dir')
   const out = []
-  const covered = new Set()
+  const units = unitsOf(root, kitDir)
+  const contracted = new Map()
   const contracts = existsSync(path.join(root, contractsDir))
     ? readdirSync(path.join(root, contractsDir)).filter((n) => n.endsWith('.md')).sort()
     : []
@@ -92,12 +109,13 @@ export function checkKit(root, settings) {
     const rel = `${contractsDir}/${name}`
     const { header, body } = readFrontMatter(root, rel)
     out.push(...checkContract(root, rel, header, body))
-    if (header?.source) covered.add(String(header.source).replace(/\/+$/, ''))
-    if (header?.component) out.push(...checkProposal(root, proposalsDir, header.component))
+    const source = String(header?.source ?? '').replace(/\/+$/, '')
+    if (source) contracted.set(source, [...(contracted.get(source) ?? []), header.component ?? null])
+    if (header?.component && !units.some((u) => u.rel === source)) out.push(...checkProposal(root, proposalsDir, header.component))
   }
-  for (const folder of subfolders(root, kitDir)) {
-    const rel = `${kitDir}/${folder}`
-    if (!covered.has(rel)) out.push(finding('UI-K2', rel, `kit component ${folder} has no contract in ${contractsDir}/`))
+  for (const { id, rel } of units) {
+    for (const name of contracted.get(rel) ?? [null]) out.push(...proposalOf(root, proposalsDir, name ?? kebab(id), rel))
+    if (!contracted.has(rel)) out.push(missing('UI-K2', rel, `kit component ${id} has no contract in ${contractsDir}/`))
   }
   return out
 }
@@ -122,14 +140,14 @@ export function checkFeatures(root, settings) {
   const featuresDir = setting(settings, 'features_dir')
   const matricesDir = setting(settings, 'matrices_dir')
   const out = []
-  for (const feature of subfolders(root, featuresDir)) {
-    const rel = `${matricesDir}/${feature}/states.md`
+  for (const feature of unitsOf(root, featuresDir)) {
+    const rel = `${matricesDir}/${feature.id}/states.md`
     if (!existsSync(path.join(root, rel))) {
-      out.push(finding('UI-C2', `${featuresDir}/${feature}`, `feature without a state matrix (${rel})`))
+      out.push(missing('UI-C2', feature.rel, `feature without a state matrix (${rel})`))
       continue
     }
     const { header } = readFrontMatter(root, rel)
-    out.push(...checkMatrix(root, rel, header, `${featuresDir}/${feature}`))
+    out.push(...checkMatrix(root, rel, header, feature.dir))
   }
   return out
 }

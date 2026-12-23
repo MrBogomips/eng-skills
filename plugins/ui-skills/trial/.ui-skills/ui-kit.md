@@ -1,5 +1,7 @@
 ---
 kit_type: own-kit
+kit_packages: []
+kit_elements: [button, input]
 kit_dir: src/kit
 kit_class_prefix: kit-
 contracts_dir: ui/contracts

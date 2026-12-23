@@ -9,5 +9,5 @@ feature_approver: frontend-owner
 
 # ui-feature tailoring
 
-Choices of this project for features. Written by the ui-feature skill; scripts read only its front matter.
+Choices of this project for features. Scripts read only its front matter.
 

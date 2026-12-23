@@ -17,7 +17,7 @@ export function countViolations(violations) {
 
 export function readBaseline(root, rel) {
   const abs = path.join(root, rel)
-  if (!existsSync(abs)) throw new NotRunError(`baseline ${rel} not found: create it with "ratchet --update"`)
+  if (!existsSync(abs)) throw new NotRunError(`baseline ${rel} not found: create it with "ui-check.mjs ui-lint --update-baseline"`)
   try {
     const data = JSON.parse(readFileSync(abs, 'utf8'))
     if (data.version !== 1 || typeof data.counts !== 'object') throw new Error('expected {"version": 1, "counts": {}}')
@@ -37,21 +37,23 @@ export function writeBaseline(root, rel, counts) {
 /**
  * Applies the baseline. Every violation of a file and rule whose count grew is new: all of them are reported,
  * since lines move and the new one cannot be told from the frozen ones. With a `scope`, only the files in it were
- * scanned: the frozen counts of the other files are left alone.
+ * scanned: the frozen counts of the other files are left alone. With `rules`, the frozen counts of the other rules
+ * are: another check answers them.
  */
-export function applyBaseline(violations, baseline, scope = null) {
+export function applyBaseline(violations, baseline, scope = null, rules = null) {
   const counts = countViolations(violations)
   const grown = []
   const shrunk = []
-  for (const [file, rules] of Object.entries(counts)) {
-    for (const [rule, n] of Object.entries(rules)) {
+  for (const [file, byRule] of Object.entries(counts)) {
+    for (const [rule, n] of Object.entries(byRule)) {
       const frozen = baseline[file]?.[rule] ?? 0
       if (n > frozen) grown.push(...violations.filter((v) => fileOf(v.where) === file && v.rule === rule))
     }
   }
-  for (const [file, rules] of Object.entries(baseline)) {
+  for (const [file, byRule] of Object.entries(baseline)) {
     if (scope && !scope.has(file)) continue
-    for (const [rule, frozen] of Object.entries(rules)) {
+    for (const [rule, frozen] of Object.entries(byRule)) {
+      if (rules && !rules.has(rule)) continue
       const n = counts[file]?.[rule] ?? 0
       if (n < frozen) shrunk.push(`${file} ${rule}: ${frozen} frozen, ${n} left`)
     }

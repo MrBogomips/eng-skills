@@ -6,6 +6,8 @@ import { finding } from './report.mjs'
 import { NotRunError } from './outcome.mjs'
 import { setting } from './project.mjs'
 
+const PREVIEWS = ['tsx', 'ts', 'jsx', 'js', 'mjs'].map((ext) => `.storybook/preview.${ext}`)
+
 const SKILLS_SOURCE = 'storybookjs/skills'
 
 function installedVersion(root, name) {
@@ -17,10 +19,33 @@ function installedVersion(root, name) {
   }
 }
 
+/** Whether an `a11y` object of the text sets `test: 'error'` at its first level, whatever objects it nests. */
+export function accessibilityFailsTests(text) {
+  for (const m of text.matchAll(/\ba11y\s*:\s*\{/g)) {
+    let depth = 1
+    let own = ''
+    for (let i = m.index + m[0].length; i < text.length && depth > 0; i++) {
+      if (text[i] === '{') depth += 1
+      else if (text[i] === '}') depth -= 1
+      else if (depth === 1) own += text[i]
+    }
+    if (/\btest\s*:\s*['"]error['"]/.test(own)) return true
+  }
+  return false
+}
+
+/** Accessibility must fail the story tests: a preview that leaves it out only shows the violations. */
+function accessibilityFindings(root) {
+  const rel = PREVIEWS.find((p) => existsSync(path.join(root, p)))
+  if (!rel) return [finding('UI-A1', '.storybook', 'no preview file sets accessibility violations as errors')]
+  const text = readFileSync(path.join(root, rel), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+  return accessibilityFailsTests(text) ? [] : [finding('UI-A1', `${rel}:1`, "accessibility violations do not fail the story tests: set parameters.a11y.test to 'error'")]
+}
+
 export function checkToolchain(root, settings) {
   const major = Number(setting(settings, 'storybook_major'))
   const version = installedVersion(root, 'storybook')
-  const out = []
+  const out = accessibilityFindings(root)
   const notes = [`Storybook ${version} installed; supported major version ${major}`]
   if (Number(version.split('.')[0]) !== major) {
     out.push(finding('UI-D6', 'package.json', `Storybook ${version} is outside the supported major version ${major}: the checks are not guaranteed`))

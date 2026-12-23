@@ -3,6 +3,51 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## Unreleased
+
+Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
+
+### Incompatible
+
+The check scripts are a copy in your project: after updating the plugin, ask to update them ("The plugin has a new
+version: update the check scripts"). `ui-setup` replaces the copy, adds the new settings and lists the new findings
+before it freezes them.
+
+- `coverage` and `diff` also read components and screens that are files directly in `kit_dir` or `features_dir`, which
+  they ignored before. Freeze the existing ones with `node .ui-skills/scripts/ui-check.mjs ui-lint --update-baseline`, in
+  a change of its own. A frozen screen still needs its state matrix the first time a change touches it.
+- The scripts now read `kit_type`: `own-kit`, the default, or `adopted-library`. With `adopted-library`, `kit_packages`
+  must name the packages of the library: without it, or with another `kit_type`, `ui-lint` reports "not run".
+- `ui-lint` reports color names, such as `white`, where a color goes (UI-T3). Freeze the existing ones in the same way.
+- `toolchain` fails when the Storybook preview does not set `a11y: { test: 'error' }` (UI-A1).
+
+### Added
+
+- `ui-setup` skill: three steps taken one at a time (tokens and lint; Storybook, state matrices and API types; visual
+  references and the slow level), a survey of an existing frontend, templates of the configuration files and a GitHub
+  Actions workflow, and tailoring in `.ui-skills/ui-setup.md`.
+- Steps: each part of a level may declare the `step` that brings it. A part above the project's `step` is reported as
+  not installed. A tailoring without `step` runs every part, as before.
+- `api-types` check and rule UI-C6: the committed types of the API equal those its contract generates.
+- Rules UI-K7, only the kit imports the packages it is built on, and UI-K8, no native control where the kit has a
+  component. They read the new optional keys `kit_packages` and `kit_elements`.
+- `import_aliases`: boundaries are checked through the project's import aliases. `kit_class_prefix` may be a list.
+- The baseline freezes existing components and screens with no proposal, contract or matrix. At step 1 a new kit
+  component already needs an approved proposal.
+- `visual-references.sh`, which renders the references and pushes them to a branch of their own, is now installed with
+  the other scripts.
+- Execution traces also cover the skills' own runs, when `HARNESS_TRACE_DIR` names an absolute folder.
+- `{kit_dir}` and the other settings can be used in the `when` of a part, so that a reduced run follows the project's
+  folders.
+
+### Changed
+
+- `ui-check` no longer installs the checks: `ui-setup` does.
+- A component the baseline froze can get its contract with no proposal.
+- `kit_class_prefix` may be empty, and then no selector counts as a kit style.
+- `ui-reviewer` finds the rule catalogs in the plugin, reviews changes to the levels and to their workflow, and asks for
+  changes when a high or medium finding is open.
+
 ## 0.2.1
 
 - The plugin lives in `plugins/ui-skills/` of the `MrBogomips/eng-skills` repository, with its history. The skills are
