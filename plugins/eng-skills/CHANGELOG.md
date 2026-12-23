@@ -2,7 +2,7 @@
 
 Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
 
-## 0.14.0 - unreleased
+## 0.14.0 - 2026-12-23
 
 Follows version 0.5 of the shared plugin interface contract (principles 0.5, taxonomy 0.7).
 
