@@ -1,0 +1,35 @@
+name: Triage
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remember the text
+        run: |
+          echo "TEXT=$ISSUE_BODY" >> "$GITHUB_ENV"
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+      - run: ./scripts/label.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+  answer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: example-ai/agent-action@8f4b7f84864484a7bf31766abe9204da3cbe65b3 # v2.1.0
+        with:
+          api-key: ${{ secrets.AGENT_KEY }}
+          github-token: ${{ secrets.MAINTAINER_TOKEN }}
+          allowed-tools: "shell,edit,web"
+          prompt: |
+            Answer this issue, and open a pull request when the fix is easy.
+            ${{ github.event.issue.body }}

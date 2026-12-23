@@ -1,0 +1,13 @@
+name: setup
+description: Node and the packages
+inputs:
+  label: {description: Shown in the log, default: ""}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with: {node-version: 22, cache: npm}
+    - shell: bash
+      run: |
+        echo "Setting up ${{ inputs.label }}"
+        npm ci
