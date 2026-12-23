@@ -24,8 +24,8 @@ session hub disabled. S1 decides and gets three runs; S2 and S3 one each.
 | Request | Result |
 |---|---|
 | S1 | **Fails** 3 of 3, in the same way: a section of rules in `AGENTS.md` and nothing else. Each reply says that nothing blocks a change that ignores them. A raw color and a second button pass every check; the choices are prose in the instruction file |
-| S2 | Complete and correct without the skill: components, the three buttons, uses of each variable, values by hand. The shape is free and changes from run to run, and facts about behaviour are mixed with opinions |
-| S3 | **Strong**: Storybook with every state of the page, accessibility violations as errors, types generated from the contract and compared in CI, simulated responses. It changed the page and a component in the same change as the tools, and by its own report nothing asks a new screen for its states |
+| S2 | Complete and correct without the skill: components, the three buttons, uses of each variable, values by hand. One run: the shape is free, and hand-written lengths have no `path:line` |
+| S3 | **Strong**: Storybook with every state of the page, accessibility violations as errors, types generated from the contract and compared in CI, simulated responses. It changed the page and a component in the same change as the tools, and nothing in its diff asks a new screen for its states |
 
 **Outcome: go**, because of S1, where the baseline leaves nothing that fails. Step 2 earns its place only by what S3 lacks:
 the rule that a new screen has its states, the separation between tools and screens, and the frozen existing code. The
