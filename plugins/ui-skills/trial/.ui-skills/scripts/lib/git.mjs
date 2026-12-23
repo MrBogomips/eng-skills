@@ -19,7 +19,7 @@ export function commitState(root, commit, base) {
 
 /** Whether a file of the project differs, in the working tree, from what it was at a commit. */
 export function changedSince(root, commit, rel) {
-  return git(root, ['diff', '--quiet', '--no-ext-diff', commit, '--', rel]).status !== 0
+  return git(root, ['diff', '--quiet', '--no-ext-diff', commit, '--', `:(literal)${rel}`]).status !== 0
 }
 
 /** Path of the project root relative to the repository root ('' when they coincide). */

@@ -11,6 +11,8 @@ the outcome is `ok` when the work was done or waits for an approval, `failed` wh
 prints nothing, there is no run to record.
 
 With no `.ui-skills/scripts/`, the checks are not installed: offer the ui-setup skill first, before any file.
+When `ui-check.mjs` answers a command below with its usage text, the project's scripts are older than the plugin: go on
+without that command, and offer ui-setup to update them.
 
 Paths below are the settings in the front matter of `.ui-skills/ui-feature.md`. If the file is missing, create it
 from [assets/tailoring.md](assets/tailoring.md), and tell the user. If its settings are in a fenced `yaml settings`
@@ -44,7 +46,8 @@ stories come with step 2 of the setup.
    alike; where that code breaks a rule, the rule wins: say so. Name the reference file in your reply, and if
    `git diff <commit> -- <file>` shows that the code changed since the reference's commit, say that too. Views take plain
    props; a container (`container_suffix`) calls the data layer in `data_dir` and passes the data down. Only kit
-   components, no styles that target kit classes.
+   components, no styles that target kit classes; styles use semantic tokens only
+   (`node .ui-skills/scripts/ui-check.mjs token-list` prints them).
 4. **Page stories**, one per matrix row, rendering the container with a fake client from the data layer,
    or with simulated responses when it calls the API itself and `api_simulation` in `.ui-skills/ui-setup.md` is `msw`; each
    `play` asserts what that state shows. Tag the main page story `key-page` to put it under visual regression.

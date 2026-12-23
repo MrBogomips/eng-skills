@@ -11,6 +11,8 @@ the outcome is `ok` when the work was done or waits for an approval, `failed` wh
 prints nothing, there is no run to record.
 
 With no `.ui-skills/scripts/`, the checks are not installed: offer the ui-setup skill first, before any file.
+When `ui-check.mjs` answers a command below with its usage text, the project's scripts are older than the plugin: go on
+without that command, and offer ui-setup to update them.
 
 Paths below are the settings in the front matter of `.ui-skills/ui-kit.md`. If the file is missing, create it
 from [assets/tailoring.md](assets/tailoring.md), and tell the user. If its settings are in a fenced `yaml settings`

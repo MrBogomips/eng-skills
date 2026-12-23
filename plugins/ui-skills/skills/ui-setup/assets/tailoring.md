@@ -6,7 +6,7 @@ stack: {framework: react, language: typescript, build: vite, tests: vitest}
 api_contract: null
 api_types: null
 api_types_command: null
-# Where the contract lists its error codes: a schema with an enum, or schema.field (Problem.code). Null when it lists
+# Where the contract lists its error codes: a schema with an enum or constants, or schema.field (Problem.code). Null when it lists
 # none. The check `coverage` asks for a state for each code, except those no screen can meet.
 api_error_schema: null
 api_errors_without_state: []

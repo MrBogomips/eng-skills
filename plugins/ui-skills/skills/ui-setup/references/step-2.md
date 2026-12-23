@@ -19,7 +19,7 @@ accessibility violations as errors, and a changed API contract fails the check.
    the project is on a later version, put it in a small package with its own TypeScript, as
    [../assets/api-types/package.json](../assets/api-types/package.json), in a pnpm workspace that lists `tools/*`.
    Replace the hand-written types of the data layer with the generated ones; those written in a screen are replaced
-   when the screen is next changed. When the contract lists its error codes in an `enum`, set
+   when the screen is next changed. When the contract lists its error codes (an `enum`, or constants), set
    `api_error_schema` to the schema, or `schema.field`, that holds it; otherwise leave it null and say that error codes are
    not compared. With no contract, leave the keys null,
    take the part `api-types` out of the level, and say that nothing notices a changed API.

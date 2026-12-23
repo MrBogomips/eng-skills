@@ -46,23 +46,33 @@ export function accessibilityFailsTests(text) {
   return false
 }
 
+/** Whether the preview takes its `a11y` from a variable: the text cannot say what it holds. */
+function accessibilityIsImported(root) {
+  const rel = PREVIEWS.find((p) => existsSync(path.join(root, p)))
+  const text = rel ? readFileSync(path.join(root, rel), 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, '$1') : ''
+  return !/\ba11y\s*:\s*\{/.test(text) && /\bparameters\s*:\s*\{[^;]*?\ba11y\s*(?:[,}]|:\s*[A-Za-z_$])/.test(text)
+}
+
 /** Accessibility must fail the story tests: a preview that leaves it out only shows the violations. */
 function accessibilityFindings(root) {
   const rel = PREVIEWS.find((p) => existsSync(path.join(root, p)))
   if (!rel) return [finding('UI-A1', '.storybook', 'no preview file sets accessibility violations as errors')]
-  const text = readFileSync(path.join(root, rel), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
-  return accessibilityFailsTests(text) ? [] : [finding('UI-A1', `${rel}:1`, "accessibility violations do not fail the story tests: set parameters.a11y.test to 'error'")]
+  const text = readFileSync(path.join(root, rel), 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, '$1')
+  if (accessibilityFailsTests(text)) return []
+  return [finding('UI-A1', `${rel}:1`, "accessibility violations do not fail the story tests: set parameters.a11y.test to 'error'")]
 }
 
 export function checkToolchain(root, settings) {
   const major = Number(setting(settings, 'storybook_major'))
   const version = installedVersion(root, 'storybook')
-  const out = accessibilityFindings(root)
+  const imported = accessibilityIsImported(root)
+  const out = imported ? [] : accessibilityFindings(root)
   const notes = [`Storybook ${version} installed; supported major version ${major}`]
+  if (imported) notes.push("warning: the preview takes a11y from a variable: see for yourself that it sets test: 'error'")
   if (Number(version.split('.')[0]) !== major) {
     out.push(finding('UI-D6', 'package.json', `Storybook ${version} is outside the supported major version ${major}: the checks are not guaranteed`))
   } else if (!isProved(version)) {
-    notes.push(`warning: the plugin is proved with Storybook ${PROVED.first} to ${PROVED.last}: with ${version} the story tests, their accessibility results and the visual references are not guaranteed`)
+    notes.push(`warning: the plugin is proved with Storybook ${PROVED.first} to ${PROVED.last}: with ${version} the story tests and their accessibility results are not guaranteed`)
   }
   const lockRel = 'skills-lock.json'
   if (!existsSync(path.join(root, lockRel))) {

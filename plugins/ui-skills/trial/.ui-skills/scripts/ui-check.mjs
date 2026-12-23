@@ -65,11 +65,12 @@ function uiLint(settings, args) {
   const violations = lintProject(root, lintContext(settings), scope)
   const baselineRel = setting(settings, 'violations_baseline')
   if (args.includes('--update-baseline')) {
-    violations.push(...coverageFindings(settings).all.filter((f) => f.absent))
+    const { absent, notes } = freezableCoverage(settings)
+    violations.push(...absent)
     writeBaseline(root, baselineRel, countViolations(violations))
     return printCheck('ui-lint', {
       outcome: PASS,
-      notes: [`baseline ${baselineRel} rewritten with ${violations.length} violations: commit it in a change of its own`],
+      notes: [`baseline ${baselineRel} rewritten with ${violations.length} violations: commit it in a change of its own`, ...notes],
     })
   }
   const { grown, shrunk } = applyBaseline(violations, readBaseline(root, baselineRel), scope, LINT_RULES)
@@ -82,12 +83,29 @@ function uiLint(settings, args) {
 /** Step 1 asks new kit components for a proposal; from step 2 contracts, matrices and stories count. */
 function coverageFindings(settings) {
   if (projectStep(settings) < 2) return { all: checkProposals(root, settings), notes: [] }
-  const codes = checkErrorCodes(root, settings)
-  return { all: [...checkKit(root, settings), ...checkFeatures(root, settings), ...codes.findings], notes: codes.notes }
+  const written = [...checkKit(root, settings), ...checkFeatures(root, settings)]
+  try {
+    const codes = checkErrorCodes(root, settings)
+    return { all: [...written, ...codes.findings], notes: codes.notes }
+  } catch (error) {
+    if (!(error instanceof NotRunError)) throw error
+    return { all: written, notes: [], notRun: error.message }
+  }
+}
+
+/** What the baseline can freeze of the coverage. A project that runs only the lint may lack its settings. */
+function freezableCoverage(settings) {
+  try {
+    const { all, notRun } = coverageFindings(settings)
+    return { absent: all.filter((f) => f.absent), notes: notRun ? [`error codes not frozen: ${notRun}`] : [] }
+  } catch (error) {
+    if (!(error instanceof NotRunError)) throw error
+    return { absent: [], notes: [`components and screens not frozen: ${error.message}`] }
+  }
 }
 
 function coverage(settings) {
-  const { all, notes } = coverageFindings(settings)
+  const { all, notes, notRun } = coverageFindings(settings)
   const baselineRel = settings.violations_baseline
   const baseline = baselineRel && existsSync(path.join(root, baselineRel)) ? readBaseline(root, baselineRel) : {}
   const missing = all.filter((f) => f.absent)
@@ -95,7 +113,9 @@ function coverage(settings) {
   const findings = [...all.filter((f) => !f.absent), ...grown]
   if (missing.length > grown.length) notes.push(`${missing.length - grown.length} components, screens or error codes older than the setup, with nothing written about them, frozen in ${baselineRel}`)
   if (shrunk.length) notes.push(`fewer than frozen, the baseline can be lowered: ${shrunk.join('; ')}`)
-  return printCheck('coverage', { outcome: outcomeOf(findings), findings, notes })
+  if (notRun && findings.length > 0) notes.push(`error codes not compared: ${notRun}`)
+  const outcome = notRun && findings.length === 0 ? NOT_RUN : outcomeOf(findings)
+  return printCheck('coverage', { outcome, findings, notes, reason: outcome === NOT_RUN ? notRun : '' })
 }
 
 function apiTypes(settings) {
@@ -103,8 +123,9 @@ function apiTypes(settings) {
   return printCheck('api-types', { outcome: outcomeOf(findings), findings, notes })
 }
 
+/** The branch of `base_ref`, not the one a change goes into: before a promotion that one lacks the commit. */
 function references(settings, args) {
-  const { findings, notes } = checkReferences(root, settings, baseOf(settings, args))
+  const { findings, notes } = checkReferences(root, settings, optionValue(args, '--base') ?? setting(settings, 'base_ref'))
   return printCheck('references', { outcome: outcomeOf(findings), findings, notes })
 }
 

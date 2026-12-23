@@ -114,9 +114,10 @@ const NOT_A_COMPONENT = /\.(stories|test|spec)\./
 /** A component or a story, by its name: older projects keep components in `.js` files with a capital letter. */
 export const isComponentFile = (rel) => (/\.(tsx|jsx)$/.test(rel) || /(^|\/)[A-Z][^/]*\.js$/.test(rel)) && !/\.(test|spec)\./.test(rel)
 
+const isNamedAfter = (rel, folder) => /\.[jt]s$/.test(rel) && path.posix.basename(rel).replace(/\.[jt]s$/, '') === folder
 
 /**
- * The components or screens of a folder: one per subfolder that holds a component or a story, and one per component file directly
+ * The components or screens of a folder: one per subfolder that holds a component, a story or a script of its own name, and one per component file directly
  * in it, as existing projects often have: `Button.context.tsx` belongs to `Button`. `rel` is what a finding names, `dir` the folder its stories are relative to.
  */
 export function unitsOf(root, relDir) {
@@ -127,7 +128,7 @@ export function unitsOf(root, relDir) {
   for (const name of readdirSync(abs).sort()) {
     const rel = `${base}/${name}`
     if (statSync(path.join(abs, name)).isDirectory()) {
-      if (!SKIPPED_DIRS.has(name) && !name.startsWith('__') && listFiles(root, rel).some(isComponentFile)) units.set(name, { id: name, rel, dir: rel })
+      if (!SKIPPED_DIRS.has(name) && !name.startsWith('__') && listFiles(root, rel).some((f) => isComponentFile(f) || isNamedAfter(f, name))) units.set(name, { id: name, rel, dir: rel })
       continue
     }
     const id = NOT_A_COMPONENT.test(name) || name.startsWith('index.') ? null : name.match(UNIT_FILE)?.[1]

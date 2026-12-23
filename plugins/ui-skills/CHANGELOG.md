@@ -24,12 +24,16 @@ before it freezes them.
   color that is not a grey (UI-C7). The other rules on code and style no longer apply there. Delete the prototypes whose
   trial is over, and freeze the findings of the others in the same way.
 - UI-C5 also covers style sheets, tests and the files in the project's root that load a prototype.
-- `prototype_dir` cannot be the source folder or one that holds it: `ui-lint` then reports "not run".
+- `prototype_dir` cannot be empty, nor the source folder or one that holds it: `ui-lint` then reports "not run".
 - The key `prototype_dir` belongs to `.ui-skills/ui-prototype.md`, and new projects keep prototypes in `prototypes/`. Set
   in `.ui-skills/ui-feature.md`, it still works. Never set it in both: every check then reports "not run". `ui-prototype`
   and `ui-setup` move it for you.
 - `coverage` asks for a state for every error code the API contract lists (UI-C8), once `api_error_schema` in
   `.ui-skills/ui-setup.md` names the schema that lists them. Freeze the codes of existing screens in the same way.
+- The new part `references` fails for a recorded pattern reference that names a missing file, or a commit that the branch of
+  `base_ref` does not have, such as one a squash merge dropped. It cannot be frozen: correct the reference.
+- `coverage` and `diff` no longer count a folder of `kit_dir` or `features_dir` with no component in it: no `.tsx`, `.jsx`
+  or capitalized `.js` file, and no script named after the folder. A screen written only in `page.js` is not seen.
 
 ### Added
 

@@ -59,7 +59,8 @@ Commands run from the project root. Exit status: 0 passed, 1 failed, 3 not run, 
   a story.
 - `references` reads the pattern references of the kit and of the screens. One that names a missing file or line, or a
   commit the branch of `base_ref` does not have, fails. A file that changed since its commit is a recommendation in a check
-  that passes: look at the file, then update the reference. It is not run when the clone's history is cut.
+  that passes: look at the file, then update the reference. It is not run when the clone's history is cut. The
+  commit is looked for in `base_ref`, also on a change into another branch. A file with no front matter is not read.
 - `toolchain` compares Storybook with the major version the tailoring declares, and notes a version outside the range
   the plugin was proved with. It also fails when the Storybook preview does not make accessibility violations errors.
 - `ui-lint --update-baseline` freezes the violations of the whole project and the components, screens and error

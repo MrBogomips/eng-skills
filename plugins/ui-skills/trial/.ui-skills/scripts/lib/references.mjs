@@ -37,6 +37,10 @@ export function checkReferences(root, settings, base) {
   const notes = []
   for (const rel of files) {
     const header = referenceOf(root, rel)
+    if (!header) {
+      notes.push(`${rel} has no front matter: not read as a reference`)
+      continue
+    }
     const report = (message) => findings.push(finding('UI-D12', `${rel}:1`, message))
     const problem = problemOf(root, rel, header)
     if (problem) {
