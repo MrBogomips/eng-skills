@@ -48,3 +48,20 @@ and the fast level passes on the first. The second has a matrix of 13 states wit
 heading defect and for the approval it leaves to a person. UI-A1, UI-C6 and UI-C2 were seen failing. The run also showed
 three defects of the skill, now corrected: API clients nobody used, a simulated API that let unanswered calls through,
 and `coverage` skipped by `--changed` when only the baseline changes. The run has not been repeated after them.
+
+## Activation (2026-12-23)
+
+`claude plugin eval`, cases `t1-*`, three runs each, a Sonnet-class model, only this plugin loaded. In the first turns of
+a session:
+
+| Request | Expected | Result |
+|---|---|---|
+| Every page has its own button and green | ui-setup | 3 of 3 |
+| Add Storybook | ui-setup | 3 of 3 |
+| Describe an inherited frontend | ui-setup | 3 of 3 |
+| Next step of the setup | ui-setup | 3 of 3 |
+| A check fails | ui-check, not ui-setup | 3 of 3 |
+| A new page | ui-feature, not ui-setup | 3 of 3 |
+| A darker brand color | ui-tokens, not ui-setup | 3 of 3 |
+| A bug in a page | not ui-setup | 3 of 3 |
+| Update the check scripts | ui-setup | not run: the sign-in failed in all three runs |
