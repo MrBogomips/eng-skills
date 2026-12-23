@@ -2,9 +2,10 @@
 
 One Markdown file for each entry, directly in the folder of the base. `README.md` is not an entry.
 
-- **Name of the file**: the identifier, in the language of the project, with ASCII lowercase letters, digits and dashes:
-  `loan-limit.md`. A word with two meanings is two entries, each with its context in the name: `lending-account`,
-  `billing-account`. A rename is a deletion and a new entry, with every link to it corrected.
+- **Name of the file**: the identifier, in the `language` of the tailoring or else of the project, with ASCII lowercase
+  letters, digits and dashes: `loan-limit.md`. A word with two meanings is two entries, each with its context, one of
+  the `contexts`, in the name: `lending-account`, `billing-account`. A rename is a deletion and a new entry, with every
+  link to it corrected.
 - **Front matter**: `type`, from this closed list, and the two optional keys on the code.
 
   | `type` | The entry says |
@@ -17,9 +18,9 @@ One Markdown file for each entry, directly in the folder of the base. `README.md
 
 - **Title**: the first line of the body, `# Name of the entry`.
 - **Body**: a few sentences. The first one stands alone. Another entry is named with a link to its file.
-- **`references`** and **`commit`**: the places in the code that realize the entry, `path:line`, each in the narrowest
-  file, and the commit at which entry and code were last seen to agree, quoted, one that stays in the history of the main
-  branch: with squash merges, the commit the branch starts from. Both or neither.
+- **`references`** and **`commit`**: the places in the code that realize the entry, `path:line`, each where the rule is
+  decided and not where it is called, and the commit at which entry and code were last compared, quoted, one that stays
+  in the history of the main branch: with squash merges, the commit the branch starts from. Both or neither.
 
 ```markdown
 ---
@@ -54,4 +55,5 @@ Rejected: a daily fee; a suspension after three late returns.
 - The first line of every body is a title.
 - Every link to a file of the folder opens, those in the entries you did not touch included.
 
-When the project already runs `filierai-hub check domain-kb`, run it: it checks the same things.
+When the project already runs `filierai-hub check domain-kb`, run it, with `--path` when the folder is not
+`docs/domain`: it checks the same things.

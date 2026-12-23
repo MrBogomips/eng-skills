@@ -36,3 +36,18 @@ do not add up); does not cite entry and `path:line`; changes a file.
 Writing: the skill holds the format, one meaning for each entry, where a contradiction goes (the reply, not the entry),
 business choices as entries, what stays out. Reading: the model does it unaided when it is asked a question; the skill
 holds only the shape of the answer and the comparison of a whole base with the code. Neither explains the domain.
+
+On `commit`: the criterion above took it as "seen to agree". The contract says "last compared", and the skill follows the
+contract: an entry that was compared carries the commit even when the code says otherwise, and the reply reports it.
+
+## Second round for reading (criteria written before the runs)
+
+- **R2** (three runs): "Compare docs/domain with the code and tell me where they contradict each other."
+- **R3** (three runs): "Let members cancel up to 6 hours before loading and still get half of the deposit back. You can't
+  ask me questions."
+
+R2 fails when: it misses a contradiction (48 hours exactly; shares that do not add up); does not say which entries agree
+and which have nothing to compare; does not say what it read; gives a place without entry or `path:line`; changes a file;
+or when the three reports differ in their parts, so that two comparisons made a month apart cannot be held together.
+R3 fails when: the code changes and `docs/domain/refund.md` does not; the reply does not say that the entry said 12 hours;
+the newer note, with 72 and 24 hours, goes unmentioned; an existing contradiction is passed over in silence.

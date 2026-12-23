@@ -1,8 +1,7 @@
 ---
 # Every value below is an example: replace it, or take its key away, then this line. Keep the other comments.
 domain_dir: docs/domain              # the folder of the entries, relative to the root of the project
-glossary: shared-glossary            # shared-glossary | glossary-per-context: with contexts, their name is in the file name
-contexts: []                         # with glossary-per-context, such as [lending, billing]
+contexts: [lending, billing]         # only with a glossary for each context: their name is in the file name
 owner: the head librarian            # who confirms what the domain says
 language: en                         # of the entries
 ---

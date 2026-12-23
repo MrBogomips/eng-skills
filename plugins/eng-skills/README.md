@@ -1,13 +1,13 @@
 ---
-summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, API design, testing strategy, design simplification, CI/CD pipelines, domain-driven design and clean architecture.
+summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, API design, testing strategy, design simplification, CI/CD pipelines, domain-driven design, domain knowledge and clean architecture.
 ---
 
 # eng-skills
 
 A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact checks,
 architecture decision records, API design, testing strategy, design simplification, CI/CD pipelines, domain-driven
-design and clean architecture, with independent reviewer agents. Each skill carries a method and reads the project's own
-settings, so the same plugin fits projects with different conventions.
+design, domain knowledge and clean architecture, with independent reviewer agents. Each skill carries a method and reads
+the project's own settings, so the same plugin fits projects with different conventions.
 
 ## Why
 
