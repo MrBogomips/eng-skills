@@ -25,6 +25,7 @@ import subprocess
 import sys
 import traceback
 from pathlib import Path
+from typing import Callable, Iterator
 
 import sec_common as common
 
@@ -172,6 +173,20 @@ def _held(repo: Repo, module, named: dict) -> bool:
     return repo.files.has(given) and module.reads("declared-sources", posixpath.basename(given).lower(), given)
 
 
+def _not_held(line: str, pattern: re.Pattern, held: Callable[[dict], bool]) -> Iterator[int]:
+    """Where a command starts that gives a source the project does not hold. A held file hides no other option of its command."""
+    at = 0
+    while match := pattern.search(line, at):
+        if not held(match.groupdict()):
+            yield match.start()
+            at = match.end()
+            continue
+        start = next(match.start(name) for name, value in match.groupdict().items() if value)
+        option = re.search(r"\s[-/]\S*?[\s=:]*[\"']?$", line[:start])
+        start = option.start() if option else start
+        line = line[:start] + " " * (match.end() - start) + line[match.end():]
+
+
 def _in_commands(repo: Repo) -> list[Finding]:
     """Scripts and CI workflows that give the build a source on the command line."""
     out, present = [], {r.name for r in repo.readers}
@@ -181,13 +196,13 @@ def _in_commands(repo: Repo) -> list[Finding]:
             for module, reader in ((supply_nuget, "nuget"), (supply_maven, "maven"), (supply_gradle, "gradle")):
                 if reader not in present:
                     continue
-                matches = [m for m in module.COMMAND.finditer(line) if not _held(repo, module, m.groupdict())]
+                starts = list(_not_held(line, module.COMMAND, lambda named: _held(repo, module, named)))
                 if module is supply_maven:
                     maven = next(r for r in repo.readers if r.name == "maven")
-                    matches += [m for m in module.POM_COMMAND.finditer(line) if not maven.builds(m.group("file"))]
+                    starts += _not_held(line, module.POM_COMMAND, lambda named: maven.builds(named["file"]))
                 text, fix = module.COMMAND_FINDING
-                for match in matches:               # the whole command: another file or address is another exception
-                    command = re.split(r"[;&|]", line[match.start():])[0]
+                for start in starts:                # the whole command: another file or address is another exception
+                    command = re.split(r"[;&|]", line[start:])[0]
                     out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {short(command, True)}"))
     return out
 
