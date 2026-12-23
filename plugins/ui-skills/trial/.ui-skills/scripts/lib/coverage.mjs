@@ -110,11 +110,11 @@ export function checkKit(root, settings) {
     const { header, body } = readFrontMatter(root, rel)
     out.push(...checkContract(root, rel, header, body))
     const source = String(header?.source ?? '').replace(/\/+$/, '')
-    if (source) contracted.set(source, header.component)
+    if (source) contracted.set(source, [...(contracted.get(source) ?? []), header.component ?? null])
     if (header?.component && !units.some((u) => u.rel === source)) out.push(...checkProposal(root, proposalsDir, header.component))
   }
   for (const { id, rel } of units) {
-    out.push(...proposalOf(root, proposalsDir, contracted.get(rel) ?? kebab(id), rel))
+    for (const name of contracted.get(rel) ?? [null]) out.push(...proposalOf(root, proposalsDir, name ?? kebab(id), rel))
     if (!contracted.has(rel)) out.push(missing('UI-K2', rel, `kit component ${id} has no contract in ${contractsDir}/`))
   }
   return out

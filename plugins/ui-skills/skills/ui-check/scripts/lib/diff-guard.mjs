@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { finding } from './report.mjs'
 import { declaredPath } from './coverage.mjs'
-import { globToRegExp, isUnder, setting, unitsOf } from './project.mjs'
+import { globToRegExp, isComponentFile, isUnder, setting, unitsOf } from './project.mjs'
 import { projectStep } from './selection.mjs'
 
 /** Project-relative paths; files outside the project keep a leading "/" and their repository path. */
@@ -58,8 +58,10 @@ export function guardChange(root, settings, files) {
   }
   const units = unitsOf(root, s.featuresDir)
   const flat = new Set(units.filter((u) => u.rel !== u.dir).map((u) => u.id))
-  // A folder of tests or hooks beside the screens is no feature; one the change removed still is.
-  const isFeature = (id) => units.some((u) => u.id === id) || !existsSync(path.join(root, s.featuresDir, id))
+  // A folder of tests or hooks beside the screens is no feature. One with a matrix is, and so is a removed one that
+  // held a screen.
+  const isFeature = (id) => units.some((u) => u.id === id) || existsSync(path.join(root, s.matricesDir, id)) ||
+    (!existsSync(path.join(root, s.featuresDir, id)) && files.some((f) => isComponentFile(f) && isUnder(f, `${s.featuresDir}/${id}`)))
   const features = touchedFeatures(files, s.featuresDir, s.matricesDir, flat).filter(isFeature)
   if (features.length === 0) return { features, path: null, findings: out }
   const protectedRes = s.protectedGlobs.map(globToRegExp)

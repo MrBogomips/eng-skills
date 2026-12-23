@@ -16,8 +16,8 @@ const NAMES = `
   wheat white whitesmoke yellow yellowgreen
 `.trim().split(/\s+/)
 
-const NAME = new RegExp(`(?<![\\w-])(?:${NAMES.join('|')})(?![\\w-])`, 'gi')
-const COLOR_DECLARATION = /(?<=[{;}\s])(--[\w-]+|[a-z-]*(?:color|background|border|outline|shadow|fill|stroke|image)[a-z-]*)\s*:([^;{}]*)/gi
+const NAME = new RegExp(`(?<![\\w.-])(?:${NAMES.join('|')})(?![\\w-])`, 'gi')
+const COLOR_DECLARATION = /(?<=[{;}\s])(--(?![\w-]*(?:font|family|area|grid))[\w-]+|[a-z-]*(?:color|background|border|outline|shadow|fill|stroke|image|filter|decoration|rule|emphasis|initial-value)[a-z-]*)\s*:([^;{}]*)/gi
 const NOT_COLORS = /url\([^)]*\)|"[^"]*"|'[^']*'|var\(\s*--[\w-]+/gi
 
 /** Color names used as values in a style sheet without comments, as matches: the name and its index. */

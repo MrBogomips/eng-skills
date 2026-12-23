@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
+import { checkKit } from '../lib/coverage.mjs'
 import { guardChange } from '../lib/diff-guard.mjs'
 import { lintContext, lintCss, lintImports } from '../lib/lint.mjs'
 import { unitsOf } from '../lib/project.mjs'
@@ -89,4 +90,45 @@ test('the survey counts what modifiers, typed calls and generic components hide'
     assert.match(stdout, /\| Table \|/, source)
     assert.match(stdout, /\| X \| `src\/a\/B\.tsx:1` \| 1 \|/, source)
   }
+})
+
+test('a folder keeps its place when a file of the same name stands beside it', () => {
+  const root = project({ 'src/kit/Button/Button.tsx': COMPONENT, 'src/kit/Button.tsx': COMPONENT })
+  assert.deepEqual(unitsOf(root, 'src/kit').map((u) => u.rel), ['src/kit/Button'])
+})
+
+test('a folder of older JavaScript components counts, one of JavaScript helpers does not', () => {
+  const root = project({ 'src/kit/Old/Old.js': 'module.exports = 1\n', 'src/kit/utils/format.js': 'module.exports = 1\n' })
+  assert.deepEqual(unitsOf(root, 'src/kit').map((u) => u.id), ['Old'])
+})
+
+test('every contract of one source has its own proposal checked', () => {
+  const contract = (name) => `---\ncomponent: ${name}\nsource: src/kit/Tabs.tsx\nvariants: []\nstates: []\nkeyboard: []\n---\n\n## Props\n\n## Events\n\n## Keyboard and focus\n`
+  const root = project({
+    'src/kit/Tabs.tsx': COMPONENT,
+    'ui/contracts/a-tab.md': contract('tab'),
+    'ui/contracts/tabs.md': contract('tabs'),
+    'ui/proposals/tabs.md': '---\ncomponent: tabs\nclosest: none\napproved_by: owner\napproved_on: 2026-12-08\n---\n',
+  })
+  const found = checkKit(root, SETTINGS)
+  assert.deepEqual(rulesOf(found), ['UI-K1'])
+  assert.match(found[0].message, /ui\/proposals\/tab\.md/)
+})
+
+test('a feature is known by its matrix, and a removed one by the screens it held', () => {
+  const guard = (files, changed) => rulesOf(guardChange(project(files), SETTINGS, changed).findings)
+  const matrix = { 'src/features/orders/api.ts': '', 'ui/features/orders/states.md': '---\npath: composition\n---\n' }
+  assert.deepEqual(guard(matrix, ['src/features/orders/api.ts', '.oxlintrc.json']), ['UI-D2'])
+  const other = { 'src/features/a/A.tsx': COMPONENT }
+  assert.deepEqual(guard(other, ['src/features/hooks/useX.ts', 'src/features/__tests__/a.test.tsx', '.oxlintrc.json']), [])
+  assert.deepEqual(guard(other, ['src/features/gone/Gone.tsx', '.oxlintrc.json']), ['UI-C2', 'UI-D2'])
+})
+
+test('color names are found in every property that takes a color, and only as colors', () => {
+  const found = (css) => lintCss('src/a.css', css, lintContext(SETTINGS)).filter((f) => /"(red|tan|snow)"/i.test(f.message)).length
+  for (const css of ['filter: drop-shadow(0 0 0 red)', 'text-decoration: underline red', 'column-rule: thin solid red', 'text-emphasis: dot red', '--accent: red']) {
+    assert.equal(found(`.a { ${css} }`), 1, css)
+  }
+  assert.equal(found('@property --x { syntax: "<color>"; initial-value: red }'), 1)
+  for (const css of ['--font-name: Snow, serif', '--grid-area: tan', 'background: theme(colors.red.500)']) assert.equal(found(`.a { ${css} }`), 0, css)
 })
