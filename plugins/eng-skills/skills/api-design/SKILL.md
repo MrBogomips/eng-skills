@@ -98,8 +98,8 @@ already in the queue break.
    both first. The publisher sends the new form, and its test names the new example, once those readers are released: in
    a later change when the two sides are released apart. The reply gives that order.
 4. An old example goes, with its name in `messages_retired`, once no release in use sends it and no queue, retry or dead
-   letters included, can still hold it. The change that adds the new form writes, in the notes of the tailoring, who
-   removes the old one and by which date.
+   letters included, can still hold it. The change that adds the new form writes a line in the notes of the tailoring:
+   `loan-due.v1.json: removed by <who>, by YYYY-MM-DD`.
 5. Wire `messages` into CI, with the full history. A project with no HTTP contract keeps in its tailoring only
    `messages_path`, `messages_retired`, `base_ref`, `adr_dir` and `language`.
 
@@ -108,14 +108,15 @@ already in the queue break.
 Run the checks of the parts the project has, `drift`, `compat` and `errors` for the HTTP contract and `messages` for the
 messages, when the project has its copy of the script, or this skill's copy with `--root` when it does not, with
 `--restore` on `drift`: it rebuilds the contract file and puts it back as it was, so `compat` and `error-format` read
-the committed contract and the review leaves the tree as it found it. Keep each output and exit status. Then hand the
-review to the `api-reviewer` agent with: the commit (`git rev-parse --short HEAD`) and today's date, the scope (paths;
-for a branch, also the output of `git diff <base_ref>...HEAD` on the API code, the contract, the tailoring, the examples
-of the messages and the code and tests that send or read them, since the agent cannot run git), the tailoring file's
-path, the ADR folder, the check outputs and the absolute path of this skill's folder. Do not add your own assessment:
-the agent's value is a reading that is not anchored on yours. Give the user its report as it is, in the reply (a file,
-if the user wants one, comes in addition), headings, table and closing block included, without translating them. Your
-own remarks, if any, go after it, below a horizontal rule.
+the committed contract and the review leaves the tree as it found it. On the integration branch itself, `messages` needs
+`--base` with the tag of the last release. Keep each output and exit status. Then hand the review to the `api-reviewer`
+agent with: the commit (`git rev-parse --short HEAD`) and today's date, the scope (paths; for a branch, also the output
+of `git diff <base_ref>...HEAD` on the API code, the contract, the tailoring, the examples of the messages and the code
+and tests that send or read them, since the agent cannot run git), the tailoring file's path, the ADR folder, the check
+outputs and the absolute path of this skill's folder. Do not add your own assessment: the agent's value is a reading
+that is not anchored on yours. Give the user its report as it is, in the reply (a file, if the user wants one, comes in
+addition), headings, table and closing block included, without translating them. Your own remarks, if any, go after it,
+below a horizontal rule.
 
 ## 5. Survey
 

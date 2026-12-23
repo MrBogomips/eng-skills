@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'api_contract\.py\b.*\bmessages\b'
+pattern: '^[^#\n]*api_contract\.py\b.*\bmessages\b'
 match: contains
 flags: "m"
 target:

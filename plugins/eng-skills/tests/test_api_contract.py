@@ -373,9 +373,41 @@ class MessagesTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("rule: API-M1", out)
 
-    def test_not_utf8_is_not_run(self):
-        (self.root / self.OLD).write_bytes(b'{"a": "\xe8"}')
-        self.assertEqual(self.check()[0], 2)
+    def test_a_published_example_that_is_not_json_can_be_repaired_or_retired(self):
+        for broken in (b'{"a": "\xe8"}', b'{"a": 1,}'):
+            with self.subTest(broken=broken):
+                git(self.root, "switch", "-q", "main")
+                (self.root / self.OLD).write_bytes(broken)
+                self.commit()
+                git(self.root, "switch", "-qC", "topic")
+                self.write("note.txt", str(broken))
+                self.assertEqual(self.check()[0], 1)
+                self.write(self.OLD, '{"a": 1}')
+                self.assertEqual(self.check()[0], 0, self.check()[1])
+                (self.root / self.OLD).unlink()
+                self.tailoring("messages_retired: [loan.due.v1.json]\n")
+                self.assertEqual(self.check()[0], 0, self.check()[1])
+                self.tailoring()
+
+    def test_a_byte_order_mark_does_not_count(self):
+        (self.root / self.OLD).write_bytes(b'\xef\xbb\xbf{"loanId": "a", "days": 3}')
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_what_is_there_is_judged_even_when_nothing_can_be_compared(self):
+        git(self.root, "switch", "-q", "main")
+        (self.root / self.OLD).unlink()
+        self.commit()
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("rule: API-M1", out)
+        self.assertIn("not_run: [message-contract]", out)
+
+    def test_a_tailoring_outside_the_repository(self):
+        with tempfile.TemporaryDirectory() as other:
+            draft = Path(other) / "draft.md"
+            draft.write_text("---\nmessages_path: contract/messages\nbase_ref: main\n---\n", encoding="utf-8")
+            self.write(self.OLD, "{}")
+            self.assertEqual(self.check("--config", str(draft))[0], 1)
 
     def test_the_last_example_can_be_retired(self):
         (self.root / self.OLD).unlink()

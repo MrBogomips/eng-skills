@@ -22,7 +22,12 @@ not:
     python3 .eng-skills/api-design/api_contract.py drift
     python3 .eng-skills/api-design/api_contract.py --base "origin/${{ github.base_ref || 'main' }}" compat
     python3 .eng-skills/api-design/api_contract.py errors
-    python3 .eng-skills/api-design/api_contract.py --base "${{ github.event_name == 'push' && github.event.before || format('origin/{0}', github.base_ref) }}" messages
+    python3 .eng-skills/api-design/api_contract.py --base "$BASE" messages
+
+The last step compares with what was published before, so it runs only where there is a before: on pull requests, with
+`BASE: origin/${{ github.base_ref }}`; on pushes to the integration branch, with `BASE: ${{ github.event.before }}`; in
+a merge queue, with `BASE: ${{ github.event.merge_group.base_sha }}`. An `if:` leaves it out of manual and scheduled
+runs.
 
 With the tailoring at another path, each command gets `--config <path>`. Leave out the steps of a part the project does
 not have. Run the others even when one fails, so the job reports every outcome.

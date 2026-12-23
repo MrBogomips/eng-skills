@@ -336,16 +336,16 @@ def _git(root: Path, *args: str) -> str | None:
     return run.stdout if run.returncode == 0 else None
 
 
-def _form(text: str) -> str:
+def _form(content: bytes) -> str:
     """The message whatever its layout and key order; 1, 1.0 and true stay different. ValueError when not JSON."""
-    return json.dumps(json.loads(text), sort_keys=True)
+    return json.dumps(json.loads(content.decode("utf-8-sig")), sort_keys=True)
 
 
 def _folder(cfg: dict) -> str:
     return posixpath.normpath(cfg["messages_path"])
 
 
-def _fork(root: Path, cfg: dict, config: str) -> str:
+def _fork(root: Path, cfg: dict) -> str:
     """The commit the branch started from. NotRun when there is none, or nothing to compare with it."""
     if shutil.which("git") is None:
         raise NotRun("git not found on PATH")
@@ -353,12 +353,12 @@ def _fork(root: Path, cfg: dict, config: str) -> str:
     fork = (_git(root, "merge-base", "HEAD", cfg["base_ref"]) or "").strip()
     if not fork:
         raise NotRun(f"no common commit with {cfg['base_ref']!r}: fetch it first (in CI, fetch-depth: 0)")
-    if fork == head and not _git(root, "status", "--porcelain", "--", _folder(cfg), config):
-        raise NotRun(f"HEAD is already in {cfg['base_ref']}: on a push, pass --base with the commit before it")
+    if fork == head and _git(root, "status", "--porcelain", "--", ".") == "":
+        raise NotRun(f"HEAD is already in {cfg['base_ref']}: pass --base with an earlier commit or release tag")
     return fork
 
 
-def _published(root: Path, cfg: dict, config: str, fork: str) -> dict[str, str]:
+def _published(root: Path, cfg: dict, config: str, fork: str) -> dict[str, bytes]:
     """Examples at the fork commit, by name inside the folder the tailoring gave then."""
     folder, before = _folder(cfg), _git(root, "show", f"{fork}:./{config}")
     if before and split_front_matter(before)[0] is not None:
@@ -367,53 +367,59 @@ def _published(root: Path, cfg: dict, config: str, fork: str) -> dict[str, str]:
     if listed is None:
         raise NotRun(f"git could not list {folder} at {fork[:9]}")
     found = {}
-    for rel in listed.split("\0"):
-        if rel.endswith(".json"):
-            text = _git(root, "show", f"{fork}:./{rel}")
-            if text is None:
-                raise NotRun(f"git could not read {rel} at {fork[:9]}")
-            found[rel[len(folder) + 1:]] = text
+    for rel in filter(lambda name: name.endswith(".json"), listed.split("\0")):
+        shown = subprocess.run(["git", "show", f"{fork}:./{rel}"], cwd=root, capture_output=True)
+        if shown.returncode != 0:
+            raise NotRun(f"git could not read {rel} at {fork[:9]}")
+        found[rel[len(folder) + 1:]] = shown.stdout
     return found
+
+
+def _changed(name: str, before: bytes, now: dict[str, bytes], retired: set[str]) -> str | None:
+    """What happened to a published example that must not have, or None."""
+    if name not in now:
+        if name in retired:
+            print(f"retired: {name}")
+            return None
+        return f"REMOVED {name}: a message in this form may still be in a queue, or sent by an older release"
+    try:
+        same = _form(before) == _form(now[name])
+    except ValueError:  # one of the two is not JSON; the new one, when it is the one, has its own finding
+        print(f"not compared: {name} is not JSON on one side")
+        return None
+    return None if same else f"CHANGED {name}: put the new form in a file of its own, beside this one"
 
 
 def messages(root: Path, cfg: dict, config: str = DEFAULT_CONFIG) -> int:
     """Every example the branch started from is still there, with the same content, or retired and gone."""
-    check, folder = "message-contract", _folder(cfg)
-    try:
-        published = _published(root, cfg, config, _fork(root, cfg, config))
-        now = {path.relative_to(root / folder).as_posix(): path.read_text(encoding="utf-8")
-               for path in sorted((root / folder).rglob("*.json"))}
-    except (NotRun, ConfigError, UnicodeDecodeError) as exc:
-        return not_run(check, str(exc))
+    check, folder, findings = "message-contract", _folder(cfg), []
+    now = {path.relative_to(root / folder).as_posix(): path.read_bytes()
+           for path in sorted((root / folder).rglob("*.json"))}
     retired = {name.strip().strip("'\"") for name in cfg.get("messages_retired", "").strip("[]").split(",")} - {""}
-    findings = []
-    for name, text in now.items():
+    for name, content in now.items():
         try:
-            _form(text)
+            _form(content)
         except ValueError as exc:
             print(f"UNREADABLE {folder}/{name}: {exc}")
             findings.append(("high", "API-M1", f"{folder}/{name}:1"))
     if not now and not retired:
         print(f"no example of a message in {folder}")
         findings.append(("high", "API-M1", f"{folder}:1"))
-    for name, text in published.items():
-        if name not in now:
-            if name in retired:
-                print(f"retired: {name}")
-                continue
-            print(f"REMOVED {name}: a message in this form may still be in a queue, or sent by an older release")
-        else:
-            try:
-                if _form(text) == _form(now[name]):
-                    continue
-            except ValueError:
-                if text == now[name]:
-                    continue
-            print(f"CHANGED {name}: put the new form in a file of its own, beside this one")
-        findings.append(("high", "API-M2", f"{folder}/{name}:1"))
+    try:
+        published, missed = _published(root, cfg, config, _fork(root, cfg)), []
+    except (NotRun, ConfigError) as exc:
+        if not findings:
+            return not_run(check, str(exc))
+        print(f"published examples not compared: {exc}")
+        published, missed = {}, [check]
+    for name, before in published.items():
+        problem = _changed(name, before, now, retired)
+        if problem:
+            print(problem)
+            findings.append(("high", "API-M2", f"{folder}/{name}:1"))
     print(f"{'FAILED' if findings else 'PASSED'} {check}: {len(published)} published example(s), "
           f"{len(findings)} finding(s), against {cfg['base_ref']}")
-    print_block(findings, [])
+    print_block(findings, missed)
     return FAILED if findings else PASSED
 
 
