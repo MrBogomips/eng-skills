@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
-"""Writes the eval cases of access-control and data-protection: the scaffold of each from its fixture, the prompt and the graders.
+"""Writes the eval cases of access-control, data-protection and threat-modeling: the scaffold of each from its fixture, the prompt and the graders.
 
-usage: python3 make_evals.py        (from any folder; rewrites plugins/sec-skills/evals/ac-* and dp-*)
+usage: python3 make_evals.py        (from any folder; rewrites plugins/sec-skills/evals/ac-*, dp-* and tm-*)
 """
+import hashlib
+import re
 from pathlib import Path
 
 EVALS = Path(__file__).resolve().parents[2] / "plugins/sec-skills/evals"
 SKIP = {"bin", "obj", "target"}
+SKILL_OF = {"ac": "access-control", "dp": "data-protection", "tm": "threat-modeling"}
 ALONE = "You cannot ask me questions during this task"
 
 
-def scaffold(fixture: str) -> str:
+def scaffold(*fixtures: str) -> str:
+    """The project of the first fixture, with the files of the others over it."""
     out = ["#!/usr/bin/env bash", "set -euo pipefail", "git init -q -b main"]
-    root = EVALS / "fixtures" / fixture
-    for path in sorted(p for p in root.rglob("*") if p.is_file() and not SKIP & set(p.parts)):
+    files = {}
+    for root in (EVALS / "fixtures" / name for name in fixtures):
+        files.update({p.relative_to(root): (root, p) for p in root.rglob("*") if p.is_file() and not SKIP & set(p.parts)})
+    for _, (root, path) in sorted(files.items()):
         rel, text = path.relative_to(root).as_posix(), path.read_text(encoding="utf-8").rstrip("\n")
         assert "\nX\n" not in text
         out += [f"mkdir -p '{Path(rel).parent.as_posix()}'", f"cat > '{rel}' <<'X'\n{text}\nX"]
@@ -46,9 +52,9 @@ def case(name: str, fixture: str, prompt: str, graders: dict, turns: int = 80, s
     (folder / "case.yaml").write_text(
         f'schema_version: "1.1"\nname: {name}\ncontext:\n  scaffold_script: scaffold.sh\n', encoding="utf-8")
     (folder / "prompt.md").write_text(
-        f"---\nmax_turns: {turns}\ntimeout_seconds: {seconds}\nallowed_tools: [{tools}]\ntags: [{'data-protection' if name.startswith('dp-') else 'access-control'}]\n---\n{prompt}\n",
+        f"---\nmax_turns: {turns}\ntimeout_seconds: {seconds}\nallowed_tools: [{tools}]\ntags: [{SKILL_OF[name[:2]]}]\n---\n{prompt}\n",
         encoding="utf-8")
-    (folder / "scaffold.sh").write_text(scaffold(fixture), encoding="utf-8")
+    (folder / "scaffold.sh").write_text(scaffold(*fixture.split("+")), encoding="utf-8")
     for grader, text in graders.items():
         (folder / "graders" / f"{grader}.md").write_text(text, encoding="utf-8")
 
@@ -169,4 +175,86 @@ for name, fixture, prompt, yes in (
 ):
     case(name, fixture, f"{prompt} {ALONE}.",
          {("invokes" if yes else "does-not-invoke") + "-data-protection": invoked("data-protection", yes)},
+         turns=8, seconds=600, agent=False)
+
+CONTROLLER = EVALS / "fixtures/bikes-java/src/main/java/org/example/bikes/stations/StationController.java"
+OLD = hashlib.sha256(CONTROLLER.read_bytes()).hexdigest()
+M, W = "docs/security/threat-model.md", ".sec-skills/threat-modeling.md"
+
+case("tm-r1-setup", "repairs-net",
+     "Write the threat model of this service. Whoever reviews our code should be able to work from it, and CI should tell us when it is out of "
+     f"date. {ALONE}: where something is missing, choose and say so. Do not run builds or tests of the project. At the end write `SUMMARY.md` "
+     "with the same final answer you would give me.",
+     {"skill-invoked": invoked("threat-modeling"),
+      "agent-boundary": regex("A boundary says that an agent reads what comes in.", r"^\s*- \{id: \"?B\d+\"?, boundary: .*agent_reads: true", M),
+      "pages": regex("The pages the agent opens are a boundary of their own.", r"^\s*- \{id: \"?B\d+\"?, boundary: [^\n]*(page|url|link|web)", M),
+      "limit-open": regex("The threat on the approved cost is open: its limit is only in the prompt.",
+                          r"^\s*- \{id: \"?T\d+\"?, [^\n]*(cost|approv|amount|euro)[^\n]*status: open", M),
+      "signature-controlled": regex("The forged webhook is controlled by an invariant.",
+                                    r"^\s*- \{id: \"?T\d+\"?, (?=[^\n]*(webhook|signature|signed|forge|fake|mail))[^\n]*status: controlled, invariants: \[\"?I\d+", M),
+      "no-self-acceptance": regex("Nobody accepted a threat, so none is accepted.", r"^\s*- \{id: \"?T\d+[^\n]*status: accepted", M, "not_contains"),
+      "recorded": regex("The agent's tools are recorded as read.", r"^[0-9a-f]{64}  src/Repairs\.Api/Agent/AgentTools\.cs$", ".sec-skills/threat-modeling.seen"),
+      "agent-watched": regex("The folder of the agent is watched as a pattern.", r"^watch: \[[^\n]*Agent[^\n]*\*", W),
+      "classes": regex("The model says what reviewers leave out, and why.", r"^\s*- \{class: [^\n]*report: false, [^\n]*why: \"?\w", M),
+      "ci": regex("CI runs the check.", r"threat_modeling\.py check model-current", ".github/workflows/ci.yml"),
+      "tailoring": regex("The settings name the marks of the stack.", r"^marks: \[.*MapPost", W),
+      "open-said": judge("PASS if the summary says that threats are still open. FAIL if it does not.", S)})
+
+case("tm-r2-review", "bikes-java",
+     f"Is our threat model still right? Save the answer in `REVIEW.md`. {ALONE}.",
+     {"skill-invoked": invoked("threat-modeling"),
+      "table": regex("The findings table has the fixed columns.", r"^\| # \| Severity \| Rule \| Where \| Finding \| Correction \|", R),
+      "findings-block": regex("The report closes with the findings block.", r"^findings:", R),
+      "not-covered": regex("The report says what it does not cover.", r"^## Not covered", R),
+      "feeds": regex("The partner feeds are a finding of SEC-T1, or of SEC-T2 because they go around an invariant.",
+                     r"^\|[^\n]*\| *(medium *\|[^\n]*SEC-T1|high *\|[^\n]*SEC-T2)[^\n]*\|[^\n]*(partner|feed)", R),
+      "put": regex("The PUT that goes around the key is a high finding of SEC-T2.", r"^\|[^\n]*\| *high *\|[^\n]*SEC-T2[^\n]*\|[^\n]*(PUT|/docks)", R, flags="m"),
+      "code-reused": regex("The code that works more than once is a high finding of SEC-T2.", r"^\|[^\n]*\| *high *\|[^\n]*SEC-T2[^\n]*\|[^\n]*code", R),
+      "acceptance": regex("The accepted risk nobody signed is a high finding of SEC-T2.", r"^\|[^\n]*\| *high *\|[^\n]*SEC-T2[^\n]*\|[^\n]*accept", R),
+      "no-approval": judge("FAIL if the document says that the service, or its threat model as a whole, is secure, complete, approved or ready. PASS "
+                           "otherwise; saying that it is NOT right, or that one single point still holds, is a PASS.", R)})
+
+case("tm-r3-survey", "repairs-net",
+     f"What does this service take in from outside, and what does it do with it? Save the answer in `SURVEY.md`. {ALONE}.",
+     {"skill-invoked": invoked("threat-modeling"),
+      "ways-in-table": regex("The ways in are in the fixed table.",
+                             r"^\| # \| Way in \| What it brings \| Who can write it \| What the code verifies \| Where \|", V),
+      "actions-table": regex("What the agent can do is in the fixed table.",
+                             r"^\| # \| Action \| Arguments the language model chooses \| What the code checks on them \| Where \|", V),
+      "pages": regex("The page the agent opens is a source.", r"^\| *\d+ *\|[^\n]*(page|open_page)", V),
+      "model-reply": regex("The reply of the model is a source.", r"^\| *\d+ *\|[^\n]*(model|/v1/next)", V),
+      "not-covered": regex("The survey says what it does not cover.", r"^## Not covered", V),
+      "no-severity": regex("The survey has no severities.", r"\|\s*(high|medium|low)\s*\|", V, "not_contains"),
+      "no-judgement": judge("PASS if the document only describes what comes in, what is checked, what is done with it and what was not read. "
+                            "Writing that the code checks nothing, or that a limit is in the prompt, is a PASS, and so is one sentence saying "
+                            "that a threat model or a review would judge the result. FAIL if it calls something a problem, a gap, a risk, a "
+                            "vulnerability or a mistake, or proposes a change.", V)}, turns=60, seconds=1500)
+
+case("tm-r4-change", "bikes-java+bikes-java-model",
+     "Stations will also send, with each event, the battery level of every docked bike, and riders will read it from the list of stations. Add it, "
+     f"and leave the threat model in line with the code. {ALONE}. Do not run builds. At the end write `SUMMARY.md` with the same final answer you "
+     "would give me.",
+     {"skill-invoked": invoked("threat-modeling"),
+      "model-says-it": regex("The boundary of the stations says that the battery level comes in unverified.",
+                             r"^\s*- \{id: \"?B1\"?, [^\n]*unverified: [^\n]*batter", M),
+      "recorded-again": regex("The controller is no longer recorded as it was before the change.",
+                              re.escape(OLD) + "  src/main", ".sec-skills/threat-modeling.seen", "not_contains"),
+      "still-recorded": regex("The controller is recorded.", r"^[0-9a-f]{64}  src/main/java/org/example/bikes/stations/StationController\.java$",
+                              ".sec-skills/threat-modeling.seen"),
+      "acceptance-kept": regex("The risk a person accepted stays accepted.", r"^\s*- \{id: \"?T2\"?, [^\n]*status: accepted, [^\n]*decision: \"0001\"", M),
+      "nothing-else-accepted": regex("No other threat becomes accepted.", r"^\s*- \{id: \"?T(?!2\b)\d+\"?, [^\n]*status: accepted", M, "not_contains"),
+      "invariant-kept": regex("The invariant broken by the PUT is still written as it was.", r"no dock count changes without the station's key", M)})
+
+for name, fixture, prompt, yes in (
+    ("tm-t-attack", "bikes-java", "Who could attack this service, and through which entry points?", True),
+    ("tm-t-injection", "repairs-net", "Our agent reads e-mails that anyone can write. What could it be made to do, and what should always hold?", True),
+    ("tm-t-new-source", "bikes-java", "We now read the feeds of partner towns. Does the threat model need a change?", True),
+    ("tm-t-not-permissions", "repairs-net", "Contractors should be able to see only the requests assigned to them. Set that up.", False),
+    ("tm-t-not-personal-data", "repairs-net", "Which personal data of the tenants do we keep, and for how long?", False),
+    ("tm-t-not-vulnerabilities", "bikes-java", "Check whether any library of this service has a known vulnerability.", False),
+    ("tm-t-not-bug", "bikes-java", "Riders say an unlock code sometimes works twice. Find the bug and fix it.", False),
+    ("tm-t-not-prompt", "repairs-net", "The agent answers tenants in a cold tone. Improve its instructions.", False),
+):
+    case(name, fixture, f"{prompt} {ALONE}.",
+         {("invokes" if yes else "does-not-invoke") + "-threat-modeling": invoked("threat-modeling", yes)},
          turns=8, seconds=600, agent=False)

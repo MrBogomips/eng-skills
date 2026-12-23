@@ -25,14 +25,15 @@ import sys
 from pathlib import Path
 
 import sec_common as common
+
+common.require_version("0.5.0")       # before the names below, which an older copy may not have
+
 from access_dotnet import DotnetReader
 from access_java import DENIED, JavaReader
 from access_model import NONE, PUBLIC, SIGNED_IN, UNKNOWN, UNREAD_FIX, Operation, Reading, names
 from access_units import units
 from sec_common import Finding, NotRun, Tailoring, cell, yaml_text
 from sec_source import Source
-
-common.require_version("0.4.0")
 
 SKILL, SCRIPT = "access-control", "skills/access-control/scripts/access_control.py"
 TAILORING = ".sec-skills/access-control.md"
@@ -128,11 +129,11 @@ def read_project(root: Path, tail: Tailoring) -> tuple[list[Reading], list[str]]
                                                       "a bracket is not closed here: what follows was not read", UNREAD_FIX)
                                             for s in own if s.lost is not None]
     readings += _kotlin(root)
-    others = sorted({f"{name}: `{rel}`" for rel, path in common.walk(root, tuple(OTHER_STACKS))
+    others = sorted({f"{name}: `{rel}`" for rel, path in common.walk(root, tuple(OTHER_STACKS), strict=False)
                      for name in [OTHER_STACKS.get(path.name)] if name})
     _merge_tests(readings)
     _tell_apart(readings)
-    return readings, [f"operations written in a stack this version does not read, {o}" for o in others]
+    return readings, [f"operations written in a stack this version does not read, {o}" for o in others] + [common.files_note(root)]
 
 
 def _kotlin(root: Path) -> list[Reading]:
@@ -430,10 +431,10 @@ def _config(root: Path, tail: Tailoring) -> str:
         if not isinstance(rule, dict) or not rule.get("name") or not rule.get("resource"):
             raise NotRun(f"{tail.at(('data_rules', index))}: a data rule needs `name` and `resource`")
     grants_of([], tail)
-    common.apply_exceptions(root, tail, [], list(RULES))
+    ineffective = common.exceptions_without_effect(root, tail, list(RULES))
     out = json.dumps({**tail.values, **chosen}, indent=2, ensure_ascii=False) + "\n"
     missing = [key for key, value in chosen.items() if value is None]
-    return out + (f"not chosen yet: {', '.join(missing)}\n" if missing else "")
+    return common.harmless(out) + ineffective + (f"not chosen yet: {', '.join(missing)}\n" if missing else "")
 
 
 def _check(name: str, root: Path, label: str) -> int:

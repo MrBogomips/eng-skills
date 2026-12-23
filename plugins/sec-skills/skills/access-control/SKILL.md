@@ -62,17 +62,16 @@ Show the new files and the CI change as a diff before writing them, unless the p
 4. For each permission write the refusal test (SEC-A4), in the project's test style, and run the tests.
 5. For data rules (which records a caller may see or change), apply the rule in the layer `data_rules_layer` names and
    take the owner from the caller's identity (SEC-A3, SEC-A7). Record each rule under `data_rules`.
-6. Copy the files of [scripts/](scripts/) into `.sec-skills/scripts/`, write the inventory, and run the four checks. Fix
-   what fails and run them again.
+6. If `.sec-skills/scripts/sec_common.py` exists with another `SCRIPT_VERSION` than this skill's, propose updating the
+   scripts of every sec-skills skill the project uses, and copy nothing until the person agrees: they share that folder,
+   and scripts of different releases stop. Otherwise copy the `.py` files of [scripts/](scripts/) into
+   `.sec-skills/scripts/`. Write the inventory and run the four checks; fix what fails and run them again.
 7. Propose one CI step per check, on every pull request and on the integration branch, through the project's own CI
    conventions or skill when it has one. The checks take seconds and need no build: run them all each time.
 8. Offer the test over the framework's own endpoint list, as the `operation-permission` card shapes it: it sees what
    reading the source cannot, such as endpoints a library adds. When the project has one, keep it.
 9. When the work leaves code others should follow, propose the project's reference for that pattern from
    [assets/pattern-reference.md](assets/pattern-reference.md).
-
-If a copy of the scripts exists and is of another release, propose the update. The sec-skills skills a project uses keep
-their scripts in that one folder: scripts that share a module stop when it comes from another release.
 
 ## 3. Checks
 
@@ -87,9 +86,10 @@ changed and for whom, before writing it.
 1. Run the survey and the four checks from this skill's folder with `--root <project>`, without writing anything in the
    project. Keep every output, `not run` included: the survey lists the operations, the checks only their findings.
 2. Hand the review to the `security-design-reviewer` agent with: skill `access-control`, the commit (`git rev-parse
-   --short HEAD`) and today's date, the scope, the tailoring's path, the decisions folder, the outputs of step 1 and the
-   absolute path of this skill's folder. For a branch, add `git diff <base>...HEAD`: the agent cannot run git. Do not
-   add your own assessment.
+   --short HEAD`, with "uncommitted changes" when `git status --porcelain` prints any), today's date, the language of
+   the person's request, the scope, the project's threat model when it has one, the tailoring's path, the decisions
+   folder, the outputs of step 1 and the absolute path of this skill's folder. For a branch, add `git diff
+   <base>...HEAD`: the agent cannot run git. Do not add your own assessment.
 3. Give the person the agent's report as it is, in the reply, headings and closing block included.
 4. If the agent cannot start or stops halfway, start it once more. If it fails again, read
    [../../agents/security-design-reviewer.md](../../agents/security-design-reviewer.md) and carry out the review
@@ -108,4 +108,6 @@ no script read them.
 Choosing or changing the protocol, the identity provider, the permission model or the data rules layer, and every
 exception, is a decision. Offer to record it as proposed in the decision register of an installed plugin that keeps one
 (for example with an ADR skill); without one, propose a file in `decisions_dir` with the fields that
-[references/checks.md](references/checks.md) lists. A person accepts it, never this skill.
+[references/checks.md](references/checks.md) lists. Write the proposal with `status: proposed`: a person accepts it,
+never this skill.
+Once they have said so, record `accepted`.

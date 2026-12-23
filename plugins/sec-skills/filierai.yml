@@ -14,6 +14,10 @@ skills:
     capabilities: [C1, C2, C4, C7, C9]
     rule_prefixes: [SEC-S]
     nodes: [security.supply-chain]
+  threat-modeling:
+    capabilities: [C1, C2, C4, C5, C7, C9]
+    rule_prefixes: [SEC-T]
+    nodes: [security.threat-model]
 known_deviations:
   - skill: supply-chain
     capability: C9

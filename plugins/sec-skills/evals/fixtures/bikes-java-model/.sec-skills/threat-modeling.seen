@@ -1,0 +1,7 @@
+# The files the threat model was read against, by SHA-256. Written by `threat_modeling.py seen`, never by hand.
+11e0dc2e127e183bb93f6e153de83a9bcf657f2a65bc1fdbd4db3333bb03acb7  src/main/java/org/example/bikes/Signatures.java
+624b2edbcbb93f7ab9af76a939e1dba37dffb5caf1f5abb48abe6f58709d9f97  src/main/java/org/example/bikes/partners/PartnerFeed.java
+af8ae32dedf278084bb6ebe14f1ec72f1440d256b3a817c514261c3949207b83  src/main/java/org/example/bikes/payments/PaymentController.java
+8a02e05807713cc024f47a1b4c345e8fd50dc4a544704a607908ae27b2a212a9  src/main/java/org/example/bikes/rides/RideController.java
+69bfcb66744d0d3fe6d996474c212a411955ec9f84b6d9f20d679480db0abb42  src/main/java/org/example/bikes/stations/StationController.java
+0c6e1c37485b890c7b6f6a8af8d42e30743cd2109bbcba35f7791a5d9b2a2b97  src/test/java/org/example/bikes/SignaturesTest.java

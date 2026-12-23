@@ -58,13 +58,15 @@ A Markdown file whose front matter holds these keys and no other:
 
 A field is `Entity.Field`, and `Entity.Part.Field` inside an owned or embedded type, as the test prints it:
 `Entity.Field.$key` is the key of a map, and `_` stands for characters the census cannot write. Entities that read a
-view are listed too: they show the same data. Put a value that contains a comma between double quotes.
+view are listed too: they show the same data. Put a value that contains a comma, a colon, a bracket, a
+brace or a `#` between double quotes.
 
 ## Decisions an exception can name
 
 An exception is `{rule: SEC-D2, subject: guest-12m, decision: "0012"}` in the tailoring. The subject is the first name
 in the finding, alone: a field, a retention time, a destination. For a finding on the census test it is the path in
 `census`, and the exception covers every problem with that test. The decision is a Markdown file under `decisions_dir`
-with a front matter that holds `id` (as `exceptions` writes it), `status: accepted` and `realizes`, a list that contains
-the rule. An ADR with these keys counts, and so does a file written by hand, once a person has accepted it. The check
-reads the status and not who wrote it: required owners on that folder do the rest.
+with a front matter that holds `id` (as `exceptions` writes it), `status` and `realizes`, a list that contains the rule.
+After the day in `until`, when it has one, it waives nothing. A proposal has `status: proposed` and waives nothing:
+write `accepted` only after a person has accepted it. An ADR with these keys counts, and so does a file written by hand.
+The check reads the status and not who wrote it: required owners on that folder do the rest.

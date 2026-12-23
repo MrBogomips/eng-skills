@@ -26,9 +26,10 @@ import tempfile
 from pathlib import Path
 
 import sec_common as common
-from sec_common import Finding, NotRun, Tailoring
 
-common.require_version("0.4.0")
+common.require_version("0.5.0")       # before the names below, which an older copy may not have
+
+from sec_common import Finding, NotRun, Tailoring, inside, named, paths, word
 
 SKILL, SCRIPT = "data-protection", "skills/data-protection/scripts/data_protection.py"
 TAILORING = ".sec-skills/data-protection.md"
@@ -62,36 +63,6 @@ NOT_COVERED = [
 
 
 # ---------------------------------------------------------------------------- tailoring and census
-
-def word(value, where: str, key: str) -> str | None:
-    """A name written as one value: a list or a map in its place is not something to compare."""
-    if isinstance(value, (list, dict, bool)):
-        raise NotRun(f"{where}: {key} holds one name or text, not a list, a map or true and false")
-    return None if value is None else str(value).strip()
-
-
-def named(tail: Tailoring, key: str, name: str, needs: tuple = ()) -> dict:
-    """The entries of a list of maps, by name, each with where it is written."""
-    out = {}
-    for index, entry in enumerate(tail.items(key)):
-        where = tail.at((key, index))
-        if not isinstance(entry, dict) or not all(entry.get(k) for k in (name, *needs)):
-            raise NotRun(f"{where}: an entry of {key} needs {', '.join((name, *needs))}")
-        label = word(entry[name], where, name)
-        if label in out:
-            raise NotRun(f"{where}: {label} is written twice in {key}")
-        out[label] = (entry, where)
-    return out
-
-
-def inside(root: Path, label: str) -> bool:
-    """Whether a path names an existing file of the project."""
-    try:
-        path = (root / label).resolve()
-        return root in path.parents and path.is_file()
-    except (OSError, ValueError):       # not something a path can be
-        return False
-
 
 def load_census(root: Path, tail: Tailoring) -> Tailoring:
     label = tail.text("census")
@@ -215,11 +186,6 @@ def check_retention(root: Path, tail: Tailoring) -> list[Finding]:
     return out
 
 
-def paths(entry: dict, key: str) -> list[str]:
-    value = entry.get(key)
-    return [str(p) for p in value] if isinstance(value, list) else [str(value)] if value else []
-
-
 def check_complete(root: Path, tail: Tailoring) -> list[Finding]:
     """Run the project's census test and compare what it saw in the model with the census.
 
@@ -278,11 +244,11 @@ def config(root: Path, tail: Tailoring) -> str:
             if not isinstance(entry.get(key), (bool, type(None))):
                 raise NotRun(f"{where}: {key} of {name} is {entry[key]} (use true or false)")
     retention = named(tail, "retention", "name", ("keep",))
-    common.apply_exceptions(root, tail, [], list(RULES))
+    ineffective = common.exceptions_without_effect(root, tail, list(RULES))
     missing = [key for key in ("census", "census_test", "census_test_file", "classes", "retention") if not tail.values.get(key)]
     missing += [f"{key} of {name}" for name, (entry, _) in retention.items() for key in ("enforced_by", "tested_by") if not paths(entry, key)]
-    out = json.dumps(tail.values, indent=2, ensure_ascii=False).replace("##[", "## [") + "\n"
-    return out + (f"not chosen yet: {', '.join(map(common.one_line, missing))}\n" if missing else "")
+    out = json.dumps(tail.values, indent=2, ensure_ascii=False) + "\n"
+    return common.harmless(out) + ineffective + (f"not chosen yet: {', '.join(map(common.one_line, missing))}\n" if missing else "")
 
 
 def _check(name: str, root: Path, label: str) -> int:
