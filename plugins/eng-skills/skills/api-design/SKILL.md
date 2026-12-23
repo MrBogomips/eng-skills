@@ -96,7 +96,8 @@ already in the queue break.
    without one it needs. A reader in another repository gets the folder, and the reply says so.
 3. A changed message is a new example, `<message>.v2.json`, beside the old one, which is never edited. Readers accept
    both first. The publisher sends the new form, and its test names the new example, once those readers are released: in
-   a later change when the two sides are released apart. The reply gives that order.
+   a later change when the two sides are released apart. When the new form can carry the old fields too, the publisher
+   may send both meanwhile, and either side goes first. The reply says which way it is, and the order.
 4. An old example goes, with its name in `messages_retired`, once no release in use sends it and no queue, retry or dead
    letters included, can still hold it. The change that adds the new form writes a line in the notes of the tailoring:
    `loan-due.v1.json: removed by <who>, by YYYY-MM-DD`.
