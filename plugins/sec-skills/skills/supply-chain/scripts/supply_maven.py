@@ -29,7 +29,7 @@ def _filter_file(name: str) -> bool:
 def reads(check: str, name: str, _path: str = "") -> bool:
     if check == "toolchain":
         return name in (WRAPPER, "mvnw", "mvnw.cmd", "pom.xml")
-    return name in ("pom.xml", "extensions.xml", "settings.xml", "maven.config", WRAPPER) or _filter_file(name)
+    return name.endswith((".xml", ".pom")) or name in ("maven.config", WRAPPER) or _filter_file(name)     # a module can name any file
 
 
 def version_form(version: str | None) -> str:
@@ -65,6 +65,20 @@ class Maven:
         self.settings = [n for n in self.settings if project.xml(n).tag == "settings"]
         self._deps: list | None = None
         self._modules: dict | None = None
+        self._add_named_poms()
+
+    def _add_named_poms(self) -> None:
+        """POM files with a name of their own, which a module or a parent path names."""
+        todo = list(self.poms)
+        while todo:
+            pom = todo.pop()
+            root, parent = self.files.xml(pom), self.files.xml(pom).child("parent")
+            named = [m.text.strip() for part in self._parts(pom) for m in part.below("modules", "module")]
+            named += [parent.value("relativePath")] if parent is not None and parent.value("relativePath") else []
+            for path in (joined(folder_of(pom), n) for n in named if "$" not in n):
+                if self.files.has(path) and path not in self.poms and self.files.xml(path).tag == root.tag:
+                    self.poms.append(path)
+                    todo.append(path)
 
     def present(self) -> bool:
         return bool(self.poms)
@@ -76,10 +90,20 @@ class Maven:
         parent = root.child("parent")
         return root.value("groupId") or (parent.value("groupId") if parent else None), root.value("artifactId")
 
-    def modules(self) -> dict:
+    def modules(self) -> dict[tuple, list[str]]:
+        """The POMs of the project by group and artifact: more than one when a fixture repeats a name."""
         if self._modules is None:
-            self._modules = {self._coordinates(p): p for p in reversed(self.poms)}
+            self._modules = {}
+            for pom in self.poms:
+                self._modules.setdefault(self._coordinates(pom), []).append(pom)
         return self._modules
+
+    def _is_version_of(self, pom: str, version: str | None) -> bool:
+        """Maven takes a POM of the project only when its version is the one asked for. One made of properties may be."""
+        root = self.files.xml(pom)
+        parent = root.child("parent")
+        own = root.value("version") or (parent.value("version") if parent else None)
+        return own == version or "${" in f"{own}{version}"
 
     def _parent(self, pom: str) -> str | None:
         """The parent when it is a POM of the project, where Maven looks for it, or wherever it is."""
@@ -91,9 +115,9 @@ class Maven:
         if link is None or link.text.strip():
             path = joined(folder_of(pom), link.text.strip() if link is not None else "../pom.xml")
             for candidate in (path, joined(path, "pom.xml")):
-                if candidate in self.poms and self._coordinates(candidate) == wanted:
+                if candidate in self.poms and self._coordinates(candidate) == wanted and self._is_version_of(candidate, parent.value("version")):
                     return candidate
-        return self.modules().get(wanted)
+        return next((p for p in self.modules().get(wanted, []) if p != pom and self._is_version_of(p, parent.value("version"))), None)
 
     def lineage(self, pom: str) -> list[str]:
         """The POM, its parent, the parent's parent, as far as the project holds them."""
@@ -127,7 +151,12 @@ class Maven:
             parent = root.child("parent")
             value = (root.value(tag) if tag else None) or (parent.value(tag or "version") if parent else None)
             if value:
-                out[key] = [value]
+                out[key] = out[key.replace("project.", "pom.")] = [value]
+        words = self._arguments(pom)
+        for word, after in zip(words, [*words[1:], ""]):
+            given = re.fullmatch(r"(?:-D|--define=)([\w.-]+)=(.*)", word) or (re.fullmatch(r"([\w.-]+)=(.*)", after) if word in ("-D", "--define") else None)
+            if given:
+                out[given.group(1)] = [given.group(2).strip("\"'")]       # it wins over every POM
         return out
 
     def _expand(self, text: str | None, props: dict[str, list[str]], depth: int = 0) -> list[str | None]:
@@ -174,6 +203,8 @@ class Maven:
                     for inner in (n for n in node.iter() if n.tag == "annotationProcessorPaths"):
                         for processor in inner.children:
                             out += self._rows("annotation-processor", processor, pom, props, managed, libraries)
+                    for inner in (n for n in node.iter() if n.tag == "artifactItem"):
+                        out += self._rows("package", inner, pom, props, managed, libraries)
             for node in part.below("build", "extensions", "extension"):
                 out += self._rows("maven-extension", node, pom, props, {}, plugins)
         return out
@@ -195,13 +226,17 @@ class Maven:
 
     def _rows(self, kind: str, node: Node, pom: str, props: dict, managed: dict, sources: list[str]) -> list[Dependency]:
         name = self._name(node, props)
-        if tuple(name.split(":")) in self.modules():
-            return []                                   # another module of this project
+        own = self.modules().get(tuple(name.split(":")), [])
         where = f"{pom}:{node.line}"
         written = [(v, where) for v in self._expand(node.value("version"), props) if v]
         if not written:
             written = [(v, f"{where} (version at {m.where})") for m in managed.get(name, []) if m.version
                        for v in self._expand(m.version, props)]
+        if own:                                         # another module of this project, unless the version is another one
+            versions = {v for p in own for v in self._expand("${project.version}", self._properties(p))}
+            written = [(v, place) for v, place in written if v not in versions]
+            if not written:
+                return []
         if written:
             return [Dependency(kind, name, v, version_form(v), place, list(sources)) for v, place in written]
         if kind == "plugin":
@@ -244,8 +279,8 @@ class Maven:
 
     def effective(self, pom: str, tag: str) -> list[Source]:
         """Where Maven looks for this POM, in order. Central comes last, unless a POM declares its identifier."""
-        props, out = self._properties(pom), []
-        for file in self.lineage(pom):
+        props, out, settings = self._properties(pom), [], self._named_settings(pom)[0]
+        for file in ([settings] if settings else []) + self.lineage(pom):
             out += [s for s in self._repositories(file, tag, props) if s.key not in {o.key for o in out}]
         if CENTRAL.key not in {s.key for s in out}:
             out.append(Source(CENTRAL.key, CENTRAL.url, f"{pom}:1"))
@@ -255,17 +290,23 @@ class Maven:
         config = next((joined(f, ".mvn/maven.config") for f in folders_up(folder_of(pom)) if joined(f, ".mvn/maven.config") in self.configs), None)
         return [] if config is None else [w for line in self.files.text(config).splitlines() for w in line.split()]
 
+    def _named_settings(self, pom: str) -> tuple[str | None, list[str]]:
+        """The settings file of the project that .mvn/maven.config names, and those it names that this reader does not hold."""
+        words, held, others = self._arguments(pom), None, []
+        for word, after in zip(words, [*words[1:], ""]):
+            match = re.fullmatch(r"(?:-s|--settings|-gs|--global-settings)(?:=(.+))?", word) or re.fullmatch(r"-s(.+)", word)
+            if match:
+                written = re.sub(r"^\$\{(?:session\.rootDirectory|maven\.multiModuleProjectDirectory)\}/?", "", (match.group(1) or after).strip("\"'"))
+                path = joined("", written)
+                if path not in self.settings and self.files.has(path) and self.files.xml(path).tag == "settings":
+                    self.settings.append(path)
+                held, others = (held or path, others) if path in self.settings else (held, [*others, written])
+        return held, others
+
     def _mirror(self, pom: str) -> list[Source] | None:
-        """The one mirror of everything, when .mvn/maven.config names a settings file of the project that has it."""
-        words = self._arguments(pom)
-        for i, word in enumerate(words):
-            match = re.fullmatch(r"(?:-s|--settings)(?:=(.+))?", word)
-            path = joined("", (match.group(1) or " ".join(words[i + 1:i + 2])).strip('"')) if match else None
-            if path in self.settings:
-                everything = [s for s, of in self._mirrors(path) if of == "*"]
-                if everything:
-                    return everything[:1]
-        return None
+        """The one mirror of everything, when the named settings file has it."""
+        settings = self._named_settings(pom)[0]
+        return [s for s, of in self._mirrors(settings) if of == "*"][:1] or None if settings else None
 
     def _mirrors(self, settings: str) -> list[tuple[Source, str]]:
         return [(Source(m.value("id") or "?", m.value("url") or "", f"{settings}:{m.line}"), m.value("mirrorOf") or "")
@@ -284,9 +325,10 @@ class Maven:
         """Where a wrapper downloads Maven from, when it is not Central."""
         out = []
         for name in self.wrappers:
-            url = self.files.properties(name).get("distributionUrl", "")
-            if url and not norm(url).startswith((CENTRAL.url, "https://repo1.maven.org/maven2")):
-                out.append(Source("Maven distribution", url, f"{name}:{self.files.line_of(name, 'distributionUrl')}"))
+            for key, what in (("distributionUrl", "Maven distribution"), ("wrapperUrl", "Maven wrapper")):
+                url = self.files.properties(name).get(key, "")
+                if url and not norm(url).startswith((f"{CENTRAL.url}/", "https://repo1.maven.org/maven2/")):
+                    out.append(Source(what, url, f"{name}:{self.files.line_of(name, key)}"))
         return out
 
     def _filtered(self, pom: str, sources: list[Source]) -> bool:
@@ -304,6 +346,8 @@ class Maven:
     def source_findings(self) -> list[Finding]:
         out = []
         for pom in self.poms:
+            out += [Finding("SEC-S2", f"{pom}:1", f".mvn/maven.config names a settings file the project does not hold: {named}",
+                            "commit the settings file, without credentials", named) for named in self._named_settings(pom)[1]]
             for tag in ("repositories", "pluginRepositories"):
                 sources = self.effective(pom, tag)
                 if len({norm(s.url) for s in sources}) > 1 and not self._filtered(pom, sources):
@@ -354,11 +398,16 @@ def pom_license(place, group: str, artifact: str, version: str) -> str:
 
 def wrapper_findings(files: Project, wrappers: list[str], builds: list[str], tool: str, script: str, command: str) -> list[Finding]:
     """The build tool comes from a wrapper that names one release and its checksum."""
-    if not wrappers:
-        top = min(builds, key=lambda n: (n.count("/"), n))
-        return [Finding("SEC-S5", f"{top}:1", f"no {tool} wrapper: the build runs with whatever {tool} is installed",
-                        f"add the wrapper ({command}) with distributionSha256Sum", tool)]
-    out = []
+    folders, reported, out = {folder_of(b) for b in builds}, set(), []
+    homes = {"" if top == "." else top for top in (joined(folder_of(n), "../..") for n in wrappers)}
+    for build in sorted(builds, key=lambda n: (n.count("/"), n)):
+        folder = folder_of(build)
+        above = folders_up(folder)
+        if folder in reported or folders & set(above[1:]) or homes & set(above):
+            continue                                    # part of a build that starts higher up, or one with its wrapper
+        reported.add(folder)
+        out.append(Finding("SEC-S5", f"{build}:1", f"no {tool} wrapper: the build runs with whatever {tool} is installed",
+                           f"add the wrapper ({command}) with distributionSha256Sum", f"{tool}: {folder}" if folder else tool))
     for name in wrappers:
         top = joined(folder_of(name), "../..")
         if not any(files.has(joined("" if top == "." else top, s)) for s in (script, f"{script}.cmd", f"{script}.bat")):

@@ -497,7 +497,7 @@ def git_state(root: Path) -> str:
 
 def one_line(text) -> str:
     """Text of the project on one line of a report, so that it cannot write lines of its own."""
-    return harmless(re.sub(r"[\x00-\x1f\x7f\x85\u2028\u2029]+", " ", str(text))).encode("utf-8", "replace").decode("utf-8")
+    return harmless(re.sub(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+", " ", str(text))).encode("utf-8", "replace").decode("utf-8")
 
 
 def harmless(text: str) -> str:

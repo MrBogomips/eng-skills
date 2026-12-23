@@ -23,18 +23,18 @@ Every direct dependency resolves to one version fixed in the repository.
 
 - **Applies to:**
   - NuGet: `PackageReference`, `GlobalPackageReference`, `PackageVersion` under central package management,
-    `packages.config`, MSBuild SDKs and local tools.
+    `PackageDownload`, `packages.config`, MSBuild SDKs and local tools, in project files of any kind.
   - Maven: dependencies, imported BOMs, an external parent, plugins with their own dependencies, build extensions,
-    annotation processors, profiles included.
+    annotation processors, files the dependency plugin copies, profiles included.
   - Gradle: every `dependencies` and `constraints` block, forced versions, plugins, the build script's own packages and
-    the version catalogs.
+    the version catalogs, entries no build file uses included: code of the build can use them.
 - **Does not apply to:** transitive dependencies, except with the `lock-file` variant; the build tool (SEC-S5); modules
   of the same project; a dependency without a version that a BOM, a platform or a parent manages: the version of that
   BOM, platform or parent is what must be fixed.
 - **What counts as not fixed:** a range, `1.+`, `1.*`, `latest.release`, `RELEASE`, `LATEST`, a `-SNAPSHOT` or changing
   module, a Maven plugin with no version, a property with no value in the project. When a name can have several values,
-  each one counts. In Gradle, a declaration the check cannot read, because code builds it, is a finding too: nobody can
-  say that it is fixed.
+  each one counts, and so does each value a condition chooses between. In Gradle, a declaration the check cannot read,
+  because code builds it, is a finding too: nobody can say that it is fixed.
 - **Variants** (tailoring key `pinning`, one for the project or one for each ecosystem, as in `{nuget: bracketed}`):
   - `exact-version` (default): one version, `1.2.3` or `[1.2.3]`. NuGet restores the lowest version that satisfies the
     reference, so a bare one holds as long as the source still has it. Maven takes a bare version as it is. Gradle can
@@ -43,24 +43,26 @@ Every direct dependency resolves to one version fixed in the repository.
     source, NuGet moves up without any change in the repository.
   - `lock-file` (NuGet and Gradle; Maven has none, and keeps `exact-version`): the committed lock file names every
     direct dependency with its version, and the build uses it: `RestorePackagesWithLockFile` and `RestoreLockedMode` in
-    NuGet, `lockAllConfigurations()` in Gradle. It fixes transitive dependencies too, so a declaration may float.
-    Gradle's plugins and the packages of its build scripts are not in that file, and still need one version.
+    NuGet, `lockAllConfigurations()` in Gradle. It fixes transitive dependencies too, so a declaration may float. A
+    snapshot may not: its content changes under the version the file names. Gradle's plugins and the packages of its
+    build scripts are not in that file, and still need one version.
 - **Verified by:** check `pinned-versions`.
 
 ## SEC-S2 · medium
 
 Packages are restored only from sources declared in the tailoring.
 
-- **Applies to:** `nuget.config`, `RestoreSources` and `RestoreAdditionalProjectSources` in project files and the shared
-  MSBuild files; `repositories` and `pluginRepositories` of every POM and profile, the settings files the project
-  commits, and Maven Central, which Maven always asks; every `repositories` block of Gradle except those that publish,
-  and the Gradle Plugin Portal when no block replaces it; the address a wrapper downloads Maven or Gradle from, when it
-  is not the official one; options and files that add a source on command lines in scripts, CI workflows, Dockerfiles
-  and Makefiles.
+- **Applies to:** `nuget.config`, `RestoreSources`, `RestoreAdditionalProjectSources` and `RestoreConfigFile` in project
+  files and the MSBuild files they import; `repositories` and `pluginRepositories` of every POM and profile, the
+  settings files the project commits, and Maven Central, which Maven always asks; every repository of Gradle except
+  those that publish, the source repositories of `sourceControl`, and the Gradle Plugin Portal when no block replaces
+  it; the address a wrapper downloads Maven, Gradle or its own jar from, when it is not the official one; options and
+  files that add a source on command lines in scripts, CI workflows, Dockerfiles and Makefiles.
 - **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts
   its `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`.
-  A build script fetched from the network counts as an undeclared source, and so does code in `buildSrc` or
-  `build-logic` that adds repositories, because the check does not follow it.
+  `.mvn/maven.config` names no settings file from outside the project. A build script fetched from the network counts as
+  an undeclared source, and so does code in `buildSrc` or `build-logic` that adds repositories, because the check does
+  not follow it.
 - **Does not apply to:** the offline folders the .NET SDK adds by itself; credentials for a source, which belong to the
   project's secrets; the `settings.xml` and init scripts of the machine, which the repository cannot switch off; the
   repositories that the POM of a package adds for its own dependencies, which Maven ignores with `-itr`.
@@ -105,7 +107,8 @@ With more than one source, the build says which packages each source may serve.
 The build tool is fixed in the repository, as the tailoring records.
 
 - **Applies to:** the .NET SDK: version and `rollForward` in the root `global.json`. Maven and Gradle: the wrapper, with
-  its scripts, one release in `distributionUrl` and its checksum in `distributionSha256Sum`.
+  its scripts, one release in `distributionUrl` and its checksum in `distributionSha256Sum`. Each
+  separate build of the repository has a wrapper, in its folder or above.
 - **Does not apply to:** the JDK and the .NET runtime of the machine that builds or runs the application; container base
   images.
 - **Variants** (tailoring key `sdk_roll_forward`, .NET only): any `rollForward` value of `global.json` (`patch`,

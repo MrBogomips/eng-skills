@@ -12,7 +12,7 @@
   report or leave out; text an agent reads counts as outside data. An open threat is named first and fails no check.
   Four rules (SEC-T1 to SEC-T4), two checks, of which one fails when a way in appears or changes, and a survey.
 - `supply-chain` reads Maven and Gradle projects too: dependencies, plugins, version catalogs, repositories and wrappers.
-  A Gradle declaration it cannot read is a finding, not a gap.
+  A Gradle declaration it cannot read is a finding, not a gap. `pinning` can differ by ecosystem.
 - `supply-chain`: new rule SEC-S6 and check `known-vulnerabilities`, which runs the tool the project chose and repeats
   its SARIF report. A tool that is missing, fails, or reports nothing without ever having been seen to report, is
   `not run`.

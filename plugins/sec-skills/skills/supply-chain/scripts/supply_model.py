@@ -135,8 +135,8 @@ class Project:
     def json(self, name: str) -> dict:
         def parse():
             try:
-                value = json.loads(self.text(name))
-            except ValueError as exc:
+                value = json.loads(plain_json(self.text(name)))
+            except (ValueError, RecursionError) as exc:
                 raise NotRun(f"{name}: not valid JSON ({exc})") from exc
             if not isinstance(value, dict):
                 raise NotRun(f"{name}: not a JSON object")
@@ -144,17 +144,40 @@ class Project:
         return self._once("json", name, parse)
 
     def properties(self, name: str) -> dict[str, str]:
-        """A Java properties file, with the escapes the wrappers write."""
+        """A Java properties file, read as Java reads it: escapes, lines that go on, the last value of a name."""
         out = {}
-        for line in self.text(name).splitlines():
-            match = re.match(r"\s*([^#!\s][^=:\s]*)\s*[=:\s]\s*(.*?)\s*$", line)
+        text = re.sub(r"(?<!\\)((?:\\\\)*)\\\n[ \t]*", r"\1", self.text(name).replace("\r\n", "\n"))
+        for line in text.splitlines():
+            match = re.match(r"\s*(?![#!])((?:\\.|[^=:\s\\])+)\s*[=:\s]\s*(.*?)\s*$", line)
             if match:
-                out[match.group(1)] = re.sub(r"\\(.)", r"\1", match.group(2))
+                key, value = (re.sub(r"\\(?:u([0-9a-fA-F]{4})|(.))", lambda m: chr(int(m.group(1), 16)) if m.group(1) else m.group(2), part)
+                              for part in match.groups())
+                out[key] = value
         return out
 
     def line_of(self, name: str, needle: str) -> int:
         lines = self.text(name).splitlines()
         return next((n for n, line in enumerate(lines, start=1) if needle in line), 1)
+
+
+def plain_json(text: str) -> str:
+    """JSON without the comments and the trailing commas the .NET tools accept."""
+    token = r'"(?:\\.|[^"\\])*"'
+    text = re.sub(rf"({token})|//[^\n]*|/\*.*?\*/", lambda m: m.group(1) or re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.DOTALL)
+    return re.sub(rf"({token})|,(?=\s*[\]}}])", lambda m: m.group(1) or " ", text)
+
+
+def mapping(value, label: str) -> dict:
+    """A table of a file somebody else wrote: empty when missing, and nothing else than a table."""
+    if value is not None and not isinstance(value, dict):
+        raise NotRun(f"{label}: a table is expected, found {str(value)[:40]}")
+    return value or {}
+
+
+def written(value, label: str) -> str | None:
+    if value is not None and not isinstance(value, str):
+        raise NotRun(f"{label}: a string is expected, found {str(value)[:40]}")
+    return value
 
 
 def folder_of(name: str) -> str:

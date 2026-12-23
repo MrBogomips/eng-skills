@@ -157,9 +157,9 @@ class LockFile(GradleCase):
         self.write(".sec-skills/supply-chain.md", (self.root / ".sec-skills/supply-chain.md").read_text().replace("exact-version", "lock-file"))
         build = "plugins { id 'org.tool' version '1.+' }\ndependencies { implementation 'g:a:1.+' }\n"
         self.write("m/build.gradle", build)
-        self.assertEqual(["no build file turns on dependency locking" in t for _, _, t in self.found("pinned-versions")], [False, True])
+        self.assertEqual(["nothing turns on dependency locking" in t for _, _, t in self.found("pinned-versions")], [False, True])
         self.write("build.gradle", "allprojects { dependencyLocking { lockAllConfigurations() } }\n")
-        self.assertIn("g:a: m/gradle.lockfile holds no version for it", [t for _, _, t in self.found("pinned-versions")])
+        self.assertIn("g:a: m/gradle.lockfile holds no fixed version for it", [t for _, _, t in self.found("pinned-versions")])
         self.write("m/gradle.lockfile", "# c\ng:a:1.4=compileClasspath\nempty=\n")
         self.assertEqual([t.split(":")[0] for _, _, t in self.found("pinned-versions")], ["org.tool"])       # plugins are not in this file
 

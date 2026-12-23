@@ -5,15 +5,16 @@ The build files are read, not run. A declaration that cannot be read is reported
 
 from __future__ import annotations
 
+import hashlib
 import posixpath
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from sec_common import Finding, Tailoring
+from sec_common import Finding, NotRun, Tailoring
 from supply_maven import pom_license, wrapper_findings
 from supply_model import PINNED_FORMS, Dependency, Project, Source, folder_of, folders_up, joined, norm, not_fixed, unique
-from supply_text import Block, Script, Statement, Toml, arguments, closing, strings
+from supply_text import Block, Script, Statement, Toml, arguments, closing, strings, without_strings
 from supply_values import Values
 
 WRAPPER = "gradle-wrapper.properties"
@@ -30,6 +31,9 @@ COORDINATES = re.compile(r"([A-Za-z][\w.-]*):([\w.-]+)(?::([^:@\s]*))?(?::[\w.-]
 LOCAL_CALLS = {"project", "files", "fileTree", "gradleApi", "gradleTestKit", "gradleKotlinDsl", "localGroovy", "embeddedKotlin"}
 WRAPPERS = {"platform", "enforcedPlatform", "testFixtures", "variantOf", "create", "listOf", "setOf", "arrayOf", "module", "constraint"}
 OUTSIDE = re.compile(r"\b(?:(force|useModule|useTarget|mavenBom)|(useVersion)|dependencies\.(add|\w*(?:mplementation|pi|nly|lasspath|rocessor)))\b\s*(?=[(\"'\w])")
+REPOSITORY = re.compile(r"(?<![\w.])((?:\w+\.)*)repositories\.(maven|ivy|flatDir|exclusiveContent|add(?:First|Last|All)?|mavenCentral|google"
+                        r"|gradlePluginPortal|jcenter|mavenLocal)\b")
+APPLY = re.compile(r"\bapply\s*(?:\(\s*|\{[^{}]*?)?\bfrom\b\s*[:=(]?\s*")
 UPLOADS = {"publishing", "uploadArchives", "publications"}
 FIX = "write one exact version, e.g. 1.2.3"
 FIX_UNREAD = ("write the package and one version where the check can read them: a string, a property, the version catalog, "
@@ -42,6 +46,20 @@ COMMAND_FINDING = ("a command runs Gradle with a script the project does not hol
 def _of_the_build(name: str) -> bool:
     """Code that belongs to the build: it may hold the versions, and add packages and repositories."""
     return name.endswith((".kt", ".java", ".groovy")) and any(f"/{folder}/" in f"/{name}" for folder in ("buildSrc", "build-logic"))
+
+
+def _short(code: str) -> str:
+    """A piece of a build file on one line, whole when it is short: an exception is given to this text and no other."""
+    text = " ".join(code.split())
+    return text if len(text) <= 160 else f"{text[:140]}... #{hashlib.sha256(text.encode('utf-8', 'replace')).hexdigest()[:8]}"
+
+
+def _words(block: Block) -> list[str]:
+    return [word for name in block.path() for word in name.split(".")]
+
+
+def _innermost(script: Script, offset: int) -> Block:
+    return next(b for b in reversed(list(script.top.iter())) if b.start <= offset < b.end or b is script.top)
 
 
 def reads(check: str, name: str, path: str = "") -> bool:
@@ -93,6 +111,9 @@ class Gradle:
         self._unread: list = []
         self._uses: set = set()                 # (kind, package, build file that uses it)
         self._applied: list | None = None
+        self._downloaded: list = []
+        self._coded: dict | None = None         # the catalogs the settings files make
+        self._coded_rows: list = []
 
     def present(self) -> bool:
         return bool(self.builds)
@@ -146,9 +167,61 @@ class Gradle:
 
     def _catalog_for(self, accessor: str, file: str) -> str | None:
         """The catalog an accessor such as `libs` names: by its file name, the nearest one above."""
+        made = [self._in_settings().get((f, accessor), (None, None))[0] for f in folders_up(folder_of(file))]
+        if any(made):
+            return next(m for m in made if m)
         hits = [c for c in self.catalogs if posixpath.basename(c)[:-len(CATALOG_SUFFIX)] == accessor]
         near = [c for f in folders_up(folder_of(file)) for c in hits if folder_of(c) in (f, joined(f, "gradle"))]
         return next(iter(near + hits), None)
+
+    def _in_settings(self) -> dict[tuple[str, str], tuple[str | None, set[str]]]:
+        """The catalogs the settings file makes: (folder, accessor) -> its file, and the names it gives by itself."""
+        if self._coded is None:
+            self._coded, self._coded_rows = {}, []
+            for name in self.settings:
+                for block in self.script(name).top.iter():
+                    if block.parent is not None and block.parent.name.endswith("versionCatalogs"):
+                        quoted = re.search(r"""["'](\w+)["']""", block.header)
+                        held: list = [None, set()]
+                        for st in block.statements():
+                            self._catalog_line(st, name, held)
+                        self._coded[(folder_of(name), quoted.group(1) if quoted else block.name)] = (held[0], held[1])
+        return self._coded
+
+    def _catalog_line(self, st: Statement, file: str, held: list) -> None:
+        """`from(files(...))`, or a version, library, plugin or bundle written in the settings file."""
+        call = re.match(r"(from|version|library|alias|plugin|bundle)\s*\(", st.text)
+        parts = arguments(st.text[call.end():closing(st.text, call.end() - 1) - 1]) if call else []
+        texts = [self._texts(p, st)[0] for p in parts if p[0] in "\"'"]
+        word = call.group(1) if call else ""
+        after = re.search(r"""\.version\s*\(\s*(["'][^"']*["'])""", st.text)
+        if word == "from" and parts and "files" in parts[0]:
+            inside = next((t for _, t in strings(parts[0])), "")
+            path = self._target(file, self.expand(inside, file)[0], self.catalogs)
+            held[0] = path
+            if path:
+                return
+        elif word == "from" and texts and COORDINATES.fullmatch(texts[0]):
+            self._coded_rows.append(self._coordinates(texts[0], None, "catalog", st, parts[0]))
+            return
+        elif word == "bundle" and texts:
+            held[1].add(self._dotted(f"bundles.{texts[0]}"))
+            return
+        elif texts:
+            version = self._texts(after.group(1), st)[0] if after else self._rich(st)
+            kind = "plugin" if word == "plugin" else "package"
+            held[1].add(self._dotted(f"plugins.{texts[0]}" if word == "plugin" else texts[0]))
+            row = None
+            if word == "version" and (len(texts) > 1 or version):
+                row = self._package("catalog-version", texts[0], version or texts[1], st)
+            elif word == "library" and len(texts) == 2:
+                row = self._coordinates(texts[1], version, kind, st, parts[1])
+            elif word in ("library", "plugin") and len(texts) == (3 if word == "library" else 2):
+                row = self._package(kind, ":".join(texts[1:]), version, st)
+            if row:
+                self._coded_rows.append(row)
+                return
+        self._cannot_read(st, "catalog entry", st.text)
 
     @staticmethod
     def _dotted(alias: str) -> str:
@@ -161,11 +234,15 @@ class Gradle:
     def _from_catalog(self, catalog: str, table: str, alias: str, entry) -> Dependency:
         toml = self.toml(catalog)
         where = f"{catalog}:{toml.lines.get((table, alias), 1)}"
+        if not isinstance(entry, (str, dict)):
+            raise NotRun(f"{where}: {alias} is not a string or a table")
         if isinstance(entry, str):
             name, _, version = entry.rpartition(":") if table == "plugins" or entry.count(":") > 1 else (entry, "", None)
         else:
             name = entry.get("id") or entry.get("module") or f"{entry.get('group')}:{entry.get('name')}"
             version = entry.get("version")
+        if isinstance(version, (bool, list)):
+            raise NotRun(f"{where}: the version of {alias} is not a string or a table")
         if isinstance(version, dict) and version.get("ref"):
             ref = version["ref"]
             version = toml.tables.get("versions", {}).get(ref) or f"${{{ref}}}"
@@ -181,11 +258,13 @@ class Gradle:
 
     def _used(self, accessor: str, file: str) -> list[Dependency] | None:
         """The declarations behind `libs.x`, `libs.bundles.x` or `libs.plugins.x`; None when it is not one of them."""
-        first, _, rest = accessor.partition(".")
+        first, _, rest = re.sub(r"^(?:project|rootProject)\.", "", accessor).partition(".")
         catalog = self._catalog_for(first, file)
+        rest = re.sub(r"(?:\.(?:get|asProvider|asLibraryDependency)(?:\(\))?)+$", "", rest)
+        if any(self._dotted(rest) in self._in_settings().get((f, first), (None, set()))[1] for f in folders_up(folder_of(file))):
+            return []                       # the settings file declares it, and it is read there
         if not catalog or not rest:
             return None
-        rest = re.sub(r"(?:\.(?:get|asProvider|asLibraryDependency)(?:\(\))?)+$", "", rest)
         table, alias = "libraries", rest
         for prefix in ("bundles", "plugins"):
             if rest.startswith(prefix + "."):
@@ -206,13 +285,15 @@ class Gradle:
             for name in self.builds:
                 read_in = []
                 for block in self.script(name).top.iter():
-                    if block.name.rsplit(".", 1)[-1] in ("dependencies", "constraints") and not UPLOADS & set(block.path()):
+                    if block.name.rsplit(".", 1)[-1] in ("dependencies", "constraints") and not (UPLOADS | {"layered"}) & set(_words(block)):
                         read_in.append((block.start, block.end))
                         found += self._in_dependencies(block, "plugin-package" if "buildscript" in block.path() else "package")
-                    elif block.name == "plugins":
+                    elif block.name == "plugins" and block.path()[:-1] in ([], ["pluginManagement"]):
                         read_in.append((block.start, block.end))
                         found += self._in_plugins(block)
                 found += self._elsewhere(name, read_in)
+            self._in_settings()
+            found += self._coded_rows
             merged: dict = {}
             for dep in found:
                 merged.setdefault((dep.kind, dep.name, dep.version, dep.where), dep)
@@ -268,7 +349,7 @@ class Gradle:
         return [self._note(d, target) for d in found]
 
     def _cannot_read(self, st: Statement, what: str, code: str) -> None:
-        shown = " ".join(code.split())[:80]
+        shown = _short(code)
         self._unread.append(Finding("SEC-S1", f"{st.block.source.name}:{st.line}", f"{what} not read: {shown}", FIX_UNREAD, shown))
 
     def _packages(self, parts: list[str], st: Statement, kind: str) -> list[Dependency] | None:
@@ -287,7 +368,8 @@ class Gradle:
             if not {"group", "name"} <= set(named):
                 return None
             names = [f"{g}:{n}" for g in self._texts(named["group"], st) for n in self._texts(named["name"], st)]
-            versions = [self._rich(st)] if self._rich(st) else self._texts(named["version"], st) if "version" in named else [None]
+            moving = "latest.changing" if named.get("changing", "").strip() == "true" else self._rich(st)
+            versions = [moving] if moving else self._texts(named["version"], st) if "version" in named else [None]
             out += [self._package(kind, name, v, st) for name in names for v in versions]
         return out
 
@@ -352,11 +434,16 @@ class Gradle:
 
     def _in_plugins(self, block: Block) -> list[Dependency]:
         out, file = [], block.source.name
-        for st in block.statements():
+        for st in (s for s in block.statements() if not re.match(r"(?:val|var|def)\b", s.text)):
             accessor = re.search(r"\balias\s*\(?\s*([\w.]+)", st.text)
             named = re.search(r"""\b(id|kotlin)\s*\(?\s*["']([\w.-]+)["']\s*\)?(?:\s*\.?version\s*\(?\s*(?:["']([^"']+)["']|([\w.]+(?:\(\))?)))?""", st.text)
             if accessor:
                 found = self._used(accessor.group(1), file)
+                override = re.search(r"""\)?\s*\.?\bversion\s*\(?\s*(["'][^"']+["']|[\w.]+(?:\(\))?)""", st.text[accessor.end():])
+                if found and override:
+                    found = [self._package("plugin", d.name, v, st) for d in found for v in self._texts(override.group(1), st)]
+            elif re.match(r"id\s*\(?\s*[\w.]+(?:\(\))?\.pluginId\s*\)?$", st.text):
+                found = []                  # its version comes with the class path of the build script, which is read there
             elif named:
                 name = ("org.jetbrains.kotlin." if named.group(1) == "kotlin" else "") + named.group(2)
                 written = named.group(3) or (f"${{{named.group(4)}}}" if named.group(4) else None)
@@ -377,7 +464,7 @@ class Gradle:
         for match in OUTSIDE.finditer(script.mask):
             if any(start <= match.start() < end for start, end in read_in):
                 continue
-            block = next(b for b in reversed(list(script.top.iter())) if b.start <= match.start() < b.end)
+            block = _innermost(script, match.start())
             at = match.end()
             end = closing(script.code, at) if script.code[at] == "(" else (script.code.find("\n", at) + 1 or len(script.code) + 1) - 1
             code = script.code[match.start():end].rstrip(" ;}")
@@ -397,7 +484,7 @@ class Gradle:
 
     def unread(self) -> list[Finding]:
         """Declarations of packages, plugins and repositories this reader could not make out."""
-        self.dependencies(), self.repositories()
+        self.dependencies(), self.repositories(), self.applied()
         return unique(self._unread)
 
     # ------------------------------------------------------------------------ SEC-S1
@@ -412,27 +499,43 @@ class Gradle:
                                        "turn on lockAllConfigurations(), run gradle dependencies --write-locks and commit the lock files", dep.name))
             elif dep.form not in PINNED_FORMS:
                 out.append(not_fixed(dep, FIX))
+        for catalog in self.catalogs:               # code can use an entry no build file names
+            for table in ("libraries", "plugins") if variant != "lock-file" else ("plugins",):
+                rows = [self._from_catalog(catalog, table, *e) for e in self.toml(catalog).tables.get(table, {}).items()]
+                out += [not_fixed(d, FIX) for d in rows if d.form not in PINNED_FORMS]
         return unique(out + [f for f in self.unread() if f.rule == "SEC-S1"])
 
     def _lock_problems(self) -> dict[str, str]:
         """The packages without a line in the lock file of a module that uses them."""
-        on = any(re.search(r"\b(?:lockAllConfigurations|activateDependencyLocking)\s*\(", self.script(b).mask) for b in self.builds)
         self.dependencies()
         out = {}
-        for kind, name, file in sorted(self._uses):
-            if kind == "package" and not on:
-                out[name] = "no build file turns on dependency locking"
-            elif kind == "package":
+        for kind, name, used_in in sorted(self._uses):
+            for file in self._roots(used_in) if kind == "package" else []:
                 lock = joined(folder_of(file), LOCK_FILE)
-                if posixpath.basename(file).startswith("build.gradle") and ":" in name and name not in self._held(lock):
-                    out[name] = f"{lock} holds no version for it"
+                if not self._locks(file):
+                    out[name] = f"nothing turns on dependency locking for {file}"
+                elif ":" in name and name not in self._held(lock):
+                    out[name] = f"{lock} holds no fixed version for it"
         return out
+
+    def _locks(self, file: str) -> bool:
+        """Whether a build file, a script it applies, or one above it that speaks for every module, turns locking on."""
+        up, mine = folders_up(folder_of(file)), self._with_applied(file)
+        for_all = {s for script, by, how in self.applied() if how == "all" and folder_of(by) in up for s in self._with_applied(script)}
+        for name in self.builds:
+            script = self.script(name)
+            for match in re.finditer(r"\b(?:lockAllConfigurations|activateDependencyLocking)\s*\(", script.mask):
+                block = _innermost(script, match.start())
+                if name in for_all or self._file_of(block) in mine or (self._scope(block) == "all" and folder_of(name) in up):
+                    return True
+        return False
 
     def _held(self, lock: str) -> set[str]:
         if not self.files.has(lock):
             return set()
-        lines = [line for line in self.files.text(lock).splitlines() if "=" in line and not line.startswith(("#", "empty="))]
-        return {":".join(line.split("=")[0].split(":")[:2]) for line in lines if line.split("=")[0].count(":") == 2}
+        """The packages a lock file fixes. A snapshot is not one: its content changes under the same version."""
+        rows = [line.split("=")[0].split(":") for line in self.files.text(lock).splitlines() if "=" in line and not line.startswith(("#", "empty="))]
+        return {":".join(row[:2]) for row in rows if len(row) == 3 and not row[2].upper().endswith("-SNAPSHOT")}
 
     # ------------------------------------------------------------------------ repositories
 
@@ -441,61 +544,78 @@ class Gradle:
             self._repositories = []
             for name in self.builds:
                 for block in self.script(name).top.iter():
-                    if block.name.rsplit(".", 1)[-1] == "repositories" and not UPLOADS & set(block.path()):
+                    if block.name.rsplit(".", 1)[-1] == "repositories" and not UPLOADS & set(_words(block)):
                         self._repositories += self._in_repositories(block, self._scope(block), False)
+                self._repositories += self._one_by_one(self.script(name))
         return self._repositories
 
+    def _one_by_one(self, script: Script) -> list[Repository]:
+        """`repositories.maven { }`, outside a block of repositories."""
+        out = []
+        for match in REPOSITORY.finditer(script.mask):
+            block, end = _innermost(script, match.start()), match.end()
+            for opening in "({":
+                found = re.compile(rf"[ \t]*\{opening}").match(script.mask, end)
+                end = closing(script.code, found.end() - 1) if found else end
+            before = match.group(1).rstrip(".").split(".")
+            if not UPLOADS & {*_words(block), *before}:
+                st = Statement(block, match.start(2), script.code[match.start(2):end])
+                out += self._repository(st, self._scope(block, before), False)
+        return out
+
     @staticmethod
-    def _scope(block: Block) -> str:
-        path = block.path()
+    def _scope(block: Block, more: list[str] | None = None) -> str:
+        path = _words(block) + (more or [])
         for name, scope in (("pluginManagement", "plugins"), ("buildscript", "buildscript"), ("dependencyResolutionManagement", "settings"),
-                            ("allprojects", "all"), ("subprojects", "all"), ("configure", "all")):
+                            ("allprojects", "all"), ("subprojects", "all"), ("configure", "all"), ("beforeProject", "all"),
+                            ("afterProject", "all")):
             if name in path:
                 return scope
         return "project"
 
     def _in_repositories(self, block: Block, scope: str, exclusive: bool) -> list[Repository]:
-        out, file = [], block.source.name
-        for st in block.statements():
-            inner, word = st.inner(), st.word
-            code = st.text
-            if word == "exclusiveContent" and inner is not None:
-                for child in inner.children:
-                    if child.name in ("forRepository", "forRepositories"):
-                        out += self._in_repositories(child, scope, True)
-                continue
-            if word in ("if", "else") and inner is not None:
-                for branch in st.inners():
-                    out += self._in_repositories(branch, scope, exclusive)
-                continue
-            urls = self._urls(st)
-            if not urls:
-                self._unread.append(Finding("SEC-S2", f"{file}:{st.line}", f"repository not read: {st.shown()}",
-                                            "write its address where the check can read it, or have a person accept it in a decision", st.shown()))
-                continue
-            named = re.search(r"""\bname\s*=?\s*["']([^"']+)["']""", code)
-            filtered = bool(re.search(r"\bcontent\s*\{[^}]*\binclude\w+", block.source.mask[st.start:st.start + len(code)]))
-            for url in urls:
-                key = word if word in BUILT_IN else (named.group(1) if named else re.sub(r"^\w+://([^/]+).*", r"\1", url))
-                out.append(Repository(Source(key, url, f"{file}:{st.line}"), filtered, exclusive, scope, self._file_of(block)))
+        return [r for st in block.statements() for r in self._repository(st, scope, exclusive)]
+
+    def _repository(self, st: Statement, scope: str, exclusive: bool) -> list[Repository]:
+        out, file, word, inner = [], st.block.source.name, st.word, st.inner()
+        if word == "exclusiveContent" and inner is not None:
+            for child in inner.children:
+                if child.name in ("forRepository", "forRepositories"):
+                    out += self._in_repositories(child, scope, True)
+            return out
+        if word in ("if", "else") and inner is not None:
+            return [r for branch in st.inners() for r in self._in_repositories(branch, scope, exclusive)]
+        urls = self._urls(st)
+        if not urls:
+            shown = _short(st.text)
+            self._unread.append(Finding("SEC-S2", f"{file}:{st.line}", f"repository not read: {shown}",
+                                        "write its address where the check can read it, or have a person accept it in a decision", shown))
+            return []
+        named = re.search(r"""\bname\s*=?\s*["']([^"']+)["']""", st.text)
+        filtered = bool(re.search(r"\b(?:content|mavenContent)\s*\{[^}]*\binclude\w+", without_strings(st.text)))
+        for url in urls:
+            key = word if url == BUILT_IN.get(word) else (named.group(1) if named else re.sub(r"^\w+://([^/]+).*", r"\1", url))
+            out.append(Repository(Source(key, url, f"{file}:{st.line}"), filtered, exclusive, scope, self._file_of(st.block)))
         return out
 
     def _urls(self, st: Statement) -> list[str]:
-        file = st.block.source.name
-        if st.word in BUILT_IN:
-            return [BUILT_IN[st.word]]
+        """Every address of a repository; none when one of them cannot be read."""
         if st.word == "flatDir":
             return ["flatDir: " + ", ".join(t for _, t in strings(st.text))]
-        if st.word not in ("maven", "ivy"):
+        if st.word not in ("maven", "ivy", *BUILT_IN):
             return []
         code = re.sub(r"\buri\s*\(", "(", st.text)
-        match = re.search(r"""\b(?:url|setUrl|maven)\s*=?\s*\(*\s*(?:url\s*=\s*\(*)?\s*(?:"([^"\n]+)"|'([^'\n]+)'|([A-Za-z_][\w.]*))""",
-                          re.sub(r"^(?:maven|ivy)\s*\{", "", code))
-        if not match:
-            return []
-        written = match.group(1) or match.group(2) or f"${{{match.group(3)}}}"
-        urls = self.expand(written, file)
-        return urls if all("$" not in u for u in urls) else []
+        mask, urls = without_strings(code), []
+        first = re.match(r"(?:maven|ivy)\s*\(+\s*(?!url\b)(?=[\"'\w])", mask)
+        for match in ([first] if first else []) + list(re.finditer(r"\b(?:url|setUrl)\b\s*[=:]?\s*\(*\s*(?=[\"'\w])", mask)):
+            rest = code[match.end():]
+            name = re.match(r"[A-Za-z_][\w.]*(?:\([^()\n]*\))?", rest)
+            urls += self._texts(rest if rest[0] in "\"'" else name.group(0) if name else "?", st)
+        for match in re.finditer(r"\b(?:artifactUrls?|setArtifactUrls|artifactPatterns?|ivyPatterns?)\b([^\n}]*)", mask):
+            found = [t for _, t in strings(code[match.start(1):match.end(1)])]
+            urls += [re.sub(r"/?\[.*", "", v) for t in found or ["${?}"] for v in self.expand(t, st.block.source.name)]
+        urls = urls or ([BUILT_IN[st.word]] if st.word in BUILT_IN else [])
+        return list(dict.fromkeys(urls)) if all("$" not in u for u in urls) else []
 
     # ------------------------------------------------------------------------ scripts that others apply
 
@@ -505,21 +625,32 @@ class Gradle:
             self._applied = []
             for name in self.builds:
                 script = self.script(name)
-                for match in re.finditer(r"""\bfrom\s*[:=(]?\s*(?:[\w.]*\(\s*)*["']([^"']+\.gradle(?:\.kts)?)["']""", script.code):
-                    target = self._target(name, match.group(1))
-                    block = next(b for b in reversed(list(script.top.iter())) if b.start <= match.start() < b.end)
-                    if target:
-                        self._applied.append((target, self._file_of(block), "all" if self._scope(block) == "all" else "project"))
+                for match in APPLY.finditer(script.mask):
+                    line = script.code[match.end():].split("\n")[0]
+                    block, quote = _innermost(script, match.start()), re.search(r"[\"']", line)
+                    text = next(strings(line[quote.start():]), (0, "${?}"))[1] if quote else f"${{{line.strip(' )}')}}}"
+                    for path in self.expand(text, name):
+                        target = self._target(name, path, self.builds)
+                        if target:
+                            self._applied.append((target, self._file_of(block), "all" if self._scope(block) == "all" else "project"))
+                        elif re.match(r"https?://", path):
+                            self._downloaded.append(Finding("SEC-S2", script.where(match.start()), f"the build runs a script from {path}", "commit the script", path))
+                        else:
+                            shown = _short(script.code[match.start():match.end()] + line)
+                            self._unread += [Finding(rule, script.where(match.start()), f"script not read: {shown}",
+                                                     "commit the script with a name that ends in .gradle or .gradle.kts, and apply it by its path",
+                                                     shown) for rule in ("SEC-S1", "SEC-S2")]
             for plugin in (b for b in self.builds if "/src/main/" in f"/{b}"):
                 named = re.escape(posixpath.basename(plugin).split(".gradle")[0])
                 used = re.compile(rf"""(?:\bid\b|\bplugin\b)\s*[:=(]*\s*["'](?:[\w.-]+\.)?{named}["']|`{named}`""")
                 self._applied += [(plugin, b, "project") for b in self.builds if b != plugin and used.search(self.script(b).code)]
         return self._applied
 
-    def _target(self, file: str, written: str) -> str | None:
-        path = re.sub(r"^\$(?:\{[^}]*\}|\w+(?:\.\w+)*)/?", "", written)
+    @staticmethod
+    def _target(file: str, written: str, among: list[str]) -> str | None:
+        path = re.sub(r"^\$\{?[\w.]*\b(?:rootDir|projectDir|settingsDir|rootDirectory|projectDirectory)[\w.]*\}?/*", "", written)
         return None if "$" in path or "://" in path else next(
-            (c for folder in folders_up(folder_of(file)) for c in [joined(folder, path)] if c in self.builds), None)
+            (c for folder in folders_up(folder_of(file)) for c in [joined(folder, path)] if c in among), None)
 
     def _roots(self, file: str) -> list[str]:
         """The build files a script speaks for: those that apply it, or itself."""
@@ -575,20 +706,26 @@ class Gradle:
             url = self.files.properties(name).get("distributionUrl", "")
             if url and not norm(url).startswith(DISTRIBUTIONS):
                 out.append(Source("Gradle distribution", url, f"{name}:{self.files.line_of(name, 'distributionUrl')}"))
+        for name in self.settings:
+            script = self.script(name)
+            for match in re.finditer(r"\bgitRepository\s*\(", script.mask):
+                given = next((t for _, t in strings(script.code[match.end():closing(script.code, match.end() - 1)])), "address not read")
+                out.append(Source("source repository", given, script.where(match.start())))
         return list(dict.fromkeys(out))
 
     def source_findings(self) -> list[Finding]:
         out = [Finding("SEC-S2", s.where, "mavenLocal() takes packages from the machine that builds", "remove it", LOCAL)
                for s in self.sources() if s.url == LOCAL]
-        for name in self.builds:
-            code = self.script(name).code
-            for match in re.finditer(r"""\bfrom\s*[:=(]?\s*(?:uri\()?\s*["'](https?://[^"']+)["']""", code):
-                out.append(Finding("SEC-S2", self.script(name).where(match.start()), f"the build runs a script from {match.group(1)}",
-                                   "commit the script", match.group(1)))
-        out += self._in_build_code()
+        self.applied()
+        out += self._downloaded + self._in_build_code()
+        unread = any(f.rule == "SEC-S2" for f in self.unread())
         for file, scope in self._scopes():
-            repositories = list({norm(r.source.url): r for r in self.effective(file, scope)}.values())
-            if not repositories:
+            by_url: dict[str, Repository] = {}
+            for r in self.effective(file, scope):           # one address written twice is as open as its most open entry
+                same = by_url.get(norm(r.source.url), r)
+                by_url[norm(r.source.url)] = replace(same, filtered=same.filtered and r.filtered, exclusive=same.exclusive and r.exclusive)
+            repositories = list(by_url.values())
+            if not repositories and not unread:
                 out.append(Finding("SEC-S2", f"{file}:1", "no repository found for its packages in the files this check reads",
                                    "declare the repositories in dependencyResolutionManagement, in the settings file", file))
             shared = [r for r in repositories if not r.exclusive]

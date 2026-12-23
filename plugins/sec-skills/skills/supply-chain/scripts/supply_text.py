@@ -150,9 +150,6 @@ class Statement:
         match = re.match(r"[A-Za-z_][\w.]*", self.text)
         return match.group(0) if match else ""
 
-    def shown(self) -> str:
-        return " ".join(self.head.split())[:80]
-
 
 class Script:
     def __init__(self, name: str, text: str):
@@ -190,7 +187,9 @@ class Script:
                 break
             depth += (ch in CLOSE) - (ch in OPEN)
             if depth < 0:
-                break
+                if ch != "(" or self.mask[begin + 1:at].strip():
+                    break
+                depth = 0                           # `dependencies({ ... })`
             begin -= 1
         return self.code[begin + 1:at].strip()
 

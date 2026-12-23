@@ -26,7 +26,7 @@ read files, and need no network; `known-vulnerabilities` starts the tool the tai
 |-------------|-----------------|---------|
 | 0 | `no findings on the rules verified` | the check ran and found nothing on the rules it verifies |
 | 1 | `failed` | at least one finding |
-| 2 | `not run: <reason>` | no tailoring file, no project it can read, an unknown variant, a file that cannot be parsed, no vulnerability tool or one that did not do its work |
+| 2 | `not run: <reason>` | no tailoring file, no project it can read, an unknown variant, a file that cannot be parsed or handled, no vulnerability tool or one that did not do its work |
 
 Every report opens with what it does not cover, lists the rules it verifies and those it leaves to other checks, and
 ends with a block a script can read:
@@ -52,9 +52,9 @@ vulnerability_proof:
   - {ecosystem: maven, command: "osv-scanner scan source --recursive --format sarif --output-file {report} .", reported: "2030-01-31: org.example:rooms 1.0, CVE-2020-12345"}
 ```
 
-That form was tried with OSV-Scanner 2.8; the help of the installed tool has the options of its release. Its documentation
-says which files it reads, and it must read the ones this project commits: tools of this kind read lock files and
-`pom.xml`, and **not the Gradle build files**, so a Gradle project needs its lock files committed.
+That form was tried with OSV-Scanner 2.8; the help of the installed tool has the options of its release. Its
+documentation says which files it reads, and it must read the ones this project commits: tools of this kind read lock
+files and `pom.xml`, and **not the Gradle build files**, so a Gradle project needs its lock files committed.
 
 An empty report proves nothing by itself, because a tool that finds no file it knows can also report nothing. So the
 check counts "nothing reported" only when `vulnerability_proof` has an entry for each ecosystem of the project (`nuget`,
@@ -97,15 +97,15 @@ The subject is what the finding names:
 | Rule | Subject |
 |---|---|
 | SEC-S1 | the package; for a Gradle declaration that cannot be read, its text as the finding shows it |
-| SEC-S2 | the source's key; `machine-level sources`; `mavenLocal()`; the address of a build script fetched from the network; `<file>: <command>` for a command; the path of the build's code |
+| SEC-S2 | the source's key; `machine-level sources`; `mavenLocal()`; the address of a build script fetched from the network; the text of a repository or a script that cannot be read, as the finding shows it; `<file>: <command>` for a command; the path of the build's code |
 | SEC-S3 | the source's key |
 | SEC-S4 | the keys the finding lists, in its order; `<keys>: <pattern>` for a pattern two sources share |
-| SEC-S5 | `.NET SDK`, `Maven` or `Gradle` |
+| SEC-S5 | `.NET SDK`, `Maven` or `Gradle`; `Maven: <folder>` or `Gradle: <folder>` for a build in a folder |
 | SEC-S6 | the advisory's identifier |
 
-An exception whose subject matches no finding is listed under "Coverage". An exception whose decision is missing, not accepted, out of date or silent on the rule
-waives nothing, and is a finding of that rule. A source with `origin: added` needs a decision with the same keys, which
-lists `SEC-S3`.
+An exception whose subject matches no finding is listed under "Coverage", and so is an MSBuild import that could not be
+followed. An exception whose decision is missing, not accepted, out of date or silent on the rule waives nothing, and is
+a finding of that rule. A source with `origin: added` needs a decision with the same keys, which lists `SEC-S3`.
 
 ## Selection on a pull request
 
@@ -124,12 +124,13 @@ reason=3 files changed since origin/main, 1 read by the checks
 | Check | Runs when one of these changed |
 |-------|--------------------------------|
 | `pinned-versions` | every file that declares packages or sources, and the lock files |
-| `declared-sources` | the same files without the lock files, scripts (`.sh`, `.ps1`, `.cmd`, `.bat`), CI workflows (`.yml`, `.yaml`), Dockerfiles, Makefiles |
+| `declared-sources` | the same files without the lock files, scripts (`.sh`, `.ps1`, `.cmd`, `.bat`, `.rsp`), CI workflows (`.yml`, `.yaml`), Dockerfiles, Makefiles |
 | `toolchain` | `global.json`, the wrappers' scripts and settings, `pom.xml` and the Gradle build files |
 | `known-vulnerabilities` | any file but source code, images and documentation, because the tool may read it |
 
 The files that declare packages or sources: project files, `*.props`, `*.targets`, `packages.config`, `nuget.config`,
-`global.json`, `dotnet-tools.json`; `pom.xml`, `settings.xml` and what Maven reads in `.mvn/`; `*.gradle`,
+`global.json`, `dotnet-tools.json`; every `*.xml` and `*.pom`, because a module or an import can have any name, and what
+Maven reads in `.mvn/`; `*.gradle`,
 `*.gradle.kts`, `*.versions.toml`, `gradle.properties` and the code of `buildSrc` and `build-logic`; the settings of the
 Maven and Gradle wrappers.
 

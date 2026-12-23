@@ -23,6 +23,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 
 import sec_common as common
@@ -40,7 +41,7 @@ SKILL, SCRIPT = "supply-chain", "skills/supply-chain/scripts/supply_chain.py"
 TAILORING = ".sec-skills/supply-chain.md"
 PINNING_VARIANTS = ("exact-version", "bracketed", "lock-file")
 READERS = (supply_nuget, supply_maven, supply_gradle)
-SCRIPT_SUFFIXES = (".sh", ".ps1", ".cmd", ".bat", ".yml", ".yaml")
+SCRIPT_SUFFIXES = (".sh", ".ps1", ".cmd", ".bat", ".yml", ".yaml", ".rsp")
 SCRIPT_NAMES = ("dockerfile", "containerfile", "makefile", "jenkinsfile", "justfile")
 SCANNER_IGNORES = (".trivyignore", ".trivyignore.yaml", "osv-scanner.toml", ".grype.yaml", ".snyk")
 NOT_SCANNED_SUFFIXES = (".md", ".adoc", ".java", ".cs", ".fs", ".vb", ".kt", ".groovy", ".scala", ".ts", ".tsx", ".js", ".jsx", ".css", ".scss",
@@ -69,6 +70,7 @@ NOT_COVERED = [
     "SBOM and package signatures",
     "CI actions, container images and other build-time downloads",
     "the content and behaviour of the packages: a declared, pinned source is not a trusted one",
+    "versions given on a command line (`-Dname=value`, `-Pname=value`)",
     "license obligations: licenses are reported as the package declares them, without judgement",
 ]
 NOT_SCANNED = "known vulnerabilities: only the check `known-vulnerabilities` asks a tool about them"
@@ -76,7 +78,8 @@ OF_READER = {
     "nuget": ["packages a C# file declares by itself, with `#:package`"],
     "maven": ["repositories that the POM of a package adds for its own dependencies, unless Maven runs with `-itr` or behind one mirror",
               "the settings.xml of the machine that builds, which can add repositories and mirrors",
-              "plugins Maven adds by itself, whose version comes with the Maven release"],
+              "plugins Maven adds by itself, whose version comes with the Maven release",
+              "what the wrapper's own scripts and jar do: only where they come from is read"],
     "gradle": ["the init scripts and the Gradle home of the machine that builds",
                "packages that code adds, a plugin's or the project's own in buildSrc: the build files are read, not run"],
 }
@@ -167,22 +170,34 @@ def _in_commands(repo: Repo) -> list[Finding]:
     out, present = [], {r.name for r in repo.readers}
     for name in repo.files.matching(_is_script):
         for number, line in _commands(repo.files.text(name)):
+            line = f"msbuild {line}" if name.lower().endswith(".rsp") else line
             for module, reader in ((supply_nuget, "nuget"), (supply_maven, "maven"), (supply_gradle, "gradle")):
                 match = module.COMMAND.search(line) if reader in present else None
-                if match and not repo.files.has(posixpath.normpath(match.groupdict().get("file") or "/")):
+                named = match.groupdict() if match else {}
+                given = posixpath.normpath(named.get("file") or named.get("config") or "/")
+                if match and not (repo.files.has(given) and module.reads("declared-sources", posixpath.basename(given).lower(), given)):
                     text, fix = module.COMMAND_FINDING
                     out.append(Finding("SEC-S2", f"{name}:{number}", text, fix, f"{name}: {' '.join(match.group(0).split())}"))
     return out
 
 
 def _commands(text: str) -> list[tuple[int, str]]:
-    """The lines of a script, each joined with those that continue it, with the number of the first."""
+    """The lines of a script, each joined with those that continue it, with the number of the first. No comments."""
     out: list[tuple[int, str]] = []
-    going_on = False
+    going_on, folded = False, -1
     for number, line in enumerate(text.splitlines(), start=1):
+        if re.match(r"\s*(?:#|//|::|rem\s)", line, re.IGNORECASE):
+            continue
+        indent = len(line) - len(line.lstrip())
+        folded = folded if not line.strip() or indent > folded else -1
         ended = re.sub(r"\s*[\\`^]\s*$", " ", line)
-        out = [*out[:-1], (out[-1][0], out[-1][1] + ended)] if going_on else [*out, (number, ended)]
+        if going_on or folded >= 0:
+            out[-1] = (out[-1][0], f"{out[-1][1]} {ended.strip()} ")
+        else:
+            out.append((number, ended))
         going_on = ended != line
+        if folded < 0 and re.search(r":\s*>[-+\d]*\s*$", line):          # a YAML text folded on one line
+            folded = indent
     return out
 
 
@@ -203,6 +218,10 @@ def _exceptions_well_formed(tail: Tailoring) -> None:
                          "(`until` goes in the decision's front matter)")
 
 
+def _stopped(exc: Exception) -> str:
+    return f"the script stopped on a file it cannot handle ({type(exc).__name__}: {str(exc)[:120]})"
+
+
 def _check(name: str, root: Path, label: str) -> int:
     findings, reason, coverage, uncovered = None, "", [], list(NOT_COVERED)
     try:
@@ -220,12 +239,16 @@ def _check(name: str, root: Path, label: str) -> int:
             findings = CHECKS[name](repo, tail)
         if name == "pinned-versions":
             coverage = [line for r in repo.readers if r.name == "maven" for line in r.unsure()]
+        coverage += [line for r in repo.readers if r.name == "nuget" for line in r.not_followed()] if name in ("pinned-versions", "declared-sources") else []
         subjects = {(f.rule, f.subject) for f in findings}
         coverage += [f"exception {e['rule']}, {e['subject']}: no finding has this subject, so it waives nothing" for e in tail.items("exceptions")
                      if isinstance(e, dict) and e.get("subject") and e.get("rule") in CHECK_RULES[name] and (e["rule"], e["subject"]) not in subjects]
         findings = common.apply_exceptions(root, tail, findings, CHECK_RULES[name])
     except NotRun as exc:
         findings, reason = None, str(exc)
+    except Exception as exc:                        # a traceback would exit with 1, which says findings
+        traceback.print_exc()
+        findings, reason = None, _stopped(exc)
     elsewhere = {r: f"see the check `{c}`" for c, rs in CHECK_RULES.items() if c != name for r in rs}
     head = common.header(f"Supply chain check: {name}", root, label if (root / label).is_file() else "none", "supply_chain.py")
     sys.stdout.write(common.check_report(name, head, uncovered, RULES, CHECK_RULES[name], elsewhere, findings, reason, coverage))
@@ -261,7 +284,7 @@ def survey(repo: Repo, tailoring: str, caches: dict) -> str:
         out.append(f"- Licenses read from the local package cache at {', '.join(folders)}; a package not restored there is reported as not read.")
     for reader in repo.readers:
         notes = reader.unsure() if reader.name == "maven" else [f"in a catalog and used by no build file: {u}" for u in reader.unused()] \
-            if reader.name == "gradle" else []
+            if reader.name == "gradle" else reader.not_followed()
         notes += [f"{f.where}: {f.text}" for f in reader.unread()] if reader.name == "gradle" else []
         out += [f"- {one_line(note)}" for note in notes]
     out += ["", "## Direct dependencies", "", "| # | Kind | Name | Version | Form | Declared at | Sources | License |", "|---|---|---|---|---|---|---|---|"]
@@ -373,6 +396,10 @@ def run(args: argparse.Namespace) -> int:
         text = survey(Repo(root), args.tailoring if (root / args.tailoring).is_file() else "none", caches)
     except NotRun as exc:
         print(f"{args.command} not run: {one_line(exc)}", file=sys.stderr)
+        return EXIT_NOT_RUN
+    except Exception as exc:
+        traceback.print_exc()
+        print(f"{args.command} not run: {one_line(_stopped(exc))}", file=sys.stderr)
         return EXIT_NOT_RUN
     if args.out:
         common.write_text(Path(args.out), text)

@@ -10,17 +10,23 @@ from pathlib import Path
 
 from sec_common import Finding, NotRun, Tailoring
 from supply_model import (MACHINE, PINNED_FORMS, Dependency, Node, Project, Source, folder_of, folders_up, joined,
-                          licenses_in, norm, not_fixed, parse_xml, unique)
+                          licenses_in, mapping, norm, not_fixed, parse_xml, unique, written)
+from supply_msbuild import MSBUILD_SUFFIXES, PROJECT_SUFFIXES, MsBuild, expand, items, versions_of, walk
 
-PROJECT_SUFFIXES = (".csproj", ".fsproj", ".vbproj")
-MSBUILD_SUFFIXES = (".props", ".targets")
+KINDS = {"PackageReference": "package", "GlobalPackageReference": "global-package", "PackageDownload": "package-download",
+         "DotNetCliToolReference": "tool"}
 LOCK_FILE = "packages.lock.json"
 SOURCE_PROPERTIES = ("RestoreSources", "RestoreAdditionalProjectSources")
+PROPERTY = r"[-/](?:p|property)[:\s=][^\s&|]*\bRestore(?:AdditionalProject)?Sources="
 COMMAND = re.compile(
-    r"dotnet\s+nuget\s+(?:add|update)\s+source"
-    r"|dotnet\s+(?:restore|build|publish|run|add|package|tool|new)\b[^;&|]*\s--(?:add-)?source\b"
-    r"|dotnet\s+(?:restore|add|package)\b[^;&|]*\s-s\s"
-    r"|(?:dotnet|msbuild)\b[^;&|]*[-/]p(?:roperty)?:Restore(?:AdditionalProject)?Sources=", re.IGNORECASE)
+    r"\bdotnet\s+nuget\s+(?:add|update)\s+source\b"
+    r"|\bnuget(?:\.exe)?\s+sources?\s+(?:add|update)\b"
+    r"|\bdotnet\s+(?!nuget\b)[^;&|]*?\s--(?:add-|nuget-)?source[\s=:]"
+    r"|\bdotnet\s+(?:restore|add|package)\b[^;&|]*\s-s[\s=:]"
+    r"|\bnuget(?:\.exe)?\s+(?:restore|install|update)\b[^;&|]*?\s-(?:source|fallbacksource)\s"
+    r"|\b(?:dotnet|nuget(?:\.exe)?)\s[^;&|]*?\s--?configfile[\s=:]+[\"']?(?P<file>[^\s\"']+)"
+    rf"|\b(?:dotnet|msbuild(?:\.exe)?)\s(?:[^;&|]*?\s)?{PROPERTY}"
+    r"|\b(?:dotnet|msbuild(?:\.exe)?)\s(?:[^;&|]*?\s)?[-/](?:p|property)[:\s=][^\s&|]*\bRestoreConfigFile=[\"']?(?P<config>[^\s\"';]+)", re.IGNORECASE)
 COMMAND_FINDING = ("a command adds a package source outside nuget.config", "declare the source in nuget.config and the tailoring")
 
 
@@ -58,15 +64,24 @@ class Effective:
     anchor: str | None = None       # path:line of the nearest <packageSources>, for findings
 
 
+@dataclass
+class Config:
+    """What one nuget.config says. Keys are in lower case: NuGet does not look at their case."""
+    cleared: bool
+    unmapped: bool                  # its mapping starts with <clear/>
+    sources: list
+    served: dict
+    disabled: dict                  # key -> True or False; None is there when it starts with <clear/>
+    anchor: str
+
+
 class NuGet:
     name = "nuget"
 
     def __init__(self, project: Project):
         self.files = project
-        self.projects = project.matching(lambda n: n.endswith(PROJECT_SUFFIXES))
-        self.skipped: list[str] = []            # they end like MSBuild files and are something else
-        self.msbuild = [n for n in project.matching(lambda n: n.endswith(MSBUILD_SUFFIXES)) if self._is_msbuild(n)] if self.projects else []
-        self._chains: dict[str, list[str]] = {}
+        self.build = MsBuild(project)
+        self.projects, self.msbuild, self.skipped = self.build.projects, self.build.shared, self.build.skipped
         self.old_lists = project.matching(lambda n: n == "packages.config")
         self.configs = project.matching(lambda n: n == "nuget.config")
         self.tools = project.matching(lambda n: n == "dotnet-tools.json")
@@ -76,78 +91,22 @@ class NuGet:
     def present(self) -> bool:
         return bool(self.projects or self.old_lists)
 
-    # ------------------------------------------------------------------------ MSBuild
-
-    def _is_msbuild(self, name: str) -> bool:
-        try:
-            if self.files.xml(name).tag == "Project":
-                return True
-        except NotRun:
-            if posixpath.basename(name).lower().startswith("directory."):
-                raise
-        self.skipped.append(name)
-        return False
+    def values(self, name: str) -> dict[str, list[str]]:
+        return self.build.values(name) if self.chain(name) else {}
 
     def chain(self, name: str) -> list[str]:
-        """The files that set the properties of a project, in the order MSBuild reads them."""
-        if name not in self._chains:
-            self._chains[name] = self._chain(name)
-        return self._chains[name]
+        return list(self.build.chain(name)) if name in self.projects + self.msbuild else []
 
-    def _chain(self, name: str) -> list[str]:
-        before, after = [], []
-        for base, out in (("directory.build.props", before), ("directory.packages.props", before),
-                          ("directory.build.targets", after)):
-            nearest: list[str] = []
-            for folder in folders_up(folder_of(name)):
-                hit = next((m for m in self.msbuild if folder_of(m) == folder and posixpath.basename(m).lower() == base), None)
-                if hit and hit != name:
-                    nearest.insert(0, hit)
-                if hit and not self._imports_above(hit, base):
-                    break
-            out += nearest
-        out = []
-        for file in [*before, name, *after]:
-            out += [i for i in self._imported(file, set()) if i not in out]
-        return out
-
-    def _imports_above(self, name: str, base: str) -> bool:
-        return any(n.tag == "Import" and base in (n.attr("Project") or "").lower() for n in self.files.xml(name).iter())
-
-    def _imported(self, name: str, seen: set) -> list[str]:
-        """The files of the project this one imports by a path that can be read, then the file itself."""
-        seen.add(name)
-        out = []
-        for node in self.files.xml(name).iter():
-            if node.tag == "Import" and node.attr("Project"):
-                path = re.sub(r"\$\(MSBuild(?:ThisFile|Project)Directory\)[\\/]?", "", node.attr("Project"))
-                target = joined(folder_of(name), path)
-                if target in self.skipped:
-                    raise NotRun(f"{name}:{node.line} imports {target}, which is not an MSBuild file this check can read")
-                if target in self.msbuild and target not in seen:
-                    out += self._imported(target, seen)
-        return out + [name]
-
-    def values(self, name: str) -> dict:
-        props = {}
-        for file in self.chain(name):
-            for node in self.files.xml(file).iter():
-                if node.tag == "PropertyGroup":
-                    props.update({c.tag.lower(): c.text.strip() for c in node.children})
-        return props
-
-    @staticmethod
-    def expand(value: str | None, props: dict) -> str | None:
-        for _ in range(5):
-            if value is None or "$(" not in value:
-                break
-            value = re.sub(r"\$\((\w+)\)", lambda m: props.get(m.group(1).lower(), m.group(0)), value)
-        return value
+    def not_followed(self) -> list[str]:
+        """Imports whose file this reader could not work out."""
+        self.build.load()
+        return list(self.build.notes)
 
     # ------------------------------------------------------------------------ dependencies
 
     def dependencies(self) -> list[Dependency]:
         if self._deps is None:
+            self.build.load()
             self._deps = [d for name in self.projects for d in self._declared(name, name)]
             self._deps += [d for name in self.msbuild for d in self._shared(name)]
             self._deps += [d for name in self.old_lists for d in self._old_list(name)]
@@ -166,47 +125,44 @@ class NuGet:
     def _declared(self, name: str, project: str) -> list[Dependency]:
         """The packages a file declares, with the properties and the sources of the project that reads it."""
         props, out = self.values(project), []
-        central = str(props.get("managepackageversionscentrally", "")).lower() == "true"
+        central = "true" in (v.lower() for v in props.get("managepackageversionscentrally", []))
         effective = self.effective(project)
-        for node in self.files.xml(name).iter():
-            if node.tag in ("Project", "Sdk"):
+        for node, _ in walk(self.build.xml(name)):
+            if node.tag in ("Project", "Sdk", "Import"):
                 out += self._sdk(node, name, props, effective)
-            package = node.attr("Include") or node.attr("Update")
-            if node.tag not in ("PackageReference", "GlobalPackageReference") or not package:
+            if node.tag not in KINDS:
                 continue
-            version = next((v for v in (node.attr("VersionOverride"), node.attr("Version"), node.value("VersionOverride"),
-                                        node.value("Version")) if v), None)
-            if not version and node.attr("Update"):
-                continue            # metadata of a reference declared elsewhere
-            where = f"{name}:{node.line}"
-            if not version and central:
-                version, place = self._central(project, package)
-                where = f"{where} (version at {place})" if place else where
-            version = self.expand(version, props)
-            kind = "global-package" if node.tag == "GlobalPackageReference" else "package"
-            out.append(Dependency(kind, package, version, version_form(version), where, sources_for(package, effective)))
+            where, own = f"{name}:{node.line}", versions_of(node)
+            for package in items(node, "Include", "Update"):
+                pairs = [(v, where) for v in own]
+                if not pairs and not node.attr("Include"):
+                    continue                # metadata of a reference declared elsewhere
+                if not pairs:
+                    given = self.build.given(project, package, "PackageVersion", "Include", "Update") if central else []
+                    given = given or self.build.given(project, package, node.tag, "Update")
+                    pairs = [(v, f"{where} (version at {place})") for v, place in given] or [(None, where)]
+                for version, place in pairs:
+                    for one in expand(version, props):
+                        for part in (one or "").split(";") if node.tag == "PackageDownload" else [one]:
+                            form = version_form(part)
+                            form = "exact" if form == "plain" and KINDS[node.tag] == "tool" else form
+                            out.append(Dependency(KINDS[node.tag], package, part or None, form, place, sources_for(package, effective)))
         return out
 
     @staticmethod
     def _sdk(node: Node, name: str, props: dict, effective: Effective) -> list[Dependency]:
-        named = [(node.attr("Name"), node.attr("Version"))] if node.tag == "Sdk" else \
-            [tuple(part.strip().split("/", 1)) for part in (node.attr("Sdk") or "").split(";") if "/" in part]
+        if node.tag == "Project":
+            named = [tuple(part.strip().split("/", 1)) for part in (node.attr("Sdk") or "").split(";") if "/" in part]
+        else:
+            package, _, version = (node.attr("Name" if node.tag == "Sdk" else "Sdk") or "").partition("/")
+            named = [(package, node.attr("Version") or version)]
         out = []
-        for package, version in named:
-            if package and version:
-                version = NuGet.expand(version, props)
+        for package, written_version in named:
+            for version in expand(written_version, props) if package and written_version else []:
                 form = version_form(version)
                 out.append(Dependency("msbuild-sdk", package, version, "exact" if form == "plain" else form,
                                       f"{name}:{node.line}", sources_for(package, effective)))
         return out
-
-    def _central(self, name: str, package: str) -> tuple[str | None, str | None]:
-        found = (None, None)
-        for file in self.chain(name):
-            for node in self.files.xml(file).iter():
-                if node.tag == "PackageVersion" and (node.attr("Include") or node.attr("Update") or "").lower() == package.lower():
-                    found = (node.attr("Version") or node.value("Version") or found[0], f"{file}:{node.line}")
-        return found
 
     def _old_list(self, name: str) -> list[Dependency]:
         effective = self.effective(name)
@@ -218,14 +174,14 @@ class NuGet:
         if not self.global_json:
             return []
         data, out = self.files.json(self.global_json), []
-        sdk = (data.get("sdk") or {}).get("version")
+        sdk = written(mapping(data.get("sdk"), f"{self.global_json}: sdk").get("version"), f"{self.global_json}: sdk.version")
         if sdk:
             line = self.files.line_of(self.global_json, '"version"')
             out.append(Dependency("sdk", ".NET SDK", sdk, "exact", f"{self.global_json}:{line}", ["installed toolchain"],
                                   "not read (toolchain)"))
         effective = self.effective("")
-        for name, version in (data.get("msbuild-sdks") or {}).items():
-            form = version_form(version)
+        for name, version in mapping(data.get("msbuild-sdks"), f"{self.global_json}: msbuild-sdks").items():
+            form = version_form(written(version, f"{self.global_json}: {name}"))
             out.append(Dependency("msbuild-sdk", name, version, "exact" if form == "plain" else form,
                                   f"{self.global_json}:{self.files.line_of(self.global_json, name)}", sources_for(name, effective)))
         return out
@@ -233,9 +189,10 @@ class NuGet:
     def _local_tools(self) -> list[Dependency]:
         effective, out = self.effective(""), []
         for file in self.tools:
-            for name, tool in (self.files.json(file).get("tools") or {}).items():
-                form = version_form(tool.get("version"))
-                out.append(Dependency("tool", name, tool.get("version"), "exact" if form == "plain" else form,
+            for name, tool in mapping(self.files.json(file).get("tools"), f"{file}: tools").items():
+                version = written(mapping(tool, f"{file}: {name}").get("version"), f"{file}: {name}")
+                form = version_form(version)
+                out.append(Dependency("tool", name, version, "exact" if form == "plain" else form,
                                       f"{file}:{self.files.line_of(file, name)}", sources_for(name, effective)))
         return out
 
@@ -264,7 +221,7 @@ class NuGet:
             lock = joined(folder_of(project), LOCK_FILE)
             deps = [d for d in self.dependencies() if d.kind in ("package", "global-package")
                     and re.sub(r":\d+( .*)?$", "", d.where) in chain]
-            ready = self.files.has(lock) and all(str(props.get(p, "")).lower() == "true" for p in
+            ready = self.files.has(lock) and all(props.get(p, [""])[-1].lower() == "true" for p in
                                                  ("restorepackageswithlockfile", "restorelockedmode"))
             held = self._held(lock) if ready else {}
             for dep in deps:
@@ -285,16 +242,16 @@ class NuGet:
     def _held(self, lock: str) -> dict:
         """The packages of a lock file, with whether every target framework has a version and a hash."""
         held: dict = {}
-        for packages in (self.files.json(lock).get("dependencies") or {}).values():
-            for name, entry in packages.items():
+        for target, packages in mapping(self.files.json(lock).get("dependencies"), f"{lock}: dependencies").items():
+            for name, entry in mapping(packages, f"{lock}: {target}").items():
                 fixed = isinstance(entry, dict) and bool(entry.get("resolved") and entry.get("contentHash"))
                 held[name.lower()] = held.get(name.lower(), True) and fixed
         return held
 
     # ------------------------------------------------------------------------ SEC-S2 and SEC-S4
 
-    def _config(self, name: str) -> tuple[bool, list[Source], dict, str]:
-        cleared, sources, mapping, anchor = False, [], {}, f"{name}:1"
+    def _config(self, name: str) -> Config:
+        cleared, unmapped, sources, served, disabled, anchor = False, False, [], {}, {}, f"{name}:1"
         for node in self.files.xml(name).iter():
             if node.tag == "packageSources":
                 anchor = f"{name}:{node.line}"
@@ -304,46 +261,66 @@ class NuGet:
                     elif child.tag == "add" and child.attr("key"):
                         sources.append(Source(child.attr("key"), child.attr("value") or "", f"{name}:{child.line}"))
                     elif child.tag == "remove":
-                        sources = [s for s in sources if s.key != child.attr("key")]
+                        sources = [s for s in sources if s.key.lower() != (child.attr("key") or "").lower()]
+            elif node.tag == "disabledPackageSources":
+                for child in node.children:
+                    if child.tag == "clear":
+                        disabled = {None: True}
+                    elif child.tag == "add" and child.attr("key"):
+                        disabled[child.attr("key").lower()] = (child.attr("value") or "").lower() == "true"
             elif node.tag == "packageSourceMapping":
-                mapping.update({c.attr("key"): [p.attr("pattern") for p in c.children if p.attr("pattern")]
-                                for c in node.children if c.tag == "packageSource" and c.attr("key")})
-        return cleared, sources, mapping, anchor
+                for child in node.children:
+                    if child.tag == "clear":
+                        unmapped, served = True, {}
+                    elif child.tag == "packageSource" and child.attr("key"):
+                        served[child.attr("key").lower()] = [p.attr("pattern") for p in child.children if p.attr("pattern")]
+        return Config(cleared, unmapped, sources, served, disabled, anchor)
 
     def effective(self, name: str) -> Effective:
         """The sources that apply to a project file, or to the root when the name is empty."""
-        found: dict = {}
-        cleared, mapping, anchor = False, {}, None
-        for folder in reversed(folders_up(folder_of(name))):
-            for config in (c for c in self.configs if folder_of(c) == folder):
-                clear, sources, mapped, anchor = self._config(config)
-                if clear:
-                    found, cleared = {}, True
-                found.update({s.key: s for s in sources})
-                mapping.update(mapped)
-        eff = Effective(list(found.values()), cleared, mapping, anchor)
+        found: dict[str, Source] = {}
+        cleared, served, disabled, anchor = False, {}, {}, None
+        named = [c for c, _ in self._named_configs(name) if c in self.configs]
+        for config in named or [c for folder in reversed(folders_up(folder_of(name))) for c in self.configs if folder_of(c) == folder]:
+            read = self._config(config)
+            anchor = read.anchor
+            if read.cleared:
+                found, cleared = {}, True
+            found.update({s.key.lower(): s for s in read.sources})
+            served = {**({} if read.unmapped else served), **read.served}
+            disabled = {**({} if None in read.disabled else disabled), **read.disabled}
+        active = {k: s for k, s in found.items() if not disabled.get(k)}
+        eff = Effective(list(active.values()), cleared, {found[k].key if k in found else k: v for k, v in served.items()}, anchor)
+        restored = False
         for tag, sources in self._in_msbuild(name):
-            if tag == "RestoreSources":
-                eff.sources, eff.cleared = list(sources), True
+            if tag == "RestoreSources":             # it replaces the others; every value a condition chooses counts
+                eff.sources, eff.cleared, restored = (eff.sources if restored else []) + sources, True, True
             else:
                 eff.sources = eff.sources + sources
         return eff
 
     def _in_msbuild(self, name: str) -> list[tuple[str, list[Source]]]:
         """RestoreSources first, because it replaces the others, wherever each is written."""
-        if not name or posixpath.basename(name).lower() == "packages.config":
-            return []
         props, out = self.values(name), []
         for file in self.chain(name):
-            for node in self.files.xml(file).iter():
+            for node, _ in walk(self.build.xml(file)):
                 if node.tag in SOURCE_PROPERTIES and node.text.strip():
                     text = re.sub(rf"\$\({node.tag}\);?", "", node.text.strip(), flags=re.IGNORECASE)
-                    urls = [u.strip() for u in (self.expand(text, props) or "").split(";") if u.strip()]
-                    out.append((node.tag, [Source(u, u, f"{file}:{node.line}") for u in urls]))
+                    urls = [u.strip() for one in expand(text, props) for u in one.split(";") if u.strip()]
+                    out.append((node.tag, [Source(u, u, f"{file}:{node.line}") for u in dict.fromkeys(urls)]))
         return sorted(out, key=lambda pair: SOURCE_PROPERTIES.index(pair[0]))
 
+    def _named_configs(self, name: str) -> list[tuple[str, str]]:
+        """The configuration files RestoreConfigFile names, in place of those of the folders, each with where."""
+        out, props = [], {k: v[-1] for k, v in self.values(name).items()} if self.chain(name) else {}
+        for file in self.chain(name):
+            for node, _ in walk(self.build.xml(file)):
+                if node.tag == "RestoreConfigFile" and node.text.strip():
+                    out.append((self.build.path(node.text, file, name, props) or node.text.strip(), f"{file}:{node.line}"))
+        return out
+
     def sources(self) -> list[Source]:
-        out = [s for config in self.configs for s in self._config(config)[1]]
+        out = [s for config in self.configs for s in self._config(config).sources]
         out += [s for name in self.projects for _, sources in self._in_msbuild(name) for s in sources]
         return list(dict.fromkeys(out))
 
@@ -351,6 +328,8 @@ class NuGet:
         out, names = [], self.projects + self.old_lists
         top = min(names, key=lambda n: (n.count("/"), n))
         for name in names:
+            out += [Finding("SEC-S2", where, f"restore reads its sources from {config}, which this check does not read",
+                            "use a nuget.config of the repository", config) for config, where in self._named_configs(name) if config not in self.configs]
             eff = self.effective(name)
             label = eff.anchor or f"{top}:1"
             if not eff.cleared:
@@ -378,7 +357,7 @@ class NuGet:
         if not name:
             return [Finding("SEC-S5", tail.at("sdk_roll_forward"), "no global.json at the repository root: the SDK is whatever is installed",
                             f"add global.json with sdk.version and rollForward {expected}", subject)]
-        sdk = self.files.json(name).get("sdk") or {}
+        sdk = mapping(self.files.json(name).get("sdk"), f"{name}: sdk")
         if not sdk.get("version"):
             return [Finding("SEC-S5", f"{name}:1", "global.json does not fix sdk.version", "add sdk.version", subject)]
         actual = sdk.get("rollForward") or "patch"
