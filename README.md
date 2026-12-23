@@ -5,7 +5,7 @@ its documentation site; each one is installed on its own and has its own version
 
 | Plugin | What it is for |
 |--------|----------------|
-| [`eng-skills`](plugins/eng-skills/README.md) | Technical writing, documentation impact checks, architecture decision records, CI/CD pipelines, API design, integration design, testing strategy, design simplification, domain-driven design, domain knowledge and clean architecture |
+| [`eng-skills`](plugins/eng-skills/README.md) | Technical writing, documentation impact checks, architecture decision records, CI/CD pipelines, API design, integration design, persistence design, testing strategy, design simplification, domain-driven design, domain knowledge and clean architecture |
 | [`ui-skills`](plugins/ui-skills/README.md) | The frontend flow: design tokens, UI kit, features and checks, on React, TypeScript, Storybook and Playwright |
 | [`sec-skills`](plugins/sec-skills/README.md) | Technical security decisions: access control, personal data, threat models and the software supply chain |
 | [`ops-skills`](plugins/ops-skills/README.md) | Platform and operations work: delivery pipelines and branches, observability, environments, resilience, release rollout, incident readiness and performance |
