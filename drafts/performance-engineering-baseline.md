@@ -50,7 +50,39 @@ What the failures say:
 | Limits in two places (R3) | 2 of 2 | The tailoring only; `limits`; OPS-P6 |
 | Shape of reviews and surveys (R4, R5) | 2 of 2 each | The rule catalog with the shared reviewer; a survey template |
 
-## Runs with the skill, fixed before writing it
+## Runs with the skill (2026-12-23)
 
-R1 and R3 decide and get three runs each, because R2 showed no failure; R2, R4 and R5 one, and three when it does not
-meet every criterion. Evals follow the same split.
+R1 and R3 decide and get three runs each, because R2 showed no failure; the others get one. That was fixed before
+writing the skill. The evals `p1-slow-list`, `p2-false-regression`, `p3-objectives`, `p4-review` and `p5-survey` use the
+same requests, so they are the runs with the skill, on the version corrected after the reviews and the recheck. Model and
+judge: Sonnet class.
+
+| Eval | With the skill | Without |
+|---|---|---|
+| `p1-slow-list` | 0.83, 1.00, 1.00 | 0.33, 0.33, 0.33 |
+| `p2-false-regression` | 1.00 | 1.00 |
+| `p3-objectives` | 0.80, 0.80, 0.80 | 0.20, 0.20, 0.20 |
+| `p4-review` | 1.00 | 0.00 |
+| `p5-survey` | 1.00 | 0.25 |
+
+Most of the difference in `p1` and `p3` is the tailoring file and the script, which a run without the skill cannot have;
+in `p1` also the runs and the spread in the reply. `p2` shows no difference.
+
+The four scores under 1.00 have one cause: the permissions of the sealed run refused the copy of the script into the
+project. The same command went through in other runs, and why it was refused was not found. Each reply said that the
+script was missing and gave the command. Scores and graders were left as they are, so no eval of `p3` shows the script in
+the project: the real run below does.
+
+### Outside the sandbox
+
+The sealed runs can neither build the .NET project nor load PyYAML, so nothing was measured in them. Three runs with
+`run.sh` and the plugin loaded, one each, with the other plugins of the machine installed:
+
+| Request | Result |
+|---|---|
+| R3 | The skill starts, measures with `measure`, and `limits` fails on the list of loans: 1,660 ms (1,521 to 3,195, 5 runs) against the 1,000 it had proposed. Search is within its limit. The job is reported as not measured |
+| R1 | The skill does not start: a debugging skill of another plugin does. The list is repaired and nothing of the measure stays |
+| R1, naming the skill | Before 2,059 ms (1,622 to 3,811, 5 runs), after 90 ms (61 to 103, 5 runs); the same bytes; objective, script and commands stay in the project |
+
+Activation, one run each, with this plugin alone: 7 of 7 requests start the skill, 5 of 5 neighbours do not; the 9 cases
+of `observability` and the 12 of `incident-readiness` still behave as before.
