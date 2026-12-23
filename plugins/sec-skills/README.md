@@ -23,8 +23,8 @@ reports that open with what they do not cover.
   stays and where it goes.
 - [`threat-modeling`](skills/threat-modeling/README.md): where outside data gets in, what could go wrong, what stops it
   and which risks were accepted, in one file reviewers read.
-- [`supply-chain`](skills/supply-chain/README.md): which packages a .NET project uses, from which sources, and whether
-  versions are fixed.
+- [`supply-chain`](skills/supply-chain/README.md): which packages a .NET, Maven or Gradle project uses, from
+  which sources, whether versions are fixed, and what the project's vulnerability scanner reports.
 
 ## Agents
 
@@ -52,25 +52,26 @@ section on what the survey does not cover. Nothing in the project changes.
 
 ## Requirements
 
-- Python 3.9 or later for the bundled scripts (standard library only). They use no network of their own.
+- Python 3.9 or later for the bundled scripts (standard library only). They use no network of their own; a
+  scanner or a test you name in the settings may.
 - A model of Sonnet class or above.
-- `access-control` reads .NET and Spring projects, `supply-chain` .NET ones; `threat-modeling` works on any stack, and
+- `access-control` reads .NET and Spring projects, `supply-chain` NuGet, Maven and Gradle ones; `threat-modeling` works on any stack, and
   `data-protection` on any data layer with a test you adapt. Each skill's README says more.
 
 ## Configuration
 
 Each skill keeps its settings in `.sec-skills/<skill>.md` at the project root, in the YAML front matter, and its scripts
-in `.sec-skills/scripts/`, so CI does not need the plugin. Every skill but `supply-chain` can keep its settings elsewhere,
-where a line of the project's `AGENTS.md` says. These three skills share a script: after an update of the plugin, let the
-skill copy the scripts of all of them again, because scripts of different releases answer `not run`.
+in `.sec-skills/scripts/`, so CI does not need the plugin. A line of the project's `AGENTS.md` can move the settings. The
+skills share a script: after an update of the plugin, let the skill copy the scripts of all of them again, because scripts
+of different releases answer `not run`.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the scripts append one line per run to
 `sec-skills.jsonl` in it: names, times and outcome, nothing from the project. Without it they write no trace.
 
 ## Limitations
 
-The plugin helps decide and verify technical choices. It does not run penetration tests or vulnerability scans, handle
-incidents or guide legal obligations, and it does not guarantee compliance with any regulation. No report says that a
+The plugin helps decide and verify technical choices. It runs no penetration tests, and scans for
+known vulnerabilities only through the tool a project chooses. It does not handle incidents or guide legal obligations, and it does not guarantee compliance with any regulation. No report says that a
 project is secure: it says which rules were verified and what was found.
 
 ## Development

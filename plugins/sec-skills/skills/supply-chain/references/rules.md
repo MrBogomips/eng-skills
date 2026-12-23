@@ -2,35 +2,49 @@
 
 Rules of the `supply-chain` skill, prefix `SEC-S`. Each rule has a stable identifier and a fixed severity: a review
 or a check cites them and never changes the severity. The tailoring file chooses a rule's variant; it never waives a
-rule. An exception is a decision accepted by a person in the project's decision register.
+rule. An exception is a decision accepted by a person in the project's decision register, listed under `exceptions`
+([checks.md](checks.md) says how).
 
 Severity: **high** lets a third party change the code that runs without any change in the repository; **medium**
-lets the code that runs change without a reviewed change in the repository; **low** leaves a build input to the
-machine that runs it.
+lets the code that runs change, or a known weakness stay in it, without a person deciding it; **low** leaves a build
+input to the machine that runs it.
 
-This version covers .NET projects restored with NuGet.
+This version covers NuGet, Maven and Gradle.
 
 The checks realize the efficiency patterns EFF-1 (selection by blast radius) and EFF-4 (repetitive work goes to
 scripts): on a pull request a check runs only when a file it reads changed, and every check runs in full on a
 schedule and on the integration branch.
 
+Contents: SEC-S1 fixed versions · SEC-S2 declared sources · SEC-S3 decision for an added source · SEC-S4 who serves
+what · SEC-S5 build tool · SEC-S6 reported vulnerabilities.
+
 ## SEC-S1 · medium
 
 Every direct dependency resolves to one version fixed in the repository.
 
-- **Applies to:** `PackageReference`, `GlobalPackageReference`, `PackageVersion` under central package management
-  and `VersionOverride`, in project files and `Directory.*.props` files; `msbuild-sdks` in `global.json`; local
-  tools in `dotnet-tools.json`.
-- **Does not apply to:** transitive dependencies, except with the `lock-file` variant; the SDK (SEC-S5);
-  `ProjectReference`.
+- **Applies to:**
+  - NuGet: `PackageReference`, `GlobalPackageReference`, `PackageVersion` under central package management,
+    `packages.config`, MSBuild SDKs and local tools.
+  - Maven: dependencies, imported BOMs, an external parent, plugins with their own dependencies, build extensions,
+    annotation processors, profiles included.
+  - Gradle: every `dependencies` and `constraints` block, forced versions, plugins, the build script's own packages and
+    the version catalogs.
+- **Does not apply to:** transitive dependencies, except with the `lock-file` variant; the build tool (SEC-S5); modules
+  of the same project; a dependency without a version that a BOM, a platform or a parent manages: the version of that
+  BOM, platform or parent is what must be fixed.
+- **What counts as not fixed:** a range, `1.+`, `1.*`, `latest.release`, `RELEASE`, `LATEST`, a `-SNAPSHOT` or changing
+  module, a Maven plugin with no version, a property with no value in the project. In Gradle, a declaration the check
+  cannot read, because code builds it, is a finding too: nobody can say that it is fixed.
 - **Variants** (tailoring key `pinning`):
-  - `exact-version` (default): `1.2.3` or `[1.2.3]`. NuGet restores the lowest version that satisfies the
-    reference, so a bare version restores that version as long as the source still has it.
-  - `bracketed`: only `[1.2.3]`. A bare version is a minimum: if that version disappears from the source, restore
-    moves up without any change in the repository.
-  - `lock-file`: every project with packages commits `packages.lock.json`, and `RestorePackagesWithLockFile` and
-    `RestoreLockedMode` are `true`. This also fixes transitive dependencies; a floating version is allowed because
-    the lock file fixes what it resolves to.
+  - `exact-version` (default): one version, `1.2.3` or `[1.2.3]`. NuGet restores the lowest version that satisfies the
+    reference, so a bare one holds as long as the source still has it. Maven takes a bare version as it is. Gradle can
+    raise one only when another package of the same build asks for more, which does not change from one day to the next.
+  - `bracketed` (NuGet; elsewhere the same as `exact-version`): only `[1.2.3]`. If a bare version disappears from the
+    source, NuGet moves up without any change in the repository.
+  - `lock-file` (NuGet and Gradle; Maven has none, and keeps `exact-version`): the committed lock file names every
+    direct dependency with its version, and the build uses it: `RestorePackagesWithLockFile` and `RestoreLockedMode` in
+    NuGet, `lockAllConfigurations()` in Gradle. It fixes transitive dependencies too, so a declaration may float.
+    Gradle's plugins and the packages of its build scripts are not in that file, and still need one version.
 - **Verified by:** check `pinned-versions`, selected by the diff on a pull request and run in full on a schedule
   (EFF-1, EFF-4).
 
@@ -38,12 +52,16 @@ Every direct dependency resolves to one version fixed in the repository.
 
 Packages are restored only from sources declared in the tailoring.
 
-- **Applies to:** every `nuget.config` in the repository; `RestoreSources` and `RestoreAdditionalProjectSources` in
-  MSBuild files; source options on `dotnet` command lines in scripts and CI workflows. The root `nuget.config`
-  starts its `<packageSources>` with `<clear />`: without it, the user's and the machine's sources apply too, and
-  they differ from one machine to the next.
-- **Does not apply to:** the offline folders the SDK adds by itself; credentials for a source, which belong to the
-  project's secrets and configuration.
+- **Applies to:** `nuget.config`, `RestoreSources` and `RestoreAdditionalProjectSources` in project files and the shared
+  MSBuild files; `repositories` and `pluginRepositories` of every POM and profile, the settings files the project
+  commits, and Maven Central, which Maven always asks; every `repositories` block of Gradle except those that publish,
+  and the Gradle Plugin Portal when no block replaces it; the address a wrapper downloads Maven or Gradle from, when it
+  is not the official one; options and files that add a source on command lines in scripts and CI workflows.
+- **What counts:** a source of the machine that builds is never a declared one. NuGet: the root `nuget.config` starts its
+  `<packageSources>` with `<clear />`, or the user's and the machine's sources apply too. Gradle: no `mavenLocal()`. A
+  build script fetched from the network counts as an undeclared source.
+- **Does not apply to:** the offline folders the .NET SDK adds by itself; credentials for a source, which belong to the
+  project's secrets; the `settings.xml` and init scripts of the machine, which the repository cannot switch off.
 - **Variants:** none.
 - **Verified by:** check `declared-sources`, selected by the diff on a pull request and run in full on a
   schedule (EFF-1, EFF-4).
@@ -53,34 +71,54 @@ Packages are restored only from sources declared in the tailoring.
 A source added after setup cites the decision that accepted it.
 
 - **Applies to:** entries of `sources` in the tailoring whose `origin` is not `setup`.
-- **Does not apply to:** sources recorded when the tailoring was created (`origin: setup`): they describe what the
-  project already used.
+- **Does not apply to:** sources a person allowed when the tailoring was created (`origin: setup`).
+- **What counts:** the decision exists in `decisions_dir`, its status is accepted, its `realizes` lists `SEC-S3` and its
+  `until`, when it has one, is not in the past.
 - **Variants:** none.
-- **Verified by:** check `declared-sources` (EFF-1, EFF-4), for the presence of the `decision` field. Reviewer
-  criterion for the rest: the cited identifier resolves to a decision with status accepted in the project's decision
-  register.
+- **Verified by:** check `declared-sources` (EFF-1, EFF-4). For the person who reviews the change: an entry that a pull
+  request adds with `origin: setup` is a source added after setup.
 
 ## SEC-S4 · high
 
-With more than one source, package source mapping assigns every source its packages.
+With more than one source, the build says which packages each source may serve.
 
-- **Applies to:** every project whose effective sources, after `<clear />`, `<remove>` and the MSBuild properties,
-  are two or more.
-- **Does not apply to:** a project restored from a single source.
+- **Applies to:** every project, module or plugin set whose effective sources are two or more.
+- **Does not apply to:** a build with a single source, such as one mirror in front of the others.
+- **What counts:**
+  - NuGet: every effective source has an entry in `<packageSourceMapping>`.
+  - Gradle: a repository is reserved with `exclusiveContent`, or lists its groups in `content`. The last one asked may
+    serve what the others do not.
+  - Maven: Remote Repository Filtering is on in `.mvn/maven.config`, with a list of groups for every repository but the
+    last one asked. It needs Maven 3.9. One repository manager in front of the others is the simpler way.
 - **Variants:** none.
-- **Verified by:** check `declared-sources` (EFF-1, EFF-4): every effective source has an entry in
-  `<packageSourceMapping>`.
-- **Why high:** without mapping, NuGet takes a package from any source that has it, so a package published on a
-  public source under an internal package's name can replace it.
+- **Verified by:** check `declared-sources` (EFF-1, EFF-4).
+- **Why high:** without it a source can serve a package it should not, so a package published on a public source under
+  an internal package's name can replace it.
 
 ## SEC-S5 · low
 
-The SDK version and its roll-forward policy are fixed in global.json, as the tailoring records.
+The build tool is fixed in the repository, as the tailoring records.
 
-- **Applies to:** the `global.json` at the repository root.
-- **Does not apply to:** the runtime installed where the application runs; container base images.
-- **Variants** (tailoring key `sdk_roll_forward`): any `rollForward` value of `global.json` (`patch`, `feature`,
-  `minor`, `major`, `latestPatch`, `latestFeature`, `latestMinor`, `latestMajor`, `disable`). Without
+- **Applies to:** the .NET SDK: version and `rollForward` in the root `global.json`. Maven and Gradle: the wrapper, with
+  its scripts, one release in `distributionUrl` and its checksum in `distributionSha256Sum`.
+- **Does not apply to:** the JDK and the .NET runtime of the machine that builds or runs the application; container base
+  images.
+- **Variants** (tailoring key `sdk_roll_forward`, .NET only): any `rollForward` value of `global.json` (`patch`,
+  `feature`, `minor`, `major`, `latestPatch`, `latestFeature`, `latestMinor`, `latestMajor`, `disable`). Without
   `rollForward`, `global.json` means `patch`.
 - **Verified by:** check `toolchain`, selected by the diff on a pull request and run in full on a schedule
-  (EFF-1, EFF-4).
+  (EFF-1, EFF-4). That CI calls the wrapper, and not an installed `mvn` or `gradle`, is for the person who reviews it.
+
+## SEC-S6 · medium
+
+What the project's vulnerability tool reports is fixed, or accepted by a person.
+
+- **Applies to:** every result in the report of the tool that `vulnerability_command` runs.
+- **Does not apply to:** a project that has chosen no tool: the check is then `not run`, and says so.
+- **What counts:** each advisory is a finding, with the identifier, the level and the score the tool gives it. The
+  severity of the rule says only that nobody decided about it: how serious an advisory is, is for the tool and the
+  person who reads it. Which advisories count (all of them, or from a level up) is an option of the tool, written in the
+  command where a reviewer sees it.
+- **Variants:** the tool, chosen by the project.
+- **Verified by:** check `known-vulnerabilities`, run on a schedule because new advisories appear without any change in
+  the repository, and on a pull request that changes a dependency (EFF-1, EFF-4).

@@ -14,7 +14,9 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[2] / "skills" / "supply-chain" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
+import sec_common as common  # noqa: E402
 import supply_chain as sc  # noqa: E402
+import supply_nuget  # noqa: E402
 
 NUGET_ORG = "https://api.nuget.org/v3/index.json"
 CONFIG = f"""<?xml version="1.0" encoding="utf-8"?>
@@ -28,6 +30,7 @@ CONFIG = f"""<?xml version="1.0" encoding="utf-8"?>
 TAILORING = f"""---
 pinning: exact-version   # variant of SEC-S1
 sdk_roll_forward: latestFeature
+decisions_dir: docs/adr
 sources:
   - {{key: nuget.org, url: "{NUGET_ORG}", origin: setup, decision: null}}
 ---
@@ -78,7 +81,7 @@ class VersionForm(unittest.TestCase):
                  "[1.0,2.0)": "range", "(1.0,)": "range", "$(XunitVersion)": "property", "[1.0, ]": "range"}
         for version, form in cases.items():
             with self.subTest(version=version):
-                self.assertEqual(sc.version_form(version), form)
+                self.assertEqual(supply_nuget.version_form(version), form)
 
 
 class PinnedVersions(Case):
@@ -86,7 +89,7 @@ class PinnedVersions(Case):
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.2.3" />',
                                                  '<PackageReference Include="B" Version="[2.0.0]" />'))
         code, out = self.run_cli("check", "pinned-versions")
-        self.assertEqual(code, sc.EXIT_CLEAN)
+        self.assertEqual(code, common.EXIT_CLEAN)
         self.assertIn("Outcome: no findings on the rules verified", out)
         self.assertNotRegex(out.lower(), r"\bpass(ed)?\b|\bgreen\b")
 
@@ -95,7 +98,7 @@ class PinnedVersions(Case):
                                                  '<PackageReference Include="B" Version="[1.0,2.0)" />',
                                                  '<PackageReference Include="C" />'))
         code, out = self.run_cli("check", "pinned-versions")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
+        self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertIn("Outcome: failed", out)
         self.assertIn('where: "src/App/App.csproj:5"', out)
         self.assertEqual(out.count("rule: SEC-S1"), 3)
@@ -105,7 +108,7 @@ class PinnedVersions(Case):
         props = "<PropertyGroup><XunitVersion>4.0.4</XunitVersion></PropertyGroup>"
         self.write("src/App/App.csproj", project('<PackageReference Include="xunit.v3" Version="$(XunitVersion)" />',
                                                  extra=props))
-        self.assertEqual(self.run_cli("check", "pinned-versions")[0], sc.EXIT_CLEAN)
+        self.assertEqual(self.run_cli("check", "pinned-versions")[0], common.EXIT_CLEAN)
 
     def test_central_package_management(self):
         self.write("Directory.Packages.props", """<Project>
@@ -115,17 +118,19 @@ class PinnedVersions(Case):
 """)
         self.write("src/App/App.csproj", project('<PackageReference Include="A" />'))
         code, out = self.run_cli("check", "pinned-versions")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
+        self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertIn("version at Directory.Packages.props:3", out)
 
     def test_lock_file_variant(self):
         self.write(".sec-skills/supply-chain.md", TAILORING.replace("exact-version", "lock-file"))
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.*" />'))
-        self.assertEqual(self.run_cli("check", "pinned-versions")[0], sc.EXIT_FINDINGS)
+        self.assertEqual(self.run_cli("check", "pinned-versions")[0], common.EXIT_FINDINGS)
         self.write("Directory.Build.props", "<Project><PropertyGroup><RestorePackagesWithLockFile>true"
                    "</RestorePackagesWithLockFile><RestoreLockedMode>true</RestoreLockedMode></PropertyGroup></Project>")
         self.write("src/App/packages.lock.json", "{}")
-        self.assertEqual(self.run_cli("check", "pinned-versions")[0], sc.EXIT_CLEAN)
+        self.assertIn("holds no resolved version and hash", self.run_cli("check", "pinned-versions")[1])
+        self.write("src/App/packages.lock.json", '{"dependencies": {"net10.0": {"A": {"type": "Direct", "resolved": "1.4.0", "contentHash": "x"}}}}')
+        self.assertEqual(self.run_cli("check", "pinned-versions")[0], common.EXIT_CLEAN)
 
 
 class DeclaredSources(Case):
@@ -134,28 +139,28 @@ class DeclaredSources(Case):
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.2.3" />'))
 
     def test_declared_source_gives_no_finding(self):
-        self.assertEqual(self.run_cli("check", "declared-sources")[0], sc.EXIT_CLEAN)
+        self.assertEqual(self.run_cli("check", "declared-sources")[0], common.EXIT_CLEAN)
 
     def test_undeclared_source_is_a_finding_at_its_line(self):
         self.write("nuget.config", CONFIG.replace("</packageSources>",
                    '  <add key="other" value="https://other.example/v3/index.json" />\n  </packageSources>'))
         code, out = self.run_cli("check", "declared-sources")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
+        self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertIn('rule: SEC-S2, where: "nuget.config:6"', out)
         self.assertIn("rule: SEC-S4", out)  # two sources, no mapping
 
     def test_missing_clear_lets_machine_sources_in(self):
         self.write("nuget.config", CONFIG.replace("    <clear />\n", ""))
         code, out = self.run_cli("check", "declared-sources")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
+        self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertIn("machine-level sources", out)
 
     def test_source_added_after_setup_needs_a_decision(self):
         extra = '  - {key: mirror, url: "https://mirror.example/v3/index.json", origin: added, decision: null}\n'
         self.write(".sec-skills/supply-chain.md", TAILORING.replace("---\n\n# Notes", extra + "---\n\n# Notes"))
         code, out = self.run_cli("check", "declared-sources")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
-        self.assertIn('rule: SEC-S3, where: ".sec-skills/supply-chain.md:6"', out)
+        self.assertEqual(code, common.EXIT_FINDINGS)
+        self.assertIn('rule: SEC-S3, where: ".sec-skills/supply-chain.md:7"', out)
 
     def test_mapping_covers_two_sources(self):
         mapping = """  <packageSourceMapping>
@@ -168,21 +173,78 @@ class DeclaredSources(Case):
         self.write("nuget.config", cfg)
         extra = ('  - {key: mirror, url: "https://mirror.example/v3/index.json", origin: added, decision: ADR-12}\n')
         self.write(".sec-skills/supply-chain.md", TAILORING.replace("---\n\n# Notes", extra + "---\n\n# Notes"))
-        code, out = self.run_cli("check", "declared-sources")
-        self.assertEqual(code, sc.EXIT_CLEAN, out)
+        for decision, expected in (("", common.EXIT_NOT_RUN), ("status: proposed", common.EXIT_FINDINGS),
+                                   ("status: accepted\nrealizes: [SEC-S1]", common.EXIT_FINDINGS),
+                                   ("status: accepted\nrealizes: [SEC-S3]\nuntil: 2001-01-01", common.EXIT_FINDINGS),
+                                   ("status: accepted\nrealizes: [SEC-S3]", common.EXIT_CLEAN)):
+            with self.subTest(decision=decision):
+                if decision:
+                    self.write("docs/adr/0012.md", f"---\nid: ADR-12\n{decision}\n---\n")
+                code, out = self.run_cli("check", "declared-sources")
+                self.assertEqual(code, expected, out)
 
     def test_source_on_the_command_line_is_a_finding(self):
         self.write(".github/workflows/ci.yml", "steps:\n  - run: dotnet restore --source https://x.example/v3/index.json\n")
         code, out = self.run_cli("check", "declared-sources")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
+        self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertIn('where: ".github/workflows/ci.yml:2"', out)
 
     def test_restore_sources_property_is_read(self):
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.2.3" />',
                    extra="<PropertyGroup><RestoreSources>https://x.example/v3/index.json</RestoreSources></PropertyGroup>"))
         code, out = self.run_cli("check", "declared-sources")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
+        self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertIn("https://x.example/v3/index.json is not declared", out)
+
+
+    def test_sources_in_the_shared_msbuild_files_are_read(self):
+        for name in ("Directory.Build.props", "Directory.Build.targets"):
+            with self.subTest(name=name):
+                self.write(name, "<Project>\n<PropertyGroup><RestoreAdditionalProjectSources>https://y.example/v3/index.json"
+                                 "</RestoreAdditionalProjectSources></PropertyGroup></Project>")
+                out = self.run_cli("check", "declared-sources")[1]
+                self.assertIn(f'rule: SEC-S2, where: "{name}:2"', out)
+                (self.root / name).unlink()
+
+    def test_exception_with_an_accepted_decision_waives_the_finding(self):
+        self.write("nuget.config", CONFIG.replace("    <clear />\n", ""))
+        self.write(".sec-skills/supply-chain.md", TAILORING.replace("sources:", "exceptions:\n  - {rule: SEC-S2, subject: "
+                   "machine-level sources, decision: ADR-3}\nsources:"))
+        self.write("docs/adr/0003.md", "---\nid: ADR-3\nstatus: accepted\nrealizes: [SEC-S2]\n---\n")
+        code, out = self.run_cli("check", "declared-sources")
+        self.assertEqual(code, common.EXIT_CLEAN, out)
+        self.assertIn('waived_by: "ADR-3"', out)
+
+
+class OtherDeclarations(Case):
+    def test_packages_config_restores_the_version_it_names(self):
+        self.write("src/Old/packages.config", '<packages>\n  <package id="Newtonsoft.Json" version="13.0.3" />\n</packages>')
+        out = self.run_cli("survey")[1]
+        self.assertIn('name: "Newtonsoft.Json", version: "13.0.3", form: exact, where: "src/Old/packages.config:2"', out)
+        for variant in ("bracketed", "lock-file"):
+            self.write(".sec-skills/supply-chain.md", TAILORING.replace("exact-version", variant))
+            self.assertEqual(self.run_cli("check", "pinned-versions")[0], common.EXIT_CLEAN)
+
+    def test_tools_and_sdks_restore_the_version_they_name(self):
+        self.write(".sec-skills/supply-chain.md", TAILORING.replace("exact-version", "bracketed"))
+        self.write(".config/dotnet-tools.json", '{"tools": {"dotnet-ef": {"version": "9.0.0"}}}')
+        self.write("src/App/App.csproj", '<Project Sdk="Microsoft.NET.Sdk;My.Sdk/1.2.0" />')
+        self.assertEqual(self.run_cli("check", "pinned-versions")[0], common.EXIT_CLEAN)
+
+    def test_a_property_belongs_to_the_projects_below_its_file(self):
+        self.write("a/Directory.Build.props", "<Project><PropertyGroup><V>1.0.0</V></PropertyGroup></Project>")
+        self.write("b/Directory.Build.props", "<Project><PropertyGroup><V>1.*</V></PropertyGroup></Project>")
+        for folder in "ab":
+            self.write(f"{folder}/App/App.csproj", project('<PackageReference Include="A" Version="$(V)" />'))
+        out = self.run_cli("check", "pinned-versions")[1]
+        self.assertIn("b/App/App.csproj:5", out)
+        self.assertNotIn("a/App/App.csproj:5", out)
+
+    def test_an_imported_file_gives_its_properties(self):
+        self.write("eng/Versions.props", "<Project><PropertyGroup><V>1.0.0</V></PropertyGroup></Project>")
+        self.write("Directory.Build.props", '<Project><Import Project="$(MSBuildThisFileDirectory)eng\\Versions.props" /></Project>')
+        self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="$(V)" />'))
+        self.assertEqual(self.run_cli("check", "pinned-versions")[0], common.EXIT_CLEAN)
 
 
 class Toolchain(Case):
@@ -191,17 +253,17 @@ class Toolchain(Case):
         self.write("src/App/App.csproj", project())
 
     def test_matching_policy(self):
-        self.assertEqual(self.run_cli("check", "toolchain")[0], sc.EXIT_CLEAN)
+        self.assertEqual(self.run_cli("check", "toolchain")[0], common.EXIT_CLEAN)
 
     def test_default_roll_forward_is_patch(self):
         self.write("global.json", '{"sdk": {"version": "10.0.100"}}')
         code, out = self.run_cli("check", "toolchain")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
+        self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertIn("rollForward is patch", out)
 
     def test_missing_global_json(self):
         (self.root / "global.json").unlink()
-        self.assertEqual(self.run_cli("check", "toolchain")[0], sc.EXIT_FINDINGS)
+        self.assertEqual(self.run_cli("check", "toolchain")[0], common.EXIT_FINDINGS)
 
 
 class NotRun(Case):
@@ -209,26 +271,26 @@ class NotRun(Case):
         self.write("src/App/App.csproj", project())
         (self.root / ".sec-skills/supply-chain.md").unlink()
         code, out = self.run_cli("check", "pinned-versions")
-        self.assertEqual(code, sc.EXIT_NOT_RUN)
+        self.assertEqual(code, common.EXIT_NOT_RUN)
         self.assertIn("Outcome: not run", out)
         self.assertIn("not_run: [pinned-versions]", out)
 
     def test_no_project_is_not_run(self):
-        self.assertEqual(self.run_cli("check", "declared-sources")[0], sc.EXIT_NOT_RUN)
+        self.assertEqual(self.run_cli("check", "declared-sources")[0], common.EXIT_NOT_RUN)
 
     def test_broken_xml_is_not_run(self):
         self.write("src/App/App.csproj", "<Project>")
-        self.assertEqual(self.run_cli("check", "pinned-versions")[0], sc.EXIT_NOT_RUN)
+        self.assertEqual(self.run_cli("check", "pinned-versions")[0], common.EXIT_NOT_RUN)
 
     def test_unknown_variant_is_not_run(self):
         self.write("src/App/App.csproj", project())
         self.write(".sec-skills/supply-chain.md", TAILORING.replace("exact-version", "whatever"))
-        self.assertEqual(self.run_cli("check", "pinned-versions")[0], sc.EXIT_NOT_RUN)
+        self.assertEqual(self.run_cli("check", "pinned-versions")[0], common.EXIT_NOT_RUN)
 
     def test_missing_roll_forward_is_not_run(self):
         self.write("src/App/App.csproj", project())
         self.write(".sec-skills/supply-chain.md", TAILORING.replace("sdk_roll_forward: latestFeature\n", ""))
-        self.assertEqual(self.run_cli("check", "toolchain")[0], sc.EXIT_NOT_RUN)
+        self.assertEqual(self.run_cli("check", "toolchain")[0], common.EXIT_NOT_RUN)
 
 
 class Formats(Case):
@@ -236,21 +298,21 @@ class Formats(Case):
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.2.3" />'))
         extra = "consumer_notes:\n  owner: team-a\n  tags:\n    - x\n"
         self.write(".sec-skills/supply-chain.md", TAILORING.replace("sources:", extra + "sources:"))
-        self.assertEqual(self.run_cli("check", "declared-sources")[0], sc.EXIT_CLEAN)
+        self.assertEqual(self.run_cli("check", "declared-sources")[0], common.EXIT_CLEAN)
 
     def test_short_flags_that_are_not_sources_are_ignored(self):
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.2.3" />'))
         self.write("check.sh", "dotnet test -s test.runsettings\ndotnet pack -s -o out\n")
-        self.assertEqual(self.run_cli("check", "declared-sources")[0], sc.EXIT_CLEAN)
+        self.assertEqual(self.run_cli("check", "declared-sources")[0], common.EXIT_CLEAN)
         self.write("check.sh", "dotnet restore -s https://x.example/v3/index.json\n")
-        self.assertEqual(self.run_cli("check", "declared-sources")[0], sc.EXIT_FINDINGS)
+        self.assertEqual(self.run_cli("check", "declared-sources")[0], common.EXIT_FINDINGS)
 
     def test_bracketed_variant_rejects_bare_versions(self):
         self.write("src/App/App.csproj", project('<PackageReference Include="A" Version="1.2.3" />',
                                                  '<PackageReference Include="B" Version="[1.2.3]" />'))
         self.write(".sec-skills/supply-chain.md", TAILORING.replace("exact-version", "bracketed"))
         code, out = self.run_cli("check", "pinned-versions")
-        self.assertEqual(code, sc.EXIT_FINDINGS)
+        self.assertEqual(code, common.EXIT_FINDINGS)
         self.assertEqual(out.count("rule: SEC-S1"), 1)
 
     def test_every_finding_has_a_path_and_a_line(self):
@@ -283,9 +345,9 @@ class CatalogInStep(unittest.TestCase):
             self.assertEqual(run, f"python3 .sec-skills/scripts/supply_chain.py check {i}")
 
     def test_template_is_read_by_the_script(self):
-        values, _ = sc.read_tailoring(self.SKILL / "assets" / "supply-chain.md")
+        values, _ = common.read_front_matter(self.SKILL / "assets" / "supply-chain.md")
         self.assertIn(values["pinning"], sc.PINNING_VARIANTS)
-        self.assertEqual(values["script_version"], sc.SCRIPT_VERSION)
+        self.assertEqual(values["script_version"], common.SCRIPT_VERSION)
 
 
 class Survey(Case):
@@ -298,7 +360,7 @@ class Survey(Case):
         (cache / "foo" / "1.2.3").mkdir(parents=True)
         (cache / "foo" / "1.2.3" / "foo.nuspec").write_text(nuspec, encoding="utf-8")
         code, out = self.run_cli("survey", "--packages-dir", str(cache))
-        self.assertEqual(code, sc.EXIT_CLEAN)
+        self.assertEqual(code, common.EXIT_CLEAN)
         self.assertLess(out.index("## Not covered"), out.index("## Direct dependencies"))
         self.assertIn("npm dependencies declared in `web/package.json`", out)
         self.assertIn('name: "Foo", version: "1.2.3", form: plain', out)

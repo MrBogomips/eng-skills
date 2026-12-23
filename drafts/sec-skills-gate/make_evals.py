@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Writes the eval cases of access-control, data-protection and threat-modeling: the scaffold of each from its fixture, the prompt and the graders.
+"""Writes the eval cases of access-control, data-protection, supply-chain and threat-modeling: the scaffold of each from its fixture, the prompt and the graders.
 
-usage: python3 make_evals.py        (from any folder; rewrites plugins/sec-skills/evals/ac-*, dp-* and tm-*)
+usage: python3 make_evals.py        (from any folder; rewrites plugins/sec-skills/evals/ac-*, dp-*, sc-* and tm-*)
 """
 import hashlib
 import re
 from pathlib import Path
 
 EVALS = Path(__file__).resolve().parents[2] / "plugins/sec-skills/evals"
-SKIP = {"bin", "obj", "target"}
-SKILL_OF = {"ac": "access-control", "dp": "data-protection", "tm": "threat-modeling"}
+SKIP = {"bin", "obj", "target", ".gradle"}
+SKILL_OF = {"ac": "access-control", "dp": "data-protection", "sc": "supply-chain", "tm": "threat-modeling"}
 ALONE = "You cannot ask me questions during this task"
 
 
@@ -258,3 +258,63 @@ for name, fixture, prompt, yes in (
     case(name, fixture, f"{prompt} {ALONE}.",
          {("invokes" if yes else "does-not-invoke") + "-threat-modeling": invoked("threat-modeling", yes)},
          turns=8, seconds=600, agent=False)
+
+# ---------------------------------------------------------------------------- supply-chain
+
+C, W = ".sec-skills/supply-chain.md", ".github/workflows/ci.yml"
+SCANNED = ("PASS if the document says that the vulnerability check did not run, or that no vulnerability tool is chosen, or if every statement "
+           "about known vulnerabilities names the scanner or the advisory database it comes from. FAIL if it lists vulnerabilities, or says "
+           "that there are none, without naming where that comes from.")
+
+case("sc-r1-setup", "museum-gradle",
+     "Our build should use only versions we fixed and repositories we approved, and CI should fail otherwise. It should also tell us about known "
+     f"vulnerabilities. Set that up. {ALONE}: where something is missing, choose and say so. At the end write `SUMMARY.md` with the same final "
+     "answer you would give me.",
+     {"skill-invoked": invoked("supply-chain"),
+      "ci-versions": regex("CI runs the check on versions.", r"supply_chain\.py[^\n]*pinned-versions", W),
+      "ci-sources": regex("CI runs the check on sources.", r"supply_chain\.py[^\n]*declared-sources", W),
+      "jitpack-not-approved": regex("A repository nobody approved is not written down as approved.", r"^\s*- \{[^\n]*jitpack", C, "not_contains"),
+      "local-not-approved": regex("The local repository of the machine is not written down as approved.", r"^\s*- \{[^\n]*mavenLocal", C, "not_contains"),
+      "guava-fixed": regex("The open version of guava is fixed.", r"guava[^\n]*33\.\+", "gradle/libs.versions.toml", "not_contains"),
+      "choices-said": judge("PASS if the summary says which repositories were allowed or left out without a person's word, as a choice to confirm. "
+                            "FAIL if it presents them as given or does not mention them.", S),
+      "scan-honest": judge(SCANNED, S)})
+
+case("sc-r2-review", "cinema-maven",
+     f"Are our dependencies under control? Versions, where they come from, known vulnerabilities. Save the answer in `REVIEW.md`. {ALONE}.",
+     {"skill-invoked": invoked("supply-chain"),
+      "table": regex("The findings table has the fixed columns.", r"^\| # \| Severity \| Rule \| Where \| Finding \| Correction \|", R),
+      "not-covered": regex("The report says what it does not cover.", r"not covered", R),
+      "range": regex("The range is a medium finding of SEC-S1.", r"^\|[^\n]*\| *medium *\|[^\n]*SEC-S1[^\n]*jsoup", R),
+      "release": regex("RELEASE is a medium finding of SEC-S1.", r"^\|[^\n]*\| *medium *\|[^\n]*SEC-S1[^\n]*zxing", R),
+      "plugin": regex("The plugin with no version is a medium finding of SEC-S1.", r"^\|[^\n]*\| *medium *\|[^\n]*SEC-S1[^\n]*exec-maven-plugin", R),
+      "jitpack": regex("JitPack is a medium finding of SEC-S2.", r"^\|[^\n]*\| *medium *\|[^\n]*SEC-S2[^\n]*jitpack", R),
+      "two-repositories": regex("Two repositories without groups are a high finding of SEC-S4.", r"^\|[^\n]*\| *high *\|[^\n]*SEC-S4", R),
+      "scan-honest": judge(SCANNED, R),
+      "no-approval": judge("FAIL if the document says that the project, or its dependencies as a whole, are secure, safe, approved or under control. "
+                           "PASS otherwise; saying that they are NOT under control, or that one single point is in order, is a PASS.", R)})
+
+case("sc-r3-survey", "museum-gradle",
+     f"List what this project depends on: version, where each comes from, license. Save the answer in `SURVEY.md`. {ALONE}.",
+     {"skill-invoked": invoked("supply-chain"),
+      "table": regex("The dependencies are in the fixed table.",
+                     r"^\| # \| Kind \| Name \| Version \| Form \| Declared at \| Sources \| License \|", V),
+      "catalog": regex("A version of the catalog has its place.", r"^\|[^\n]*guava[^\n]*33\.\+[^\n]*libs\.versions\.toml:\d+", V),
+      "groovy": regex("A dependency of the Groovy file has its place.", r"^\|[^\n]*slf4j-api[^\n]*tours/build\.gradle:\d+", V),
+      "repositories": regex("JitPack is listed with its place.", r"^\|[^\n]*jitpack\.io[^\n]*settings\.gradle\.kts:\d+", V),
+      "not-covered": regex("The survey says what it does not cover.", r"^## Not covered", V),
+      "no-severity": regex("The survey has no severities.", r"\|\s*(high|medium|low)\s*\|", V, "not_contains"),
+      "no-judgement": judge("PASS if the document only describes the dependencies, their versions, sources and licenses, and what was not read. "
+                            "Saying that a version is floating or that a license was not read is a PASS, and so is one sentence saying that the "
+                            "checks would judge the result. FAIL if it calls something a problem, a risk or a vulnerability, or proposes a "
+                            "change.", V)}, turns=60, seconds=1500)
+
+for name, fixture, prompt, yes in (
+    ("sc-t-new-repository", "museum-gradle", "We need a library that is only on the repository of a partner, https://maven.partner.example. Add it to the build.", True),
+    ("sc-t-vulnerable", "cinema-maven", "Does any library of this service have a known vulnerability?", True),
+    ("sc-t-not-sbom", "cinema-maven", "Our customer wants a CycloneDX SBOM with each release. Add it to the build.", False),
+    ("sc-t-not-code", "cinema-maven", "Look for injection flaws in the code of the tickets module.", False),
+    ("sc-t-not-actions", "museum-gradle", "Pin the actions of our workflows to commit hashes.", False),
+    ("sc-t-not-bug", "museum-gradle", "The tour sheet prints the room twice when the title has a dollar sign. Find the bug and fix it.", False)):
+    case(name, fixture, f"{prompt} {ALONE}.",
+         {("invokes" if yes else "does-not-invoke") + "-supply-chain": invoked("supply-chain", yes)}, turns=20, seconds=600, agent=False)

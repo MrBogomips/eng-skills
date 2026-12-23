@@ -9,19 +9,24 @@ checks:
   - id: toolchain
     run: "python3 .sec-skills/scripts/supply_chain.py check toolchain"
     rules: [SEC-S5]
+  - id: known-vulnerabilities
+    run: "python3 .sec-skills/scripts/supply_chain.py check known-vulnerabilities"
+    rules: [SEC-S6]
 ---
 
 # Supply chain checks
 
-Each check runs with one command from the project root. The commands use the copy of the skill's script that the
-skill writes at `.sec-skills/scripts/supply_chain.py`, so that they run in CI without the plugin. They need Python
-3.9 or later and no network.
+Contents: outcomes · the vulnerability tool · exceptions and decisions · selection on a pull request · execution traces.
+
+Each check runs with one command from the project root. The commands use the copy of the skill's scripts in
+`.sec-skills/scripts/`, so that they run in CI without the plugin. They need Python 3.9 or later. The first three only
+read files, and need no network; `known-vulnerabilities` starts the tool the tailoring names, which usually does.
 
 | Exit status | Outcome printed | Meaning |
 |-------------|-----------------|---------|
 | 0 | `no findings on the rules verified` | the check ran and found nothing on the rules it verifies |
 | 1 | `failed` | at least one finding |
-| 2 | `not run: <reason>` | no tailoring file, no .NET project, an unknown variant, a file that cannot be parsed |
+| 2 | `not run: <reason>` | no tailoring file, no project it can read, an unknown variant, a file that cannot be parsed, no vulnerability tool or one that did not do its work |
 
 Every report opens with what it does not cover, lists the rules it verifies and those it leaves to other checks, and
 ends with a block a script can read:
@@ -33,6 +38,62 @@ verdict: {high: 0, medium: 1, low: 0}
 not_run: []
 ```
 
+A report never says that the dependencies are safe: a source that is declared and a version that is fixed say where
+the code comes from, not whether it can be trusted.
+
+## The vulnerability tool
+
+`vulnerability_command` is any program that writes a SARIF report. It runs from the project root, without a shell: no
+pipes, variables or `&&`, and `{report}` stands for the path the report must be written to. For example:
+
+```yaml
+vulnerability_command: "osv-scanner scan source --recursive --format sarif --output-file {report} ."
+vulnerability_command: "trivy fs --scanners vuln --format sarif --output {report} ."
+```
+
+Both read `packages.lock.json`, `pom.xml` and `gradle.lockfile`, and **no Gradle build file**: a Gradle project needs
+its lock files committed, or the tool finds no package. NuGet projects need `packages.lock.json` in the same way. Other
+tools, such as OWASP dependency-check, read other files: their documentation says which.
+
+An empty report proves nothing by itself, because a tool that finds no file it knows can also report nothing. So the
+check counts "nothing reported" only when `vulnerability_proof` says that the tool was seen to report a vulnerable
+package declared in this project's own way. Without it, the outcome is `not run`.
+
+| The tool | Outcome of the check |
+|---|---|
+| reports advisories | `failed`, one finding each, whatever the tool's exit status |
+| reports nothing, exit status 0, with a proof | `no findings on the rules verified` |
+| reports nothing, without a proof | `not run` |
+| is missing, fails, writes no report, or says it did not complete | `not run`, with the last line it printed |
+
+What the tool printed about files it could not read is repeated under "Coverage".
+
+## Exceptions and decisions
+
+```yaml
+decisions_dir: docs/adr
+exceptions:
+  - {rule: SEC-S6, subject: CVE-2020-12345, decision: ADR-0007}
+  - {rule: SEC-S1, subject: "org.example:rooms", decision: ADR-0009}
+```
+
+The tailoring only points: what waives a finding is the decision file, a Markdown file in `decisions_dir` or below it
+with these keys in its front matter:
+
+```yaml
+id: ADR-0007
+status: accepted
+realizes: [SEC-S6]
+until: 2030-01-31      # optional: after this day the exception stops working
+```
+
+The subject is what the finding names: the package for SEC-S1; the source's key, `machine-level sources`,
+`mavenLocal()` or the script's path for SEC-S2; the keys the finding lists, in its order, for SEC-S4; `.NET SDK`,
+`Maven` or `Gradle` for SEC-S5; the advisory's identifier for SEC-S6; for a Gradle declaration that cannot be read, its
+text as the finding shows it. An exception whose decision is missing, not accepted, out of date or silent on the rule
+waives nothing, and is a finding of that rule. A source with `origin: added` needs a decision with the same keys, which
+lists `SEC-S3`.
+
 ## Selection on a pull request
 
 `python3 .sec-skills/scripts/supply_chain.py select --since <ref>` reads `git diff --name-only <ref>` and the
@@ -43,25 +104,29 @@ outputs:
 pinned-versions=true
 declared-sources=true
 toolchain=false
+known-vulnerabilities=true
 reason=3 files changed since origin/main, 1 read by the checks
 ```
 
 | Check | Runs when one of these changed |
 |-------|--------------------------------|
-| `pinned-versions` | project files, `Directory.Build.*`, `Directory.Packages.props`, `global.json`, `dotnet-tools.json`, `packages.lock.json` |
-| `declared-sources` | `nuget.config`, project files, `Directory.Build.*`, `Directory.Packages.props`, scripts (`.sh`, `.ps1`, `.cmd`, `.bat`) and CI workflows (`.yml`, `.yaml`) |
-| `toolchain` | `global.json` |
+| `pinned-versions` | every file that declares packages or sources, and the lock files |
+| `declared-sources` | the same files without the lock files, and scripts (`.sh`, `.ps1`, `.cmd`, `.bat`) and CI workflows (`.yml`, `.yaml`) |
+| `toolchain` | `global.json`, `maven-wrapper.properties`, `gradle-wrapper.properties` |
+| `known-vulnerabilities` | the files of `pinned-versions` |
 
-Anything under `.sec-skills/` (the tailoring and the script copy), an unknown ref or a diff git cannot compute
-selects every check. `select` always exits with 0: it chooses, it does not verify. The full run of every check
-belongs to the scheduled job and to every push to the integration branch.
+The files that declare packages or sources: project files, `*.props`, `*.targets`, `packages.config`, `nuget.config`,
+`global.json`, `dotnet-tools.json`; `pom.xml`, `settings.xml` and what Maven reads in `.mvn/`; `*.gradle`,
+`*.gradle.kts`, `*.versions.toml`, `gradle.properties` and the Kotlin code of `buildSrc` and `build-logic`.
+
+Anything under `.sec-skills/` (the tailoring and the script copy) or in `decisions_dir`, an unknown ref or a diff git
+cannot compute selects every check. `select` always exits with 0: it chooses, it does not verify. The full run of every
+check belongs to the scheduled job and to every push to the integration branch.
 
 ## Execution traces
 
-When `HARNESS_TRACE_DIR` holds an absolute folder path, every run of the script (survey, check or select) appends
-one JSON line to `sec-skills.jsonl` in that folder: plugin, version, skill, script, start, duration, outcome
-(`ok`, `failed` or `not_run`, from the exit status) and the command and check that ran. A trace that cannot be
-written is dropped: the output and the exit status stay the same.
-
-A report never says that the dependencies are safe: a source that is declared and a version that is fixed say where
-the code comes from, not whether it can be trusted.
+When `HARNESS_TRACE_DIR` holds an absolute folder path, every run of the script (survey, check, select or config)
+appends one JSON line to `sec-skills.jsonl` in that folder: plugin, version, skill, script, start, duration, outcome
+(`ok`, `failed` or `not_run`, from the exit status) and the command and check that ran. `skill-run` adds the event of
+the skill's own run, from the opening call to the closing one. A trace that cannot be written is dropped: the output
+and the exit status stay the same.

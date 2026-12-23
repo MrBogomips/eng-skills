@@ -1,42 +1,89 @@
 ---
-summary: Describes a .NET project's direct dependencies and checks that versions and package sources are fixed and declared.
+summary: Describes the direct dependencies of a NuGet, Maven or Gradle project, checks that versions and package sources are fixed and declared, and reports what the project's own vulnerability tool finds.
 ---
 
 # supply-chain
 
-Describes a .NET project's direct dependencies (version, source, license, where each is declared) without judging
-them, and checks five rules on versions, package sources and the SDK.
+Lists what a .NET, Maven or Gradle project depends on (version, source, license, where each is declared), and checks in
+CI that versions and package sources are the ones somebody decided. It also runs the vulnerability scanner you chose and
+repeats its findings, or says that it did not run.
 
 ## Why
 
-A package restored from an undeclared source, or at a version nobody fixed, enters the build without anyone deciding
-it. The checks make both visible in CI, and a new source must cite the decision that accepted it.
+A capable model finds an open version or an unexpected repository when asked. But each answer has its own shape and
+scale, each setup writes its own checker, and a scanner that found no file to read looks the same as one that found
+nothing wrong. The skill gives fixed rules and severities, one script for the three ecosystems, and reports in which a
+check that did not do its work never counts as clean.
+
+## How
+
+- **You approve the sources.** At setup only the public home of each ecosystem is written down. Any other repository in
+  the build stays a finding until you allow it.
+- **The scanner is yours.** Any program that writes a SARIF report works. An empty report counts only after the scanner
+  was seen to find a vulnerable package planted in a copy of your project.
+- **Gradle files are read, not run.** A declaration the script cannot make out is a finding with its line, not a gap.
+- **Exceptions need a decision** that a person accepted, with an end date when you want one.
 
 ## Usage
 
 ```text
-where do the packages of this project come from?
-make CI fail when a package comes from a source we did not declare
+list what this project depends on: version, where each comes from, license
+make CI fail when a version is not fixed or a package comes from a repository we did not approve
+are our dependencies under control?
+```
+
+Run a check from the project root:
+
+```sh
+python3 .sec-skills/scripts/supply_chain.py check declared-sources
 ```
 
 ## Inputs and outputs
 
-- **Settings**: `.sec-skills/supply-chain.md`.
-- **Checks**, run in CI from a copy of the script in `.sec-skills/scripts/`: `pinned-versions`; `declared-sources`
-  (undeclared sources, sources that cite no decision, missing source mapping); `toolchain` (the SDK in `global.json`).
-  Each exits with 0 (no findings), 1 (failed) or 2 (not run). On a pull request, `select --since <base>` says which of
-  them the change needs; run every check on a schedule and on the integration branch.
-- **Survey**: the direct dependencies, with no findings.
+- **Settings**: `.sec-skills/supply-chain.md` (see Configuration).
+- **Checks**, run in CI from the project's own copy of the scripts, `.sec-skills/scripts/`. Each exits with 0 (no
+  findings), 1 (failed) or 2 (not run):
+  - `pinned-versions`: every direct dependency, plugin and tool has one fixed version;
+  - `declared-sources`: undeclared repositories, sources no accepted decision covers, and builds with several
+    repositories that do not say what each one serves;
+  - `toolchain`: the SDK in `global.json`, the Maven or Gradle wrapper with its checksum;
+  - `known-vulnerabilities`: what your scanner reports.
+- **Selection**: on a pull request, `select --since <base>` says which checks the change needs. Run them all on a
+  schedule and on the integration branch.
+- **Survey report**: the direct dependencies and the package sources, with no findings.
 
 ## Requirements
 
 - A model of Sonnet class or above.
 - Python 3.9 or later.
-- A .NET project that declares its packages with `PackageReference`. Run `dotnet restore` first to see licenses.
+- For `known-vulnerabilities`, a scanner that writes SARIF; tried with OSV-Scanner 2.8. OSV-Scanner and Trivy read lock
+  files and `pom.xml`, not Gradle build files: a Gradle project needs its lock files committed.
+- Restore or build the project first to see licenses.
+
+## Configuration
+
+`.sec-skills/supply-chain.md`, created on first use; a line in the project's `AGENTS.md` can move it.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sources` | the public home of each ecosystem | the repositories packages may come from |
+| `pinning` | `exact-version` | or `bracketed` (NuGet), or `lock-file` (NuGet and Gradle) |
+| `sdk_roll_forward` | the value in `global.json` | .NET only |
+| `vulnerability_command` | none | how to run the scanner, with `{report}` where it writes |
+| `vulnerability_proof` | none | when the scanner was seen to report a planted package |
+| `decisions_dir` | none | where the project's decisions are |
+| `exceptions` | empty | accepted decisions that waive a rule for one package, source or advisory |
 
 ## Limitations
 
-- It does not scan for known vulnerabilities, produce an SBOM, judge licenses, read transitive dependencies or check CI
-  actions and container images. With the lock file setting it checks that the file exists, not what it holds.
-- `packages.config`, and sources set in `Directory.Build.props` or `Directory.Build.targets`, are not read.
-- It checks that a source cites a decision, not that someone accepted it.
+- It has no vulnerability data of its own, produces no SBOM, judges no license and does not check CI actions or
+  container images.
+- Transitive dependencies are covered only by a lock file.
+- It does not see what the building machine adds (Maven `settings.xml`, Gradle init scripts), nor what a Gradle plugin's
+  own code adds.
+- It does not verify who accepted a decision, or that CI calls the wrapper. Require owners' review on `.sec-skills/` and
+  the decisions.
+
+## Related skills
+
+- **Pairs with**: [`threat-modeling`](../threat-modeling/README.md): the model of what comes in from outside while the service runs.

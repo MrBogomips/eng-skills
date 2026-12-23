@@ -1,0 +1,225 @@
+"""What the readers of the supply-chain skill share: the project's files, dependencies, sources, versions.
+
+One reader per ecosystem (supply_nuget, supply_maven, supply_gradle) fills these types; supply_chain.py writes the
+reports. Standard library only, Python 3.9 or later.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import posixpath
+import re
+import xml.parsers.expat
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Iterator
+
+import sec_common as common
+from sec_common import Finding, NotRun
+
+OWN_FOLDER = ".sec-skills/"
+MACHINE = "(machine-level sources)"
+PINNED_FORMS = ("exact", "plain", "managed")
+FORM_REASONS = {"none": "no version", "property": "version from a property this check cannot resolve ({0})",
+                "floating": "floating version {0}", "range": "version range {0}"}
+
+
+# ---------------------------------------------------------------------------- XML with line numbers
+
+@dataclass
+class Node:
+    tag: str
+    attrs: dict
+    line: int
+    text: str = ""
+    children: list = field(default_factory=list)
+
+    def iter(self) -> Iterator["Node"]:
+        yield self
+        for child in self.children:
+            yield from child.iter()
+
+    def attr(self, name: str) -> str | None:
+        return next((value for key, value in self.attrs.items() if key.lower() == name.lower()), None)
+
+    def child(self, tag: str) -> "Node | None":
+        return next((c for c in self.children if c.tag == tag), None)
+
+    def value(self, tag: str) -> str | None:
+        """The text of a child element, None when it is missing or empty."""
+        found = self.child(tag)
+        return (found.text.strip() or None) if found else None
+
+    def below(self, *tags: str) -> list["Node"]:
+        """The elements at the end of a path of tags."""
+        nodes = [self]
+        for tag in tags:
+            nodes = [c for n in nodes for c in n.children if c.tag == tag]
+        return nodes
+
+
+def parse_xml(data: bytes, label: str) -> Node:
+    stack: list[Node] = []
+    top: list[Node] = []
+    parser = xml.parsers.expat.ParserCreate()
+
+    def start(tag, attrs):
+        node = Node(tag.split(":")[-1], dict(attrs), parser.CurrentLineNumber)
+        (stack[-1].children if stack else top).append(node)
+        stack.append(node)
+
+    def chars(text):
+        if stack:
+            stack[-1].text += text
+
+    parser.StartElementHandler, parser.CharacterDataHandler = start, chars
+    parser.EndElementHandler = lambda _tag: stack.pop()
+    try:
+        parser.Parse(data, True)
+    except (xml.parsers.expat.ExpatError, ValueError, LookupError) as exc:
+        raise NotRun(f"{label}: not well-formed XML ({exc})") from exc
+    return top[0]
+
+
+# ---------------------------------------------------------------------------- the project's files
+
+class Project:
+    """The files of the project, each read once. `opened` holds the names read, for the coverage and the selection."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.names = [n for n in common.project_files(root) if not n.startswith(OWN_FOLDER)]
+        self.opened: set[str] = set()
+        self._parsed: dict = {}
+
+    def matching(self, wanted: Callable[[str], bool]) -> list[str]:
+        """The files whose lower-case base name is wanted. A link to one outside the project stops the reading."""
+        out = []
+        for name in self.names:
+            path = self.root / name
+            if path.is_symlink():
+                out += [name] if self._through_link(name, wanted) else []
+            elif wanted(posixpath.basename(name).lower()):
+                out.append(name)
+        return out
+
+    def _through_link(self, name: str, wanted: Callable[[str], bool]) -> bool:
+        target, label = common.link_target(self.root, name)
+        if target is None:
+            return False
+        if target.is_file():
+            if label is None and wanted(posixpath.basename(name).lower()):
+                raise common.unread_link(name)
+            return label is not None and wanted(posixpath.basename(name).lower())
+        if label is None and any(wanted(f.lower()) for _, _, files in os.walk(target) for f in files):
+            raise common.unread_link(name)
+        return False
+
+    def has(self, name: str) -> bool:
+        return name in self.names
+
+    def text(self, name: str) -> str:
+        self.opened.add(name)
+        return common.read_source(self.root / name)
+
+    def _once(self, kind: str, name: str, parse: Callable[[], object]):
+        self.opened.add(name)
+        if (kind, name) not in self._parsed:
+            self._parsed[(kind, name)] = parse()
+        return self._parsed[(kind, name)]
+
+    def xml(self, name: str) -> Node:
+        return self._once("xml", name, lambda: parse_xml((self.root / name).read_bytes(), name))
+
+    def json(self, name: str) -> dict:
+        def parse():
+            try:
+                value = json.loads(self.text(name))
+            except ValueError as exc:
+                raise NotRun(f"{name}: not valid JSON ({exc})") from exc
+            if not isinstance(value, dict):
+                raise NotRun(f"{name}: not a JSON object")
+            return value
+        return self._once("json", name, parse)
+
+    def properties(self, name: str) -> dict[str, str]:
+        """A Java properties file, with the escapes the wrappers write."""
+        out = {}
+        for line in self.text(name).splitlines():
+            match = re.match(r"\s*([^#!\s][^=:\s]*)\s*[=:\s]\s*(.*?)\s*$", line)
+            if match:
+                out[match.group(1)] = re.sub(r"\\(.)", r"\1", match.group(2))
+        return out
+
+    def line_of(self, name: str, needle: str) -> int:
+        lines = self.text(name).splitlines()
+        return next((n for n, line in enumerate(lines, start=1) if needle in line), 1)
+
+
+def folder_of(name: str) -> str:
+    return posixpath.dirname(name)
+
+
+def folders_up(folder: str) -> list[str]:
+    """The folder and every one above it, up to the root, which is the empty string."""
+    out = [folder]
+    while folder:
+        folder = posixpath.dirname(folder)
+        out.append(folder)
+    return out
+
+
+def joined(folder: str, name: str) -> str:
+    return posixpath.normpath(posixpath.join(folder, name.replace("\\", "/")))
+
+
+# ---------------------------------------------------------------------------- dependencies and sources
+
+@dataclass
+class Dependency:
+    kind: str
+    name: str
+    version: str | None
+    form: str              # exact, plain, floating, range, property, none, or managed: set by a file that is not read
+    where: str
+    sources: list = field(default_factory=list)
+    license: str = "not read"
+    reason: str = ""       # why the version is not fixed, when the form does not say it
+
+
+@dataclass(frozen=True)
+class Source:
+    key: str
+    url: str
+    where: str
+
+
+SAME_PLACE = {"https://repo1.maven.org/maven2": "https://repo.maven.apache.org/maven2"}
+
+
+def norm(url: str) -> str:
+    url = url.strip().rstrip("/").lower()
+    return SAME_PLACE.get(url, url)
+
+
+def not_fixed(dep: Dependency, fix: str) -> Finding:
+    reason = dep.reason or FORM_REASONS.get(dep.form, "version {0} not fixed").format(dep.version)
+    return Finding("SEC-S1", dep.where, f"{dep.name}: {reason}", fix, dep.name)
+
+
+def unique(findings: list[Finding]) -> list[Finding]:
+    return list(dict.fromkeys(findings))
+
+
+def licenses_in(node: Node) -> str | None:
+    """The licenses a package description declares, as it writes them."""
+    for item in node.iter():
+        if item.tag == "license" and item.text.strip() and not item.children:
+            kind = item.attr("type") or "expression"
+            return item.text.strip() if kind == "expression" else f"{kind}: {item.text.strip()}"
+    names = [lic.value("name") or lic.value("url") for lic in node.below("licenses", "license")]
+    if any(names):
+        return ", ".join(n for n in names if n)
+    url = next((i.text.strip() for i in node.iter() if i.tag == "licenseUrl" and i.text.strip()), None)
+    return f"url: {url}" if url else None

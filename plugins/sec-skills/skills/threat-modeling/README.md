@@ -101,3 +101,4 @@ same way from the repository's root.
 
 - **Pairs with**: [`access-control`](../access-control/README.md): who may call each operation; its review reads this model.
 - **Pairs with**: [`data-protection`](../data-protection/README.md): the personal data at stake; its review reads this model.
+- **Pairs with**: [`supply-chain`](../supply-chain/README.md): the packages and repositories the build takes code from.
