@@ -33,7 +33,7 @@ Each plugin follows the standard Claude Code structure:
 
 - `.claude-plugin/plugin.json`: plugin manifest (name, version, description). The version here is the
   plugin's release version. The scripts that write traces repeat it in a constant, and unit tests keep the two
-  equal: raise both together.
+  equal: raise both together. In `eng-skills` they read it from the manifest: raise it there alone.
 - `skills/<skill-name>/SKILL.md`: one directory per skill. The YAML frontmatter `name` must match the
   directory name; `description` is what triggers the skill, so it states *when* to use it, not just
   what it does. A skill that needs more than the least capable model declares it under
@@ -62,7 +62,8 @@ named.
 Skills are methodological: they carry a method, and each project tailors it. The tailoring lives in one
 file per skill, `.<plugin>/<skill-name>.md` (such as `.eng-skills/adr.md`) at the target project's root,
 committed with the project. The skill reads only its own file, creates it from a template in its `assets/` on first use and asks the
-user for the values it cannot find. A project can move the folder with one line in its `AGENTS.md`. Other
+user for the values it cannot find. A skill that only reads what another one writes (`domain-kb-read`) reads that skill's
+file and never creates it. A project can move the folder with one line in its `AGENTS.md`. Other
 project facts (where documents live, editorial rules) still come from the project's `CLAUDE.md` /
 `AGENTS.md`. Skills written before this rule (`technical-writing`, `docs-impact`) read their settings from
 the project's instruction file until they are aligned.
