@@ -52,3 +52,25 @@ What the failures say:
 | Shape of reviews (R3) and surveys (R4) | 6 of 6 | The rule catalog with `test-reviewer`, which may run and break a copy; a survey template |
 | Surveys that judge, with no commit and no coverage (R4) | 3 of 3 | The survey template |
 | A wrong count (R4) | 1 of 3 | The script counts, since it already reads the attributes |
+
+## Runs with the skill (2026-12-23)
+
+`claude plugin eval`, sonnet, sonnet as the judge, after the corrections of the reviews. Each score is the share of
+graders passed, mean of the runs.
+
+| Case | With | Without | Runs for each arm |
+|---|---|---|---|
+| R1 `ts-r1-change-tests` | 1.00 | 0.50 | 3 |
+| R2 `ts-r2-strategy` | 1.00 | 0.03 | 3 |
+| R3 `ts-r3-review` | 1.00 | 0.14 | 1 |
+| R4 `ts-r4-survey` | 1.00 | 0.57 | 1 |
+| Activation `ts-t-*`, 14 cases | 14 of 14 | not run | 1 |
+
+How to read them:
+
+- In R1 both arms find the defect and leave the test red. The difference is the choices on record.
+- In R2, 11 of the 12 graders read files only the skill creates: the score says that the choices are kept, not that the
+  strategies without the skill are bad. The baseline above shows they are good.
+- The eval sandbox refuses Docker and the package registry: the tests of the handlers were written and not run there.
+  The baseline ran them outside the sandbox.
+- No planted defect exercises `TST-S8`, `TST-S9` and `TST-D2`.
