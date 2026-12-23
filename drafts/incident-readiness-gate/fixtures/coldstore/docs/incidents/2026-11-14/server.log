@@ -1,0 +1,17 @@
+2026-11-13T17:42:10Z compose[cold-1] readings recreated, PREFETCH=500
+2026-11-14T01:31:07Z room-7 compressor stopped, code E4
+2026-11-14T01:38:55Z readings ERROR FATAL: sorry, too many clients already
+2026-11-14T01:39:02Z readings WARN consumer stopped, 500 messages not acknowledged
+2026-11-14T01:44:40Z room-7 temperature 4.1
+2026-11-14T01:49:30Z prometheus target readings: no sample for room_last_reading_timestamp_seconds
+2026-11-14T01:50:02Z alertmanager QueueBacklog pending
+2026-11-14T02:00:02Z alertmanager QueueBacklog firing, receiver duty-phone
+2026-11-14T02:00:03Z sms-gateway 401 token expired on 2026-11-01
+2026-11-14T02:15:03Z sms-gateway 401 token expired on 2026-11-01
+2026-11-14T02:30:03Z sms-gateway 401 token expired on 2026-11-01
+2026-11-14T02:45:03Z sms-gateway 401 token expired on 2026-11-01
+2026-11-14T03:13:51Z compose[cold-1] readings restarted
+2026-11-14T03:13:58Z readings ERROR FATAL: sorry, too many clients already
+2026-11-14T03:37:20Z compose[cold-1] readings recreated, PREFETCH=50
+2026-11-14T03:37:31Z readings INFO consuming
+2026-11-14T04:01:12Z readings INFO queue empty
