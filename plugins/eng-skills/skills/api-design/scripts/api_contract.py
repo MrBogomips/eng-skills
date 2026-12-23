@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks and inventory of a project's OpenAPI contract, driven by its api-design tailoring.
+"""Checks and inventory of a project's API and message contracts, driven by its api-design tailoring.
 
 The tailoring file (`.eng-skills/api-design.md` by default) holds the values in its YAML front
 matter, one `key: value` line each. The project keeps a copy of this script and runs it in CI, with no plugin installed.
@@ -10,6 +10,7 @@ Usage, from the project root:
     python3 api_contract.py [--root DIR] [--config FILE] [--restore] drift   # contract file = what the code exposes
     python3 api_contract.py [--root DIR] [--config FILE] [--base REF] compat   # no breaking change against base_ref
     python3 api_contract.py [--root DIR] [--config FILE] errors      # error responses in the one format
+    python3 api_contract.py [--root DIR] [--config FILE] [--base REF] messages   # published examples unchanged
     python3 api_contract.py [--root DIR] [--config FILE] inventory   # operations, errors, version
     python3 api_contract.py [--root DIR] --contract FILE inventory   # the same, with no tailoring yet
 
@@ -31,6 +32,7 @@ from pathlib import Path
 DEFAULT_CONFIG = ".eng-skills/api-design.md"
 CONFIG_BLOCK = "api-config"  # the earlier form of the tailoring, which migrate converts
 PASSED, FAILED, NOT_RUN = 0, 1, 2
+MESSAGE_KEYS = ("messages_path", "base_ref")  # all that `messages` needs: a service may have no HTTP contract
 REQUIRED = ("contract_source", "contract_path", "base_ref", "version_policy", "error_media_type")
 CHOICES = {
     "contract_source": ("code", "file"),
@@ -159,11 +161,13 @@ def run_migrate(config: Path, block: str) -> int:
     return 0
 
 
-def parse_config(text: str) -> dict:
+def parse_config(text: str, required: tuple[str, ...] = REQUIRED) -> dict:
     cfg = read_tailoring(text, CONFIG_BLOCK)
-    missing = [k for k in REQUIRED if not cfg.get(k)]
+    missing = [k for k in required if not cfg.get(k)]
     if missing:
         raise ConfigError(f"missing keys: {', '.join(missing)}")
+    if required != REQUIRED:
+        return cfg
     for key, allowed in CHOICES.items():
         if cfg[key] not in allowed:
             raise ConfigError(f"{key}: {cfg[key]!r} is not one of {', '.join(allowed)}")
@@ -322,6 +326,59 @@ def compat(root: Path, cfg: dict) -> int:
     return FAILED if blocking else PASSED
 
 
+# --- messages -------------------------------------------------------------------------------------
+
+def _git(root: Path, *args: str) -> str | None:
+    run = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    return run.stdout if run.returncode == 0 else None
+
+
+def _same_message(before: str, after: str) -> bool:
+    try:
+        return json.loads(before) == json.loads(after)
+    except json.JSONDecodeError:
+        return before == after
+
+
+def messages(root: Path, cfg: dict) -> int:
+    """Every example the branch started from is still there, with the same content, or retired and gone."""
+    check, folder = "message-contract", cfg["messages_path"].strip("/")
+    if shutil.which("git") is None:
+        return not_run(check, "git not found on PATH")
+    fork = (_git(root, "merge-base", "HEAD", cfg["base_ref"]) or "").strip()
+    if not fork:
+        return not_run(check, f"no common commit with {cfg['base_ref']!r}: fetch it first (in CI, fetch-depth: 0)")
+    listed = _git(root, "ls-tree", "-r", "-z", "--name-only", fork, "--", f"{folder}/")
+    if listed is None:
+        return not_run(check, f"git could not list {folder} at {fork[:9]}")
+    published = [name for name in listed.split("\0") if name.endswith(".json")]
+    if not published and not list((root / folder).rglob("*.json")):
+        print(f"FAILED {check}: no example of a message in {folder}")
+        print_block([("high", "API-M1", f"{folder}:1")], [])
+        return FAILED
+    retired = {name.strip().strip("'\"") for name in cfg.get("messages_retired", "").strip("[]").split(",")}
+    findings = []
+    for rel in published:
+        path, name = root / rel, rel[len(folder) + 1:]
+        before = _git(root, "show", f"{fork}:./{rel}")
+        if before is None:
+            return not_run(check, f"git could not read {rel} at {fork[:9]}")
+        if not path.is_file():
+            if name in retired:
+                print(f"retired: {rel}")
+                continue
+            print(f"REMOVED {rel}: a message in this form may still be in a queue, or sent by an older release")
+        elif _same_message(before, path.read_text(encoding="utf-8")):
+            continue
+        else:
+            print(f"CHANGED {rel}: put the new form in a file of its own, beside this one")
+        findings.append(("high", "API-M2", f"{rel}:1"))
+    print(f"{'FAILED' if findings else 'PASSED'} {check}: {len(published)} published example(s), "
+          f"{len(findings)} changed or removed, against {cfg['base_ref']}")
+    print_block(findings, [])
+    return FAILED if findings else PASSED
+
+
 # --- drift ----------------------------------------------------------------------------------------
 
 def _work_tree(root: Path) -> None:
@@ -461,9 +518,9 @@ def inventory(root: Path, cfg: dict) -> int:
     return PASSED
 
 
-COMMANDS = {"drift": drift, "compat": compat, "errors": errors, "inventory": inventory}
+COMMANDS = {"drift": drift, "compat": compat, "errors": errors, "messages": messages, "inventory": inventory}
 CHECK_IDS = {"drift": "contract-drift", "compat": "contract-compat", "errors": "error-format",
-             "inventory": "inventory"}
+             "messages": "message-contract", "inventory": "inventory"}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -481,7 +538,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "migrate":
         return run_migrate(config, CONFIG_BLOCK)
     try:
-        cfg = parse_config(config.read_text(encoding="utf-8"))
+        cfg = parse_config(config.read_text(encoding="utf-8"),
+                           MESSAGE_KEYS if args.command == "messages" else REQUIRED)
     except FileNotFoundError:
         cfg_error = f"tailoring file not found: {args.config}"
     except ConfigError as exc:

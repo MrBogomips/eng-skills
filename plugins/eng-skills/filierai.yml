@@ -43,10 +43,11 @@ skills:
       - integration.external-systems
   api-design:
     capabilities: [C1, C2, C3, C4, C5, C7, C9]
-    rule_prefixes: [API-C, API-S]
+    rule_prefixes: [API-C, API-S, API-M]
     nodes:
       - integration.api-style
       - integration.contracts
+      - frontend.api-contract
   integration-design:
     capabilities: [C1, C2, C4, C5, C9]
     rule_prefixes: [INT-E, INT-J, INT-R]

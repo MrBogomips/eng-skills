@@ -18,7 +18,7 @@ tailoring.}
 | Error codes | {list in the contract / codes in code only / none} | {path:line} |
 | Pagination | {page / offset / cursor / none; parameter names} | {path:line} |
 | Idempotency | {Idempotency-Key header / none seen} | {path:line} |
-| Contract checks | {drift, compatibility, error format in CI, or none} | {.github/workflows/ci.yml:20} |
+| Contract checks | {drift, compatibility, error format, messages in CI, or none} | {.github/workflows/ci.yml:20} |
 | Consumers' types | {generated from the contract at path / hand-written / not in this repository} | {path:line} |
 
 ## Operations
@@ -28,6 +28,14 @@ tailoring.}
 | Method | Path | Operation id | Handler | In contract | Success | Errors (status, format) | Deprecated |
 |---|---|---|---|---|---|---|---|
 | {GET} | {/v1/stations/{id}} | {GetStation} | {src/Api/Stations.cs:22} | {yes} | {200} | {404 problem+json} | {—} |
+
+## Messages
+
+{One row per message the code sends to a broker or writes for others. "none found" when there is none.}
+
+| Message | Sent at | Fields as sent | Read at | Fields as read | Example |
+|---|---|---|---|---|---|
+| {loan.due} | {path:line} | {loanId, days} | {path:line, or not in this repository} | {loanId, days} | {path, or none} |
 
 ## Error responses in the code
 

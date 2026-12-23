@@ -266,6 +266,94 @@ class CompatTest(ProjectCase):
         self.assertEqual(code, 1, out)
 
 
+class MessagesTest(unittest.TestCase):
+    """An example of a message, once on the integration branch, stays as it is until it is retired."""
+
+    OLD = "contract/messages/loan.due.v1.json"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "service"  # the project is a folder of the repository
+        self.root.mkdir()
+        git(tmp.name, "init", "-q", "-b", "main")
+        self.tailoring()
+        self.write(self.OLD, '{"loanId": "a", "days": 3}')
+        self.commit()
+        git(self.root, "switch", "-qc", "topic")
+
+    def tailoring(self, extra=""):
+        self.write(".eng-skills/api-design.md",
+                   f"---\nmessages_path: contract/messages\nbase_ref: main\n{extra}---\n")
+
+    def write(self, rel, text):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def commit(self):
+        git(self.root, "add", ".")
+        git(self.root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "c")
+
+    def check(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = api_contract.main(["--root", str(self.root), "messages"])
+        return code, out.getvalue()
+
+    def test_a_new_example_beside_the_old_one_passes_without_an_http_contract(self):
+        self.write("contract/messages/loan.due.v2.json", '{"loanId": "a", "dueOn": "2027-01-12"}')
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_layout_and_key_order_may_change(self):
+        self.write(self.OLD, '{\n  "days": 3,\n  "loanId": "a"\n}\n')
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def test_an_edited_example_fails(self):
+        self.write(self.OLD, '{"loanId": "a", "dueOn": "2027-01-12"}')
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn(f'severity: high, rule: API-M2, where: "{self.OLD}:1"', out)
+
+    def test_a_removed_example_fails_until_it_is_retired(self):
+        (self.root / self.OLD).unlink()
+        self.assertEqual(self.check()[0], 1)
+        self.tailoring("messages_retired: [other.v1.json, loan.due.v1.json]  # nobody sends it since March\n")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("retired", out)
+
+    def test_a_retired_example_still_there_may_not_change(self):
+        self.tailoring("messages_retired: [loan.due.v1.json]\n")
+        self.write(self.OLD, '{"loanId": "a"}')
+        self.assertEqual(self.check()[0], 1)
+
+    def test_an_example_added_on_main_after_the_branch_is_not_missing(self):
+        self.commit_on_main("contract/messages/loan.closed.v1.json")
+        self.assertEqual(self.check()[0], 0, self.check()[1])
+
+    def commit_on_main(self, rel):
+        git(self.root, "switch", "-q", "main")
+        self.write(rel, "{}")
+        self.commit()
+        git(self.root, "switch", "-q", "topic")
+
+    def test_not_run(self):
+        for text in ("---\nbase_ref: main\n---\n", "---\nmessages_path: m\n---\n",
+                     "---\nmessages_path: contract/messages\nbase_ref: origin/nowhere\n---\n"):
+            with self.subTest(tailoring=text):
+                self.write(".eng-skills/api-design.md", text)
+                code, out = self.check()
+                self.assertEqual(code, 2, out)
+                self.assertIn("not_run: [message-contract]", out)
+
+    def test_no_example_at_all_fails(self):
+        git(self.root, "rm", "-q", self.OLD)
+        self.commit()
+        git(self.root, "branch", "-qf", "main")
+        self.assertEqual(self.check()[0], 1)
+
+
 class DriftTest(ProjectCase):
     def write_generator(self, doc):
         (self.root / "gen.py").write_text(
