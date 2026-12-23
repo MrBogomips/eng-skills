@@ -1,5 +1,5 @@
 ---
-summary: Records what a system does without each thing it depends on and how its data is copied, restored and deleted, and checks that nothing is missing and the last tried restore is not too old.
+summary: Records what a system does without each thing it depends on and how its data is copied, restored and deleted, and checks the record for gaps and for a last restore that is too old.
 ---
 
 # resilience
@@ -12,7 +12,7 @@ the project with what was decided. It can also review what is there against fixe
 After an outage, the call that failed gets a time limit, and the one beside it, with the same defect, stays as it was.
 The backup runs every night, and nobody knows whether it can be restored, or how long that takes. This skill writes
 both down in a file: what each dependency does to users when it stops, and what copies each kind of data. A script
-notices the new call nobody thought about and the restore that was last tried a year ago.
+notices a new call in C# or Java code that no entry covers, and a restore that was last tried a year ago.
 
 ## Use cases
 
@@ -58,18 +58,18 @@ python3 .ops-skills/scripts/resilience.py data
 ## Inputs and outputs
 
 - **Tailoring file**: `.ops-skills/resilience.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  services, dependencies, data, restores done. What is not decided is `open`, with what is missing. Findings that were
-  there already go in `known`: they are still printed, and only new ones fail.
-- **Checks**, copied into the project. Exit 0 passed, 1 failed, 2 not run.
+  services, dependencies, data, restores done. What is not decided is `open`, until a date: the check passes with a
+  notice, and that part is not verified. Findings that were there already go in `known`: only new ones fail.
+- **[Checks](references/checks.md)**, copied into the project. Exit 0 passed, 1 failed, 2 not run.
 
   | Check | Fails when |
   |---|---|
-  | `dependencies` | a file calls out and no entry covers it; an entry lacks its time limit, what makes a retry harmless, the effect on users or a test |
-  | `data` | copies are rarer than the loss accepted, or stay beside the original; nobody hears when one fails; no real copy was restored recently, in time; data has no end, or stays longer in the copies |
+  | `dependencies` | a file calls out and no entry covers it; an entry lacks its time limit, what makes a retry harmless, the effect on users or a test; an open entry is past its date |
+  | `data` | copies are rarer than the loss accepted, or stay beside the original; nobody hears when one fails; no real copy was restored recently, in time; nothing deletes the data in its time, or it stays longer in the copies |
 
 - **Decisions**: offered to the project's register; without one they stay in the tailoring file.
-- **Review**: findings with rules `OPS-R1` to `OPS-R11`, fixed severities, and a closing block a script can read. It
-  writes nothing in the project.
+- **Review**: findings with [rules](references/rules.md) `OPS-R1` to `OPS-R12`, fixed severities, and
+  a closing block a script can read. It writes nothing in the project.
 - **Survey**: a report in a fixed shape, with no findings.
 
 ## Requirements

@@ -32,8 +32,8 @@ share, `delivery-reviewer`.
   choice is made or declared open and that the monthly cost stays within its limit.
 - [`resilience`](skills/resilience/README.md): settles what the system does without each thing it depends on, and what
   copies, restores and deletes each kind of data. Two checks work from `.ops-skills/resilience.md`: one finds a client
-  in the code that nobody gave an answer to, the other fails when copies are too rare or no real copy was restored
-  recently.
+  in C# or Java code that nobody gave an answer to, the other fails when copies are too rare or no real copy was
+  restored recently.
 
 ## Scope
 

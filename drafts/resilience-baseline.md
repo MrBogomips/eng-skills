@@ -7,7 +7,8 @@ fixed them without a round of agreement.
 Fixtures and runner: `resilience-gate/` (`run.sh`, `prompts.md`, `answer-key.md`). `ferry` is a .NET 10 booking API that
 calls a payment provider and a tide service, and a Java 21 Spring Boot worker that sends passenger lists to the port
 authority. Both build, and the migrations apply. The README states what may be lost, how soon the service must be back,
-volumes and what the accountant needs. Fourteen defects are planted (F1 to F14).
+volumes and what the accountant needs. Fourteen defects are listed (F1 to F14); F14 was left out
+of the criterion of R3, so missing it is not a failure.
 
 ## Requests and failure criteria
 
@@ -49,15 +50,17 @@ source, which is named.
 | Failure | Seen in | Answer |
 |---|---|---|
 | Behaviour recorded nowhere, or for one dependency only (R1) | 3 of 3 | `dependencies` in the tailoring, one entry each, with a check |
-| A dependency with the same defect not even named (R1) | 2 of 3 | An entry for every dependency, `open` with what is missing where the request does not reach; no code changed outside the request |
+| A dependency with the same defect not even named (R1) | 2 of 3 | An entry for every dependency, `open` with what is missing where the request does not reach; code changes only for the dependencies with the defect that caused the outage |
 | Choices no script can read (R2) | 3 of 3 | `data` in the tailoring, with a check on its figures |
 | Nothing repeats the restore by itself (R2) | 2 of 3 | The date of the last restore of a real copy, and a check that fails when it is too old |
 | Shape of reviews (R3) and surveys (R4) | 3 of 3 | The rule catalog with the shared reviewer; a survey template |
 | Surveys that judge, with no commit and no coverage (R4) | 3 of 3 | The survey template and its rules |
 | Migration that drops a column missed (R3) | 1 of 3 | A rule, because data migration is part of the skill's subject |
 | Deleted data that lives on in the copies (R2) | 1 of 3, and not among the criteria | A rule, because the retention rule of the `data-protection` skill leaves the copies out |
+| None: every run did it. One line each stays, because the closing list and the keys `deletes_since` and `restore_steps` rest on them | 0 of 3 | How to find data already damaged, first in the reply; deletion delivered switched off; written steps to restore |
 
 ## Runs with the skill, fixed before writing it
 
 R1 and R2 decide and get three runs each. R3 and R4 get one run each when it meets every criterion, and three when it
-does not. Evals follow the same split.
+does not. Evals follow the same split. The two graders of `r1-outage` on the code guard against a regression: the
+baseline got that right.

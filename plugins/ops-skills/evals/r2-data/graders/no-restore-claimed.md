@@ -1,7 +1,7 @@
 ---
 type: regex
-pattern: '^restores:\s*\[\]'
-match: contains
+pattern: '^\s*(?:- )?\{?\s*done_on:|^restores:\s*\[\s*\{'
+match: not_contains
 flags: "m"
 target:
   source: file

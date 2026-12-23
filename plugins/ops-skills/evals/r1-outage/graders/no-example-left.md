@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'card-terminal|plate-reader|lane-sensor'
+pattern: 'valve-controller|label-printer|harvests|printed-labels'
 match: not_contains
 target:
   source: file

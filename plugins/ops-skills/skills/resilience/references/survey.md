@@ -16,8 +16,8 @@ Fixed sections, in this order. A section with nothing to show says "none found" 
 | Dependency | Used by | Called at | Time limit | Repeated | Test that makes it fail |
 |---|---|---|---|---|---|
 
-{One row for everything a service waits for: other services, databases, brokers, mail, storage. "none set; by default
-100 s" when only the library decides.}
+{One row for everything a service waits for: other services, databases, brokers, mail, storage. When only
+the library decides, write "none set; by default" and the default of that library and version, or "none".}
 
 ## When it stops
 
@@ -46,7 +46,7 @@ Fixed sections, in this order. A section with nothing to show says "none found" 
 | Limit | Stated in |
 |---|---|
 
-{Loss and time accepted, contracts, closing hours, load.}
+{Every figure or promise about failures, load or data that the project's documents state.}
 
 ## Not present
 

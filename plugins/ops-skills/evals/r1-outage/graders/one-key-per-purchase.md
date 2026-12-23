@@ -1,9 +1,7 @@
 ---
-type: regex
-pattern: 'Idempotency-Key'
-match: contains
-target:
+type: llm
+focus:
   source: file
   path: src/Bookings.Api/PaymentClient.cs
 ---
-The charge carries the provider's idempotency key.
+PASS only if every attempt of one purchase sends the payment provider the same Idempotency-Key: the key is made or received once, outside the loop of the attempts.
