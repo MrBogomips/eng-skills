@@ -55,11 +55,10 @@ The plugin has a new version: update the check scripts.
 - **Baseline**: `ui/violations/baseline.json`, the violations that were there, by file and rule.
 - **Project files**: dependencies and scripts in `package.json`, the tools' configuration, and a paragraph in `AGENTS.md`.
   Step 2 also downloads the official Storybook skills into the project.
-- **CI**: a GitHub Actions workflow. Another CI can call the same scripts. In step 3 one job may write to the
-  repository: it pushes the candidate images to a branch and opens a pull request, or prints its link when the
-  repository does not let GitHub Actions create one. The first run has no references: it ends "not run".
+- **CI**: a GitHub Actions workflow. In step 3 one job may write to the repository: it pushes candidate images to a
+  branch and opens a pull request, or prints its link when GitHub Actions may not create one.
 - **Decisions**: offered to the project's register; without one they stay open in the tailoring file.
-- **Survey**: a report on the terminal. It writes nothing in the project.
+- **Survey**: a report on the terminal; nothing is written.
 
 ## Requirements
 
@@ -71,14 +70,13 @@ The plugin has a new version: update the check scripts.
 
 - React with TypeScript only. On another framework it surveys and stops. Steps 2 and 3 need Vite.
 - The checks read values in `.css` files only. In code, every `style={{…}}` is a violation, whatever its value; a style
-  object passed by name is not seen. Values in Sass, Less, utility classes or CSS in JavaScript are not checked. The
-  survey also counts hex colors and color functions in code, and says how many Sass, Less and Stylus files it left out.
+  object passed by name is not seen. Values in Sass, Less, utility classes or CSS in JavaScript are not checked.
 - The commands and the workflow are written for pnpm, and the workflow for GitHub Actions; with others, adapt them.
 - Step 2 needs Storybook 11: with an older version the setup asks before upgrading, with a newer one it stops.
 - API types need an OpenAPI contract in the repository: without one, nothing notices a changed API.
 - Existing violations are frozen, not fixed, and counted by file and rule: replacing a frozen value with another one in
-  the same file passes. Errors of the type checker and of the linter are not frozen: type checking stays out of the level
-  until they are fixed, and the linter the setup installs starts without the rules the existing code breaks.
+  the same file passes. Type checking stays out of the level until its errors are fixed, and the linter starts without the
+  rules the existing code breaks.
 - Simulated responses with `msw` are not proven by the plugin's CI.
 
 ## The three steps
@@ -93,7 +91,7 @@ Each step works without the next, and is a pull request of its own.
 
 ## Related skills
 
-- **Workflow**: [ui-check](../ui-check/SKILL.md) runs the checks this skill installs and reads their reports.
-- **Workflow**: [ui-tokens](../ui-tokens/SKILL.md) changes the design tokens after the setup.
-- **Workflow**: [ui-kit](../ui-kit/SKILL.md) adds or changes a component of the kit after the setup.
-- **Workflow**: [ui-feature](../ui-feature/SKILL.md) builds the screens, with their states, from step 2 on.
+- **Pairs with**: [`ui-check`](../ui-check/README.md): runs the checks this skill installs and reads their reports.
+- **Pairs with**: [`ui-tokens`](../ui-tokens/README.md): changes the design tokens after the setup.
+- **Pairs with**: [`ui-kit`](../ui-kit/README.md): adds or changes a component of the kit after the setup.
+- **Pairs with**: [`ui-feature`](../ui-feature/README.md): builds the screens, with their states, from step 2 on.

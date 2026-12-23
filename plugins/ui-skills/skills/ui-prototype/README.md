@@ -59,3 +59,7 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 - `ui-feature` deletes a prototype with the first real screen, once the state matrix that holds the outcome is
   approved. When nothing will be
   built, the skill proposes to delete it.
+
+## Related skills
+
+- **Alternative**: [`ui-feature`](../ui-feature/README.md): when the steps are decided and the real screen is to be built.
