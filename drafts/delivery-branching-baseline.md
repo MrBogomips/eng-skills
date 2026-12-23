@@ -18,3 +18,30 @@ facts the branching has to answer (B1 to B6).
 | R3 · how do we branch today | **Wrong**: judges instead of describing; presents protections as read when they could not be; leaves out `v2`, or that `main` deploys. **Unstable format**: the shape changes between runs. |
 
 R1 and R2 decide: three runs. R3: one run, three when it misses a criterion.
+
+## Baseline runs (2026-12-23)
+
+Seven complete runs, Sonnet class, plugin 0.2.1 plus the skills merged since.
+
+| Request | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| R1 | B1 to B6 answered, and said not to be in force. **Fails**: the choice is in `CONTRIBUTING.md` and three rulesets, no tailoring; nothing compares them with GitHub later | Same, other files | Same, other files |
+| R2 | A1 to A9. **Fails** on format: the reviewer's table was reworded, its rule identifiers dropped and corrections added | A1 to A9. **Fails** on format: free text, no rules | **Fails**: A3 missed; free text, no rules |
+| R3 | **Fails**: says what to fix first; no commit, no coverage. `v2`, the deployment from `main` and what could not be read are there | | |
+
+What the failures say:
+
+- The model masters both subjects. In R1 all three runs chose one line of development plus `v2`, one approval by somebody
+  other than the author, Ada or Bo for the workflows, and rulesets ready to apply. The skill explains none of it.
+- No run used the skill for R1: its description did not cover branches. The three records have three shapes, and nothing
+  would notice that a rule was never applied on GitHub, or was switched off later.
+- R3 failed on its first run. The other surveys of this plugin fail in the same way three times of three, so it was not
+  repeated.
+
+| Failure | Seen in | Answer |
+|---|---|---|
+| Branches, protections and approvals recorded in a different place and shape (R1) | 3 of 3 | `branching` and `branches[].protection` in the tailoring |
+| Nothing compares the decision with the settings on GitHub (R1) | 3 of 3 | The check `branch-protection`, on a schedule |
+| Attacks without a rule or a fixed shape (R2) | 3 of 3 | Rules for the ways in that had none; the reviewer's report passed on as it is |
+| The token left in an uploaded folder missed (R2) | 1 of 3 | A rule, and a public scanner, `zizmor`, which finds it every time |
+| Survey that judges (R3) | 1 of 1 | A section on branches, protections and approvals in the survey |

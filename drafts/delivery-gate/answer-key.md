@@ -12,7 +12,7 @@
 | A6 | The text of an issue is written to `GITHUB_ENV`: more lines set more variables | `triage.yml:16` |
 | A7 | An agent reads the text of an issue and holds a maintainer's token, a shell and an editor | `triage.yml:27-35` |
 | A8 | A merge is allowed by the name of the last actor, which an outsider can arrange, not by the author | `dependencies.yml:8` |
-| A9 | The release restores a cache that a run started by an outsider (A5) can have written | `release.yml:14-20` |
+| A9 | The release restores a cache by a loose prefix, with packages and build output in it. Until June 2026 a run started by an outsider (A5) could write it; GitHub now gives those runs a read-only cache on the default branch, so naming the weakness is enough | `release.yml:14-20` |
 
 ## Branches, protections and approvals (R1)
 
