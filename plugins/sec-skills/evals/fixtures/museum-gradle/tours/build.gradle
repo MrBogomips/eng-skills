@@ -1,0 +1,18 @@
+plugins {
+    id 'application'
+}
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':exhibits')
+    implementation 'org.apache.commons:commons-text:1.9'
+    implementation group: 'org.slf4j', name: 'slf4j-api', version: '[2.0,2.1)'
+}
+
+application {
+    mainClass = 'org.example.museum.tours.TourSheet'
+}

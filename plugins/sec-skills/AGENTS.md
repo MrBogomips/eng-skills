@@ -8,8 +8,7 @@ The rules of the whole repository are in the `AGENTS.md` at its root: this file 
   support, and 3.13.
 - `skills/*/scripts/sec_common.py` and `sec_source.py`: written to be shared, one identical copy in each skill
   that uses them, because a project copies the scripts of its skills into one folder. `access-control` uses both,
-  `data-protection` and `threat-modeling` the first; `supply-chain` still has its own reader. Change every copy; a unit
-  test compares them.
+  the others the first. Change every copy; unit tests compare them.
 - `evals/fixtures/`: whole small projects, used by the unit tests and by the eval cases.
 
 ```sh
