@@ -1,6 +1,6 @@
 ---
 name: delivery
-description: "Designs, speeds up, surveys and reviews how changes reach production: CI/CD pipelines (GitHub Actions first), blocking gates, branching model, branch protection and who approves. Use when setting up CI/CD, when pipelines are slow or costly, when every job runs on every change, when choosing trunk-based, GitHub flow or gitflow, or when workflows are to be reviewed for efficiency or for attacks from outside. Keeps its choices in `.ops-skills/delivery.md`, migrated from `.eng-skills/cicd-pipelines.md` when that exists. Not for why one run failed, nor for the security of application code."
+description: "Designs, speeds up, surveys and reviews how changes reach production: CI/CD pipelines (GitHub Actions first), blocking gates, branching model, branch protection and who approves. Use when setting up CI/CD, when pipelines are slow or costly, when every job runs on every change, when choosing trunk-based, GitHub flow or gitflow, or when workflows are to be reviewed for efficiency or for attacks by outsiders. Keeps its choices in `.ops-skills/delivery.md`, migrated from `.eng-skills/cicd-pipelines.md` if present. Not for why one run failed, nor for a security review of a pull request or of code."
 metadata:
   minimum-model: Sonnet class or above
 ---
