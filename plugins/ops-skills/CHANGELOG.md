@@ -13,6 +13,14 @@ All notable changes to this plugin. Versions follow semantic versioning; in 0.x 
 - `delivery-reviewer` reviews this subject too, under the scope `release-rollout`. In every scope it opens the decision
   behind a waiver, and keeps a finding when the project itself lacks what a draft leaves out.
 
+### incident-readiness
+
+- New skill: a runbook for every alarm that wakes a person, the date of its last trial, a severity scale, a tried way
+  for the page to arrive, and blameless analyses whose actions have owner and date. Rules `OPS-I1` to `OPS-I10`, three
+  executable checks (`runbooks`, `actions`, `due`), a survey, and tailoring in `.ops-skills/incident-readiness.md`. It
+  does not handle an incident in progress.
+- `delivery-reviewer` reviews this subject too, under the scope `incident-readiness`.
+
 ## 0.3.0
 
 Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.

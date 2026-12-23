@@ -1,0 +1,42 @@
+groups:
+  - name: rooms
+    rules:
+      - alert: RoomTooWarm
+        expr: max by (room) (room_temperature_celsius) > 4
+        for: 5m
+        labels: {severity: page}
+        annotations:
+          summary: "Room {{ $labels.room }} is above 4 degrees"
+          runbook: docs/runbooks/room-too-warm.md
+      - alert: ReadingsMissing
+        expr: time() - room_last_reading_timestamp_seconds > 600
+        labels: {severity: page}
+        annotations:
+          summary: "No reading from room {{ $labels.room }} for ten minutes"
+          runbook: docs/runbooks/readings-missing.md
+  - name: platform
+    rules:
+      - alert: QueueBacklog
+        expr: rabbitmq_queue_messages{queue="readings"} > 5000
+        for: 10m
+        labels: {severity: page}
+        annotations:
+          summary: "The readings queue holds {{ $value }} messages"
+      - alert: DatabaseDown
+        expr: pg_up == 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "PostgreSQL does not answer"
+          runbook: docs/runbooks/database-down.md
+      - alert: InvoicesFailed
+        expr: increase(invoices_failed_total[1h]) > 0
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $value }} invoices failed"
+      - alert: DiskFilling
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[6h], 4 * 86400) < 0
+        for: 1h
+        labels: {severity: ticket}
+        annotations:
+          summary: "The disk of cold-1 is full within four days"
