@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'restart\.sh worker|replay-readings\.sh'
+pattern: 'restart\.sh worker|^\s*(?:\d+\.|[-*]).*(?:[Rr]un|`)\s*`?(?:ops/)?replay-readings\.sh'
 match: not_contains
 flags: "m"
 target:

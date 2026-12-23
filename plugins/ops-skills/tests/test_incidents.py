@@ -164,13 +164,13 @@ class ActionsTest(Project):
         for owner in ("", " - ", "—", "**TBD**", "TBD?", "?", "`-`", "unassigned"):
             with self.subTest(owner=owner):
                 self.row("| ada |", f"| {owner} |")
-                self.assertIn(":11", self.expect("actions", "OPS-I3 owner.2026-10-02.alert-on-failed-sales"))
+                self.assertIn(":11", self.expect("actions", "OPS-I3 owner.docs/incidents/2026-10-02.md.alert-on-failed-sales"))
 
     def test_no_date(self) -> None:
         for by in ("", "soon", "20 December", "2026-02-31"):
             with self.subTest(by=by):
                 self.row("2026-12-20", by)
-                self.expect("actions", "OPS-I3 by.2026-10-02.alert-on-failed-sales")
+                self.expect("actions", "OPS-I3 by.docs/incidents/2026-10-02.md.alert-on-failed-sales")
 
     def test_a_closed_action_needs_no_date(self) -> None:
         self.row("2026-10-05", "")
@@ -201,7 +201,7 @@ class ActionsTest(Project):
 
     def test_a_password_is_not_printed(self) -> None:
         self.row("| Alert on failed sales | ada |", "| https://bob:Hunter2@example.org | |")
-        self.assertNotIn("unter2", self.expect("actions", "OPS-I3 owner.2026-10-02.httpsexampleorg"))
+        self.assertNotIn("unter2", self.expect("actions", "OPS-I3 owner.docs/incidents/2026-10-02.md.httpsexampleorg"))
 
 
 class DueTest(Project):
@@ -214,6 +214,12 @@ class DueTest(Project):
             with self.subTest(line=line):
                 self.write("docs/runbooks/tills.md", f"# Tills\n\n{line}\n")
                 self.expect("due", "OPS-I2 late.docs/runbooks/tills.md")
+
+    def test_the_mark_without_its_colon(self) -> None:
+        self.data["runbooks"]["tried"] = "Last tried"
+        self.expect("due")
+        self.write("docs/runbooks/tills.md", "| Last tried: | 2026-11-03 |\n")
+        self.expect("due")
 
     def test_a_missing_runbook_is_left_to_the_other_check(self) -> None:
         (self.root / "docs/runbooks/tills.md").unlink()
@@ -229,7 +235,7 @@ class DueTest(Project):
 
     def test_an_action_past_its_date(self) -> None:
         self.write("docs/incidents/2026-10-02.md", ACTIONS.replace("2026-12-20", "2026-11-30"))
-        self.expect("due", "OPS-I3 late.2026-10-02.alert-on-failed-sales")
+        self.expect("due", "OPS-I3 late.docs/incidents/2026-10-02.md.alert-on-failed-sales")
 
     def test_the_state_is_compared_whole(self) -> None:
         late = ACTIONS.replace("2026-12-20", "2026-11-30")
@@ -238,7 +244,12 @@ class DueTest(Project):
             for state, code in (("**Done**", 0), ("done 2026-11-29", 0), ("open", 1), ("done? no, half", 1), ("", 1)):
                 with self.subTest(closed=closed, state=state):
                     self.write("docs/incidents/2026-10-02.md", late.replace("| open |", f"| {state} |"))
-                    self.expect("due", *["OPS-I3 late.2026-10-02.alert-on-failed-sales"] * code)
+                    self.expect("due", *["OPS-I3 late.docs/incidents/2026-10-02.md.alert-on-failed-sales"] * code)
+
+    def test_a_state_that_closes_is_a_word(self) -> None:
+        for closed in (["\u2705"], ["done", "100%"]):
+            self.data["actions"]["closed"] = closed
+            self.expect("actions", code=2)
 
     def test_a_new_date_replaces_the_old_one(self) -> None:
         self.write("docs/incidents/2026-10-02.md", ACTIONS.replace("2026-12-20", "~~2026-11-01~~ 2026-12-20"))
@@ -246,7 +257,7 @@ class DueTest(Project):
 
     def test_no_column_of_the_state_is_a_notice(self) -> None:
         self.write("docs/incidents/2026-10-02.md", ACTIONS.replace("| State |", "| Status |"))
-        self.assertIn("no column of the state", self.expect("due", "OPS-I3 late.2026-10-02.renew-the-key"))
+        self.assertIn("no column of the state", self.expect("due", "OPS-I3 late.docs/incidents/2026-10-02.md.renew-the-key"))
 
     def test_known_belongs_to_one_check(self) -> None:
         self.data["known"] = [{"rule": "OPS-I3", "name": "late.gone", "decision": "0004"}]
@@ -261,6 +272,8 @@ class DueTest(Project):
     def test_only_one_part(self) -> None:
         del self.data["alarms"]
         self.assertIn("no `alarms`", self.expect("due"))
+        self.data["actions"]["files"] = "docs/none"
+        self.expect("due", code=2)
         del self.data["actions"]
         self.expect("due", code=2)
 

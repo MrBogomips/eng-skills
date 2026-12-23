@@ -237,6 +237,7 @@ class Action:
     where: str
     owner: str
     by: str
+    state: str
     closed: bool
 
 
@@ -253,6 +254,8 @@ def actions_in(path: Path, settings: dict, notices: list[str]) -> list[Action] |
     """The rows of the tables that have the columns of the owner and of the date. None when there is no such table."""
     named = {key: str(settings.get(key) or key).casefold() for key in ("owner", "by", "state")}
     closed = [bare(c) for c in paths(settings.get("closed")) or ["done"]]
+    if not all(closed):
+        raise NotRun("tailoring: `actions.closed` gives words, such as `done`")
     columns, found = None, None
     lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     for i, line in enumerate(lines):
@@ -267,7 +270,8 @@ def actions_in(path: Path, settings: dict, notices: list[str]) -> list[Action] |
         elif named["owner"] in columns and named["by"] in columns and not re.fullmatch(r"[\s|:\-]+", line):
             row = dict(zip(columns, cells(line)))
             found.append(Action(next(iter(row.values())), f"{path.as_posix()}:{i + 1}", row.get(named["owner"], ""),
-                                row.get(named["by"], ""), bare(row.get(named["state"], "")) in closed))
+                                row.get(named["by"], ""), row.get(named["state"], ""),
+                                bare(row.get(named["state"], "")) in closed))
     return found
 
 
@@ -291,7 +295,7 @@ def analyses(data: dict) -> tuple[list[Action], list[str]]:
 def short(action: Action) -> str:
     """The file and the first words of an action: what `known` matches."""
     words = re.sub(r"[^\w\s-]", "", clean(action.text)).split()
-    return f"{Path(action.where.rsplit(':', 1)[0]).stem}.{'-'.join(words[:5]).lower() or 'unnamed'}"
+    return f"{action.where.rsplit(':', 1)[0]}.{'-'.join(words[:5]).lower() or 'unnamed'}"
 
 
 def check_actions(data: dict, today: date) -> tuple[list[Finding], list[str]]:
@@ -319,9 +323,11 @@ def check_due(data: dict, today: date) -> tuple[list[Finding], list[str]]:
     try:
         found, unread = analyses(data)
         notices += unread
-        findings += [Finding("OPS-I3", f"{LATE}{short(a)}", a.where, f"it was due on {date_in(a.by)}: {a.text}")
+        findings += [Finding("OPS-I3", f"{LATE}{short(a)}", a.where, f"it was due on {date_in(a.by)} and its state is \"{a.state}\": {a.text}")
                      for a in found if not a.closed and date_in(a.by) and date_in(a.by) < today]
     except NotRun as exc:  # no incident yet: the trials are compared all the same
+        if not alarms:
+            raise
         notices.append(f"no action was compared: {exc}")
     if not data.get("alarms"):
         notices.append("no trial was compared: the tailoring has no `alarms`")
@@ -344,7 +350,7 @@ def lateness(tried: date | None, limit: int, today: date) -> str:
 def late_trials(data: dict, alarms: list[Alarm], today: date, notices: list[str]) -> list[Finding]:
     settings, findings = table(data, "runbooks"), []
     mark, limit = str(settings.get("tried") or "Last tried:"), days(settings, "runbooks", TRY_DAYS, notices)
-    trial = re.compile(re.escape(mark) + r"[\s*_]*(\d{4}-\d{2}-\d{2})(?!\d)", re.IGNORECASE)
+    trial = re.compile(re.escape(mark) + r"[\s*_:|]*(\d{4}-\d{2}-\d{2})(?!\d)", re.IGNORECASE)
     notices += [f"{a.name}: it has no runbook in the project whose last trial could be read"
                 for a in alarms if not os.path.isfile(local(a))]
     for file in dict.fromkeys(local(a) for a in alarms if os.path.isfile(local(a))):

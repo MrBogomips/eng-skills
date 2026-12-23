@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^\s*wakes:\s*\{?\s*severity:\s*(?:\[|-)?\s*["\'']?page'
+pattern: '^\s*wakes:\s*\{?\s*["\'']?severity["\'']?:\s*(?:\[|-)?\s*["\'']?page'
 match: contains
 flags: "m"
 target:

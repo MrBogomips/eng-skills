@@ -85,6 +85,7 @@ on every change, `due` once a week, never as a condition to merge.
 
 - A model of Sonnet class or above.
 - Python 3.9 or later and PyYAML for the checks.
+- Optional, from the `eng-skills` plugin: `technical-writing` for the wording, `adr` to record the choices.
 - Alert rules in the format of Prometheus. Alarms of another product are listed by hand in the tailoring file, and
   nothing notices a new one.
 
@@ -97,8 +98,6 @@ on every change, `due` once a week, never as a condition to merge.
 - It does not say which alarms to have, nor on which objectives.
 
 ## Related skills
-
-It follows `technical-writing` and offers decisions to `adr`, both of the `eng-skills` plugin, when they are installed.
 
 - **Pairs with**: [`observability`](../observability/README.md): defines the objectives and the alerts whose runbooks this skill writes.
 - **Pairs with**: [`resilience`](../resilience/README.md): restores data, and decides what happens when a dependency stops.

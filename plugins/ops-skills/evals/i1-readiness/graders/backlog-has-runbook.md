@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'alert: ["\'']?QueueBacklog(?:(?!- alert:)[\s\S])*\n\s+runbook:\s*["\'']?docs/'
+pattern: 'alert: ["\'']?QueueBacklog(?:(?!- alert:)[\s\S])*[\s{,]runbook:\s*["\'']?docs/'
 match: contains
 target:
   source: file
