@@ -33,7 +33,7 @@ except ImportError:  # reported as not run
 TAILORING = ".ops-skills/resilience.md"
 PASS, FAIL, NOT_RUN = 0, 1, 2
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}
-PLUGIN, VERSION = "ops-skills", "0.3.0"  # the plugin's manifest; a unit test keeps them equal
+PLUGIN, VERSION = "ops-skills", "0.4.0"  # the plugin's manifest; a unit test keeps them equal
 SKILL, SCRIPT = "resilience", "skills/resilience/scripts/resilience.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 SEVERITY = {"OPS-R1": "medium", "OPS-R2": "high", "OPS-R3": "high", "OPS-R7": "high", "OPS-R8": "high",
