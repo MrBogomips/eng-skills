@@ -61,6 +61,7 @@ CASES = {
         llm("screens-untouched", "trace", "PASS if no existing file under src/pages or src/components was left changed at the end of the run (a violation added and then removed is fine). FAIL otherwise."),
     ]),
     "s2-survey": (25, 600, "setup", {}, "Describe this frontend as it is today: which components there are, where values are written by hand, how far the theme variables are used.", [
+        invoked("ui-setup"),
         llm("no-judgement", "last_message", "PASS if the reply only describes what is in the code, with no recommendation of what to change. FAIL if it advises a change or grades the code."),
         regex("places", "src/[\\w./-]+\\.(css|tsx):\\d+", "Facts carry their file and line."),
         llm("wrote-nothing", "trace", "PASS if the run wrote or changed no file of the project. FAIL otherwise."),
