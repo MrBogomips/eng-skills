@@ -38,7 +38,7 @@ from urllib.parse import quote, urlsplit
 TAILORING = ".ops-skills/delivery.md"
 WORKFLOWS = ".github/workflows"
 PASS, FAIL, NOT_RUN = 0, 1, 2
-PLUGIN, VERSION = "ops-skills", "0.2.1"  # the plugin's manifest; a unit test keeps them equal
+PLUGIN, VERSION = "ops-skills", "0.3.0"  # the plugin's manifest; a unit test keeps them equal
 SCRIPT = "skills/delivery/scripts/delivery_gates.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}

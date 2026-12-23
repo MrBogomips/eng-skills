@@ -1,42 +1,34 @@
+---
+summary: Claude Code skills for platform and operations work - delivery pipelines and branches, observability, environments, and resilience - each checked against what the project declared.
+---
+
 # ops-skills
 
-Claude Code plugin with skills for platform and operations work: delivery pipelines, observability, environments and
-resilience.
+A Claude Code plugin for platform and operations work: how changes reach production, what the running services show,
+where they run and what it costs, and what happens when something fails. Each skill records the project's decisions in
+one file and brings checks that compare the repository with it.
 
 ## Why
 
-Operational practice drifts when each project reinvents it. This plugin is meant to carry the method once, as skills
-that a project tailors, so that pipelines, runtime visibility, environment management and recovery are designed and
-reviewed against the same rules.
+Asked to set up a pipeline, service objectives or backups, a model does it well, but records the decisions in a
+different place and form each time. Nobody notices later that a protection was never switched on, that a new service has
+no time limit, or that no copy was ever restored. These skills keep the decisions in one place, in a form a script can
+read, and check them in CI. Reviews follow fixed rules with fixed severities, so two reviews can be compared.
 
-## Status
+## Included components
 
-The plugin ships four skills, `delivery`, `observability`, `environments` and `resilience`, and the reviewer agent they
-share, `delivery-reviewer`.
+- [`delivery`](skills/delivery/README.md): CI/CD pipelines, branches and approvals, and the ways an outsider can attack
+  the workflows.
+- [`observability`](skills/observability/README.md): logs, requests that can be followed across services, metrics and
+  service objectives.
+- [`environments`](skills/environments/README.md): where the system runs, what it costs and the settings each
+  environment gives the services.
+- [`resilience`](skills/resilience/README.md): what happens when a dependency stops, and how data is copied, restored
+  and deleted.
 
-## Skills
+## Agents
 
-- [`delivery`](skills/delivery/README.md): designs, speeds up, describes and reviews CI/CD pipelines, GitHub Actions
-  first; settles branches, protections and approvals; finds the ways an outsider can attack the workflows.
-- [`observability`](skills/observability/README.md): one declared log contract for every service, an identifier that
-  follows a request across services and queues, no personal data or secrets in telemetry, and service objectives with
-  error budgets and alerts. Three checks keep the code, the captured logs and the objectives file in line with what
-  the project declared in `.ops-skills/observability.md`.
-- [`environments`](skills/environments/README.md): decides where the system runs and what it costs, and adds, reviews
-  or describes the settings each environment gives the services. Two checks work from `.ops-skills/environments.md`:
-  one compares the settings the code reads with what each environment gives, the other verifies that every platform
-  choice is made or declared open and that the monthly cost stays within its limit.
-- [`resilience`](skills/resilience/README.md): settles what the system does without each thing it depends on, and what
-  copies, restores and deletes each kind of data. Two checks work from `.ops-skills/resilience.md`: one finds a client
-  in C# or Java code that nobody gave an answer to, the other fails when copies are too rare or no real copy was
-  restored recently.
-
-## Scope
-
-- Delivery pipelines and releases, branches, approvals and promotions.
-- Observability: logs, metrics, traces, alerting.
-- Environments and configuration, including where secrets live and how they rotate.
-- Resilience: backups, recovery, failure handling.
+- `delivery-reviewer`: reviews one of the four subjects independently, read-only, in a fixed report.
 
 ## Installation
 
@@ -44,6 +36,30 @@ share, `delivery-reviewer`.
 /plugin marketplace add MrBogomips/claude-plugins
 /plugin install ops-skills@mrbogomips
 ```
+
+Install the whole plugin: the four skills hand their reviews to `delivery-reviewer`.
+
+## Quick start
+
+```text
+how do we branch today, what is protected and who approves?
+```
+
+You get a description of the branches, what runs on each, and the protections and approvals that could be read, with
+nothing changed in the repository.
+
+## Requirements
+
+- A model of Sonnet class or above.
+- Python 3.9 or later, and PyYAML for the checks.
+- For `delivery`, the GitHub CLI `gh`, signed in, to measure runs and compare protections; its README says what works
+  without it.
+
+## Configuration
+
+Each skill keeps its settings in `.ops-skills/<skill>.md` at the project root, in the YAML front matter. The skill
+writes the file the first time it designs something, never during a review, and the project commits it. The keys are in
+each skill's README.
 
 ## Conformance
 

@@ -33,7 +33,7 @@ except ImportError:  # reported as not run by main()
 TAILORING = ".ops-skills/observability.md"
 PASS, FAIL, NOT_RUN = 0, 1, 2
 OUTCOMES = {PASS: "ok", FAIL: "failed", NOT_RUN: "not_run"}
-PLUGIN, VERSION = "ops-skills", "0.2.1"  # the plugin's manifest; a unit test keeps them equal
+PLUGIN, VERSION = "ops-skills", "0.3.0"  # the plugin's manifest; a unit test keeps them equal
 SKILL, SCRIPT = "observability", "skills/observability/scripts/observability.py"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 CHECKS = {"source": "log-source", "trail": "log-trail", "objectives": "objectives"}
