@@ -43,6 +43,8 @@ SUFFIXES = {"dotnet": ".cs", "java": ".java"}
 SKIPPED_DIRS = {"bin", "obj", "target", "build", "node_modules", ".git", ".gradle", "test", "tests"}
 LISTS = ("sensitive", "canaries", "redactors", "fields", "levels")
 REQUIRED = ("id", "service", "good", "valid", "source", "target", "window_days", "basis", "state")
+# Words after a sensitive one that leave the value what it is: `phoneNumber` is a phone, `phoneId` is not.
+STILL_THE_VALUE = {"address", "number", "value", "text", "string", "raw", "plain", "full"}
 LEVELS = {"information": "info", "warning": "warn", "critical": "fatal", "verbose": "trace"}
 UTC = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|\+00:?00)")
 BASES, STATES = ("measured", "agreed", "provisional"), ("live", "pending")
@@ -131,9 +133,13 @@ def sensitive_names(data: dict) -> list[list[str]]:
 
 
 def names_sensitive(name: str, sensitive: list[list[str]]) -> bool:
-    """`phone` is in `customerPhone`, and not in `phoneId` or `phoneHash`: the last words say what a value is."""
+    """`phone` is in `customerPhone`, `phones` and `phoneNumber`, and not in `phoneId` or `phoneHash`: the last words
+    say what a value is."""
     have = words(name)
-    return any(have[-len(s):] == s for s in sensitive)
+    ends = [have]
+    while ends[-1] and ends[-1][-1] in STILL_THE_VALUE:
+        ends.append(ends[-1][:-1])
+    return any(end[-len(s):] in (s, [*s[:-1], s[-1] + "s"]) for end in ends for s in sensitive)
 
 
 # ---------------------------------------------------------------- source
@@ -160,6 +166,35 @@ CALLS = {
 # Receivers whose `setAttribute` has nothing to do with a span.
 NOT_SPANS = ("request", "req", "session", "model", "servletcontext", "element", "node")
 CLOSING = {"(": ")", "{": "}"}
+LOGGER = re.compile(r"\b(?:\w*[lL]og(?:ger)?|LOG(?:GER)?)\b")
+
+
+def end_of_interpolated(text: str, start: int, verbatim: bool) -> int:
+    """The offset of the quote that closes an interpolated string, past the quotes inside its holes."""
+    i, depth = start, 0
+    while i < len(text):
+        char = text[i]
+        if not depth and text.startswith(("{{", "}}"), i):
+            i += 2
+        elif char in "{}":
+            depth, i = max(0, depth + (char == "{") - (char == "}")), i + 1
+        elif char == '"' and depth:
+            prefix = re.search(r"[$@]*\Z", text[max(0, i - 8):i]).group()
+            if "$" in prefix:
+                i = end_of_interpolated(text, i + 1, "@" in prefix) + 1
+            else:
+                nested = re.compile(r'"(?:[^"]|"")*"' if "@" in prefix else r'"(?:\\.|[^"\\\n])*"').match(text, i)
+                i = nested.end() if nested else i + 1
+        elif char == "'" and depth:
+            nested = re.compile(r"'(?:\\.[^']*|[^'\\])'").match(text, i)
+            i = nested.end() if nested else i + 1
+        elif char == '"' and verbatim and text.startswith('""', i):
+            i += 2
+        elif char == '"' or (char == "\n" and not verbatim and not depth):
+            return i
+        else:
+            i += 2 if char == "\\" and not verbatim else 1
+    return len(text)
 
 
 def mask(text: str) -> tuple[str, dict[int, tuple[int, str]]]:
@@ -191,6 +226,9 @@ def mask(text: str) -> tuple[str, dict[int, tuple[int, str]]]:
             if quotes >= 3 and not verbatim:  # raw string or text block: ends at as many quotes
                 end = until('"' * quotes, i + quotes)
                 start, after = i + quotes, end + quotes
+            elif "$" in prefix:
+                start, end = i + 1, end_of_interpolated(text, i + 1, verbatim)
+                after = end + 1
             else:
                 start = end = i + 1
                 while end < len(text) and (verbatim or text[end] != "\n"):
@@ -228,6 +266,8 @@ def calls_of(text: str, stack: str, path: str) -> list[Call]:
         receiver = re.search(r"(\w*)\Z", masked[max(0, match.start() - 60):match.start()]).group(1).lower()
         if match.group(match.lastgroup) == ".setAttribute" and receiver.endswith(NOT_SPANS):
             continue
+        if match.group().startswith(")") and not LOGGER.search(masked[max(0, match.start() - 2000):match.start()].rpartition(";")[2]):
+            continue  # `Result.Fail(x).Error(y)`: a method with the name of a log call
         end = closing(masked, opening)
         found.append(Call(match.lastgroup, match.group(match.lastgroup).strip(").[ \n"), path,
                           masked.count("\n", 0, match.start()) + 1,
@@ -273,7 +313,7 @@ def without_redacted(code: str, redactors: list[str]) -> tuple[str, bool]:
     while match := pattern.search(code):
         start = match.start()
         if code[:start].endswith("."):
-            start = re.search(r"[\w.?!]*\Z", code[:start]).start()
+            start = re.search(r"(?:[\w.?!]|\(\s*\))*\Z", code[:start]).start()
         code = code[:start] + code[closing(code, match.end() - 1) + 1:]
         cleared = True
     return code, cleared
@@ -287,14 +327,27 @@ def names_of(code: str) -> list[str]:
 
 def holes(text: str, braces: int) -> list[str]:
     """The expressions of an interpolated string whose holes open with that many braces."""
-    if braces == 1:
-        text = text.replace("{{", "").replace("}}", "")
-    return re.findall(rf"{{{{{braces}}}([^{{}}]+)}}{{{braces}}}", text)
+    if braces > 1:
+        return re.findall(rf"{{{{{braces}}}([^{{}}]+)}}{{{braces}}}", text)
+    found, i = [], 0
+    while i < len(text):
+        if text.startswith(("{{", "}}"), i):
+            i += 2
+        elif text[i] == "{":
+            masked, literals = mask(text[i:])
+            end = closing(masked, 0)
+            found.append(masked[1:end])
+            found += [h for at, (n, inner) in literals.items() if n and at < end for h in holes(inner, n)]
+            i += end + 1
+        else:
+            i += 1
+    return found
 
 
 def arguments(code: str) -> list[tuple[int, int]]:
-    """Start and end of each argument at the top level of the call."""
+    """Start and end of each argument at the top level of the call; a comma between type arguments is none."""
     spans, depth, start = [], 0, 0
+    code = re.sub(r"(?<=\w)<[\w\s,.?\[\]<>]*>(?=\s*[(){},;]|\s*\Z)", lambda m: m.group().replace(",", " "), code)
     for i, char in enumerate(code):
         depth += (char in "([{") - (char in ")]}")
         if char == "," and depth == 0:
@@ -307,7 +360,7 @@ def is_key(call: Call, offset: int, text: str, position: int) -> bool:
     """True when a literal names a label, an attribute or a context entry: not a metric's name, nor a value."""
     after = call.code[offset:].lstrip(' "')
     before = call.code[:offset].rstrip()
-    if after.startswith("]") or (before.endswith(("{", "new(")) and after.startswith(",")):
+    if after.startswith("]") or (after.startswith(",") and re.search(r"\{\Z|\bnew\s*\(\Z|(?:\A|[^\w>\s])\s*\(\Z", before)):
         return True
     if call.name.endswith(("counter", "timer", "summary", "gauge")):
         return position % 2 == 1
@@ -316,21 +369,37 @@ def is_key(call: Call, offset: int, text: str, position: int) -> bool:
     return position == 0 and not call.name.endswith(("BeginScope", "Add", "Record", "TagList"))
 
 
+def value_is_redacted(call: Call, offset: int, redactors: list[str]) -> bool:
+    """Whether the value given to the key at `offset` goes through a redactor: `"plate", Hash(p)`, `["plate"] = Hash(p)`."""
+    match = re.compile(r'"+\s*"+\s*(?:\]\s*=|,)').match(call.code, offset)
+    if not match:
+        return False
+    depth = 0
+    for end in range(match.end(), len(call.code) + 1):
+        char = call.code[end:end + 1]
+        if not char or (not depth and char in ",)]}"):
+            break
+        depth += (char in "([{") - (char in ")]}")
+    return without_redacted(call.code[match.end():end], redactors)[1]
+
+
 def names_in(call: Call, redactors: list[str]) -> list[str]:
     """The names a call sends out. The words of a message are prose; its placeholders and holes are names."""
     spans, names = arguments(call.code), []
     parts = [without_redacted(call.code[a:b], redactors) for a, b in spans]
     for code, _ in parts:
         names += names_of(code)
+    counted = {}  # placeholders seen in each argument: a message may be written in pieces
     for offset, braces, text in call.literals:
         position = next(i for i, (_, end) in enumerate(spans) if offset <= end)
         if braces:
             names += [n for h in holes(text, braces) for n in names_of(without_redacted(h, redactors)[0])]
-        elif call.kind == "log":
-            for i, placeholder in enumerate(re.findall(r"\{[@$]?([A-Za-z_]\w*)", text), position + 1):
+        elif call.kind == "log" or (call.name.endswith("BeginScope") and not is_key(call, offset, text, position)):
+            for placeholder in re.findall(r"\{[@$]?([A-Za-z_]\w*)", text):
+                counted[position] = i = counted.get(position, position) + 1
                 if i >= len(parts) or not parts[i][1]:
                     names.append(placeholder)
-        elif is_key(call, offset, text, position):
+        elif is_key(call, offset, text, position) and not value_is_redacted(call, offset, redactors):
             names.append(text)
     return names
 
@@ -421,9 +490,10 @@ def contract_findings(where: str, lines: list, fields: dict, data: dict) -> tupl
     for number, text in lines:
         try:
             record = json.loads(text)
+            decoded = strings_in(record)
         except (ValueError, RecursionError):
-            record = None
-        written = "\n".join([text, *strings_in(record)]).lower()
+            record, decoded = None, []
+        written = "\n".join([text, *decoded]).lower()
         for i, canary in enumerate(canaries, 1):
             if canary in written:
                 once(f"canary {i}", "OPS-O3", number, f"the test value `canaries[{i}]` is in the log")
@@ -441,8 +511,9 @@ def contract_findings(where: str, lines: list, fields: dict, data: dict) -> tupl
             if LEVELS.get(str(value).lower(), str(value).lower()) not in levels:
                 once("level", "OPS-O2", number, "a level that is not one of the declared `levels`")
         for key in keys_in(record):
-            if re.fullmatch(r"[\w-]+", key) and names_sensitive(key, sensitive):
-                once(f"key {key}", "OPS-O3", number, f"the field `{key}` is in the log")
+            if re.fullmatch(r"\{?[\w.@$/-]+\}?", key) and names_sensitive(key, sensitive):
+                once(f"key {key}", "OPS-O3", number, "a sensitive field, whose name holds a test value, is in the log"
+                     if any(c in key.lower() for c in canaries) else f"the field `{key}` is in the log")
     return findings, records
 
 

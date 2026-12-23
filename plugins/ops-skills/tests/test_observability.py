@@ -186,6 +186,53 @@ class SourceTest(Project):
                 self.assertIn("OPS-O3", self.rules(dotnet=line + "\n"))
         self.assertEqual(self.rules(dotnet='Console.WriteLine($"{{plate}} {exit.Id}");\n'), [])
 
+    def test_holes_with_quotes_and_braces(self) -> None:
+        for hole in ('exit.Plate ?? "none"', '(ok ? "yes" : "no")} {exit.Plate', 'string.Join(",", plates)', "new { exit.Plate }",
+                     '$"{exit.Plate}"'):
+            with self.subTest(hole=hole):
+                self.assertEqual(self.rules(dotnet=f'logger.LogInformation($"Exit {{{hole}}}");\nlogger.LogInformation("Done");\n'),
+                                 ["OPS-O3", "OPS-O4"])
+        self.assertEqual(self.rules(dotnet='logger.LogInformation($"Exit }} {{ done");\n'), [])
+
+    def test_words_that_keep_the_value(self) -> None:
+        self.write(".ops-skills/observability.md", textwrap.dedent(TAILORING).replace("api_key]", "api_key, phone, email]"))
+        for name in ("user.GetPhoneNumber()", "customer.EmailAddress", "exit.PlateNumber", "apiKeyValue", "plates"):
+            with self.subTest(name=name):
+                self.assertEqual(self.rules(dotnet=f'logger.LogInformation("Exit {{A}}", {name});\n'), ["OPS-O3"])
+        self.assertEqual(self.rules(dotnet='activity?.SetTag("phoneNumber", p);\n'), ["OPS-O3"])
+        for name in ("phoneId", "emailHash", "emailSender.Name", "phoneVerified", "plateCount"):
+            with self.subTest(name=name):
+                self.assertEqual(self.rules(dotnet=f'logger.LogInformation("Exit {{A}}", {name});\n'), [])
+
+    def test_scopes(self) -> None:
+        for line in ('logger.BeginScope("Exit {Plate}", p);', 'logger.BeginScope(("plate", p));'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), ["OPS-O3"])
+        self.assertEqual(self.rules(dotnet='logger.BeginScope("the plate of {Id}", id);\n'), [])
+
+    def test_a_redacted_value_under_a_sensitive_key(self) -> None:
+        self.write(".ops-skills/observability.md",
+                   textwrap.dedent(TAILORING).replace("canaries:", "redactors: [Hash, mask]\ncanaries:"))
+        for line in ('activity?.SetTag("plate", Hash(p));', 'LogContext.PushProperty("plate", Hash(p));',
+                     'logger.BeginScope(new Dictionary<string, object> { ["Plate"] = Hash(p), ["Id"] = id });',
+                     'exits.Add(1, new KeyValuePair<string, object?>("plate", Hash(p)));', 'exits.Add(1, new("plate", Hash(p)));',
+                     'logger.LogInformation("Exit {Id}, " + "car {Plate}", exit.Id, Hash(exit.Plate));',
+                     'logger.LogInformation("{A} {Plate}", f<int, int>(x), Hash(p));', 'logger.LogInformation("{Plate}", exit.Plate().mask());'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), [])
+        for line in ('MDC.put("plate", mask(p));', 'log.atInfo().addKeyValue("plate", mask(p)).log("x");',
+                     'meters.counter("x", "plate", mask(p));'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(java=line + "\n"), [])
+        for line in ('new TagList { { "plate", p }, { "id", Hash(x) } };', 'activity?.SetTag("plate", p); activity?.SetTag("id", Hash(p));'):
+            with self.subTest(line=line):
+                self.assertEqual(self.rules(dotnet=line + "\n"), ["OPS-O3"])
+        self.assertEqual(self.rules(java='meters.counter("x", "plate", p, "id", mask(x));\n'), ["OPS-O3"])
+
+    def test_methods_with_the_name_of_a_log_call(self) -> None:
+        self.assertEqual(self.rules(java="f(a).log(plate);\n"), [])
+        self.assertEqual(self.rules(dotnet="return Result.Fail(x).Error(plate);\n"), [])
+
     def test_a_verbatim_string_does_not_hide_what_follows(self) -> None:
         self.assertEqual(self.rules(dotnet='var q = @"""Cars"" WHERE id = 1";\nlogger.LogInformation("{A}", plate);\n'
                                            'var p = @"C:\\";\nlogger.LogInformation("{A}", plate);\n'),
@@ -331,6 +378,18 @@ class TrailTest(Project):
         result = self.run_check("trail", "--logs", "logs")
         self.assertIn("OPS-O3", result.stdout)
         self.assertNotIn("AB123CD", result.stdout)
+
+    def test_sensitive_fields_with_other_names(self) -> None:
+        for key in ("exit.plate", "labels.plate", "@plate", "{Plate}", "plateNumber"):
+            with self.subTest(key=key):
+                self.logs([{**self.GATE, key: "x"}], [self.BILLING])
+                self.assertEqual([r for r, _ in self.trail()], ["OPS-O3"])
+        self.logs([{**self.GATE, "Exit of {Plate}": "x"}], [self.BILLING])
+        self.trail(code=0)
+
+    def test_a_record_nested_without_end(self) -> None:
+        self.logs([self.GATE, '{"a":' * 5000 + "1" + "}" * 5000], [self.BILLING])
+        self.assertNotIn("Traceback", self.run_check("trail", "--logs", "logs").stderr)
 
     def test_missing_or_empty_log_is_not_run(self) -> None:
         self.write("logs/gate.log", json.dumps(self.GATE) + "\n")

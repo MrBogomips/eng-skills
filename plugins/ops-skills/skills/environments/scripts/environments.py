@@ -28,7 +28,7 @@ from datetime import date, datetime
 
 sys.dont_write_bytecode = True  # no __pycache__ beside the copy in a project
 
-from settings_sources import (MARK, SUFFIXES, Given, NotRun, Read, Reader, canonical, given_by, list_root, loose,
+from settings_sources import (MARK, SUFFIXES, Given, NotRun, Read, Reader, canonical, given_by, is_spring_file, list_root, loose,
                               own_files, placeholder_reads, profile_matches, read_text, source_files, terraform_values,
                               under, yaml, yaml_error)
 
@@ -68,6 +68,7 @@ class Finding:
     text: str
     places: tuple = ()  # the environments of OPS-E1 and OPS-E3, the file of OPS-E2: `known` names them in `in`
     waived_by: str | None = None
+    service: str = ""   # the one that reads the setting, for OPS-E1 and OPS-E5
 
 
 # ---------------------------------------------------------------- tailoring
@@ -137,7 +138,7 @@ class Picture:
         self.environments = entries(data, "environments", ("name",))
         self.stacks = {s["name"]: s["stack"] for s in self.services}
         self.reads, self.sections, self.branches, self.notices, self.every = [], [], [], [], []
-        self.given, self.stores = {}, {}
+        self.given, self.stores, self.fallbacks = {}, {}, {}
         for service in self.services:
             self.read_code(service)
             self.read_files(service)
@@ -167,9 +168,11 @@ class Picture:
         self.reads += code.reads
         self.sections += [(name, prefix) for prefix in code.sections]
         self.branches += code.branches
-        self.notices += [f"service {name}: `{p}` is bound to a type the source does not show, so it was only compared "
+        self.notices += [f"service {name}: `{p}` is bound to a type the source does not show, or shows twice, so it was only compared "
                          "between environments" for p in code.untyped]
         self.notices += [f"{where}: the name of the setting is not a literal, so it was not read" for where in code.built]
+        self.notices += [f"{where}: `{key}` is read from an object not recognised as the configuration, so it was not compared: "
+                         "if it is a setting, list its whole name in `reads`" for where, key in code.unknown]
 
     def read_files(self, service: dict) -> None:
         name, stack = service["name"], service["stack"]
@@ -184,7 +187,7 @@ class Picture:
             rows = [g for f, explicit in for_service(environment, "files", "path", name)
                     for g in self.from_file(f, explicit, service, label)]
             active = {p.strip() for p in runtime.split(",")}
-            merged = [g for g in common + own if profile_matches(g.profile, active)] + rows
+            merged = [g for g in common + own + rows if profile_matches(g.profile, active)]
             self.given[(name, label)] = {canonical(g.name, stack): g for g in merged}
             self.stores[(name, label)] = {n for n, _ in for_service(environment, "store", "name", name)}
             self.every += [(label, g) for g in own + rows]
@@ -193,6 +196,8 @@ class Picture:
         """What a file gives to a service: in a Compose or Kubernetes file, what its container gets."""
         if not os.path.isfile(path):
             raise NotRun(f"environment {environment}: no file {path}")
+        if service["stack"] == "java" and is_spring_file(path):
+            return self.spring(given_by(path, "java"), service["name"], environment)
         rows, wanted = given_by(path), str(service.get("container") or service["name"])
         owners = {o for g in rows for o in g.owners or ()}
         if not owners or wanted in owners:
@@ -214,8 +219,13 @@ class Picture:
             needed = [r for text in ("${" + ":${".join(chain) + "}" * len(chain) for chain in item.needs)
                       for r in placeholder_reads(text, service, item.where)]
             self.reads += [replace(r, only=e) for r in needed for e in only]
-            if not any(loose(n) == loose(item.name) for r in needed for n in r.names):
+            own = [r for r in needed if loose(item.name) in map(loose, r.names)]
+            if not own:
                 kept.append(item)
+            for read in own:  # `card.url: ${CARD_URL:${PAY_URL}}`: the second may fill it too
+                others = [n for n in read.names if loose(n) != loose(item.name)]
+                for e in only if others else []:
+                    self.fallbacks.setdefault((service, e, loose(item.name)), []).extend(others)
         return kept
 
     def gives(self, item: Given, service: str, environment: str, seen: tuple = ()) -> bool:
@@ -239,6 +249,8 @@ class Picture:
     def find(self, wanted: tuple, service: str, environment: str) -> tuple[Given | None, bool]:
         """What gives a setting in an environment: the value of a file, and whether a store does."""
         rows, stack = self.given[(service, environment)], self.stacks[service]
+        wanted = (*wanted, *(n for name in wanted for e in (None, environment)
+                             for n in self.fallbacks.get((service, e, loose(name)), [])))
         for name in wanted:
             exact = rows.get(canonical(name, stack))
             for item in [exact] if exact else [g for g in rows.values() if under(g.name, name, stack)]:
@@ -270,7 +282,7 @@ def missing_settings(view: Picture, optional: list[str]) -> list[Finding]:
         else:
             rule, text = "OPS-E5", "has its only value in the code: no file or store shows it"
         findings.append(Finding(rule, read.name, read.where, f"`{read.name}` {text}",
-                                tuple(without) if rule == "OPS-E1" else ()))
+                                tuple(without) if rule == "OPS-E1" else (), service=service))
     return findings + section_gaps(view, set(groups), optional)
 
 
@@ -281,7 +293,7 @@ def section_gaps(view: Picture, known: set, optional: list[str]) -> list[Finding
         stack = view.stacks[service]
         for environment in view.environments:
             for item in list(view.given[(service, environment["name"])].values()):
-                name = list_root(item.name)
+                name = list_root(item.name, stack)
                 key = (service, canonical(name, stack))
                 if key in done or key[1] in {canonical(n, stack) for n in optional} or not under(item.name, prefix, stack):
                     continue
@@ -291,7 +303,7 @@ def section_gaps(view: Picture, known: set, optional: list[str]) -> list[Finding
                 without = [e["name"] for e in view.environments if view.find((name,), service, e["name"]) == (None, False)]
                 if without:
                     findings.append(Finding("OPS-E1", name, item.where, f"`{name}` is set here and has no value in "
-                                                                        f"{', '.join(without)}", tuple(without)))
+                                                                        f"{', '.join(without)}", tuple(without), service=service))
     return findings
 
 
@@ -321,18 +333,18 @@ def committed(path: str) -> bool:
 
 def exposed_secrets(view: Picture, declared: list[str]) -> list[Finding]:
     local = {e["name"] for e in view.environments if e.get("local")}
-    rows = {g.where: g.name for environment, g in view.every if environment not in local and exposes(g.name, g.residue, declared)}
-    rows.update({where: name for name, where, value in terraform_values() if exposes(name, value, declared)})
-    tracked = {path: committed(path) for path in {where.rpartition(":")[0] for where in rows}}
+    rows = [(g.where, g.name) for environment, g in view.every if environment not in local and exposes(g.name, g.residue, declared)]
+    rows += [(where, name) for name, where, value in terraform_values() if exposes(name, value, declared)]
+    tracked = {path: committed(path) for path in {where.rpartition(":")[0] for where, _ in rows}}
     return [Finding("OPS-E2", name, where, f"the value of `{name}` is in the repository", (where.rpartition(":")[0],))
-            for where, name in sorted(rows.items(), key=lambda r: (r[0].rpartition(":")[0], int(r[0].rpartition(":")[2])))
+            for where, name in sorted(dict.fromkeys(rows), key=lambda r: (r[0].rpartition(":")[0], int(r[0].rpartition(":")[2])))
             if tracked[where.rpartition(":")[0]]]
 
 
-def host_of(address: str) -> str:
+def host_of(address: str, usual: set = USUAL_PORTS) -> str:
     """A host without its scheme and its usual port."""
     host, _, port = re.sub(r"^(?:tcp:|\w+://)", "", address.strip().lower()).strip("/").replace(",", ":").partition(":")
-    return host if not port or port in USUAL_PORTS else f"{host}:{port}"
+    return host if not port or port in usual else f"{host}:{port}"
 
 
 def target_of(value: str) -> str:
@@ -346,10 +358,11 @@ def target_of(value: str) -> str:
     if host:
         port = fields.get("port")
         return f"{host_of(f'{host}:{port}' if port else host)}/{database}"
-    match = re.match(r"(?:jdbc:)?[\w+.\-:]+?://(?:[^/@\s]*@)?([^/?;\s]+)(/[^?;\s]*)?", value)
+    match = re.match(r"(?:jdbc:)?([\w+.\-:]+?)://(?:[^/@\s]*@)?([^/?;\s]+)(/[^?;\s]*)?", value)
     if not match:
         return value.lower()
-    return f"{','.join(host_of(h) for h in match.group(1).split(','))}/{database or (match.group(2) or '').strip('/').lower()}"
+    web = {"http": {"80"}, "https": {"443"}}.get(match.group(1).lower(), USUAL_PORTS)
+    return f"{','.join(host_of(h, web) for h in match.group(2).split(','))}/{database or (match.group(3) or '').strip('/').lower()}"
 
 
 def shared_state(view: Picture, isolated: list[str]) -> tuple[list[Finding], list[str]]:
@@ -406,7 +419,7 @@ def table(data: dict) -> list[str]:
                 rows.setdefault(canonical(read.name, stack), (read.names, read.where, read.default))
         for column in columns:
             for item in view.given[(service, column)].values():
-                name = list_root(item.name)
+                name = list_root(item.name, stack)
                 if any(s == service and under(item.name, p, stack) for s, p in view.sections) and not any(
                         under(name, r.name, stack) for r in view.reads if r.service == service):
                     label = name.replace("__", ":") if stack == "dotnet" else name
@@ -523,19 +536,31 @@ def apart_known(data: dict, check: str, findings: list[Finding]) -> tuple[list[F
     listed = data.get("known") or []
     if not isinstance(listed, list) or not all(
             isinstance(k, dict) and isinstance(k.get("rule"), str) and isinstance(k.get("name"), str)
-            and isinstance(k.get("in", []), list) for k in listed):
-        raise NotRun("tailoring: every entry of `known` has rule, name and, for OPS-E1 to OPS-E3, the list `in`")
-    entries_by_key = {(k["rule"], loose(k["name"])): k for k in listed}
-    marked, new = [], 0
+            and isinstance(k.get("in", []), list) and isinstance(k.get("service", ""), str) for k in listed):
+        raise NotRun("tailoring: every entry of `known` has rule, name, for OPS-E1 to OPS-E3 the list `in`, and a `service` "
+                     "when several have the same finding")
+
+    def same(entry: dict, finding: Finding) -> bool:
+        name, other = entry["name"], finding.name
+        return entry["rule"] == finding.rule and (loose(name) or name.casefold()) == (loose(other) or other.casefold()) \
+            and entry.get("service", finding.service) == finding.service
+
+    marked, new, notices = [], 0, []
     for finding in findings:
-        entry = entries_by_key.get((finding.rule, loose(finding.name)))
-        if entry and not set(finding.places) <= set(map(str, entry.get("in", []))):
+        matching = [k for k in listed if same(k, finding)]
+        twins = {f.service for f in findings for k in matching if "service" not in k and same(k, f)}
+        if len(twins) > 1:  # an entry for one service must not hide the gap of another
+            notices.append(f"`known` lists {finding.rule} {finding.name}, found in {', '.join(sorted(twins))}: name its `service`")
+            matching = [k for k in matching if "service" in k]
+        covered = {str(place) for k in matching for place in k.get("in", [])}
+        entry = next((k for k in matching if k.get("decision")), matching[0]) if matching else None
+        if entry and not set(finding.places) <= covered:
             entry = None  # the same setting, somewhere new
         new += entry is None
         marked.append(replace(finding, waived_by=str(entry["decision"])) if entry and entry.get("decision") else finding)
-    present = {(f.rule, loose(f.name)) for f in findings}
-    return marked, new, [f"`known` lists {rule} {entry['name']}, which is no longer found: take it away"
-                         for (rule, name), entry in entries_by_key.items() if rule in RULES[check] and (rule, name) not in present]
+    return marked, new, list(dict.fromkeys(notices)) + [
+        f"`known` lists {k['rule']} {k['name']}, which is no longer found: take it away"
+        for k in listed if k["rule"] in RULES[check] and not any(same(k, f) for f in findings)]
 
 
 def report(check: str, findings: list[Finding], not_run: str = "") -> str:

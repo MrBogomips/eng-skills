@@ -32,6 +32,7 @@ isolated: ["ConnectionStrings:Gate"]
 optional: ["Card:ReceiptText"]
 # Findings that were there already: still printed, but they do not fail the check. name: as the finding prints it, or the
 # file for OPS-E4. in: the environments of OPS-E1 and OPS-E3, the files of OPS-E2; elsewhere the finding is a new one.
+# service: the one that reads the setting, when several have the same finding.
 # decision: the accepted decision that waives it, if any.
 known:
   - {rule: OPS-E2, name: SMTP_PASSWORD, in: [deploy/trial.env]}
