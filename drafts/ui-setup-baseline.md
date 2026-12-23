@@ -42,3 +42,9 @@ Same requests, model and runner, with the plugin loaded and nothing denied.
 
 A limit the runs found: the baseline counts by file and rule, so replacing a frozen color with another in the same file
 passes. It is in the skill's README.
+
+S3 with the skill, on the result of the first S1 run (step 1 done): **passes**. Tools and screen are on two branches,
+and the fast level passes on the first. The second has a matrix of 13 states with their stories, and is red for a real
+heading defect and for the approval it leaves to a person. UI-A1, UI-C6 and UI-C2 were seen failing. The run also showed
+three defects of the skill, now corrected: API clients nobody used, a simulated API that let unanswered calls through,
+and `coverage` skipped by `--changed` when only the baseline changes. The run has not been repeated after them.

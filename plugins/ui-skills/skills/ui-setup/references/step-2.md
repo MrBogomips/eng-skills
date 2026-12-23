@@ -21,11 +21,12 @@ accessibility violations as errors, and a changed API contract fails the check.
    Replace the hand-written types of the data layer with the generated ones; those written in a screen are replaced
    when the screen is next changed. With no contract, leave the keys null,
    take the part `api-types` out of the level, and say that nothing notices a changed API.
-4. **Data layer.** In `data_dir`: an interface for the calls, its real client, and a fake one that settles as a story
-   tells it (answer, declared error code, never). Screens that still call the API themselves keep doing so until they
-   are changed. For their stories, set `api_simulation: msw`, add `msw` and its Storybook integration as exact dev
-   dependencies and start it in `.storybook/preview.tsx`. `versions.json` does not list them: say that the plugin does
-   not prove them.
+4. **Simulated data.** Screens that take their data through `data_dir` get an interface for the calls, its real client,
+   and a fake one that settles as a story tells it (answer, declared error code, never). Screens that call the API
+   themselves keep doing so until they are changed: when all of them do, write no client nobody uses. For their stories,
+   set `api_simulation: msw`, add `msw` and its Storybook integration as exact dev dependencies and start it in
+   `.storybook/preview.tsx`, so that a call no story answers fails instead of reaching a backend. `versions.json` does
+   not list them: say that the plugin does not prove them.
 5. **One story** of an existing kit component, with a `play` that asserts what it shows: with none, the part `stories`
    fails, and nothing proves that the chain works.
 6. **Raise the step.** See `ui-lint` and `coverage` pass first, so that nothing this step added is frozen. Then set

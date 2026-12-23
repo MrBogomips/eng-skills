@@ -69,7 +69,7 @@ levels:
     - part: coverage
       step: 1
       run: node .ui-skills/scripts/ui-check.mjs coverage
-      when: ['{kit_dir}/**', '{features_dir}/**', '{contracts_dir}/**', '{proposals_dir}/**', '{matrices_dir}/**']
+      when: ['{kit_dir}/**', '{features_dir}/**', '{contracts_dir}/**', '{proposals_dir}/**', '{matrices_dir}/**', ui/violations/**]
     - part: api-types
       step: 2
       run: node .ui-skills/scripts/ui-check.mjs api-types
