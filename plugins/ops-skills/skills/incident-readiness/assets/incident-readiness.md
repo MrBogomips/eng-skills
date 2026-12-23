@@ -11,8 +11,8 @@ alarms:
 runbooks:
   tried: "Last tried:"
   try_every_days: 180
-# How an alarm reaches a person: way, what it goes through. tried_on: the last time a test page reached the person, null
-# until then. try_every_days: how often it is tried.
+# How an alarm reaches a person: way, what it goes through, and whose phone the last test reached. tried_on: the last
+# time a test page, or a real one, reached the person; null until then. try_every_days: how often it is tried.
 paging:
   way: "the pager company, then the phone of the shift lead"
   tried_on: null

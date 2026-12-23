@@ -98,6 +98,6 @@ change, the other two once a week, never as a condition to merge.
 
 ## Related skills
 
-- [`delivery`](../delivery/README.md): builds, approves and promotes the version that this skill puts in front of users.
-- [`observability`](../observability/README.md): defines the objectives and alerts from which a stop number is taken.
-- [`resilience`](../resilience/README.md): changes stored data in steps, so that the previous version still works.
+- **Pairs with**: [`delivery`](../delivery/README.md): builds, approves and promotes the version that this skill puts in front of users.
+- **Pairs with**: [`observability`](../observability/README.md): defines the objectives and alerts from which a stop number is taken.
+- **Pairs with**: [`resilience`](../resilience/README.md): changes stored data in steps, so that the previous version still works.

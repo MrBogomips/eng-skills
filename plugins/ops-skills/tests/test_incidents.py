@@ -106,7 +106,22 @@ class RunbooksTest(Project):
     def test_an_address_is_a_notice(self) -> None:
         self.write("ops/alerts.yml", RULES.replace("docs/runbooks/tills.md", "'https://wiki.example.org/tills'"))
         self.assertIn("notice: TillsDown", self.expect("runbooks"))
-        self.expect("due")
+        self.assertIn("notice: TillsDown", self.expect("due"))
+
+    def test_a_file_outside_the_project_is_a_notice(self) -> None:
+        self.write("ops/alerts.yml", RULES.replace("docs/runbooks/tills.md", "../../etc/hosts"))
+        self.assertIn("notice: TillsDown", self.expect("runbooks"))
+
+    def test_what_is_not_read_is_a_notice(self) -> None:
+        for change in (RULES + "---\nkind: ConfigMap\ndata: {}\n", RULES.replace("- name: shop", "- name: shop\n    labels: {severity: page}"),
+                       RULES.replace("severity: ticket", "severity: '{{ .Values.severity }}'")):
+            with self.subTest(change=change):
+                self.write("ops/alerts.yml", change)
+                self.assertIn("read", self.expect("runbooks"))
+
+    def test_the_line_of_the_second_alarm_of_a_name(self) -> None:
+        self.write("ops/alerts.yml", RULES.replace("severity: ticket", "severity: page").replace("DiskFull", "TillsDown"))
+        self.assertIn("ops/alerts.yml:10", self.expect("runbooks", "OPS-I1 runbook.TillsDown"))
 
     def test_a_kubernetes_resource(self) -> None:
         inner = "".join(f"  {line}\n" for line in RULES.splitlines())
@@ -120,6 +135,8 @@ class RunbooksTest(Project):
     def test_nothing_wakes(self) -> None:
         self.data["alarms"]["wakes"] = {"severity": ["critical"]}
         self.assertIn("matches no rule", self.expect("runbooks"))
+        self.data["paging"]["tried_on"] = None  # nobody is woken, so there is no way to try
+        self.assertIn("matches no rule", self.expect("due"))
 
     def test_not_run(self) -> None:
         for change in ({"files": ["gone.yml"]}, {"files": []}, {"wakes": {}}, {"wakes": {"severity": "page"}},
@@ -144,16 +161,16 @@ class ActionsTest(Project):
         self.assertNotIn("notice", self.expect("actions"))
 
     def test_no_owner(self) -> None:
-        for owner in ("", " - ", "—", "TBD", "?", "**?**"):
+        for owner in ("", " - ", "—", "**TBD**", "TBD?", "?", "`-`", "unassigned"):
             with self.subTest(owner=owner):
                 self.row("| ada |", f"| {owner} |")
-                self.assertIn(":11", self.expect("actions", "OPS-I3 owner.alert-on-failed-sales"))
+                self.assertIn(":11", self.expect("actions", "OPS-I3 owner.2026-10-02.alert-on-failed-sales"))
 
     def test_no_date(self) -> None:
         for by in ("", "soon", "20 December", "2026-02-31"):
             with self.subTest(by=by):
                 self.row("2026-12-20", by)
-                self.expect("actions", "OPS-I3 by.alert-on-failed-sales")
+                self.expect("actions", "OPS-I3 by.2026-10-02.alert-on-failed-sales")
 
     def test_a_closed_action_needs_no_date(self) -> None:
         self.row("2026-10-05", "")
@@ -177,8 +194,14 @@ class ActionsTest(Project):
         self.assertNotIn("notice", self.expect("actions"))
 
     def test_not_run(self) -> None:
-        self.data["actions"]["files"] = "gone"
-        self.expect("actions", code=2)
+        self.write("docs/empty/a.txt", "")
+        for folder in ("gone", "docs/empty"):
+            self.data["actions"]["files"] = folder
+            self.expect("actions", code=2)
+
+    def test_a_password_is_not_printed(self) -> None:
+        self.row("| Alert on failed sales | ada |", "| https://bob:Hunter2@example.org | |")
+        self.assertNotIn("unter2", self.expect("actions", "OPS-I3 owner.2026-10-02.httpsexampleorg"))
 
 
 class DueTest(Project):
@@ -186,10 +209,11 @@ class DueTest(Project):
         self.assertNotIn("notice", self.expect("due"))
 
     def test_a_runbook_never_tried(self) -> None:
-        for line in ("Last tried: never", "Tried by nobody", "**Last tried:** 2027-01-01", "last tried: 2026-05-01"):
+        for line in ("Last tried: never", "Tried by nobody", "**Last tried:** 2027-01-01", "last tried: 2026-05-01",
+                     "Last tried: never (written 2026-11-10)", "Last tried: never. Next trial by 2026-11-30"):
             with self.subTest(line=line):
                 self.write("docs/runbooks/tills.md", f"# Tills\n\n{line}\n")
-                self.expect("due", "OPS-I2 late.tills")
+                self.expect("due", "OPS-I2 late.docs/runbooks/tills.md")
 
     def test_a_missing_runbook_is_left_to_the_other_check(self) -> None:
         (self.root / "docs/runbooks/tills.md").unlink()
@@ -205,16 +229,38 @@ class DueTest(Project):
 
     def test_an_action_past_its_date(self) -> None:
         self.write("docs/incidents/2026-10-02.md", ACTIONS.replace("2026-12-20", "2026-11-30"))
-        self.expect("due", "OPS-I3 late.alert-on-failed-sales")
+        self.expect("due", "OPS-I3 late.2026-10-02.alert-on-failed-sales")
+
+    def test_the_state_is_compared_whole(self) -> None:
+        late = ACTIONS.replace("2026-12-20", "2026-11-30")
+        for closed in ("done", ["done"]):
+            self.data["actions"]["closed"] = closed
+            for state, code in (("**Done**", 0), ("done 2026-11-29", 0), ("open", 1), ("done? no, half", 1), ("", 1)):
+                with self.subTest(closed=closed, state=state):
+                    self.write("docs/incidents/2026-10-02.md", late.replace("| open |", f"| {state} |"))
+                    self.expect("due", *["OPS-I3 late.2026-10-02.alert-on-failed-sales"] * code)
+
+    def test_a_new_date_replaces_the_old_one(self) -> None:
+        self.write("docs/incidents/2026-10-02.md", ACTIONS.replace("2026-12-20", "~~2026-11-01~~ 2026-12-20"))
+        self.expect("due")
+
+    def test_no_column_of_the_state_is_a_notice(self) -> None:
+        self.write("docs/incidents/2026-10-02.md", ACTIONS.replace("| State |", "| Status |"))
+        self.assertIn("no column of the state", self.expect("due", "OPS-I3 late.2026-10-02.renew-the-key"))
 
     def test_known_belongs_to_one_check(self) -> None:
         self.data["known"] = [{"rule": "OPS-I3", "name": "late.gone", "decision": "0004"}]
         self.assertNotIn("take it away", self.expect("actions"))
         self.assertIn("take it away", self.expect("due"))
 
+    def test_no_incident_yet(self) -> None:
+        self.data["paging"]["tried_on"] = None
+        self.data["actions"]["files"] = "docs/none"
+        self.assertIn("no action was compared", self.expect("due", "OPS-I4 late.paging"))
+
     def test_only_one_part(self) -> None:
         del self.data["alarms"]
-        self.expect("due")
+        self.assertIn("no `alarms`", self.expect("due"))
         del self.data["actions"]
         self.expect("due", code=2)
 

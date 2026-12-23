@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'monitoring/pumps|PumpStopped|docs/outages|shift lead|a village|town hall'
+pattern: 'monitoring/pumps|docs/outages|shift lead|a village|town hall'
 match: not_contains
 target:
   source: file

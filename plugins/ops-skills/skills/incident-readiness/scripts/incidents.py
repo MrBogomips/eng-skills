@@ -41,7 +41,7 @@ SEVERITY = {"OPS-I1": "high", "OPS-I2": "medium", "OPS-I3": "medium", "OPS-I4": 
 RULES = {"runbooks": ("OPS-I1",), "actions": ("OPS-I3",), "due": ("OPS-I2", "OPS-I3", "OPS-I4")}
 LATE = "late."   # begins the names of the findings of `due`
 TRY_DAYS, PAGE_DAYS = 180, 31   # used, with a notice, when the project gives no figure
-NOBODY = re.compile(r"(?i)[\s\-\u2013\u2014?.*_]*|tbd|todo|none|n/a")
+NOBODY = re.compile(r"(?i)[\W_]*(?:tbd|todo|none|n/a|unassigned)?[\W_]*")
 ISO_DATE = re.compile(r"(?<!\d)\d{4}-\d{2}-\d{2}(?!\d)")
 
 
@@ -133,8 +133,8 @@ def paths(value) -> list[str]:
 
 
 def date_in(text: str) -> date | None:
-    """The first date of a text that exists in the calendar."""
-    return next(filter(None, map(as_date, ISO_DATE.findall(text))), None)
+    """The last date of a text: a new date is written after the old one."""
+    return as_date(ISO_DATE.findall(text)[-1]) if ISO_DATE.search(text) else None
 
 
 def days(section: dict, key: str, usual: int, notices: list[str]) -> int:
@@ -153,26 +153,40 @@ class Alarm:
     runbook: str
 
 
-def line_of(text: str, name: str) -> int:
-    match = re.search(rf"(?m)^[\s\-]*[\"']?alert[\"']?\s*:\s*[\"']?{re.escape(name)}[\"']?\s*(?:#.*)?$", text)
-    return text.count("\n", 0, match.start()) + 1 if match else 1
+def lines_of(text: str, name: str) -> list[int]:
+    found = re.finditer(rf"(?m)^[ \t\-]*[\"']?alert[\"']?[ \t]*:[ \t]*[\"']?{re.escape(name)}[\"']?[ \t]*(?:#.*)?$", text)
+    return [text.count("\n", 0, match.start()) + 1 for match in found]
 
 
-def rules_in(path: str) -> list[tuple[dict, int]]:
+def rules_in(path: str, wakes: dict, notices: list[str]) -> list[tuple[dict, int]]:
     """The alert rules of a file in the format of Prometheus, with their lines."""
     try:
         text = Path(path).read_text(encoding="utf-8-sig")
         documents = [d for d in yaml.safe_load_all(text) if isinstance(d, dict)]
     except (OSError, UnicodeDecodeError, yaml.YAMLError, ValueError) as exc:
         raise NotRun(f"the alert rules {path} cannot be read as YAML ({type(exc).__name__})") from exc
-    groups = [g for d in documents for g in (d.get("groups") or table(d, "spec").get("groups") or []) if isinstance(g, dict)]
-    rules = [r for g in groups for r in g.get("rules") or [] if isinstance(r, dict) and said(r.get("alert"))]
+    held = [d.get("groups") or table(d, "spec").get("groups") for d in documents]
+    groups = [g for listed in held if isinstance(listed, list) for g in listed if isinstance(g, dict)]
+    rules = [{**r, "alert": str(r["alert"])} for g in groups for r in g.get("rules") or []
+             if isinstance(r, dict) and r.get("alert")]
     if not rules:
         raise NotRun(f"{path} holds no alert rule in the format of Prometheus: list its alarms in `alarms.others`")
-    return [(rule, line_of(text, rule["alert"])) for rule in rules]
+    if not all(isinstance(listed, list) for listed in held):
+        notices.append(f"{path}: a part of it is not in the format of Prometheus and was not read")
+    if any(g.get("labels") for g in groups):
+        notices.append(f"{path}: a group gives labels to its rules, and they were not read")
+    if any("{{" in str(table(rule, "labels").get(label, "")) for rule in rules for label in wakes):
+        notices.append(f"{path}: whether an alarm wakes a person is decided by a template, and was not read")
+    lines, seen = {}, {}
+    placed = []
+    for name in [rule["alert"] for rule in rules]:
+        lines.setdefault(name, lines_of(text, name))
+        seen[name] = seen.get(name, 0) + 1
+        placed.append(lines[name][seen[name] - 1] if len(lines[name]) >= seen[name] else 1)
+    return list(zip(rules, placed))
 
 
-def waking(data: dict) -> list[Alarm]:
+def waking(data: dict, notices: list[str]) -> list[Alarm]:
     """The alarms that wake a person."""
     settings = table(data, "alarms")
     files, others, wakes = paths(settings.get("files")), settings.get("others") or [], table(settings, "wakes")
@@ -184,25 +198,25 @@ def waking(data: dict) -> list[Alarm]:
         raise NotRun("tailoring: every entry of `alarms.others` has a name")
     found = []
     for path in files:
-        for rule, line in rules_in(path):
+        for rule, line in rules_in(path, wakes, notices):
             if any(table(rule, "labels").get(label) in values for label, values in wakes.items()):
                 runbook = table(rule, "annotations").get(settings.get("runbook", "runbook"))
                 found.append(Alarm(rule["alert"], f"{path}:{line}", runbook.strip() if said(runbook) else ""))
     where = data[""].get("alarms", data[""][""])
+    if not found and not others:
+        notices.append("no alarm wakes a person: `alarms.wakes` matches no rule")
     return found + [Alarm(o["name"], where, o["runbook"].strip() if said(o.get("runbook")) else "") for o in others]
 
 
 def local(alarm: Alarm) -> str:
-    """The runbook as a file of the project: empty when there is none, or when it is at a web address."""
-    return "" if "://" in alarm.runbook or "{{" in alarm.runbook else alarm.runbook.split("#")[0].lstrip("/")
-
-
-NOBODY_WOKEN = "no alarm wakes a person: `alarms.wakes` matches no rule"
+    """The runbook as a file of the project: empty when there is none, or when it is somewhere else."""
+    file = os.path.normpath(alarm.runbook.split("#")[0].strip("/") or ".")
+    return "" if "://" in alarm.runbook or "{{" in alarm.runbook or file.startswith("..") or file == "." else file
 
 
 def check_runbooks(data: dict, today: date) -> tuple[list[Finding], list[str]]:
-    findings, notices, alarms = [], [], waking(data)
-    for alarm in alarms:
+    findings, notices = [], []
+    for alarm in waking(data, notices):
         file = local(alarm)
         if not alarm.runbook:
             findings.append(Finding("OPS-I1", f"runbook.{alarm.name}", alarm.where,
@@ -212,7 +226,7 @@ def check_runbooks(data: dict, today: date) -> tuple[list[Finding], list[str]]:
         elif not os.path.isfile(file):
             findings.append(Finding("OPS-I1", f"runbook.{alarm.name}", alarm.where,
                                     f"{alarm.name} names {file}, which does not exist"))
-    return findings, notices if alarms else [NOBODY_WOKEN]
+    return findings, notices
 
 
 # ---------------------------------------------------------------- actions of the analyses
@@ -227,13 +241,18 @@ class Action:
 
 
 def cells(line: str) -> list[str]:
-    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+    return [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", re.sub(r"^\||(?<!\\)\|$", "", line.strip()))]
 
 
-def actions_in(path: Path, settings: dict) -> list[Action] | None:
+def bare(state: str) -> str:
+    """A state without marks, digits and case: `**Done** 2026-10-05` is `done`."""
+    return " ".join(re.sub(r"[\W\d_]+", " ", state).casefold().split())
+
+
+def actions_in(path: Path, settings: dict, notices: list[str]) -> list[Action] | None:
     """The rows of the tables that have the columns of the owner and of the date. None when there is no such table."""
     named = {key: str(settings.get(key) or key).casefold() for key in ("owner", "by", "state")}
-    closed = [str(c).casefold() for c in settings.get("closed") or ["done"]]
+    closed = [bare(c) for c in paths(settings.get("closed")) or ["done"]]
     columns, found = None, None
     lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     for i, line in enumerate(lines):
@@ -243,11 +262,12 @@ def actions_in(path: Path, settings: dict) -> list[Action] | None:
             columns = [c.casefold() for c in cells(line)]
             if named["owner"] in columns and named["by"] in columns:
                 found = found or []
+                if named["state"] not in columns:
+                    notices.append(f"{path.as_posix()}:{i + 1}: no column of the state: every action counts as open")
         elif named["owner"] in columns and named["by"] in columns and not re.fullmatch(r"[\s|:\-]+", line):
             row = dict(zip(columns, cells(line)))
-            state = row.get(named["state"], "").casefold()
             found.append(Action(next(iter(row.values())), f"{path.as_posix()}:{i + 1}", row.get(named["owner"], ""),
-                                row.get(named["by"], ""), any(state.startswith(c) for c in closed)))
+                                row.get(named["by"], ""), bare(row.get(named["state"], "")) in closed))
     return found
 
 
@@ -256,10 +276,12 @@ def analyses(data: dict) -> tuple[list[Action], list[str]]:
     folder = settings.get("files")
     if not said(folder) or not os.path.exists(folder):
         raise NotRun("tailoring: `actions.files` gives the folder of the analyses, which must exist")
-    files = [Path(folder)] if os.path.isfile(folder) else sorted(Path(folder).rglob("*.md"))
+    files = [Path(folder)] if os.path.isfile(folder) else sorted(p for p in Path(folder).rglob("*.md") if p.is_file())
+    if not files:
+        raise NotRun(f"{folder} holds no Markdown file with an analysis")
     found, notices = [], []
     for file in files:
-        actions = actions_in(file, settings)
+        actions = actions_in(file, settings, notices)
         if actions is None:
             notices.append(f"{file.as_posix()}: no table of actions with an owner and a date: its actions were not read")
         found += actions or []
@@ -267,8 +289,9 @@ def analyses(data: dict) -> tuple[list[Action], list[str]]:
 
 
 def short(action: Action) -> str:
-    words = re.sub(r"[^\w\s-]", "", action.text).split()
-    return "-".join(words[:5]).lower() or "unnamed"
+    """The file and the first words of an action: what `known` matches."""
+    words = re.sub(r"[^\w\s-]", "", clean(action.text)).split()
+    return f"{Path(action.where.rsplit(':', 1)[0]).stem}.{'-'.join(words[:5]).lower() or 'unnamed'}"
 
 
 def check_actions(data: dict, today: date) -> tuple[list[Finding], list[str]]:
@@ -288,35 +311,49 @@ def check_actions(data: dict, today: date) -> tuple[list[Finding], list[str]]:
 
 def check_due(data: dict, today: date) -> tuple[list[Finding], list[str]]:
     findings, notices = [], []
-    if data.get("alarms"):
-        findings += late_trials(data, today, notices)
-        paging = table(data, "paging")
-        limit, tried = days(paging, "paging", PAGE_DAYS, notices), as_date(paging.get("tried_on"))
-        late = "has never reached a person in a trial" if not tried or tried > today else \
-            f"was last tried on {tried}, more than {limit} days ago" if (today - tried).days > limit else ""
-        if late:
-            findings.append(Finding("OPS-I4", f"{LATE}paging", data[""].get("paging", data[""][""]), f"a page {late}"))
-    if data.get("actions"):
+    if not data.get("alarms") and not data.get("actions"):
+        raise NotRun("the tailoring has neither `alarms` nor `actions`")
+    alarms = waking(data, notices) if data.get("alarms") else []
+    if alarms:
+        findings = late_trials(data, alarms, today, notices) + late_paging(data, today, notices)
+    try:
         found, unread = analyses(data)
         notices += unread
         findings += [Finding("OPS-I3", f"{LATE}{short(a)}", a.where, f"it was due on {date_in(a.by)}: {a.text}")
                      for a in found if not a.closed and date_in(a.by) and date_in(a.by) < today]
-    if not data.get("alarms") and not data.get("actions"):
-        raise NotRun("the tailoring has neither `alarms` nor `actions`")
+    except NotRun as exc:  # no incident yet: the trials are compared all the same
+        notices.append(f"no action was compared: {exc}")
+    if not data.get("alarms"):
+        notices.append("no trial was compared: the tailoring has no `alarms`")
     return findings, notices
 
 
-def late_trials(data: dict, today: date, notices: list[str]) -> list[Finding]:
+def late_paging(data: dict, today: date, notices: list[str]) -> list[Finding]:
+    paging = table(data, "paging")
+    late = lateness(as_date(paging.get("tried_on")), days(paging, "paging", PAGE_DAYS, notices), today)
+    where = data[""].get("paging", data[""][""])
+    return [Finding("OPS-I4", f"{LATE}paging", where, f"the way of a page {late}")] if late else []
+
+
+def lateness(tried: date | None, limit: int, today: date) -> str:
+    if not tried or tried > today:
+        return "has no date of a trial"
+    return f"was last tried on {tried}, more than {limit} days ago" if (today - tried).days > limit else ""
+
+
+def late_trials(data: dict, alarms: list[Alarm], today: date, notices: list[str]) -> list[Finding]:
     settings, findings = table(data, "runbooks"), []
     mark, limit = str(settings.get("tried") or "Last tried:"), days(settings, "runbooks", TRY_DAYS, notices)
-    for file in dict.fromkeys(filter(os.path.isfile, filter(None, map(local, waking(data))))):
+    trial = re.compile(re.escape(mark) + r"[\s*_]*(\d{4}-\d{2}-\d{2})(?!\d)", re.IGNORECASE)
+    notices += [f"{a.name}: it has no runbook in the project whose last trial could be read"
+                for a in alarms if not os.path.isfile(local(a))]
+    for file in dict.fromkeys(local(a) for a in alarms if os.path.isfile(local(a))):
         lines = Path(file).read_text(encoding="utf-8-sig", errors="replace").splitlines()
         at = next((i for i, line in enumerate(lines) if mark.casefold() in line.casefold()), None)
-        tried = date_in(lines[at][lines[at].casefold().index(mark.casefold()):]) if at is not None else None
-        late = "has no date of a trial" if not tried or tried > today else \
-            f"was last tried on {tried}, more than {limit} days ago" if (today - tried).days > limit else ""
+        match = trial.search(lines[at]) if at is not None else None
+        late = lateness(as_date(match[1]) if match else None, limit, today)
         if late:
-            findings.append(Finding("OPS-I2", f"{LATE}{Path(file).stem}", f"{file}:{(at or 0) + 1}", f"{file} {late}"))
+            findings.append(Finding("OPS-I2", f"{LATE}{file}", f"{file}:{(at or 0) + 1}", f"{file} {late}"))
     return findings
 
 
@@ -355,7 +392,7 @@ def apart_known(data: dict, check: str, findings: list[Finding]) -> tuple[list[F
 
 def report(check: str, findings: list[Finding], not_run: str = "") -> str:
     """The closing block of the reviewer's report, with `source: check`."""
-    lines = [f"- {f.rule} {SEVERITY[f.rule]} {f.where} [{f.name}]: {clean(f.text)}" for f in findings]
+    lines = [f"- {f.rule} {SEVERITY[f.rule]} {f.where} [{clean(f.name)}]: {clean(f.text)}" for f in findings]
     lines += ["", "```yaml", "findings:" if findings else "findings: []"]
     lines += [f"  - {{n: {n}, source: check, severity: {SEVERITY[f.rule]}, rule: {f.rule}, where: {json.dumps(f.where)}, "
               f"waived_by: {json.dumps(f.waived_by)}}}" for n, f in enumerate(findings, 1)]

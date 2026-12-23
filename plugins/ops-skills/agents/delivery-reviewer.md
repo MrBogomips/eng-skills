@@ -23,7 +23,7 @@ The caller names one. Without a name, take it from the files you were given, and
 | `environments` | `.ops-skills/environments.md` | `environments/references/rules.md`, `environments/references/checks.md` | settings files, the code that reads settings, deployment scripts, image and container files, infrastructure code, the README |
 | `resilience` | `.ops-skills/resilience.md` | `resilience/references/rules.md`, `resilience/references/checks.md` | code that calls out, publishes, consumes or opens a transaction, and where its clients are configured; migrations; scripts for backup, restore, deletion and release; the README and operations documents |
 | `release-rollout` | `.ops-skills/release-rollout.md` | `release-rollout/references/rules.md`, `release-rollout/references/checks.md` | release and rollback scripts and the jobs that run them; the migrations of the releases; the register of the flags and the code that reads them; the metrics and alerts a release is judged by; the README and operations documents |
-| `incident-readiness` | `.ops-skills/incident-readiness.md` | `incident-readiness/references/rules.md`, `incident-readiness/references/checks.md` | alert rules and their routes; every runbook, with the scripts and services it names; analyses of incidents with their chats and logs; the README and operations documents |
+| `incident-readiness` | `.ops-skills/incident-readiness.md` | `incident-readiness/references/rules.md`, `incident-readiness/references/checks.md` | alert rules and their routes; the code or the exporter that writes each measure of an alarm that wakes a person; every runbook, with the scripts and services it names; analyses of incidents with their chats and logs; the README and operations documents |
 
 Asked for the security rules of `delivery` only, apply OPS-D9 to OPS-D12 and OPS-D19 to OPS-D23 with the check
 `workflow-attacks`, and say so in the header; the other rules and checks are out of scope and are not listed. Apply the
@@ -93,7 +93,7 @@ Done when every rule in scope is applied or listed as not applicable, every chec
 Exactly this shape. Omit a section that is empty, except the findings table and the closing block.
 
 ~~~markdown
-# {Pipeline | Observability | Environments | Resilience | Release rollout} review
+# {Pipeline | Observability | Environments | Resilience | Release rollout | Incident readiness} review
 
 Date: <YYYY-MM-DD> · Scope: <the scope: paths read> · Commit: <sha> · Decisions read: <folder or "none">
 · Tailoring: <path or "none, catalog defaults"> · Verdict: <n high, n medium, n low>
