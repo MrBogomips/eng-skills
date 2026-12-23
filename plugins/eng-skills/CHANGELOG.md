@@ -2,6 +2,16 @@
 
 Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
 
+## Unreleased
+
+### Added
+
+- `integration-design`: how the parts of a system exchange data, on record in `.eng-skills/integration-design.md`, one
+  entry for each exchange and each job; a review with rules `INT-E1` to `INT-E7`, `INT-J1` and `INT-J2`; a survey. It
+  covers the taxonomy nodes `architecture.communication`, `architecture.consistency`, `integration.messaging` and
+  `integration.scheduling`.
+- `project-reviewer`: a read-only agent that reviews against the rule catalog of the skill that sends it.
+
 ## 0.14.0 - 2026-12-23
 
 Follows version 0.5 of the shared plugin interface contract (principles 0.5, taxonomy 0.7).

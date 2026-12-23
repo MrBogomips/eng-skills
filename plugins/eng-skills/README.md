@@ -1,13 +1,13 @@
 ---
-summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, API design, testing strategy, design simplification, CI/CD pipelines, domain-driven design, domain knowledge and clean architecture.
+summary: Claude Code skills and agents for engineering work - technical writing, documentation impact checks, architecture decision records, API design, integration design, testing strategy, design simplification, CI/CD pipelines, domain-driven design, domain knowledge and clean architecture.
 ---
 
 # eng-skills
 
 A Claude Code plugin with skills and agents for engineering work: technical writing, documentation impact checks,
-architecture decision records, API design, testing strategy, design simplification, CI/CD pipelines, domain-driven
-design, domain knowledge and clean architecture, with independent reviewer agents. Each skill carries a method and reads
-the project's own settings, so the same plugin fits projects with different conventions.
+architecture decision records, API design, integration design, testing strategy, design simplification, CI/CD pipelines,
+domain-driven design, domain knowledge and clean architecture, with independent reviewer agents. Each skill carries a
+method and reads the project's own settings, so the same plugin fits projects with different conventions.
 
 ## Why
 
@@ -26,6 +26,7 @@ wrote them.
 - [`adr`](skills/adr/README.md): architecture decision records, their archive and a generated index.
 - [`cicd-pipelines`](skills/cicd-pipelines/README.md): CI/CD pipelines designed or optimized for pull request feedback time and billed minutes, measured on the repository's own runs when it has history.
 - [`api-design`](skills/api-design/README.md): a service's HTTP API and its OpenAPI contract generated from the code, guarded in CI against drift, breaking changes and error bodies outside the one format, and reviewed in a fixed report.
+- [`integration-design`](skills/integration-design/README.md): how the parts of a system exchange data, every exchange and job on record with what happens when it is late, lost or repeated.
 - [`test-strategy`](skills/test-strategy/README.md): how a project tests, on record in one file; tests written and reviewed against it, and a check on skipped tests.
 - [`design-simplifier`](skills/design-simplifier/README.md): a design challenged before it is built, showing requirement by requirement what still meets it after the cuts.
 - [`domain-kb-write`](skills/domain-kb-write/README.md): what the business means, one file for each term, rule, process, actor or choice, and where the code says otherwise.
@@ -39,6 +40,7 @@ wrote them.
 - `documentation-reviewer`: reviews written or changed documentation independently, read-only.
 - `adr-reviewer`: reviews a whole ADR register independently, read-only, in a fixed report.
 - `api-reviewer`: reviews or surveys a service's HTTP API and its contract independently, read-only, in a fixed report.
+- `project-reviewer`: reviews a project against the rules of the skill that sends it (`integration-design`) independently, read-only, in a fixed report.
 - `test-reviewer`: reviews the tests of a change against the project's strategy independently, on a copy, in a fixed report.
 - `simplicity-reviewer`: looks for what a design can do without, independently, read-only, in a fixed report.
 - `ddd-reviewer`: reviews a codebase or module against DDD rules independently, read-only, in a fixed report.
@@ -54,8 +56,8 @@ wrote them.
 Install the whole plugin: `adr` hands register reviews to the `adr-reviewer` agent, `ddd-architect` hands reviews to
 `ddd-reviewer` and decisions to `adr`, `clean-architecture` hands reviews to `clean-architecture-reviewer` and offers
 `ddd-reviewer` on code with a domain model, `test-strategy` hands reviews to `test-reviewer`, `design-simplifier` to
-`simplicity-reviewer`, and the documentation agents rely on `technical-writing`. To try the plugin from a checkout
-instead, see [Development](#development).
+`simplicity-reviewer`, `integration-design` to `project-reviewer`, and the documentation agents rely on
+`technical-writing`. To try the plugin from a checkout instead, see [Development](#development).
 
 ## Quick start
 
@@ -73,8 +75,8 @@ Python 3 for the bundled scripts (standard library only).
 
 ## Configuration
 
-`adr`, `api-design`, `cicd-pipelines`, `ddd-architect`, `clean-architecture`, `test-strategy` and `domain-kb-write` keep
-their settings in `.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by
+`adr`, `api-design`, `cicd-pipelines`, `ddd-architect`, `clean-architecture`, `integration-design`, `test-strategy` and
+`domain-kb-write` keep their settings in `.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by
 a review. `design-simplifier` reads a file of the same kind, written only when you ask to keep the settings.
 `domain-kb-read` reads the file of `domain-kb-write`. The settings are the keys of the file's YAML front matter; a file
 from an earlier version, with the settings in the body, is rewritten in this form the next time the skill writes, with
@@ -83,7 +85,7 @@ section in the project's `CLAUDE.md` or `AGENTS.md`: see their READMEs for the k
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the bundled scripts append one line
 per run to `eng-skills.jsonl` in it: the skill, the script, the start time, the duration and the outcome, nothing
-from the project. `test-strategy` also records its own run, with the mode in place of the script. Without the
+from the project. `integration-design` and `test-strategy` also record their own run, with the mode in place of the script. Without the
 variable nothing is written.
 
 ## Development
