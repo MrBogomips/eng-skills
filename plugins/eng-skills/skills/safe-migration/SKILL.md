@@ -1,6 +1,6 @@
 ---
 name: safe-migration
-description: "Plans how something that others use is changed or removed while the system runs: a column, a table, an API operation, a message, a public function or a library. In one step or in phases, who still uses the old form, when it goes and who removes it, how each phase is taken back. Use when renaming, retyping, dropping, replacing or deprecating such a thing, when a branch does it, or when asked what is half migrated. Adds a tailoring file, `.eng-skills/safe-migration.md`, and one plan for each change. Not for choosing a database (persistence-design), API contract checks (api-design), or refactoring inside one module."
+description: "Plans how something that others use is changed or removed while the system runs: a column, a table, an API operation, a message, a public function. In one step or in phases, who still uses the old form, when it goes and who removes it. Use when renaming, retyping, dropping, replacing or deprecating such a thing, when a branch does it, or when asked what is half migrated. Adds a tailoring file, `.eng-skills/safe-migration.md`, and one plan for each change. Not for choosing a database (persistence-design), API contract checks (api-design), or refactoring inside one module."
 metadata:
   minimum-model: Sonnet class or above
 ---

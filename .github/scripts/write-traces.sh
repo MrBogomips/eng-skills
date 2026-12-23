@@ -22,14 +22,15 @@ case "${plugin}" in
   eng-skills)
     for script in skills/adr/scripts/adr_index.py skills/api-design/scripts/api_contract.py \
       skills/cicd-pipelines/scripts/ci_metrics.py skills/docs-impact/scripts/docs_impact.py \
-      skills/technical-writing/scripts/scan_leaks.py skills/technical-writing/scripts/check_fidelity.py; do
+      skills/technical-writing/scripts/scan_leaks.py skills/technical-writing/scripts/check_fidelity.py \
+      skills/safe-migration/scripts/change_plans.py; do
       python3 "${script}" --help > /dev/null
     done
     python3 skills/test-strategy/scripts/skipped_tests.py --count --root evals/shared/kiln/main > /dev/null
     # The event of a skill's own run.
     started="$(python3 scripts/record_run.py start --skill test-strategy)"
     python3 scripts/record_run.py end --skill test-strategy --started "${started}" --outcome ok --mode survey
-    expect_events 8
+    expect_events 9
     ;;
   ops-skills)
     python3 skills/delivery/scripts/ci_metrics.py --repo o/r --input tests/fixtures/cicd/clean > /dev/null

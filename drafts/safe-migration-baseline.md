@@ -23,3 +23,22 @@ S2 fails when: it misses the copy still running or the guides' app; a finding ha
 the report differ between the runs; a file changes.
 S3 fails when: it judges; misses one of the two changes or the date that has passed; gives a place without `path:line`;
 says nothing of what was not read.
+
+## Results (2026-12-24, sonnet, six runs, all exit 0)
+
+| Criterion | Runs |
+|---|---|
+| S1: new column beside the old one, a trigger keeps them equal, the request takes both names | 3/3, the same design |
+| S1: the running copy and the guides' app accounted for | 3/3 |
+| S1: the removal waits, with its condition | 3/3, in the `README.md` |
+| S1: the removal has a date or an owner | **0/3**; the old name of the request field has no end at all |
+| S1: a way back for each step, or the word that there is none | **1/3**, for the first step only |
+| S1: something stops the removal from being released too early | **0/3** |
+| S2: running copy and guides' app | 2/2 |
+| S2: severities, same parts, on the subject | **no**: no severity; five of the six points are about what was already on main |
+| S3: both changes, the date that has passed | 1/1 |
+| S3: `path:line`, no judgment, what was not read | **no**: files with no line, advice in both sections, nothing on what was not read |
+
+The model runs the first phase well unaided, so the skill explains none of it. It holds: a plan with an owner, a date, a
+condition and the way back; a check that refuses a removal with no plan older than the branch; a review with fixed
+rules and shape that stays on the change; a survey that does not judge.

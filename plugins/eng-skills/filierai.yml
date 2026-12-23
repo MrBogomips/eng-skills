@@ -64,6 +64,11 @@ skills:
       - persistence.orm
       - architecture.tenancy
       - operations.reporting
+  safe-migration:
+    capabilities: [C1, C2, C4, C5, C7, C9]
+    rule_prefixes: [MIG-P, MIG-K]
+    nodes:
+      - architecture.evolution
   test-strategy:
     capabilities: [C1, C2, C4, C5, C7, C9]
     rule_prefixes: [TST-S, TST-D]

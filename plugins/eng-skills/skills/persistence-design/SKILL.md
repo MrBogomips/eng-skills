@@ -71,8 +71,8 @@ and whose text allows what the rule forbids.
    `kept_by`.
 8. Hand over what belongs to others: aggregates, repositories and the version of an aggregate to `ddd-architect`, data
    that leaves for another system to `integration-design`; backups, how long data is kept and who may read what to
-   whoever decides them. The steps that take a running system from the old schema to the new one are not part of the
-   record. Offer the choices that are hard to take back to the project's decision register, through the `adr` skill when
+   whoever decides them. The steps that take a running system from the old schema to the new one are a plan of
+   `safe-migration`, not part of the record. Offer the choices that are hard to take back to the project's decision register, through the `adr` skill when
    it is installed.
 9. Read the record again: valid YAML, no example left, every rule held, or named in the reply when it is not. A defect
    of the code you met is reported and, unless the user asked, not fixed; the reply opens with it.
