@@ -31,7 +31,7 @@ test('the baseline freezes the missing contracts and matrices, and a new one fai
   const root = project(FILES, FLAT)
   assert.equal(run(root, ['ui-lint', '--update-baseline']).status, 0)
   const { counts } = JSON.parse(readFileSync(path.join(root, 'ui/violations/baseline.json'), 'utf8'))
-  assert.deepEqual(counts, { 'src/components/Button.tsx': { 'UI-K2': 1 }, 'src/pages/PlotsPage.tsx': { 'UI-C2': 1 } })
+  assert.deepEqual(counts, { 'src/components/Button.tsx': { 'UI-K1': 1, 'UI-K2': 1 }, 'src/pages/PlotsPage.tsx': { 'UI-C2': 1 } })
   assert.equal(run(root, ['coverage']).status, 0)
   const lint = run(root, ['ui-lint'])
   assert.equal(lint.status, 0)

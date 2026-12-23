@@ -1,6 +1,6 @@
 ---
 name: ui-setup
-description: "Sets up a React and TypeScript frontend so that coding agents keep it consistent, in three steps taken one at a time: tokens and lint with the existing violations frozen; Storybook, state matrices and API types; visual references and the slow level in CI. Use to start or continue the setup, to stop an interface from drifting, to update the installed check scripts, to record the frontend stack, or to describe an existing frontend (components, hand-written values, use of variables). Creates `.ui-skills/ui-setup.md`. Not for running the checks (ui-check) or building screens (ui-feature)."
+description: "Sets up a React and TypeScript frontend, one step at a time, so that coding agents keep it consistent: design tokens and lint with the existing violations frozen, Storybook with state matrices and API types, visual references in CI. Use when screens become inconsistent or every page brings another button or color, to add Storybook or visual regression tests, to go on with the setup, to update the installed check scripts, or to describe an existing frontend (components, hand-written values, use of variables). Not for running the checks or fixing a failed one (ui-check)."
 metadata:
   minimum-model: Sonnet class or above
 ---
@@ -12,8 +12,8 @@ Needs a model of Sonnet class or above. On a less capable model, tell the user b
 Written guidance alone does not stop an interface from drifting: the next change ignores it and nothing fails. The
 setup puts each choice in a file a script reads, freezes what is already there, and makes a new violation fail.
 
-Paths to the skill's own files are relative to this skill's folder; every other path is relative to the target
-project's root.
+A path to one of the skill's own files is relative to the file that names it; every other path is relative to the target
+project's root. The check scripts to install are in `${CLAUDE_SKILL_DIR}/../ui-check/scripts/`.
 
 First, run `node "${CLAUDE_SKILL_DIR}/../../scripts/record-run.mjs" start --skill ui-setup`. If it prints a time, call
 the same script when you stop, for whatever reason: `end --skill ui-setup --started <that time> --outcome <outcome>
@@ -35,11 +35,17 @@ its `path:line`. A survey has no judgement, no severity and no advice.
 
 ## 2. Choices
 
-The step is the `step` key of `.ui-skills/ui-check.md`: with no file, start from step 1; otherwise do the one after it.
+The project's step is the `step` key of `.ui-skills/ui-check.md`, and only of that file. With no file, start from step 1.
+With a file and no key, the scripts take it as 3. Check that the step it names is complete: its files and the baseline
+exist, and `level fast` passes. If not, finish it; if it is, do the one after it. After step 3 the setup is complete: say
+so and stop.
+
 Take one step, even when the user asks for everything: each works without the next, and each is a pull request of its
 own. Say what the following step would add.
 
-The plugin covers React with TypeScript. On another framework, say so, give the survey and stop.
+The plugin covers React with TypeScript. On another framework, or in plain JavaScript, say so, give the survey and stop.
+Steps 2 and 3 use Vite: with another bundler, do step 1 only and say why. The commands use pnpm: with another package
+manager, change them in `levels`, in `visual_command` and in the workflow.
 
 Take from the repository what it shows. Ask once, in one question, only for what it cannot: whether the kit is the
 project's own or an adopted library, and who approves kit components and screens. With nobody to ask, use what the
@@ -62,24 +68,36 @@ What holds in every step:
 
 - Work on a branch of its own, with nothing else in it. Screens keep looking and working as they did.
 - Install the versions in [assets/versions.json](assets/versions.json), exact: the plugin's CI proves them together.
-  Keep a newer version the project already has, and say it is not one the plugin proves.
-- Each skill keeps its own tailoring file. Create the ones the step names from that skill's `assets/tailoring.md`, with
-  the project's values, and keep the keys you do not know. A path that does not exist yet is fine: it is where the
+  Keep a newer version the project already has, and say it is not one the plugin proves. Storybook is the exception:
+  the check `toolchain` fails on a major version other than `storybook_major`. With an older one, ask before you upgrade;
+  with a newer one, or with nobody to ask, stop before step 2 and say so.
+- Each skill keeps its own tailoring file. Create the ones that are missing from that skill's `assets/tailoring.md`,
+  with the project's values; in one that exists, keep the values and the keys you do not know. A path that does not exist yet is fine: it is where the
   first file will go.
-- What the project already has wins over a template: extend its linter, its tests and its CI workflow.
-- Raise `step` last, rewrite the baseline, then run `node .ui-skills/scripts/ui-check.mjs level fast`.
+- What the project already has wins over a template: extend its linter, its tests and its CI workflow. Show
+  the workflow's diff in the reply.
+- Close with `node .ui-skills/scripts/ui-check.mjs level fast`, then commit the step on its branch.
 
 ## 4. Prove it and reply
 
-A check nobody saw fail proves nothing. Add each violation the step's reference lists, one at a time, see the level
-fail on it, and take it out again. The working tree must end as it was before.
+A check nobody saw fail proves nothing. With the step committed, add each violation its reference lists, one at a time,
+see the rule named there reported, and take it out again. A red level is not enough: on this branch `diff` also fails
+(UI-D2) for any change to a screen. End with an empty `git status`.
 
 Reply with: the step done and what it now stops, each with the rule; how many violations are frozen; what you saw
-fail; checks that did not run and why; near-duplicates the survey showed (components, almost equal colors), for a
+fail; checks that did not run and why; styles the checks do not read (Sass, Less, utility classes, CSS in JavaScript),
+when the survey shows any; what the step wrote outside the frontend, such as `AGENTS.md`, the CI workflow or skills; near-duplicates the survey showed (components, almost equal colors), for a
 person to decide; the open choices; what the next step adds.
 
 ## 5. Update the scripts
 
-Copy `ui-check/scripts/`, next to this skill's folder, without `test/`, over `.ui-skills/scripts/`. Run
-`node .ui-skills/scripts/ui-check.mjs tailoring`, and add the keys and level parts of the new templates that the
-project's files lack, keeping its values. Then run the fast level in full. This is a change of its own.
+A change of its own:
+
+1. Note which parts the fast level runs now. Replace the folder `.ui-skills/scripts/` with the plugin's, without `test/`.
+2. Run `node .ui-skills/scripts/ui-check.mjs tailoring`, which checks only the form. Then compare each file with its
+   template, add the keys and level parts it lacks and keep the project's values. Create `ui-setup.md` if it is missing.
+   Two exceptions: never copy `step`, write the one that matches what is installed (3 when the slow level is there); and
+   leave the part `api-types` out while `api_contract` is null.
+3. Run the fast level in full: no part that ran before may be missing. When it fails on code nobody changed, the new
+   scripts check more than the old ones. Compare with the plugin's `CHANGELOG.md`, list the new findings for the user,
+   and freeze those, and only those, with `ui-lint --update-baseline`.

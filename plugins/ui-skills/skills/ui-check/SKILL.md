@@ -15,8 +15,9 @@ If a tailoring file keeps its settings in a fenced `yaml settings` block in the 
 with `node .ui-skills/scripts/ui-check.mjs tailoring --convert`, which keeps every value, and tell the user. Keep
 the keys you do not know.
 
-**Not installed.** With no `.ui-skills/ui-check.md`, or no `.ui-skills/scripts/`, or scripts older than the plugin's,
-use the ui-setup skill: it installs the checks one step at a time. `step` in the tailoring says where the project is; a
+**Not installed.** With no `.ui-skills/ui-check.md` or no `.ui-skills/scripts/`, use the ui-setup skill: it installs the
+checks one step at a time. When the version in `.ui-skills/scripts/lib/trace.mjs` is lower than in this skill's
+`scripts/lib/trace.mjs`, or the file is missing, use its section on updating the scripts, not the next step. `step` in the tailoring says where the project is; a
 part of a later step is reported as not installed, which is neither a pass nor a failure: name it in the reply.
 
 **Traces.** When `HARNESS_TRACE_DIR` names an absolute folder, every run of the scripts appends one event to
@@ -29,8 +30,9 @@ part of a later step is reported as not installed, which is neither a pass nor a
 - the slow level runs in CI only: on a pull request the parts the change reaches, on the integration branch every
   part. Skipped parts are listed as skipped, never as passed;
 - when a full run finds a defect a reduced run let through, record the scope miss: add the path to the `when` of
-  the part that found it, in a change of its own, with a test of the case (UI-D11). Judge any change to the
-  selection on the traces of earlier runs, and revert it if it makes things worse.
+  the part that found it, in a change of its own, with proof of the case (UI-D11): a run on a change to that
+  path that lists the part as run, not skipped. With traces, compare the level's time and outcomes before and after, and
+  revert the change if it makes things worse; without them, say the effect was not measured.
 
 **Reading a level.**
 - Exit 1: fix the red part. Exit 3: a part did not run; it is not a pass. Say which and why.
@@ -38,12 +40,15 @@ part of a later step is reported as not installed, which is neither a pass nor a
   baseline, thresholds or references in a feature change (UI-D2), no disables, no skipped tests.
 
 **Visual references.** When CI reports new or changed stories without a reference, it pushes the
-candidate images to `visual-references/<branch>`: tell the user to open that pull request, review the images
-and merge it before the change. Never render references locally.
+candidate images to `visual-references/<branch>` and opens a pull request, or prints the link to open it. Tell the user
+to review the images and merge it first, then to update the change's branch from its base, so that the slow level runs
+with them. Never render references locally.
 
-**Reviewer.** On a pull request that adds kit components or feature states, offer the `ui-reviewer` agent:
-give it the diff base and the changed paths, not your own assessment.
+**Reviewer.** On a pull request that adds kit components or feature states, or changes the levels in the tailoring or the CI
+workflows, offer the `ui-reviewer` agent: give it the diff base and the changed paths, not your own assessment.
 
-**Baseline.** When the report says the baseline can be lowered, lower it in a change of its own.
+**Baseline.** When the report says the baseline can be lowered, do it in a change of its own: see `ui-lint` and
+`coverage` pass, run `node .ui-skills/scripts/ui-check.mjs ui-lint --update-baseline`, which freezes whatever is there,
+and check that its diff only removes or lowers counts.
 
 Rules: [references/rules.md](references/rules.md). Checks: [references/checks.md](references/checks.md).

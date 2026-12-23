@@ -1,6 +1,7 @@
 // Style and boundary rules that the project's linter does not cover, and the inline disables it counts.
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { namedColors } from './color-names.mjs'
 import { finding } from './report.mjs'
 import { NotRunError } from './outcome.mjs'
 import { isUnder, listFiles, setting } from './project.mjs'
@@ -44,12 +45,13 @@ export function lintCss(rel, text, ctx) {
   for (const re of [HEX_COLOR, COLOR_FUNCTION, LENGTH]) {
     for (const m of matches(css, re)) out.push(finding('UI-T3', at(m), `raw value "${m[0]}": use a semantic token`))
   }
+  for (const m of namedColors(css)) out.push(finding('UI-T3', at(m), `raw value "${m[0]}": use a semantic token`))
   for (const m of matches(css, /var\(\s*--([\w-]+)/g)) {
     if (ctx.primitivePrefixes.some((p) => m[1].startsWith(p))) {
       out.push(finding('UI-T4', at(m), `primitive token "--${m[1]}": use a semantic token`))
     }
   }
-  if (!isUnder(rel, ctx.kitDir)) {
+  if (!isUnder(rel, ctx.kitDir) && ctx.kitClassPrefixes.length) {
     const kitClass = new RegExp(`\\.(?:${ctx.kitClassPrefixes.map((p) => p.replace(/[-]/g, '\\-')).join('|')})[\\w-]*`, 'g')
     for (const m of matches(css, kitClass)) {
       out.push(finding('UI-K6', at(m), `selector "${m[0]}" overrides a kit style outside the kit`))
@@ -58,9 +60,9 @@ export function lintCss(rel, text, ctx) {
   return out
 }
 
-/** Project path an import points to, through the project's aliases; null for a package. */
+/** Project path an import points to, through the longest alias that matches, as TypeScript does; null for a package. */
 function resolveImport(rel, spec, aliases) {
-  const alias = Object.keys(aliases).find((prefix) => spec.startsWith(prefix))
+  const alias = Object.keys(aliases).filter((prefix) => spec.startsWith(prefix)).sort((a, b) => b.length - a.length)[0]
   if (alias) return path.posix.normalize(`${aliases[alias]}${spec.slice(alias.length)}`)
   if (!spec.startsWith('.')) return null
   return path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec))
@@ -131,7 +133,7 @@ export function lintContext(settings) {
     tokensOut: setting(settings, 'tokens_out'),
     primitivePrefixes: setting(settings, 'primitive_token_prefixes'),
     kitDir: setting(settings, 'kit_dir'),
-    kitClassPrefixes: [setting(settings, 'kit_class_prefix')].flat(),
+    kitClassPrefixes: [setting(settings, 'kit_class_prefix')].flat().filter(Boolean),
     kitElements: settings.kit_elements ?? [],
     featuresDir: setting(settings, 'features_dir'),
     containerSuffix: setting(settings, 'container_suffix'),

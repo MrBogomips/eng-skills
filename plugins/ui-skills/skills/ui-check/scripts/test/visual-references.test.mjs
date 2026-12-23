@@ -1,7 +1,7 @@
 // The script that proposes visual references: they travel alone, on a branch based on the target branch.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { project } from './helpers.mjs'
@@ -28,6 +28,8 @@ const setup = (images) => {
   mkdirSync(path.join(app, '.ui-skills/scripts'), { recursive: true })
   copyFileSync(SCRIPT, path.join(app, '.ui-skills/scripts/visual-references.sh'))
   writeFileSync(path.join(app, '.ui-skills/scripts/ui-check.mjs'), `import { createRequire } from 'node:module'\nconst require = createRequire(import.meta.url)\n${RENDER}`)
+  cpSync(path.join(path.dirname(SCRIPT), 'lib'), path.join(app, '.ui-skills/scripts/lib'), { recursive: true })
+  writeFileSync(path.join(app, '.ui-skills/ui-check.md'), '---\nvisual_dir: ui/visual\n---\n')
   const output = path.join(root, 'output')
   writeFileSync(output, '')
   const env = { ...process.env, SOURCE: 'feature/x', BASE: 'main', GITHUB_OUTPUT: output, GITHUB_REPOSITORY: '', GITHUB_STEP_SUMMARY: '' }

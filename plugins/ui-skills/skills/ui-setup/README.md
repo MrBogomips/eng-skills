@@ -53,7 +53,10 @@ The plugin has a new version: update the check scripts.
   also creates the files of the other skills of the plugin, from their templates.
 - **Scripts**: a copy in `.ui-skills/scripts/`, run with `node .ui-skills/scripts/ui-check.mjs level fast`.
 - **Baseline**: `ui/violations/baseline.json`, the violations that were there, by file and rule.
-- **CI**: a GitHub Actions workflow. The logic is in scripts another CI can call.
+- **Project files**: dependencies and scripts in `package.json`, the tools' configuration, and a paragraph in `AGENTS.md`.
+  Step 2 also downloads the official Storybook skills into the project.
+- **CI**: a GitHub Actions workflow. The logic is in scripts another CI can call. In step 3 one of its jobs may write to
+  the repository: it pushes the candidate images to a branch and opens a pull request.
 - **Decisions**: offered to the project's register; without one they stay open in the tailoring file.
 - **Survey**: a report on the terminal. It writes nothing in the project.
 
@@ -65,11 +68,13 @@ The plugin has a new version: update the check scripts.
 
 ## Limitations
 
-- React with TypeScript only. On another framework it surveys and stops.
+- React with TypeScript only. On another framework it surveys and stops. Steps 2 and 3 need Vite.
 - Styles are read in `.css` files and in inline styles. Values in Sass, Less, utility classes or CSS in JavaScript are
   not seen; the survey says how many Sass, Less and Stylus files it left out.
 - The workflow is written for pnpm and GitHub Actions; with others, adapt it.
-- Existing violations are frozen, not fixed.
+- Existing violations are frozen, not fixed. Errors of the type checker are not frozen: that part stays out of the
+  level until they are fixed.
+- Simulated responses with `msw` are not proven by the plugin's CI.
 
 ## The three steps
 

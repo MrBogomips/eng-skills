@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { namedColors } from '../../ui-check/scripts/lib/color-names.mjs'
 import { CODE, COLOR_FUNCTION, HEX_COLOR, IMPORT, LENGTH, lineOf, matches, STORY_OR_TEST, stripCssComments } from '../../ui-check/scripts/lib/lint.mjs'
 import { EXIT, NOT_RUN } from '../../ui-check/scripts/lib/outcome.mjs'
 import { listFiles } from '../../ui-check/scripts/lib/project.mjs'
@@ -22,11 +23,11 @@ const STACK = {
   lint: ['eslint', 'oxlint', '@biomejs/biome', 'stylelint'],
 }
 const OTHER_STYLES = /\.(scss|sass|less|styl)$/
-const COMPONENT = /^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function\s+([A-Z]\w*)|const\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:(?:React\.)?(?:memo|forwardRef)\b|(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=\n]+)?=>|function\b))/gm
+const COMPONENT = /^(?:export\s+(?:default\s+)?)?(?:async\s+)?(?:function\s+([A-Z]\w*)|const\s+([A-Z]\w*)\s*(?::[^=\n]+)?=\s*(?:(?:React\.)?(?:memo|forwardRef)\b|(?:async\s*)?(?:(?:<[^()=]*>\s*)?\([^)]*\)|\w+)\s*(?::[^=\n]+)?=>|function\b))/gm
 const NATIVE = /<(button|input|select|textarea|dialog|table|a)\b/g
-const CALL = /\b(?:fetch|axios(?:\.\w+)?|XMLHttpRequest)\s*\(/g
+const CALL = /\b(?:fetch|axios(?:\.\w+)?|XMLHttpRequest)\s*(?:<[^();]*>\s*)?\(/g
 const STYLE = /\bstyle=\{/g
-const DECLARATION = /(--[\w-]+)\s*:\s*([^;}]+)/g
+const DECLARATION = /(?<=(?:^|[{;}])\s*)(--[\w-]+)\s*:\s*([^;}]+)/g
 
 const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
 const code = (text) => `\`${cell(text)}\``
@@ -68,9 +69,9 @@ function readFile(root, rel, s) {
     s.uses.set(m[1], (s.uses.get(m[1]) ?? 0) + 1)
     counts.variables += 1
   }
-  const rawValues = [[s.colors, HEX_COLOR], [s.colors, COLOR_FUNCTION], ...(isCss ? [[s.lengths, LENGTH]] : [])]
+  const rawValues = [[s.colors, HEX_COLOR], [s.colors, COLOR_FUNCTION], ...(isCss ? [[s.lengths, LENGTH], [s.colors, null]] : [])]
   for (const [group, re] of rawValues) {
-    for (const m of matches(text, re)) {
+    for (const m of re ? matches(text, re) : namedColors(text)) {
       if (inDeclaration(m.index)) continue
       const value = re === COLOR_FUNCTION ? text.slice(m.index, text.indexOf(')', m.index) + 1) : m[0]
       push(group, value.toLowerCase().replace(/\s+/g, ' '), at(m.index))
@@ -126,20 +127,21 @@ function report(root, source, files, s) {
     `- read in full: ${read.length} files under \`${source}\` (\`.css\` and code, without stories and tests)`,
     `- not read: ${byCount(others).map(([kind, list]) => `${list.length} \`${kind}\``).join(', ') || 'none'}`,
     ...(styles ? [`- ${styles} style files in a language the survey does not read: their values are not in the counts`] : []),
-    '- found by pattern, not by running the project: named colors, values inside class names and components built at run time are not counted',
+    '- found by pattern, not by running the project: color names outside .css files, values inside class names and components built at run time are not counted',
   ].join('\n')
 }
 
 function main(args) {
   const i = args.indexOf('--source')
-  const source = (i >= 0 ? args[i + 1] ?? '' : 'src').replace(/\/+$/, '')
+  const given = i >= 0 ? args[i + 1] ?? '' : 'src'
+  const source = given && path.posix.normalize(given).replace(/\/+$/, '')
   const root = process.cwd()
   if (!source || !existsSync(path.join(root, source))) {
     console.error(`survey: not run (no folder "${source}": name the source folder with --source)`)
     return EXIT[NOT_RUN]
   }
   const s = { components: [], native: new Map(), variables: [], uses: new Map(), colors: new Map(), lengths: new Map(), adoption: [], inline: [], calls: [], imports: new Map() }
-  console.log(report(root, source, listFiles(root, source), s))
+  console.log(report(root, source, listFiles(root, source === '.' ? '' : source), s))
   return 0
 }
 

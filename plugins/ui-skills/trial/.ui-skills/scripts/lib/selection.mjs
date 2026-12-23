@@ -2,12 +2,12 @@
 // A reduced run moves the full one to the integration branch; it never removes it.
 import { spawnSync } from 'node:child_process'
 import { NotRunError } from './outcome.mjs'
-import { globToRegExp, isUnder, TAILORING_DIR } from './project.mjs'
+import { globToRegExp, isUnder, setting, TAILORING_DIR } from './project.mjs'
 
 export const FULL = 'full'
 export const CHANGED = 'changed'
 /** The steps of the setup: each one works without the next. */
-export const STEPS = { 1: 'tokens and lint', 2: 'Storybook, state matrices and the fast level', 3: 'visual references and the slow level' }
+export const STEPS = { 1: 'tokens and lint', 2: 'Storybook, state matrices and API types', 3: 'visual references and the slow level' }
 
 const matchesAny = (globs, value) => (globs ?? []).some((g) => globToRegExp(g).test(value))
 
@@ -22,6 +22,12 @@ export function projectStep(settings) {
 export function partsAtStep(parts, step) {
   const later = parts.filter((p) => (p.step ?? 1) > step)
   return { installed: parts.filter((p) => !later.includes(p)), later }
+}
+
+/** Puts the project's folders into the `when` of the parts: `{kit_dir}` stands for the setting of that name. */
+export function expandWhen(parts, settings) {
+  const folder = (_, key) => String(setting(settings, key)).replace(/\/+$/, '')
+  return parts.map((p) => (p?.when ? { ...p, when: p.when.map((glob) => glob.replace(/\{(\w+)\}/g, folder)) } : p))
 }
 
 /** The branch under verification and, on a pull request, the branch it goes into. */

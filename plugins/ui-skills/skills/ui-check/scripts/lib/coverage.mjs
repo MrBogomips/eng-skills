@@ -82,13 +82,17 @@ function checkProposal(root, proposalsDir, component) {
 
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 
+/** The proposal of a component of the kit. Only its absence can be frozen: a component older than the setup has none. */
+function proposalOf(root, proposalsDir, name, rel) {
+  const file = `${proposalsDir}/${name}.md`
+  if (existsSync(path.join(root, file))) return checkProposal(root, proposalsDir, name)
+  return [missing('UI-K1', rel, `new kit component with no approved proposal (${file})`)]
+}
+
 /** Step 1: contracts and stories come later, but a new kit component already needs an approved proposal. */
 export function checkProposals(root, settings) {
   const proposalsDir = setting(settings, 'proposals_dir')
-  return unitsOf(root, setting(settings, 'kit_dir')).flatMap(({ id, rel }) => {
-    const written = existsSync(path.join(root, `${proposalsDir}/${kebab(id)}.md`))
-    return written ? checkProposal(root, proposalsDir, kebab(id)) : [missing('UI-K1', rel, `new kit component with no approved proposal (${proposalsDir}/${kebab(id)}.md)`)]
-  })
+  return unitsOf(root, setting(settings, 'kit_dir')).flatMap(({ id, rel }) => proposalOf(root, proposalsDir, kebab(id), rel))
 }
 
 export function checkKit(root, settings) {
@@ -96,7 +100,8 @@ export function checkKit(root, settings) {
   const contractsDir = setting(settings, 'contracts_dir')
   const proposalsDir = setting(settings, 'proposals_dir')
   const out = []
-  const covered = new Set()
+  const units = unitsOf(root, kitDir)
+  const contracted = new Map()
   const contracts = existsSync(path.join(root, contractsDir))
     ? readdirSync(path.join(root, contractsDir)).filter((n) => n.endsWith('.md')).sort()
     : []
@@ -104,11 +109,13 @@ export function checkKit(root, settings) {
     const rel = `${contractsDir}/${name}`
     const { header, body } = readFrontMatter(root, rel)
     out.push(...checkContract(root, rel, header, body))
-    if (header?.source) covered.add(String(header.source).replace(/\/+$/, ''))
-    if (header?.component) out.push(...checkProposal(root, proposalsDir, header.component))
+    const source = String(header?.source ?? '').replace(/\/+$/, '')
+    if (source) contracted.set(source, header.component)
+    if (header?.component && !units.some((u) => u.rel === source)) out.push(...checkProposal(root, proposalsDir, header.component))
   }
-  for (const { id, rel } of unitsOf(root, kitDir)) {
-    if (!covered.has(rel)) out.push(missing('UI-K2', rel, `kit component ${id} has no contract in ${contractsDir}/`))
+  for (const { id, rel } of units) {
+    out.push(...proposalOf(root, proposalsDir, contracted.get(rel) ?? kebab(id), rel))
+    if (!contracted.has(rel)) out.push(missing('UI-K2', rel, `kit component ${id} has no contract in ${contractsDir}/`))
   }
   return out
 }

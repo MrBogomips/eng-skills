@@ -49,7 +49,7 @@ levels:
     - part: tokens
       step: 1
       run: node .ui-skills/scripts/check-tokens.mjs
-      when: [tokens/**, src/tokens/**, terrazzo.config.ts, package.json, pnpm-lock.yaml]
+      when: [tokens/**, '{tokens_out}/**', terrazzo.config.ts, package.json, pnpm-lock.yaml]
     - part: lint
       step: 1
       run: pnpm exec oxlint --deny-warnings
@@ -61,7 +61,7 @@ levels:
       run: node .ui-skills/scripts/ui-check.mjs ui-lint
       changed: node .ui-skills/scripts/ui-check.mjs ui-lint {files}
       files: ['**/*.css', '**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs']
-      when: [src/**, tests/**, .storybook/**, ui/violations/**]
+      when: ['{source_dir}/**', tests/**, .storybook/**, ui/violations/**]
     - part: types
       step: 1
       run: pnpm exec tsc -b
@@ -69,31 +69,31 @@ levels:
     - part: coverage
       step: 1
       run: node .ui-skills/scripts/ui-check.mjs coverage
-      when: [src/kit/**, src/features/**, ui/contracts/**, ui/proposals/**, ui/features/**]
+      when: ['{kit_dir}/**', '{features_dir}/**', '{contracts_dir}/**', '{proposals_dir}/**', '{matrices_dir}/**']
     - part: api-types
       step: 2
       run: node .ui-skills/scripts/ui-check.mjs api-types
-      when: [api/**, src/data/**, tools/api-types/**, package.json, pnpm-lock.yaml]
+      when: [api/**, '{data_dir}/**', tools/api-types/**, package.json, pnpm-lock.yaml]
     - {part: diff, step: 1, run: node .ui-skills/scripts/ui-check.mjs diff}
     - part: stories
       step: 2
       run: pnpm exec vitest run --project=storybook
       changed: pnpm exec vitest run --project=storybook --changed {base} --passWithNoTests
-      when: [src/**, .storybook/**, tokens/**, '*.ts', package.json, pnpm-lock.yaml]
+      when: ['{source_dir}/**', .storybook/**, tokens/**, '*.ts', package.json, pnpm-lock.yaml]
   slow:
     - part: build
       step: 3
       run: pnpm run build && pnpm run build-storybook --quiet
-      when: [src/**, .storybook/**, tokens/**, index.html, public/**, '*.ts', 'tsconfig*.json', package.json, pnpm-lock.yaml]
+      when: ['{source_dir}/**', .storybook/**, tokens/**, index.html, public/**, '*.ts', 'tsconfig*.json', package.json, pnpm-lock.yaml]
     - part: visual
       step: 3
       run: node .ui-skills/scripts/ui-check.mjs visual
-      when: [src/**, .storybook/**, tokens/**, ui/visual/**, tests/visual/**, playwright.config.ts, package.json, pnpm-lock.yaml]
+      when: ['{source_dir}/**', .storybook/**, tokens/**, ui/visual/**, tests/visual/**, playwright.config.ts, package.json, pnpm-lock.yaml]
       needs: [build]
     - part: e2e
       step: 3
       run: pnpm exec playwright test --project=e2e
-      when: [src/**, tests/e2e/**, index.html, public/**, '*.ts', package.json, pnpm-lock.yaml]
+      when: ['{source_dir}/**', tests/e2e/**, index.html, public/**, '*.ts', package.json, pnpm-lock.yaml]
       needs: [build]
 ---
 

@@ -1,4 +1,6 @@
 // Checks on what a change touches: the path of a feature, and the files a feature may not change.
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { finding } from './report.mjs'
 import { declaredPath } from './coverage.mjs'
 import { globToRegExp, isUnder, setting, unitsOf } from './project.mjs'
@@ -54,8 +56,11 @@ export function guardChange(root, settings, files) {
   if (visual.length > 0 && visual.length < files.length) {
     out.push(finding('UI-D1', visual[0], 'visual references change together with other files: give them a pull request of their own'))
   }
-  const flat = new Set(unitsOf(root, s.featuresDir).filter((u) => u.rel !== u.dir).map((u) => u.id))
-  const features = touchedFeatures(files, s.featuresDir, s.matricesDir, flat)
+  const units = unitsOf(root, s.featuresDir)
+  const flat = new Set(units.filter((u) => u.rel !== u.dir).map((u) => u.id))
+  // A folder of tests or hooks beside the screens is no feature; one the change removed still is.
+  const isFeature = (id) => units.some((u) => u.id === id) || !existsSync(path.join(root, s.featuresDir, id))
+  const features = touchedFeatures(files, s.featuresDir, s.matricesDir, flat).filter(isFeature)
   if (features.length === 0) return { features, path: null, findings: out }
   const protectedRes = s.protectedGlobs.map(globToRegExp)
   for (const f of files) {

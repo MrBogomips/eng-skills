@@ -14,7 +14,7 @@ import { applyBaseline, countViolations, readBaseline, writeBaseline } from './l
 import { printCheck } from './lib/report.mjs'
 import { convertTailoring, inspectTailoring } from './lib/tailoring.mjs'
 import { checkToolchain } from './lib/toolchain.mjs'
-import { branchContext, CHANGED, levelDepth, partCommand, partsAtStep, projectStep, selectParts, STEPS } from './lib/selection.mjs'
+import { branchContext, CHANGED, expandWhen, levelDepth, partCommand, partsAtStep, projectStep, selectParts, STEPS } from './lib/selection.mjs'
 import { startRun } from './lib/trace.mjs'
 import { compareReferences, existingReferences, visualContext, visualStories } from './lib/visual.mjs'
 
@@ -183,7 +183,7 @@ function planLevel(settings, name, parts, args) {
   const notes = [`depth: ${depth} (${reason})`]
   if (depth !== CHANGED) return { notes, commands: new Map(parts.map((p) => [p.part, p.run])) }
   const base = baseOf(settings, args)
-  const otherWhen = Object.values(settings.levels).flat().map((p) => p?.when ?? [])
+  const otherWhen = expandWhen(Object.values(settings.levels).flat(), settings).map((p) => p?.when ?? [])
   const { full, selected } = selectParts(parts, changeOf(base), { unchecked: settings.unchecked_paths ?? [], otherWhen })
   if (full) notes.push(full)
   const exists = (rel) => existsSync(path.join(root, rel))
@@ -205,7 +205,7 @@ function level(settings, args) {
   const declared = setting(settings, 'levels')[name]
   if (!Array.isArray(declared) || declared.length === 0) throw new NotRunError(`level "${name}" has no parts in the tailoring`)
   const step = projectStep(settings)
-  const { installed: parts, later } = partsAtStep(declared, step)
+  const { installed: parts, later } = partsAtStep(expandWhen(declared, settings), step)
   const laterRows = later.map((p) => ({ part: p.part, step: p.step, outcome: LATER, ms: 0, seconds: '0.0' }))
   const stepNote = `step ${step} of 3: ${STEPS[step]}`
   if (parts.length === 0) {

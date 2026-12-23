@@ -1,5 +1,5 @@
 ---
-step: 1                             # the step of the setup the project is at; ui-setup raises it
+step: 1                             # the step of the setup the project is at; ui-setup raises it. Without it, 3
 storybook_major: 11
 source_dir: src
 scan_dirs: [src, tests, .storybook]
@@ -9,7 +9,9 @@ visual_dir: ui/visual
 storybook_static_dir: storybook-static
 key_page_tag: key-page
 visual_command: pnpm exec playwright test --project=visual --pass-with-no-tests
-base_ref: origin/main
+base_ref: origin/main               # a ref that resolves here: the local branch when there is no remote
+# Paths from the project's root. When the project is a subfolder of the repository, a leading / starts from the
+# repository's root: /.github/**
 protected_in_feature_changes:
   - ui/visual/**
   - ui/violations/**
@@ -25,7 +27,7 @@ protected_in_feature_changes:
   - pnpm-workspace.yaml
   - tests/visual/**
   - tools/**
-  - /.github/**
+  - .github/**
 ci_only_levels: [slow]
 level_budget_seconds: {fast: 120}
 # How deep each level goes (principle 18). On the integration branch, and on a change going into a promotion
@@ -36,7 +38,7 @@ changed_levels: [slow]
 # Paths no part needs. Any other path that no part lists in `when` makes the whole level run.
 unchecked_paths: ['**/*.md', docs/**, .agents/**, .claude/**, .gitignore, skills-lock.json]
 # A part is installed from its `step` on. It runs when the change touches a path in its `when`, or always without `when`; it also runs the parts in
-# its `needs`. With --changed, `changed` replaces `run`: {files} becomes the changed files that match `files`
+# its `needs`. In a `when`, {kit_dir} stands for the setting of that name, in any tailoring file. With --changed, `changed` replaces `run`: {files} becomes the changed files that match `files`
 # (`run` is used when a changed file does not match), {base} the base of the change.
 levels:
   fast:
@@ -45,7 +47,7 @@ levels:
     - part: tokens
       step: 1
       run: node .ui-skills/scripts/check-tokens.mjs
-      when: [tokens/**, src/tokens/**, terrazzo.config.ts, package.json, pnpm-lock.yaml]
+      when: [tokens/**, '{tokens_out}/**', terrazzo.config.ts, package.json, pnpm-lock.yaml]
     - part: lint
       step: 1
       run: pnpm exec oxlint --deny-warnings
@@ -57,7 +59,7 @@ levels:
       run: node .ui-skills/scripts/ui-check.mjs ui-lint
       changed: node .ui-skills/scripts/ui-check.mjs ui-lint {files}
       files: ['**/*.css', '**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx', '**/*.mjs', '**/*.cjs']
-      when: [src/**, tests/**, .storybook/**, ui/violations/**]
+      when: ['{source_dir}/**', tests/**, .storybook/**, ui/violations/**]
     - part: types
       step: 1
       run: pnpm exec tsc -b
@@ -65,41 +67,41 @@ levels:
     - part: coverage
       step: 1
       run: node .ui-skills/scripts/ui-check.mjs coverage
-      when: [src/kit/**, src/features/**, ui/contracts/**, ui/proposals/**, ui/features/**]
+      when: ['{kit_dir}/**', '{features_dir}/**', '{contracts_dir}/**', '{proposals_dir}/**', '{matrices_dir}/**']
     - part: api-types
       step: 2
       run: node .ui-skills/scripts/ui-check.mjs api-types
-      when: [api/**, src/data/**, tools/api-types/**, package.json, pnpm-lock.yaml]
+      when: [api/**, '{data_dir}/**', tools/api-types/**, package.json, pnpm-lock.yaml]
     - {part: diff, step: 1, run: node .ui-skills/scripts/ui-check.mjs diff}
     - part: stories
       step: 2
       run: pnpm exec vitest run --project=storybook
       changed: pnpm exec vitest run --project=storybook --changed {base} --passWithNoTests
-      when: [src/**, .storybook/**, tokens/**, '*.ts', package.json, pnpm-lock.yaml]
+      when: ['{source_dir}/**', .storybook/**, tokens/**, '*.ts', package.json, pnpm-lock.yaml]
   slow:
     - part: build
       step: 3
       run: pnpm run build && pnpm run build-storybook --quiet
-      when: [src/**, .storybook/**, tokens/**, index.html, public/**, '*.ts', 'tsconfig*.json', package.json, pnpm-lock.yaml]
+      when: ['{source_dir}/**', .storybook/**, tokens/**, index.html, public/**, '*.ts', 'tsconfig*.json', package.json, pnpm-lock.yaml]
     - part: visual
       step: 3
       run: node .ui-skills/scripts/ui-check.mjs visual
-      when: [src/**, .storybook/**, tokens/**, ui/visual/**, tests/visual/**, playwright.config.ts, package.json, pnpm-lock.yaml]
+      when: ['{source_dir}/**', .storybook/**, tokens/**, ui/visual/**, tests/visual/**, playwright.config.ts, package.json, pnpm-lock.yaml]
       needs: [build]
     - part: e2e
       step: 3
       run: pnpm exec playwright test --project=e2e
-      when: [src/**, tests/e2e/**, index.html, public/**, '*.ts', package.json, pnpm-lock.yaml]
+      when: ['{source_dir}/**', tests/e2e/**, index.html, public/**, '*.ts', package.json, pnpm-lock.yaml]
       needs: [build]
 ---
 
 # ui-check tailoring
 
-Checks of this project, in two levels. Written by the ui-check skill; scripts read only its front matter.
+Checks of this project, in two levels. Scripts read only its front matter.
 
 ## Notes
 
-- Steps: 1, tokens and lint; 2, Storybook with the state matrices and the fast level; 3, visual references and the
+- Steps: 1, tokens and lint; 2, Storybook with the state matrices and the API types; 3, visual references and the
   slow level.
 - The slow level runs only in CI: visual references are rendered there, in a pinned browser image.
 - On a pull request into `main` the slow level runs only the parts the change reaches; on `main` it runs in full.

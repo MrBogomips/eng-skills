@@ -11,6 +11,7 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
 
 - `coverage` also reads components and screens that are files directly in `kit_dir` or `features_dir`, which it ignored
   before. Freeze the existing ones with `ui-lint --update-baseline`, in a change of its own.
+- `ui-lint` reports color names, such as `white`, where a color goes (UI-T3). Freeze the existing ones in the same way.
 - `toolchain` fails when the Storybook preview does not set `a11y: { test: 'error' }` (UI-A1).
 
 ### Added
@@ -29,10 +30,16 @@ Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai
 - `visual-references.sh`, which renders the references and pushes them to a branch of their own, is now installed with
   the other scripts.
 - Execution traces of the skills' own runs, for every skill.
+- `{kit_dir}` and the other settings can be used in the `when` of a part, so that a reduced run follows the project's
+  folders.
 
 ### Changed
 
 - `ui-check` no longer installs the checks: `ui-setup` does.
+- A component the baseline froze can get its contract with no proposal.
+- `kit_class_prefix` may be empty, and then no selector counts as a kit style.
+- `ui-reviewer` finds the rule catalogs in the plugin, reviews changes to the levels and to their workflow, and asks for
+  changes when a high or medium finding is open.
 
 ## 0.2.1
 

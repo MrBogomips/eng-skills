@@ -109,11 +109,13 @@ export function listFiles(root, relDir) {
 }
 
 const UNIT_FILE = /^([^.]+)(\.[^.]+)*\.(tsx|jsx)$/
-const NOT_A_UNIT = /\.(stories|test|spec)\.|^index\./
+const NOT_A_COMPONENT = /\.(stories|test|spec)\./
+
+const holdsComponent = (root, rel) => listFiles(root, rel).some((f) => /\.(tsx|jsx)$/.test(f) && !/\.(test|spec)\./.test(f))
 
 /**
- * The components or screens of a folder: one per subfolder, and one per component file directly in it, as existing
- * projects often have. `rel` is what a finding names, `dir` the folder its stories are relative to.
+ * The components or screens of a folder: one per subfolder that holds a component or a story, and one per component file directly
+ * in it, as existing projects often have: `Button.context.tsx` belongs to `Button`. `rel` is what a finding names, `dir` the folder its stories are relative to.
  */
 export function unitsOf(root, relDir) {
   const base = relDir.replace(/\/+$/, '')
@@ -123,11 +125,12 @@ export function unitsOf(root, relDir) {
   for (const name of readdirSync(abs).sort()) {
     const rel = `${base}/${name}`
     if (statSync(path.join(abs, name)).isDirectory()) {
-      if (!SKIPPED_DIRS.has(name)) units.set(name, { id: name, rel, dir: rel })
+      if (!SKIPPED_DIRS.has(name) && !name.startsWith('__') && holdsComponent(root, rel)) units.set(name, { id: name, rel, dir: rel })
       continue
     }
-    const id = NOT_A_UNIT.test(name) ? null : name.match(UNIT_FILE)?.[1]
-    if (id && !units.has(id)) units.set(id, { id, rel, dir: base })
+    const id = NOT_A_COMPONENT.test(name) || name.startsWith('index.') ? null : name.match(UNIT_FILE)?.[1]
+    const isMain = name === `${id}.tsx` || name === `${id}.jsx`
+    if (id && (isMain || !units.has(id))) units.set(id, { id, rel, dir: base })
   }
   return [...units.values()]
 }

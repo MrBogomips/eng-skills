@@ -1,6 +1,5 @@
 import { defineConfig } from '@terrazzo/cli'
 import css from '@terrazzo/plugin-css'
-import js from '@terrazzo/plugin-js'
 
 export default defineConfig({
   tokens: ['./tokens/tokens.resolver.json'],
@@ -12,7 +11,6 @@ export default defineConfig({
       // One theme. A second one is a modifier in tokens.resolver.json, with one more entry here for its input.
       permutations: [{ input: {}, prepare: (c) => `:root {\n${c}\n}` }],
     }),
-    js({ filename: 'tokens.js' }),
   ],
   lint: {
     rules: {

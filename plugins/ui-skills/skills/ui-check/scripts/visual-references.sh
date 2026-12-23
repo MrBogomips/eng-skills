@@ -2,11 +2,11 @@
 # Renders the visual references and pushes them, alone, to the branch visual-references/<source branch>, based on the
 # target branch. A person reviews the images in a pull request from it, and merges it before the change that needs them.
 # Runs in CI only, from the project's root, after Storybook is built, with UI_VISUAL_REFERENCES=write.
-# VISUAL_DIR is the tailoring's visual_dir. The branch is written to GITHUB_OUTPUT when there is one.
+# The folder is the tailoring's visual_dir. The branch is written to GITHUB_OUTPUT when there is one.
 set -euo pipefail
 
 : "${SOURCE:?source branch}" "${BASE:?base branch}"
-visual="${VISUAL_DIR:-ui/visual}"
+visual="$(node --input-type=module -e "import { loadSettings, setting } from './.ui-skills/scripts/lib/project.mjs'; console.log(setting(loadSettings('.'), 'visual_dir'))")"
 node .ui-skills/scripts/ui-check.mjs visual --update
 
 branch="visual-references/${SOURCE}"

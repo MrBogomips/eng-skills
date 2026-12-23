@@ -15,6 +15,10 @@ The guide stack is React, TypeScript, Storybook and Playwright. The rules of the
 | `scripts/record-run.mjs` | Writes the execution trace of a skill's own run: each skill calls it first and when it stops |
 | `trial/` | Minimal React project used to try the toolchain the plugin configures. Not part of the plugin |
 
+A skill reads only its own tailoring file, with two exceptions: `ui-setup` creates the files of the other skills and
+raises `step` in `ui-check.md`, which `ui-kit` and `ui-feature` read; `ui-feature` reads `api_simulation` in
+`ui-setup.md`. The scripts read them all as one set of settings.
+
 ## Toolchain the plugin configures
 
 - The plugin configures the official Storybook skills in the target project. It does not copy or rewrite them.
