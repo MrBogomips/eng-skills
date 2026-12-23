@@ -1,5 +1,5 @@
 ---
-summary: Sets up a React and TypeScript frontend, in three steps taken one at a time, so that a new hand-written color, a second button, a screen state nobody tested or a changed API makes a check fail while the existing code stays as it is.
+summary: Sets up a React and TypeScript frontend, one step at a time, so that a new hand-written color, a second button or an untested screen state makes a check fail, while the existing code stays as it is.
 ---
 
 # ui-setup
@@ -47,16 +47,6 @@ Describe this frontend: components, values written by hand, use of the theme var
 The plugin has a new version: update the check scripts.
 ```
 
-## The three steps
-
-| Step | What fails from then on |
-|---|---|
-| 1. Tokens and lint | a raw value, a kit style overridden from a page, a native control where the kit has one, a view that imports the data layer, a new kit component nobody approved |
-| 2. Storybook and states | a kit component with no contract or story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract |
-| 3. Visual references | a kit component or key page that looks different, a broken critical flow |
-
-Each step works without the next, and is a pull request of its own.
-
 ## Inputs and outputs
 
 - **Tailoring file**: `.ui-skills/ui-setup.md`, with the stack, the API contract and the choices still open. The setup
@@ -81,8 +71,19 @@ Each step works without the next, and is a pull request of its own.
 - The workflow is written for pnpm and GitHub Actions; with others, adapt it.
 - Existing violations are frozen, not fixed.
 
+## The three steps
+
+| Step | What fails from then on |
+|---|---|
+| 1. Tokens and lint | a raw value, a kit style overridden from a page, a native control where the kit has one, a view that imports the data layer, a new kit component nobody approved |
+| 2. Storybook and states | a kit component with no contract or story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract |
+| 3. Visual references | a kit component or key page that looks different, a broken critical flow |
+
+Each step works without the next, and is a pull request of its own.
+
 ## Related skills
 
-- [`ui-check`](../ui-check/SKILL.md) runs the checks and reads their reports.
-- [`ui-tokens`](../ui-tokens/SKILL.md), [`ui-kit`](../ui-kit/SKILL.md) and [`ui-feature`](../ui-feature/SKILL.md) do
-  the work that follows the setup.
+- **Workflow**: [ui-check](../ui-check/SKILL.md) runs the checks this skill installs and reads their reports.
+- **Workflow**: [ui-tokens](../ui-tokens/SKILL.md) changes the design tokens after the setup.
+- **Workflow**: [ui-kit](../ui-kit/SKILL.md) adds or changes a component of the kit after the setup.
+- **Workflow**: [ui-feature](../ui-feature/SKILL.md) builds the screens, with their states, from step 2 on.

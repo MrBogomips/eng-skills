@@ -1,10 +1,12 @@
 // The files ui-setup installs equal those the trial project runs, so that the trial's CI proves them.
 // Run from the trial project's folder.
 import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { parseYaml } from '../lib/project.mjs'
+import { project, SETTINGS } from './helpers.mjs'
 
 const assets = path.join(import.meta.dirname, '..', '..', '..', 'ui-setup', 'assets')
 const asset = (rel) => readFileSync(path.join(assets, rel), 'utf8')
@@ -14,10 +16,10 @@ const SAME = {
   'storybook/main.ts': '.storybook/main.ts',
   'storybook/preview.tsx': '.storybook/preview.tsx',
   'vite.config.ts': 'vite.config.ts',
-  'playwright.config.ts': 'playwright.config.ts',
+  'playwright/playwright.config.ts': 'playwright.config.ts',
   'oxlintrc.json': '.oxlintrc.json',
-  'tests/visual/stories.spec.ts': 'tests/visual/stories.spec.ts',
-  'tests/e2e/page.spec.ts': 'tests/e2e/app.spec.ts',
+  'playwright/visual/stories.spec.ts': 'tests/visual/stories.spec.ts',
+  'playwright/e2e/page.spec.ts': 'tests/e2e/app.spec.ts',
   'api-types/package.json': 'tools/api-types/package.json',
 }
 
@@ -25,9 +27,19 @@ test('the templates equal the files of the trial project', () => {
   for (const [template, file] of Object.entries(SAME)) assert.equal(asset(template), trial(file), template)
 })
 
-test('the token compiler template differs from the trial only in its contrast pairs', () => {
-  const withoutPairs = (text) => text.replace(/ *\/\/ One pair.*\n/, '').replace(/pairs: \[[\s\S]*?\],\n/, '')
-  assert.equal(withoutPairs(asset('terrazzo.config.ts')), withoutPairs(trial('terrazzo.config.ts')))
+test('the token templates compile, and pass the token check as they are', () => {
+  const files = ['terrazzo.config.ts', 'tokens/tokens.resolver.json', 'tokens/base.tokens.json']
+  const root = project(Object.fromEntries(files.map((f) => [f, asset(f)])), { ...SETTINGS, tokens_resolver: 'tokens/tokens.resolver.json' })
+  const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' })
+  const check = () => spawnSync(process.execPath, [path.join(import.meta.dirname, '..', 'check-tokens.mjs')], { cwd: root, encoding: 'utf8' })
+  git('init', '-q')
+  assert.equal(check().status, 1, 'outputs not committed yet')
+  git('add', 'src/tokens')
+  const result = check()
+  assert.equal(result.status, 0, result.stderr)
+  const css = readFileSync(path.join(root, 'src/tokens/tokens.css'), 'utf8')
+  assert.match(css, /--color-text-default:/)
+  assert.doesNotMatch(css, /color-scheme/)
 })
 
 test('the versions to install are the ones the trial project proves', () => {
