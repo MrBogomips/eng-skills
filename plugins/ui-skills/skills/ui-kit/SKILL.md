@@ -27,15 +27,17 @@ point 4 without stories and point 5, and say that contract and stories come with
    A yes in the chat does not fill them: name the file and the two fields.
 3. **Contract before markup.** Write `contracts_dir/<id>.md` from [assets/contract.md](assets/contract.md). When a
    card in [references/patterns/](references/patterns/README.md) matches, its states and keyboard entries are
-   the minimum.
-4. **Component and stories** in `kit_dir/<Component>/`, styles with semantic tokens only and class names that
+   the minimum. When `patterns_dir/<pattern>.md` exists, read the code it names, follow it, and cite it in your reply;
+   if that file changed since the reference's commit, say so.
+4. **Component and stories** in `kit_dir/<Component>/`, styles with semantic tokens only (`node .ui-skills/scripts/ui-check.mjs token-list` prints them) and class names that
    start with `kit_class_prefix`, the last one when it is a list. Write the stories with the official skill `write-stories`: one per contract
    entry, each with a `play` that asserts what the user sees; keyboard entries drive the keyboard.
 5. **Checks:** run the fast level on what the change reaches (`node .ui-skills/scripts/ui-check.mjs level fast
    --changed`, or the commands of [references/checks.md](references/checks.md)) until it passes; CI runs it in
    full on the pull request. Rules: [references/rules.md](references/rules.md).
 6. After the change reaches the default branch, record the reference in `patterns_dir/<pattern>.md` from
-   [assets/pattern-reference.md](assets/pattern-reference.md), with that branch's commit.
+   [assets/pattern-reference.md](assets/pattern-reference.md), with that branch's commit. When the check `references`
+   recommends it, look at the file again and update the reference.
 
 A compatible fix to an existing component (no contract change) skips steps 1–3.
 New kit stories have no visual reference: the slow level stays "not run" until the references pull request

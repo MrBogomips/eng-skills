@@ -69,12 +69,13 @@ levels:
     - part: coverage
       step: 1
       run: node .ui-skills/scripts/ui-check.mjs coverage
-      when: ['{kit_dir}/**', '{features_dir}/**', '{contracts_dir}/**', '{proposals_dir}/**', '{matrices_dir}/**', ui/violations/**]
+      when: ['{kit_dir}/**', '{features_dir}/**', '{contracts_dir}/**', '{proposals_dir}/**', '{matrices_dir}/**', ui/violations/**, api/**]
     - part: api-types
       step: 2
       run: node .ui-skills/scripts/ui-check.mjs api-types
       when: [api/**, '{data_dir}/**', tools/api-types/**, package.json, pnpm-lock.yaml]
     - {part: diff, step: 1, run: node .ui-skills/scripts/ui-check.mjs diff}
+    - {part: references, step: 1, run: node .ui-skills/scripts/ui-check.mjs references}
     - part: stories
       step: 2
       run: pnpm exec vitest run --project=storybook

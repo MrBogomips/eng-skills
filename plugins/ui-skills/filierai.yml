@@ -27,12 +27,3 @@ skills:
     rule_prefixes: [UI-A, UI-D]
     nodes: [frontend.accessibility]
 decisions_register: eng-skills   # when it is installed; otherwise the choices stay open in the tailoring
-known_deviations:
-  - skill: ui-kit
-    capability: C3
-    reason: no check flags a code reference whose file changed since its commit
-    closed_by: a references check in the fast level
-  - skill: ui-feature
-    capability: C3
-    reason: the project records no code reference for the feature patterns yet
-    closed_by: reference files for feature patterns, written with the first feature that adopts one

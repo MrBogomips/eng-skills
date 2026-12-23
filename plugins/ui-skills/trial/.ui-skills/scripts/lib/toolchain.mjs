@@ -6,6 +6,18 @@ import { finding } from './report.mjs'
 import { NotRunError } from './outcome.mjs'
 import { setting } from './project.mjs'
 
+/** The versions the plugin's own checks run with: the first and the last. */
+export const PROVED = { first: '11.0.2', last: '11.1.0' }
+
+const numbers = (version) => version.split('-')[0].split('.').map(Number)
+const before = (a, b) => {
+  const [x, y] = [numbers(a), numbers(b)]
+  const i = x.findIndex((n, at) => n !== y[at])
+  return i >= 0 && x[i] < y[i]
+}
+/** Whether the version, a pre-release or not, is inside the proved range. */
+export const isProved = (version) => !before(version, PROVED.first) && !before(PROVED.last, version)
+
 const PREVIEWS = ['tsx', 'ts', 'jsx', 'js', 'mjs'].map((ext) => `.storybook/preview.${ext}`)
 
 const SKILLS_SOURCE = 'storybookjs/skills'
@@ -49,6 +61,8 @@ export function checkToolchain(root, settings) {
   const notes = [`Storybook ${version} installed; supported major version ${major}`]
   if (Number(version.split('.')[0]) !== major) {
     out.push(finding('UI-D6', 'package.json', `Storybook ${version} is outside the supported major version ${major}: the checks are not guaranteed`))
+  } else if (!isProved(version)) {
+    notes.push(`warning: the plugin is proved with Storybook ${PROVED.first} to ${PROVED.last}: with ${version} the story tests, their accessibility results and the visual references are not guaranteed`)
   }
   const lockRel = 'skills-lock.json'
   if (!existsSync(path.join(root, lockRel))) {

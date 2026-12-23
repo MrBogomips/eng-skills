@@ -6,6 +6,10 @@ stack: {framework: react, language: typescript, build: vite, tests: vitest}
 api_contract: null
 api_types: null
 api_types_command: null
+# Where the contract lists its error codes: a schema with an enum, or schema.field (Problem.code). Null when it lists
+# none. The check `coverage` asks for a state for each code, except those no screen can meet.
+api_error_schema: null
+api_errors_without_state: []
 # How page stories get their data: fake-client (a fake of the data layer) | msw (simulated responses, for screens
 # that still call the API themselves). The ui-feature skill reads it
 api_simulation: fake-client

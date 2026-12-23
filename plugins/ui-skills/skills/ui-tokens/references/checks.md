@@ -15,4 +15,6 @@ passed, 1 failed, 3 not run.
 
 - `tokens` lints the tokens once per theme (the token linter reads only the default context of a resolver
   document), rebuilds the outputs and fails when they differ from the committed ones.
+- `node .ui-skills/scripts/ui-check.mjs token-list` is no check: it prints the semantic tokens of the compiled style
+  sheets, the only ones a style may use.
 - `ui-lint` finds raw values, inline styles and primitive tokens in the styles, against the frozen baseline.

@@ -8,6 +8,20 @@ function git(root, args) {
   return result
 }
 
+/** The state of a commit against the history of `base`: 'known', 'outside' it, or 'unknown' because the clone is cut. */
+export function commitState(root, commit, base) {
+  if (git(root, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]).status !== 0) {
+    throw new NotRunError(`base "${base}" cannot be resolved: fetch it, or pass --base <ref>`)
+  }
+  if (git(root, ['merge-base', '--is-ancestor', commit, base]).status === 0) return 'known'
+  return git(root, ['rev-parse', '--is-shallow-repository']).stdout.trim() === 'true' ? 'unknown' : 'outside'
+}
+
+/** Whether a file of the project differs, in the working tree, from what it was at a commit. */
+export function changedSince(root, commit, rel) {
+  return git(root, ['diff', '--quiet', '--no-ext-diff', commit, '--', rel]).status !== 0
+}
+
 /** Path of the project root relative to the repository root ('' when they coincide). */
 export function projectPrefix(root) {
   const result = git(root, ['rev-parse', '--show-prefix'])

@@ -32,12 +32,15 @@ stories come with step 2 of the setup.
      then. At step 1 there is no matrix yet: keep the folder until there is one.
 2. **State matrix.** Write `matrices_dir/<feature>/states.md` from [assets/states.md](assets/states.md): one row
    per state the user can see, starting from the matching card in
-   [references/patterns/](references/patterns/README.md), one row per error code the API declares. Leave
+   [references/patterns/](references/patterns/README.md), one row per error code the API declares for its calls, with the
+   code in `errors`. Leave
    `approved_by` and `approved_on` empty: show path and matrix to `feature_approver` and stop until they fill both. A yes in
    the chat does not fill them: name the file and the two fields. When an approved matrix exists and the change alters no
    state, leave it as it is and go on; when it alters one, update the rows, empty the two fields and ask again.
-3. **Code** in `features_dir/<feature>/`: views take plain props; a container (`container_suffix`) calls the data
-   layer in `data_dir` and passes the data down. Only kit components, no styles that target kit classes.
+3. **Code** in `features_dir/<feature>/`. When `feature_patterns_dir/<pattern>.md` exists for the matching card, read the
+   code it names, follow it, and cite it in your reply; if that file changed since the reference's commit, say so. Views
+   take plain props; a container (`container_suffix`) calls the data layer in `data_dir` and passes the data down. Only
+   kit components, no styles that target kit classes.
 4. **Page stories**, one per matrix row, rendering the container with a fake client from the data layer,
    or with simulated responses when it calls the API itself and `api_simulation` in `.ui-skills/ui-setup.md` is `msw`; each
    `play` asserts what that state shows. Tag the main page story `key-page` to put it under visual regression.
@@ -45,6 +48,9 @@ stories come with step 2 of the setup.
    (`node .ui-skills/scripts/ui-check.mjs level fast --changed`) until it passes; CI runs it in full on the pull
    request. Rules: [references/rules.md](references/rules.md); checks:
    [references/checks.md](references/checks.md).
+6. After the first screen of a pattern reaches the default branch, record it in `feature_patterns_dir/<pattern>.md` from
+   [assets/pattern-reference.md](assets/pattern-reference.md), with that branch's commit. With no `feature_patterns_dir`
+   in the tailoring, add the key from the template.
 
 A feature change never touches the checks, their configuration, baselines or visual references: those go in a
 change of their own.

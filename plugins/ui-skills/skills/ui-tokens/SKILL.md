@@ -22,6 +22,7 @@ keys you do not know.
    rebuilt with `pnpm exec tz build`.
 2. Components get **semantic** tokens: name them by role (`color.feedback.danger.text`), alias a primitive, and
    give them a value in every theme. A primitive token (`primitive_token_prefixes`) is never used in a style.
+   `node .ui-skills/scripts/ui-check.mjs token-list` prints the semantic ones: look there before you add one.
 3. A new text and background pair goes into the contrast pairs of the token linter's configuration.
 4. Rebuild and stage `tokens_out`: the check compares it with git's index. Then run the checks of [references/checks.md](references/checks.md), or the fast level on what
    the change reaches (`node .ui-skills/scripts/ui-check.mjs level fast --changed`): a token change reaches the

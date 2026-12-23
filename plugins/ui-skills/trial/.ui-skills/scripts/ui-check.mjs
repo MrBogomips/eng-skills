@@ -7,6 +7,7 @@ import { apiTypesFindings } from './lib/api-types.mjs'
 import { checkFeatures, checkKit, checkProposals, FREEZABLE } from './lib/coverage.mjs'
 import { guardChange, toProjectPaths } from './lib/diff-guard.mjs'
 import { changedFiles, projectPrefix } from './lib/git.mjs'
+import { checkErrorCodes } from './lib/error-codes.mjs'
 import { lintContext, lintProject, LINT_RULES } from './lib/lint.mjs'
 import { combine, EXIT, FAIL, NOT_RUN, NotRunError, outcomeOfExit, PASS, USAGE_ERROR } from './lib/outcome.mjs'
 import { loadSettings, setting } from './lib/project.mjs'
@@ -15,7 +16,9 @@ import { printCheck } from './lib/report.mjs'
 import { convertTailoring, inspectTailoring } from './lib/tailoring.mjs'
 import { checkToolchain } from './lib/toolchain.mjs'
 import { branchContext, CHANGED, expandWhen, levelDepth, partCommand, partsAtStep, projectStep, selectParts, STEPS } from './lib/selection.mjs'
+import { checkReferences } from './lib/references.mjs'
 import { startRun } from './lib/trace.mjs'
+import { semanticTokens } from './lib/token-list.mjs'
 import { compareReferences, existingReferences, visualContext, visualStories } from './lib/visual.mjs'
 
 const USAGE = `usage: ui-check.mjs <command> [options]
@@ -24,6 +27,8 @@ const USAGE = `usage: ui-check.mjs <command> [options]
                                with files, only those files; the baseline also freezes the
                                components and screens nothing is written about
   api-types                    types of the API equal to those its contract generates
+  references                   code references of the patterns: the file exists, the commit is in the base's history
+  token-list                   prints the semantic tokens, the only ones a style may use
   coverage                     step 1: new kit components have an approved proposal; from step 2: contracts
                                and state matrices covered by stories with assertions
   diff [--base <ref>]          path of the feature and files a feature change may not touch
@@ -58,7 +63,7 @@ function uiLint(settings, args) {
   const violations = lintProject(root, lintContext(settings), scope)
   const baselineRel = setting(settings, 'violations_baseline')
   if (args.includes('--update-baseline')) {
-    violations.push(...coverageFindings(settings).filter((f) => f.absent))
+    violations.push(...coverageFindings(settings).all.filter((f) => f.absent))
     writeBaseline(root, baselineRel, countViolations(violations))
     return printCheck('ui-lint', {
       outcome: PASS,
@@ -74,18 +79,19 @@ function uiLint(settings, args) {
 
 /** Step 1 asks new kit components for a proposal; from step 2 contracts, matrices and stories count. */
 function coverageFindings(settings) {
-  return projectStep(settings) < 2 ? checkProposals(root, settings) : [...checkKit(root, settings), ...checkFeatures(root, settings)]
+  if (projectStep(settings) < 2) return { all: checkProposals(root, settings), notes: [] }
+  const codes = checkErrorCodes(root, settings)
+  return { all: [...checkKit(root, settings), ...checkFeatures(root, settings), ...codes.findings], notes: codes.notes }
 }
 
 function coverage(settings) {
-  const all = coverageFindings(settings)
+  const { all, notes } = coverageFindings(settings)
   const baselineRel = settings.violations_baseline
   const baseline = baselineRel && existsSync(path.join(root, baselineRel)) ? readBaseline(root, baselineRel) : {}
   const missing = all.filter((f) => f.absent)
   const { grown, shrunk } = applyBaseline(missing, baseline, null, FREEZABLE)
   const findings = [...all.filter((f) => !f.absent), ...grown]
-  const notes = []
-  if (missing.length > grown.length) notes.push(`${missing.length - grown.length} components or screens older than the setup, with nothing written about them, frozen in ${baselineRel}`)
+  if (missing.length > grown.length) notes.push(`${missing.length - grown.length} components, screens or error codes older than the setup, with nothing written about them, frozen in ${baselineRel}`)
   if (shrunk.length) notes.push(`fewer than frozen, the baseline can be lowered: ${shrunk.join('; ')}`)
   return printCheck('coverage', { outcome: outcomeOf(findings), findings, notes })
 }
@@ -93,6 +99,16 @@ function coverage(settings) {
 function apiTypes(settings) {
   const { findings, notes } = apiTypesFindings(root, settings)
   return printCheck('api-types', { outcome: outcomeOf(findings), findings, notes })
+}
+
+function references(settings, args) {
+  const { findings, notes } = checkReferences(root, settings, baseOf(settings, args))
+  return printCheck('references', { outcome: outcomeOf(findings), findings, notes })
+}
+
+function tokenList(settings) {
+  process.stdout.write(`${semanticTokens(root, settings).join('\n')}\n`)
+  return EXIT[PASS]
 }
 
 function diff(settings, args) {
@@ -235,7 +251,7 @@ function level(settings, args) {
 }
 
 const traceOutcomeOf = { [PASS]: 'ok', [FAIL]: 'failed', [NOT_RUN]: 'not_run' }
-const COMMANDS = { 'ui-lint': uiLint, 'api-types': apiTypes, coverage, diff, toolchain, visual, level }
+const COMMANDS = { 'ui-lint': uiLint, 'api-types': apiTypes, 'token-list': tokenList, references, coverage, diff, toolchain, visual, level }
 const WITHOUT_SETTINGS = { tailoring }
 
 function main(argv) {

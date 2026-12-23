@@ -14,10 +14,10 @@ export const SETTINGS_FENCE = /^```ya?ml settings[ \t]*\n([\s\S]*?)^```/m
  * the file and do not read it. The plugin's tests keep this list equal to the keys of the tailoring templates.
  */
 export const PLUGIN_KEYS = new Set([
-  'stack', 'api_contract', 'api_types', 'api_types_command', 'api_simulation', 'decisions_dir', 'open_choices',
+  'stack', 'api_contract', 'api_types', 'api_types_command', 'api_error_schema', 'api_errors_without_state', 'api_simulation', 'decisions_dir', 'open_choices',
   'tokens_tool', 'tokens_resolver', 'tokens_out', 'primitive_token_prefixes',
   'kit_type', 'kit_packages', 'kit_elements', 'kit_dir', 'kit_class_prefix', 'contracts_dir', 'proposals_dir', 'patterns_dir', 'kit_approver',
-  'features_dir', 'matrices_dir', 'data_dir', 'container_suffix', 'prototype_dir', 'feature_approver',
+  'features_dir', 'matrices_dir', 'data_dir', 'container_suffix', 'prototype_dir', 'feature_patterns_dir', 'feature_approver',
   'step', 'storybook_major', 'source_dir', 'scan_dirs', 'import_aliases', 'violations_baseline', 'visual_dir', 'storybook_static_dir',
   'key_page_tag', 'visual_command', 'base_ref', 'protected_in_feature_changes', 'ci_only_levels',
   'level_budget_seconds', 'integration_branch', 'promotion_branches', 'changed_levels', 'unchecked_paths', 'levels',

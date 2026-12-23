@@ -4,9 +4,9 @@ import path from 'node:path'
 import { finding } from './report.mjs'
 import { readFrontMatter, setting, unitsOf } from './project.mjs'
 
-/** What the baseline may freeze: components and screens older than the setup, with nothing written about them. */
-export const FREEZABLE = new Set(['UI-K1', 'UI-K2', 'UI-C2'])
-const missing = (rule, where, message) => ({ ...finding(rule, where, message), absent: true })
+/** What the baseline may freeze: what is older than the setup, with nothing written about it: components, screens, error codes. */
+export const FREEZABLE = new Set(['UI-K1', 'UI-K2', 'UI-C2', 'UI-C8'])
+export const missing = (rule, where, message) => ({ ...finding(rule, where, message), absent: true })
 
 export const PATHS = ['composition', 'component', 'new-flow']
 const CONTRACT_SECTIONS = ['Props', 'Events', 'Keyboard and focus']

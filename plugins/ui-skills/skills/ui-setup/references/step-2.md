@@ -19,7 +19,8 @@ accessibility violations as errors, and a changed API contract fails the check.
    the project is on a later version, put it in a small package with its own TypeScript, as
    [../assets/api-types/package.json](../assets/api-types/package.json), in a pnpm workspace that lists `tools/*`.
    Replace the hand-written types of the data layer with the generated ones; those written in a screen are replaced
-   when the screen is next changed. With no contract, leave the keys null,
+   when the screen is next changed. When the contract lists its error codes, set `api_error_schema` to the schema, or
+   `schema.field`, that lists them. With no contract, leave the keys null,
    take the part `api-types` out of the level, and say that nothing notices a changed API.
 4. **Simulated data.** Screens that take their data through `data_dir` get an interface for the calls, its real client,
    and a fake one that settles as a story tells it (answer, declared error code, never). Screens that call the API
@@ -33,8 +34,8 @@ accessibility violations as errors, and a changed API contract fails the check.
 5. **One story** of an existing kit component, with a `play` that asserts what it shows: with none, the part `stories`
    fails, and nothing proves that the chain works.
 6. **Raise the step.** See `ui-lint` and `coverage` pass first, so that nothing this step added is frozen. Then set
-   `step: 2` and run `ui-lint --update-baseline`: its diff adds only UI-K1, UI-K2 and UI-C2, the existing components
-   with no proposal or contract and the screens with no matrix. The first change to a frozen screen writes its matrix.
+   `step: 2` and run `ui-lint --update-baseline`: its diff adds only UI-K1, UI-K2, UI-C2 and UI-C8: the existing
+   components with no proposal or contract, the screens with no matrix, the error codes with no state. The first change to a frozen screen writes its matrix.
 7. **CI.** Add to the job `fast` the lines marked step 2, which install the test browser.
 
 Close this as a change of its own: a change that touches a screen and the checks together fails by design (UI-D2). A
@@ -48,3 +49,4 @@ one, open the pull request into it, and run the checks with `UI_CHECK_BASE=<this
 | in the kit story, a button with no accessible name | UI-A1, part `stories` |
 | a type edited by hand in `api_types` | UI-C6 |
 | a new screen with no matrix | UI-C2, part `coverage` |
+| a new error code in the contract, when it lists them | UI-C8, part `coverage` |
