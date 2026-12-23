@@ -104,6 +104,12 @@ class Secrets(Reading):
                 self.clean({**files, **DECIDED, "b.sh": accepted + "\n"}, tail=tail)
                 self.finding("b.sh", {**files, **DECIDED, "b.sh": other + "\n"}, tail=tail)
 
+    def test_a_secret_joined_to_an_address(self):
+        for url in ("""uri("https://h/m2?token=" + (System.getenv("T") ?: "S3cret"))""", """uri("https://user:" + (findProperty("p") ?: "S3cret") + "@h/m2")"""):
+            with self.subTest(url):
+                self.assertNotIn("S3cret", self.finding("SEC-S2", gradle(f"repositories {{ maven {{ url = {url} }} }}\n" + USES)))
+        self.assertNotIn("S3cret", self.finding("SEC-S1", gradle(CENTRAL + "dependencies { implementation(lib('https://h/?token=' + 'S3cret')) }\n"), PINS))
+
     def test_an_address_or_a_package_is_no_name_of_a_secret(self):
         for build, check in (('repositories { maven { url = r ? "https://nexus.corp/users/a" : "https://other.example/b" } }\n' + USES, SOURCES),
                              ('repositories { maven { url = uri("https://auth.corp/m/" + other.example) } }\n' + USES, SOURCES),
