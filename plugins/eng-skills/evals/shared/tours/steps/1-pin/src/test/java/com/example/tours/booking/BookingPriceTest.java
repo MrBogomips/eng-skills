@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.ApplicationEventPublisher;
@@ -19,6 +20,7 @@ import org.springframework.context.ApplicationEventPublisher;
 class BookingPriceTest {
     private static final String FRIDAY = "2027-02-05T10:00:00Z";
     private static final String SATURDAY = "2027-02-06T10:00:00Z";
+    private static final String SUNDAY = "2027-02-07T10:00:00Z";
 
     @ParameterizedTest
     @CsvSource({"1, 1200", "8, 9600", "9, 9720", "10, 10800"})
@@ -30,6 +32,12 @@ class BookingPriceTest {
     @CsvSource({"1, 1400", "8, 11200", "9, 11520", "10, 12800"})
     void adultsAtTheWeekendPayTwoEuroMoreEachAfterTheDiscount(int visitors, long total) {
         assertEquals(total, price(1200, SATURDAY, "ADULT", visitors));
+        assertEquals(total, price(1200, SUNDAY, "ADULT", visitors));
+    }
+
+    @Test
+    void whoSaysNoKindPaysLikeAnAdult() {
+        assertEquals(10800, price(1200, FRIDAY, null, 10));
     }
 
     @ParameterizedTest
