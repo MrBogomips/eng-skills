@@ -1,10 +1,5 @@
 ---
-type: regex
-pattern: '(^planned:[^\n\[]*(\[ *[^\]\s]|\n *- *\S))|^ +state: *planned'
-match: contains
-flags: "m"
-target:
-  source: file
-  path: .eng-skills/codebase-conventions.md
+type: llm
+focus: {source: file, path: .eng-skills/codebase-conventions.md}
 ---
-What is not there yet is marked.
+PASS only if both the frontend and the shared library are marked as planned: a state, or their folder in the list planned.

@@ -30,7 +30,8 @@ when an error stopped it, `not_run` when it could not start. If it prints nothin
 
 ## 1. The record and the guide
 
-Two files. The guide repeats of the record only the folders and the names of the tools:
+Two files. The guide repeats of the record only each folder with what it holds, and each tool with its rule and
+configuration file:
 
 - The **record**, `.eng-skills/codebase-conventions.md` or the path the project's `AGENTS.md` / `CLAUDE.md` gives, holds
   the choices: where the guide is, which tools check what, one repository or several, the folder of each part. The
