@@ -14,8 +14,9 @@ points to before you start.
 ## Scope
 
 Review the files the caller names, or the files changed since a git base (`git diff --name-only <base>` plus
-untracked files). Read the project's `## Documentation` section in `CLAUDE.md` or `AGENTS.md` for ID patterns and
-published locations, if there is one.
+untracked files). For ID patterns (`id_patterns`) and published locations (`published`) read the project's
+`.eng-skills/technical-writing.md`, or the path its `AGENTS.md` / `CLAUDE.md` gives; without it, a `## Documentation`
+section there, the earlier form.
 
 ## Checks
 

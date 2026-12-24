@@ -111,37 +111,4 @@ skills:
     rule_prefixes: []
     nodes: []
 decisions_register: adr
-known_deviations:
-  - skill: technical-writing
-    capability: C1
-    reason: reads its settings from a section of the project's instruction file, not from a tailoring file of its own
-    closed_by: a tailoring file in .eng-skills/, with a migration from that section
-  - skill: docs-impact
-    capability: C1
-    reason: reads its settings from a section of the project's instruction file, not from a tailoring file of its own
-    closed_by: a tailoring file in .eng-skills/, with a migration from that section
-  - skill: adr
-    capability: C2
-    reason: where each criterion applies, its variants and how it is verified are in the criterion text, not in fields of their own; the catalogue orders its columns differently from the other two
-    closed_by: separate scope, variant and verification fields, and the same column order in every catalogue
-  - skill: adr
-    capability: C9
-    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
-    closed_by: an event for the skill's run, written by a script the skill calls when it ends
-  - skill: api-design
-    capability: C9
-    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event;
-      the project's own copy of api_contract.py, which runs in the project's CI, records nothing
-    closed_by: an event for the skill's run, written by a script the skill calls when it ends
-  - skill: cicd-pipelines
-    capability: C9
-    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
-    closed_by: an event for the skill's run, written by a script the skill calls when it ends
-  - skill: technical-writing
-    capability: C9
-    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
-    closed_by: an event for the skill's run, written by a script the skill calls when it ends
-  - skill: docs-impact
-    capability: C9
-    reason: its scripts record their runs, but the skill's own run, guided by its instructions, writes no event
-    closed_by: an event for the skill's run, written by a script the skill calls when it ends
+known_deviations: []

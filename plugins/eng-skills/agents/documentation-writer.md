@@ -17,7 +17,8 @@ commit range, the code itself. Stay inside that scope. If a nearby text is wrong
 
 ## How you work
 
-1. Read the project's `## Documentation` section in `CLAUDE.md` or `AGENTS.md`, if there is one.
+1. Read the project's `.eng-skills/technical-writing.md`, or the path its `AGENTS.md` / `CLAUDE.md` gives; without it,
+   a `## Documentation` section there, the earlier form. Do not create or change the file: the skill does.
 2. Read the source material and the code. Every fact you write comes from them.
 3. Decide the audience of each text by where it ends up and its content type, then write it with the recipe for
    that type and the register for that reader.

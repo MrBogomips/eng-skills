@@ -1,6 +1,6 @@
 # Register and wording, in English and Italian
 
-Write in the document's language, taken from the project's `## Documentation` section or from the document you are
+Write in the document's language, taken from the project's tailoring file or from the document you are
 editing. Code identifiers, commands, flags, configuration keys and UI labels stay exactly as they are in every
 language.
 
@@ -34,7 +34,7 @@ Mirror the register of an existing thread unless it is less formal than the tabl
 
 ## Italian
 
-- **Form of address**: a project setting (`Register (IT)` in `## Documentation`). When it is not set:
+- **Form of address**: a project setting (`register_it` in the tailoring file). When it is not set:
   - docs, UI and help: **tu** ("Apri **Impostazioni**", "Puoi esportare…");
   - formal email to a person: **Lei**, with the capital in pronouns and possessives ("Le invio", "la Sua
     richiesta"); to a company or a team: **voi**;

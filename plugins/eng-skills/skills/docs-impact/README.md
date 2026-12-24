@@ -28,23 +28,23 @@ the `documentation-reviewer` agent to review the affected pages.
 
 ## Inputs and outputs
 
-- **Configuration**: none needed; by default it checks `README*`, `docs/**`, `doc/**` and top-level `*.md`
-  in the repository. Keys in the project's `## Documentation` section of `CLAUDE.md` or
-  `AGENTS.md` adjust it:
+- **Tailoring file**: `.eng-skills/docs-impact.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. None is
+  needed: by default the skill checks `README*`, `docs/**`, `doc/**` and top-level `*.md` in the repository. It writes the
+  file when you give it a setting, or when it finds the earlier form:
 
-  ```markdown
-  ## Documentation
-  - Published as a whole: `README.md`, `docs/**`
-  - Docs source: https://github.com/example/payments-docs.git@main
-  - Docs impact map: `src/refunds/**` => `docs/api/refunds.md`
-  - Docs pages: off
+  ```yaml
+  docs: [README.md, 'docs/**']
+  source: https://github.com/example/payments-docs.git
+  source_ref: main
+  map:
+    - {code: 'src/refunds/**', docs: docs/api/refunds.md}
+  pages: off
   ```
 
-  `Published as a whole` sets the doc set, and `technical-writing` reads it too: a glob set for that skill
-  also narrows this one's doc set; `Docs source` points to documentation kept outside the
-  repository, a local path or a git URL with an optional `@<ref>`; each `Docs impact map` line ties a code
-  glob to the pages that document it; `Docs pages: off` skips GitHub Pages detection and the navigation
-  check.
+  `docs` sets the documents to check; `source` points to documentation kept outside the repository, a local path or a
+  git URL; each entry of `map` ties code to the pages that document it; `pages: off` skips GitHub Pages detection and the
+  navigation check. Up to 0.14 these were lines of a `## Documentation` section of the instruction file: their values are
+  moved into the file, and the section is left as it is.
 - **Report**: a Markdown file in the session's scratch folder, or the path you give, with the impacted
   sections and an assessment.
 
