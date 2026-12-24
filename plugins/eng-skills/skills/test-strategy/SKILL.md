@@ -88,12 +88,12 @@ Containers and copies you started for the work are stopped and removed at the en
 Run this skill's copy of the check, `python3 "${CLAUDE_SKILL_DIR}/scripts/skipped_tests.py"`, never the project's, which
 the change under review can alter. Then hand the review to the `test-reviewer` agent with: the repository root, the
 commit and the date, the scope (paths, or the base of the branch), whether there are uncommitted changes, which are in
-scope, the tailoring's path, the guide or any other document that says how the project tests, the decisions folder if
-any, the output of the check, and the absolute path of this skill's folder. When the user names no scope, it is the
-branch against its merge base with the default branch, or the whole project on the default branch. The reviewer builds
-and runs the code of the branch, in a copy: when the user does not trust that code, ask it to judge by reading only. Do
-not add your own assessment. A review writes nothing in the project: with no tailoring, the reviewer takes the choices
-from the project's documents and tests.
+scope, the tailoring's path, the record of `legacy-modernization` when there is one (TST-S1), the guide or any other
+document that says how the project tests, the decisions folder if any, the output of the check, and the absolute path of
+this skill's folder. When the user names no scope, it is the branch against its merge base with the default branch, or
+the whole project on the default branch. The reviewer builds and runs the code of the branch, in a copy: when the user
+does not trust that code, ask it to judge by reading only. Do not add your own assessment. A review writes nothing in
+the project: with no tailoring, the reviewer takes the choices from the project's documents and tests.
 
 Give its report as it is, table and closing block included. Your own remarks, if any, go after it, below a horizontal
 line.

@@ -26,9 +26,9 @@ reading, with the criterion.
 | TST-D1 | low | A test names only the values it is about; the rest comes from the shared builder or fixture. | Test data. | `test_data` | review: data built by hand where the builder exists, values that say nothing about the case. | — |
 | TST-D2 | high | No personal data of real people in tests. Copies of production are anonymized before they leave it. | Test data, recorded responses, dumps. | `test_data` | review: real names, addresses, account numbers, a dump with no script that anonymizes it. | — |
 
-Tests that the record of `legacy-modernization` names in `pinned_with` fix what old code does until its structure is new:
-TST-S1, TST-S4 and TST-S8 do not judge that they enter from above, repeat a case or expect what the code gives. They must
-still be able to fail.
+Tests that `pinned_with` names, in `.eng-skills/legacy-modernization.md` or the path the project's instructions give, fix
+what old code does. As long as they are named there, TST-S1, TST-S4 and TST-S8 do not judge that they enter from above,
+repeat a case or expect what the code gives. They must still be able to fail.
 
 Which dependencies the architecture allows is checked by the architecture tests of the `ddd-architect` and
 `clean-architecture` skills; the match between an API and its contract by `api-design`. Here only whether a test shows

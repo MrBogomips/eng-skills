@@ -46,7 +46,8 @@ allows what the rule forbids.
 Three steps, in this order. Each leaves the project working and is a commit of its own:
 
 - Create a new branch from the current commit, and say its name in the reply. Never push.
-- Stage by name only the files you changed. The tailoring goes in the first commit.
+- Add new files by name and commit by path, `git commit -m "…" -- <paths>`, so that nothing the user had staged goes in.
+  The tailoring goes in the first commit.
 - With `steps: pull-requests`, make one local branch for each step, each on top of the one before.
 - When the user or the project says not to commit, or the files you need already have changes that are not committed,
   do not commit: give each step as a patch file outside the repository, and say where.
@@ -64,7 +65,8 @@ Three steps, in this order. Each leaves the project working and is a commit of i
      is merged before these tests pass on the first commit.
 2. **Move.** Change the structure and nothing else. The tests of step 1 pass without a change to what they expect. The
    cases may then go down to a test of the new class with the same expected values; one that crosses the old place stays
-   there. When you compared old and new on more inputs, keep that as a test or say that it is gone.
+   there, and `pinned_with` then names only that one. When you compared old and new on more inputs, keep that as a test
+   or say that it is gone.
 3. **Change.** The new behavior, with the tests that say so: here, and only here, an expected value changes. The
    commit message says what is different for users, with one example before and after.
 
@@ -74,7 +76,8 @@ When the old code stays in use beside the new one, a copy, a flag or two paths, 
 together with the change, write the end in `coexisting`: the condition, the owner and the date. Otherwise its end is a
 plan of `safe-migration`, with no entry here.
 
-When the work is a step of the plan, check its end and update its row in the same commit.
+When the work is a step of the plan, do only the step of its kind; before a move or a change, run the pins that are
+already there. Check its end and update its row in the same commit.
 
 The reply opens with what changes for users, then the three commits, then the questions. Defects outside the touched
 part are one line each, not corrected.
@@ -103,8 +106,9 @@ Hand the review to the `project-reviewer` agent with: the absolute path of this 
 commit and the date, the scope (the base of the branch, the diff of each commit, oldest first, from `git log --reverse
 -p <base>..HEAD`, and the diff of the whole branch: the agent has no shell, and some rules look at one commit), the
 tailoring's path or "none", the decisions folder if any. Do not add your own assessment. Give its report as it is, table
-and closing block included; your own remarks, if any, go after it, below a horizontal line. A review writes nothing in
-the project.
+and closing block included; below a
+horizontal line, say in one sentence which results the branch changes and in which commit, or that it changes none, and
+your own remarks, if any. A review writes nothing in the project.
 
 ## Example
 
