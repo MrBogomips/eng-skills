@@ -10,22 +10,35 @@ product read what gets published; contributors (developers and coding agents) re
 such as requirement IDs keep traceability alive for contributors and mean nothing to users, so they live only in
 contributor text.
 
+First, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/record_run.py" start --skill technical-writing`. If it prints a
+time, call the same script before the final reply, for whatever reason: `end --skill technical-writing --started <that
+time> --outcome <outcome>`. The outcome is `ok` when the work was done, findings or not, `failed` when an error stopped
+it, `not_run` when it could not start. If it prints nothing, there is no run to record.
+
 ## 1. Read the project's documentation facts
 
-Look for a `## Documentation` section in the project's `CLAUDE.md` or `AGENTS.md`. Use what it records: ID
-patterns, published locations, document language, style guide. When it is missing, infer the ID patterns from the
-specs, backlog and existing references, go on with the task, and offer the user this section once:
+Read `.eng-skills/technical-writing.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
+keys of its YAML front matter: ID patterns, published files, languages, content types, glossary, style guide. *Notes*
+holds the rules with no key: follow both. Keep the keys you do not know.
 
-```markdown
-## Documentation
-- Reference ID patterns: `FR-\d+`, `BFR-\d+`, `PROJ-\d+`        # regexes, passed to scan_leaks.py --pattern
-- Published as a whole: `docs/user/**`, `contracts/*.yaml`, `CHANGELOG.md`
-- Document language: English (code identifiers: English)
-- Register (IT): tu in docs and UI; Lei in formal email           # only for Italian documents
-- Content types: `docs/concepts/**` → concept, `docs/guides/**` → how-to
-- Glossary: <path or "none">
-- Style guide: <link or "none">
-```
+When there is none, the first case that fits:
+
+1. **An email or a chat message, a review, or the user forbade other files**: write nothing. Use the `## Documentation`
+   section of `AGENTS.md` or `CLAUDE.md`, or what the repository shows, and offer the file.
+2. **That section exists**: it is the earlier form of these settings. Create the file from
+   [assets/tailoring.md](assets/tailoring.md) with every value of it: `Reference ID patterns` → `id_patterns`,
+   `Published as a whole` → `published`, `Document language` → `language` and `code_language`, `Register (IT)` →
+   `register_it`, `Content types` → `content_types`, `Glossary` → `glossary`, `Style guide` → `style_guide`; a line with
+   none of these names goes under *Notes*, except `Docs source`, `Docs impact map` and `Docs pages`, which belong to
+   `docs-impact`: leave them out. Then add the keys the section lacks and the repository shows.
+3. **Otherwise**: create it from the same template with what the repository shows. Take the ID patterns from the specs,
+   the backlog and the references in the code.
+
+Take away the template keys that got no value, and tell the user the file was created. Do not edit the section. After a
+migration, tell the user that this skill now reads the file, and that `docs-impact` still reads `Published as a whole`,
+`Docs source`, `Docs impact map` and `Docs pages` in the section until `.eng-skills/docs-impact.md` exists. The section
+can go when both files exist, or at once when it has none of those four lines. When the section and the file both exist,
+the file wins.
 
 ## 2. Decide the audience of each text
 
@@ -86,7 +99,7 @@ placeholder in user text.
 
 ## 4. Follow the recipe of the content type
 
-Identify the content type first (the project's `Content types` mapping, or what the reader came to do), then read
+Identify the content type first (the project's `content_types`, or what the reader came to do), then read
 its recipe before writing. The recipe decides how the text opens and in what order it goes:
 
 | Writing | Read |
@@ -160,11 +173,11 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/scan_leaks.py" <files> --whole '<published 
 python3 "${CLAUDE_SKILL_DIR}/scripts/scan_leaks.py" --git-diff main --whole 'docs/user/*'
 ```
 
-It must report nothing, or only matches you can justify (`--allow '<regex>'` for a standard name it mistakes for
-an ID). The scan is sized to the change (EFF-1, EFF-4): the files you touched, plus the published set `--whole`
-names. A scan of every published file is the fuller check; where the project's CI runs it, say so, and otherwise
-recommend it before a release. Then reread every user text as a first-time reader. The scan is hygiene, not a security boundary: git
-history and source maps still carry whatever the source carries.
+It must report nothing, or only matches you can justify (`--allow '<regex>'` for a standard name it mistakes for an ID).
+The scan is sized to the change (EFF-1, EFF-4): the files you touched, plus the published set `--whole` names. A scan of
+every published file is the fuller check; where the project's CI runs it, say so, and otherwise recommend it before a
+release. Then reread every user text as a first-time reader. The scan is hygiene, not a security boundary: git history
+and source maps still carry whatever the source carries.
 
 Close your reply with these lines:
 

@@ -85,13 +85,16 @@ Python 3 for the bundled scripts (standard library only).
 a review. `design-simplifier` reads a file of the same kind, written only when you ask to keep the settings.
 `domain-kb-read` reads the file of `domain-kb-write`. The settings are the keys of the file's YAML front matter; a file
 from an earlier version, with the settings in the body, is rewritten in this form the next time the skill writes, with
-every value kept; a review only offers it. `technical-writing` and `docs-impact` read an optional `## Documentation`
-section in the project's `CLAUDE.md` or `AGENTS.md`: see their READMEs for the keys.
+every value kept; a review only offers it. `technical-writing` and `docs-impact` have a file of
+the same kind: the values of the `## Documentation` section they read up to 0.14 are copied into it the first time
+they write. Remove the section once both files exist, or as soon as `technical-writing` has its own when no line in it is for
+`docs-impact`.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the bundled scripts append one line
 per run to `eng-skills.jsonl` in it: the skill, the script, the start time, the duration and the outcome, nothing
-from the project. `integration-design`, `persistence-design`, `safe-migration`, `codebase-conventions`,
-`legacy-modernization` and `test-strategy` also record their own run, with the mode in place of the script. Without the
+from the project. Every skill with a line about `record_run.py` in its instructions also records its own run, with the
+mode, when it has modes, in place of the script: all of them but `ddd-architect`, `clean-architecture`,
+`design-simplifier`, `domain-kb-write` and `domain-kb-read`. Without the
 variable nothing is written.
 
 ## Development

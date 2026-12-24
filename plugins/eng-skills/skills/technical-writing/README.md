@@ -33,21 +33,26 @@ message, only the facts left out.
 
 ## Inputs and outputs
 
-The skill reads an optional `## Documentation` section in the project's `CLAUDE.md` or `AGENTS.md`, and
-offers it once when it is missing:
+**Tailoring file**: `.eng-skills/technical-writing.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives.
+The skill creates it the first time it works on a project's documents or code, from what the repository shows; not for
+an email, and never in a review:
 
-```markdown
-## Documentation
-- Reference ID patterns: `FR-\d+`, `PROJ-\d+`
-- Published as a whole: `docs/user/**`, `contracts/*.yaml`, `CHANGELOG.md`
-- Document language: English (code identifiers: English)
-- Register (IT): tu in docs and UI; Lei in formal email
-- Content types: `docs/concepts/**` → concept, `docs/guides/**` → how-to
-- Glossary: none
-- Style guide: none
+```yaml
+id_patterns: ['FR-\d+', 'PROJ-\d+']
+published: ['docs/user/**', 'contracts/*.yaml', CHANGELOG.md]
+language: English
+code_language: English
+register_it: tu in docs and UI; Lei in formal email    # only for documents in Italian
+content_types:
+  - {glob: 'docs/concepts/**', type: concept}
+glossary: none
+style_guide: none
 ```
 
-`Register (IT)` applies only to Italian documents. `docs-impact` reads `Published as a whole` too.
+Up to 0.14 these settings were a `## Documentation` section of the instruction file. The skill copies its values into the
+file the first time it writes and leaves the section as it is. `docs-impact` still reads its own lines there until it has
+a file too: remove the section once both `.eng-skills/technical-writing.md` and `.eng-skills/docs-impact.md`
+exist, or at once when it has no `Published as a whole`, `Docs source`, `Docs impact map` or `Docs pages` line.
 
 Without it, the scanner's built-in rules still catch the common ID, tracker-key and host shapes.
 

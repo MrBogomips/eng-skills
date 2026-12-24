@@ -1,40 +1,45 @@
 # Configuration
 
-The skill reads the target project's `## Documentation` section in `AGENTS.md` or `CLAUDE.md`, the same section the
-technical-writing skill uses. It needs no configuration: with no section, the scanner checks the default doc set in
-the repository itself and detects GitHub Pages on its own. Add keys only when the defaults are wrong for the project.
+The skill reads `.eng-skills/docs-impact.md`, or the path the project's `AGENTS.md` or `CLAUDE.md` gives. It needs no
+configuration: with no file, the scanner checks the default doc set in the repository itself and detects GitHub Pages on
+its own. Add keys only when the defaults are wrong for the project.
 
 ## Keys
 
-The first line is an existing key of the section; the other three belong to this skill. Unknown keys are ignored.
-
-```markdown
-## Documentation
-- Published as a whole: `README.md`, `docs/**`, `guides/*.md`
-- Docs source: https://github.com/example/payments-docs.git@main
-- Docs impact map: `src/refunds/**` => `docs/api/refunds.md`
-- Docs impact map: `src/webhooks/**` => `docs/guides/webhooks/**`
-- Docs pages: off
+```yaml
+docs: [README.md, 'docs/**', 'guides/*.md']
+source: https://github.com/example/payments-docs.git
+source_ref: main
+map:
+  - {code: 'src/refunds/**', docs: docs/api/refunds.md}
+  - {code: 'src/webhooks/**', docs: 'docs/guides/webhooks/**'}
+pages: off
 ```
 
 | Key | Meaning | Scanner option |
 |---|---|---|
-| `Published as a whole:` | The doc set: only files matching these globs are checked | `--docs <glob>`, one per glob |
-| `Docs source:` | Where the documentation lives when it is not this repository: a local path or a git URL, optionally `@<ref>` | `--source <path or URL>`, `--source-ref <ref>` |
-| `Docs impact map:` | A code area and the pages that document it; repeat the key for each pair | `--map "<code glob> => <doc glob>"` |
-| `Docs pages: off` | Skip GitHub Pages detection, URLs and the navigation check | `--pages off` |
+| `docs` | The doc set: only files matching these globs are checked | `--docs <glob>`, one per glob |
+| `source` | Where the documentation lives when it is not this repository: a local path or a git URL | `--source <path or URL>` |
+| `source_ref` | The branch, tag or commit of `source` | `--source-ref <ref>` |
+| `map` | A code area and the pages that document it, one entry for each pair | `--map "<code glob> => <doc glob>"` |
+| `pages: off` | Skip GitHub Pages detection, URLs and the navigation check | `--pages off` |
+
+Up to 0.14 these settings were lines of a `## Documentation` section in the instruction file: `Published as a whole`,
+`Docs source`, `Docs impact map`, `Docs pages`. The skill copies their values into the file and leaves the section as
+it is. `technical-writing` still reads its own lines there until it has a file too: remove the section once both files
+exist.
 
 Only documentation formats are scanned: Markdown/MDX, reStructuredText, AsciiDoc and HTML. Files of any other
 format that match a glob (for example an OpenAPI `*.yaml`) are skipped, and changelogs are excluded by default. With
-`Docs source:` the globs (`--docs` and the doc globs of `--map`) are relative to the source root.
+`source` the globs (`--docs` and the doc globs of `--map`) are relative to the source root.
 
-Without `Published as a whole:` the doc set is `README*`, `docs/**`, `doc/**` and top-level `*.md`. Changelogs and
+Without `docs` the doc set is `README*`, `docs/**`, `doc/**` and top-level `*.md`. Changelogs and
 build output (`node_modules/`, `_site/`, `site/`, `build/`, `.docusaurus/`) are always excluded; add more exclusions
 with `--exclude <glob>` when a run shows noise from generated files.
 
-## Docs source
+## Source
 
-- **Local path**: an existing directory, such as a sibling checkout of the docs repository. A `@ref` is ignored, with
+- **Local path**: an existing directory, such as a sibling checkout of the docs repository. A `source_ref` is ignored, with
   a warning in the report.
 - **Git URL** (`https://`, `ssh://`, `git@host:...`, `file://`): cloned shallowly once into the repository's git
   directory and refreshed on later runs; if the refresh fails, the cached copy is used and the report warns.
@@ -42,7 +47,7 @@ with `--exclude <glob>` when a run shows noise from generated files.
 With an external source, two checks are off and the report says so: sections already edited in this branch cannot be
 recognised (the branch does not touch the docs repository), and the navigation check is skipped.
 
-## Docs impact map
+## Map
 
 The scanner matches documentation to code by shared terms: flag names, environment variables, routes, public
 symbols, configuration keys. A mapping covers what has no shared term. When a changed file matches the code glob, every
