@@ -32,3 +32,17 @@ What the skill holds, from these failures only: what keeps each convention, a to
 not in the code yet; one place and one table for the guide; a review with severities, both places of a departure, and
 nothing on other subjects. How to read conventions from code, and how to choose between one repository and several, is
 left out. No script: none of these facts can be read with certainty by one.
+
+## With the skill (2026-12-24, sonnet, judged by sonnet)
+
+| Case | Runs per arm | With | Without |
+|---|---|---|---|
+| `cc-r1-write` | 3 | 1.00 | 0.11 |
+| `cc-r2-review` | 3 | 1.00 | 0.50 |
+| `cc-r3-survey` | 1 | 1.00 | 0.50 |
+| `cc-r4-layout` | 1 | 1.00 | 0.22 |
+| `cc-t-*`, six cases | 1, with only | 6 of 6 | not run |
+
+The first trial of `cc-r2-review` gave a clean report and missed the entity that both baseline runs had seen: the catalog
+now says how to compare a new unit with two of its kind. Most graders of `cc-r1-write` and `cc-r4-layout` read the record
+and the table, which only the skill produces: the content is as right without it.
