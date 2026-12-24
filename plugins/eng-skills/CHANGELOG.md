@@ -30,8 +30,8 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
 ### Changed
 
 - `technical-writing` and `docs-impact` keep their settings in files of their own, `.eng-skills/technical-writing.md` and
-  `.eng-skills/docs-impact.md`. The first time each one writes, it moves there the values of the `## Documentation` section
-  of `CLAUDE.md` or `AGENTS.md`, leaves the section as it is and says which lines are no longer read.
+  `.eng-skills/docs-impact.md`. The first time each one writes, it copies there its values from the `## Documentation` section
+  of `CLAUDE.md` or `AGENTS.md`, and leaves the section as it is: remove it once both files exist.
 - The criteria of `adr` say where each one applies, which settings change it and how it is verified, in the same columns
   as the other catalogs. Identifiers and severities are the same.
 - `adr`, `api-design`, `cicd-pipelines`, `technical-writing` and `docs-impact` also record their own run where

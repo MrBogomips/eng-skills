@@ -25,8 +25,9 @@ pages: off
 | `pages: off` | Skip GitHub Pages detection, URLs and the navigation check | `--pages off` |
 
 Up to 0.14 these settings were lines of a `## Documentation` section in the instruction file: `Published as a whole`,
-`Docs source`, `Docs impact map`, `Docs pages`. The skill moves their values into the file and leaves the section as it
-is.
+`Docs source`, `Docs impact map`, `Docs pages`. The skill copies their values into the file and leaves the section as
+it is. `technical-writing` still reads its own lines there until it has a file too: remove the section once both files
+exist.
 
 Only documentation formats are scanned: Markdown/MDX, reStructuredText, AsciiDoc and HTML. Files of any other
 format that match a glob (for example an OpenAPI `*.yaml`) are skipped, and changelogs are excluded by default. With

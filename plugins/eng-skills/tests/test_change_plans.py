@@ -223,11 +223,30 @@ class RemovalTest(Case):
         for sql in ("EXEC(N'ALTER TABLE a DROP COLUMN b');", "begin execute immediate 'drop table a'; end;",
                     "insert into a values ('it\\'s');\ndrop table b;\ninsert into a values ('x');",
                     "# it's\ndrop table b;", "alter table ${schema}.booking drop column contact;",
-                    "do $$ begin execute 'drop table a'; end $$;"):
+                    "do $$ begin execute 'drop table a'; end $$;",
+                    "do $do$ begin execute $q$alter table a drop column b$q$; end $do$;",
+                    "do $$ begin execute 'truncate booking'; end $$;",
+                    "do $$ begin execute 'drop schema old cascade'; end $$;", "EXEC('drop schema old');"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
                 self.write(SQL, sql)
                 self.expect(2, f"NOT READ {SQL}")
+
+    def test_every_form_of_a_block_that_runs_is_read(self):
+        for sql in ("do language plpgsql $$ begin drop table a; end $$;",
+                    "do $$ begin loop truncate a; end loop; end $$;"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
+                self.expect(1)
+
+    def test_a_temporary_table_needs_no_plan(self):
+        for sql in ("create table #t (a int);\nalter table #t add b int;\ndrop table  #t;",
+                    "alter table  booking\n  add note text;"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
+                self.expect(0)
 
     def test_another_encoding_is_not_read(self):
         git(self.root, "switch", "-qc", "topic")

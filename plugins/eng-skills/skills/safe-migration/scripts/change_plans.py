@@ -34,9 +34,11 @@ SQL_TOKENS = re.compile(r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\$(\w*)\$.*?\$\1\$",
 SQL_WAY_BACK = re.compile(r"^\s*--\s*(?:migrate:down|//\s*@UNDO|\+(?:goose|migrate)\s+Down)", re.IGNORECASE | re.MULTILINE)
 SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b|\bsp_executesql\b|\bprepare\b", re.IGNORECASE)
 SQL_IN_TEXT = re.compile(r"\b(?:drop|alter|rename|truncate)\b.*\btable\b|\brename\b.*\bcolumn\b", re.IGNORECASE | re.DOTALL)
+SQL_IN_RUN_TEXT = re.compile(r"\btruncate\s+\w|\bdrop\s+schema\b", re.IGNORECASE)
+SQL_BLOCK = re.compile(r"\bdo\s*(?:language\s+\w+\s*)?$", re.IGNORECASE)
 ALTER_TABLE = re.compile(rf"\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s+"
                          r"(?P<clauses>(?:(?!\balter\s+table\b|^\s*go\s*$)[^;])*)", re.IGNORECASE | re.MULTILINE)
-UNKNOWN_TABLE = re.compile(rf"\balter\s+table\s+(?!(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s)|\$\{{",
+UNKNOWN_TABLE = re.compile(rf"\balter\s+table\s+(?!\s|\#|(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s)|\$\{{",
                            re.IGNORECASE)
 REMOVING_CLAUSE = re.compile(
     r"\s*(?:drop\s*(?!\s*(?:constraint|primary|foreign|index|key|check|default|partition|not)\b)[\w\"`\[(]"
@@ -45,8 +47,8 @@ REMOVING_CLAUSE = re.compile(
     rf"|alter\s+(?!(?:constraint|index)\b)(?:column\s+)?(?!column\b){NAME}\s+"
     r"(?!set\s+(?!data\b)|(?:drop|add|reset|restart)\b)\w)", re.IGNORECASE)
 REMOVING_STATEMENT = re.compile(
-    r"\bdrop\s+(?:schema\b|table\s+(?:if\s+exists\s+)?(?!\#|if\s))|\brename\s+table\b"
-    r"|\btruncate\s+table\b|(?:(?<=;)|\A|(?<=\n)|\b(?:begin|then|else)\b)\s*truncate\s+(?!on\b)|\bsp_rename\b(?![^;\n]*'(?:INDEX|STATISTICS)')", re.IGNORECASE)
+    r"\bdrop\s+(?:schema\b|table\s+(?:if\s+exists\s+)?(?!\s|\#|if\s))|\brename\s+table\b"
+    r"|\btruncate\s+table\b|(?:(?<=;)|\A|(?<=\n)|\b(?:begin|then|else|loop)\b)\s*truncate\s+(?!on\b)|\bsp_rename\b(?![^;\n]*'(?:INDEX|STATISTICS)')", re.IGNORECASE)
 CS_TOKENS = re.compile(r'(?P<comment>//[^\n]*|/\*.*?\*/)|(?P<text>\$*(?P<raw>"{3,}).*?(?P=raw)'
                        r'|(?:\$@|@\$?)"(?:[^"]|"")*"|\$?"(?:\\.|[^"\\\n])*")', re.DOTALL)
 CS_REMOVAL = re.compile(r"\.\s*(?:Drop(?:Column|Table|Schema)|Rename(?:Column|Table)|AlterColumn)\b")
@@ -183,15 +185,19 @@ def sql_removals(source: str) -> list[int] | None:
     texts = []
 
     def token(match: re.Match) -> str:
-        if match[0].startswith("$") and re.search(r"\bdo\s*$", source[:match.start()], re.IGNORECASE):
+        if match[0].startswith("$") and SQL_BLOCK.search(match.string[:match.start()]):
             mark = len(match[1]) + 2  # a block that runs now: what it holds is read like the rest
             return " " * mark + SQL_TOKENS.sub(token, match[0][mark:-mark]) + " " * mark
-        if match[0].startswith("'"):
+        if match[0].startswith("'") or (match[0].startswith("$") and match.string is not source):
             texts.append(match[0])
         return blank(match[0])
     code = SQL_TOKENS.sub(token, source)
     runs_text = SQL_RUNS_TEXT.search(code)
-    if "'" in code or UNKNOWN_TABLE.search(code) or any(SQL_IN_TEXT.search(text) and (runs_text or "\n" in text) for text in texts):
+    if "'" in code or UNKNOWN_TABLE.search(code):
+        return None
+    if any(SQL_IN_TEXT.search(text) and (runs_text or "\n" in text) for text in texts):
+        return None
+    if runs_text and any(SQL_IN_RUN_TEXT.search(text) for text in texts):
         return None
     # sp_rename says in its third text what it renames, so it is read where the texts still are.
     readable = SQL_COMMENT.sub(lambda m: blank(m[0]), source)

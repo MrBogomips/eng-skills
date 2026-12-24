@@ -21,8 +21,8 @@ none). *Verified by* names the check, or `review` with what the reviewer looks f
 | ADR-Q5 | low | The options considered are real alternatives, the chosen one included, each with the reason it was kept or rejected. | As ADR-Q4. | `template`, `headings` | review: one option only, or an option with no reason |
 | ADR-Q6 | low | The decision is a short list of verifiable rules. | Every ADR. | `headings` | review: a rule nobody could say is broken or kept |
 | ADR-Q7 | medium | The consequences include the negative ones the decision accepts. An ADR with only benefits hides its cost. | Every ADR; without a place in the template, a template gap. | `consequence_labels` | review: the consequences name no cost |
-| ADR-Q8 | high | The verification names a check that exists (architecture test, CI gate, review rule) or says the decision is left to review. A check that does not exist is never claimed. | Every ADR that names a check. Without a place in the template, a template gap. | `template`, `headings` | review: look for the named check in the repository |
-| ADR-Q9 | high | The status is set by people: a new ADR is proposed until the user says it was accepted, by whom and when. An accepted ADR's body does not change: a changed decision is a new ADR. | Every ADR. Not a corrected typo or a link rewritten after a move. | `statuses` | review: with the history at hand, a body changed after the acceptance; an acceptance with nobody behind it is a question |
+| ADR-Q8 | high | The verification names a check that exists (architecture test, CI gate, review rule) or says the decision is left to review. A check that does not exist is never claimed. | Every ADR; without a place in the template, a template gap. | `template`, `headings` | review: look for the named check in the repository |
+| ADR-Q9 | high | The status is set by people: a new ADR is proposed until the user says it was accepted, by whom and when. An accepted ADR's body does not change: a changed decision is a new ADR. | Every ADR. A link rewritten after a move is not a change. | `statuses` | review: with the history at hand, a body changed after the acceptance; an acceptance with nobody behind it is a question |
 
 ## Register
 
@@ -30,7 +30,7 @@ none). *Verified by* names the check, or `review` with what the reviewer looks f
 |---|---|---|---|---|---|
 | ADR-R1 | high | Accepted ADRs do not contradict each other. An exception to an accepted ADR is an ADR that cites it. | ADRs in force. A proposed ADR that contradicts one in force is not a finding: it says so in its text. | — | review: two rules that cannot both be kept in the same place |
 | ADR-R2 | medium | Lineage is declared on the newer ADR; the superseded ADR changes only in its status (frontmatter and status line). | ADRs that supersede another. Rewriting a link after a move is not a change. | `status_field` | review: no `supersedes` and no sentence in the newer ADR |
-| ADR-R3 | high | A superseded ADR is superseded by an accepted one. | ADRs whose status names a successor. | `statuses`, `superseded_pattern` | review: the status of the successor |
+| ADR-R3 | high | A superseded ADR is superseded by an accepted one. | Every superseded ADR. | `statuses`, `superseded_pattern` | review: no successor named, or one that is not accepted |
 | ADR-R4 | medium | Superseded ADRs live in the archive folder, not in the active register. | ADRs whose status matches `superseded_pattern`. | `archive_dir`, `superseded_pattern` | check `adr_index.py check` |
 | ADR-R5 | medium | The index matches the files and every active ADR has a rule sentence that is not older than the ADR. | Registers with an index. Without one, it is reported as missing. | `index_file`, `area_indexes`, `labels` | check `adr_index.py check` |
 | ADR-R6 | medium | Links between ADRs resolve, including links to archived ADRs. | Relative links in the register and in the archive. | `adr_dir`, `archive_dir` | check `adr_index.py check` |

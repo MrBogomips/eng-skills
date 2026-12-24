@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^pages: *"?off'
+pattern: '^pages: *["'']?off'
 match: contains
 flags: "m"
 target:

@@ -21,19 +21,23 @@ Read `.eng-skills/technical-writing.md`, or the path the project's `AGENTS.md` /
 keys of its YAML front matter: ID patterns, published files, languages, content types, glossary, style guide. Keep the
 keys you do not know.
 
-When there is none:
+When there is none, the first case that fits:
 
-- For documents or code of a project, create it from [assets/tailoring.md](assets/tailoring.md) with what the repository
-  shows, take away the keys it does not show, and tell the user. Take the ID patterns from the specs, the backlog and
-  the references in the code.
-- **A `## Documentation` section** in `AGENTS.md` or `CLAUDE.md` is the earlier form of these settings. Move its values
-  into the file, each one: `Reference ID patterns` → `id_patterns`, `Published as a whole` → `published`,
-  `Document language` → `language` and `code_language`, `Register (IT)` → `register_it`, `Content types` →
-  `content_types`, `Glossary` → `glossary`, `Style guide` → `style_guide`; a line with none of these names goes under
-  *Notes*. The keys `Docs source`, `Docs impact map` and `Docs pages` belong to `docs-impact`: leave them. Do not edit
-  the section: tell the user which of its lines are no longer read. When both exist, the file wins.
-- For an email or a chat message, for a review, and when the user asked for no other file, write nothing: use the
-  section or what the repository shows, and offer the file.
+1. **An email or a chat message, a review, or the user forbade other files**: write nothing. Use the `## Documentation`
+   section of `AGENTS.md` or `CLAUDE.md`, or what the repository shows, and offer the file.
+2. **That section exists**: it is the earlier form of these settings. Create the file from
+   [assets/tailoring.md](assets/tailoring.md) with every value of it: `Reference ID patterns` → `id_patterns`,
+   `Published as a whole` → `published`, `Document language` → `language` and `code_language`, `Register (IT)` →
+   `register_it`, `Content types` → `content_types`, `Glossary` → `glossary`, `Style guide` → `style_guide`; a line with
+   none of these names goes under *Notes*, except `Docs source`, `Docs impact map` and `Docs pages`, which belong to
+   `docs-impact`: leave them out. Then add the keys the section lacks and the repository shows.
+3. **Otherwise**: create it from the same template with what the repository shows. Take the ID patterns from the specs,
+   the backlog and the references in the code.
+
+Take away the template keys that got no value, and tell the user the file was created. Do not edit the section. After a
+migration, tell the user that this skill now reads the file, and that `docs-impact` still reads `Published as a whole`,
+`Docs source`, `Docs impact map` and `Docs pages` in the section until `.eng-skills/docs-impact.md` exists: the section
+can go when both files do. When the section and the file both exist, the file wins.
 
 ## 2. Decide the audience of each text
 

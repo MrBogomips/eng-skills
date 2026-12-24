@@ -6,7 +6,7 @@ published:                             # files published as a whole, passed to s
   - contracts/*.yaml
   - CHANGELOG.md
 language: English                      # of the documents
-code_language: English                 # of names and comments in the code
+code_language: English                 # of the identifiers in the code
 register_it: tu in docs and UI; Lei in formal email    # only for documents in Italian
 content_types:                         # what the pages of a folder are
   - glob: docs/concepts/**

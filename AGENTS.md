@@ -65,8 +65,7 @@ committed with the project. The skill reads only its own file, creates it from a
 user for the values it cannot find. A skill that only reads what another one writes (`domain-kb-read`) reads that skill's
 file and never creates it. A project can move the folder with one line in its `AGENTS.md`. Other
 project facts (where documents live, editorial rules) still come from the project's `CLAUDE.md` /
-`AGENTS.md`. Skills written before this rule (`technical-writing`, `docs-impact`) read their settings from
-the project's instruction file until they are aligned.
+`AGENTS.md`.
 
 ## Commands
 

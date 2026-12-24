@@ -85,8 +85,8 @@ a review. `design-simplifier` reads a file of the same kind, written only when y
 `domain-kb-read` reads the file of `domain-kb-write`. The settings are the keys of the file's YAML front matter; a file
 from an earlier version, with the settings in the body, is rewritten in this form the next time the skill writes, with
 every value kept; a review only offers it. `technical-writing` and `docs-impact` have a file of
-the same kind: the values of the `## Documentation` section they read up to 0.14 are moved into it the first time they
-write, and the section is left for you to remove.
+the same kind: the values of the `## Documentation` section they read up to 0.14 are copied into it the first time
+they write. Remove the section once both files exist.
 
 When the environment variable `HARNESS_TRACE_DIR` names an absolute folder, the bundled scripts append one line
 per run to `eng-skills.jsonl` in it: the skill, the script, the start time, the duration and the outcome, nothing

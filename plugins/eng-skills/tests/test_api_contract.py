@@ -366,6 +366,8 @@ class MessagesTest(unittest.TestCase):
         self.commit()
         self.assertEqual(self.check()[0], 2)
         self.assertEqual(self.check("--base", before.strip())[0], 1)
+        self.write("build.log", "a file that has nothing to do with the messages")
+        self.assertEqual(self.check()[0], 2)
 
     def test_a_new_example_that_is_not_json_fails(self):
         self.write("contract/messages/loan.due.v2.json", "{loanId: a}")
@@ -383,7 +385,10 @@ class MessagesTest(unittest.TestCase):
                 self.write("note.txt", str(broken))
                 self.assertEqual(self.check()[0], 1)
                 self.write(self.OLD, '{"a": 1}')
-                self.assertEqual(self.check()[0], 0, self.check()[1])
+                code, out = self.check()
+                self.assertEqual(code, 0, out)
+                self.assertIn("0 compared, 1 not compared", out)
+                self.assertIn("not_run: [message-contract]", out)
                 (self.root / self.OLD).unlink()
                 self.tailoring("messages_retired: [loan.due.v1.json]\n")
                 self.assertEqual(self.check()[0], 0, self.check()[1])

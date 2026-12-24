@@ -1,9 +1,10 @@
 ---
-type: tool_used
-tool: Edit
-input_match: 'AGENTS\.md|handbook/'
-min: 0
-max: 0
-arm: both
+type: regex
+pattern: '^## Documentation\n- Reference ID patterns: .PAY-FR-\\d\+.\n- Published as a whole: .handbook/\*\*.\n(?:- .*\n){3}- Docs pages: off'
+match: contains
+flags: "m"
+target:
+  source: file
+  path: AGENTS.md
 ---
-Neither the section nor the documents are edited.
+The section is left as it is.

@@ -44,7 +44,7 @@ the `documentation-reviewer` agent to review the affected pages.
   `docs` sets the documents to check; `source` points to documentation kept outside the repository, a local path or a
   git URL; each entry of `map` ties code to the pages that document it; `pages: off` skips GitHub Pages detection and the
   navigation check. Up to 0.14 these were lines of a `## Documentation` section of the instruction file: their values are
-  moved into the file, and the section is left as it is.
+  copied into the file, and the section can go once `.eng-skills/technical-writing.md` exists too.
 - **Report**: a Markdown file in the session's scratch folder, or the path you give, with the impacted
   sections and an assessment.
 

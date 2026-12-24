@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^source:|^map:|payments-docs'
+pattern: '^(?:source|map|pages):|Docs impact map: *\W?pay|Docs pages: *off'
 match: not_contains
 flags: "m"
 target:
