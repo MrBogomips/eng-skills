@@ -39,7 +39,9 @@ run, so a missing tool or ref is never mistaken for a pass.
   output and applies the version policy.
 - A contract in JSON: this version does not read YAML.
 - `message-contract` reads files that end in `.json`, one example each; whether the code produces or reads them is what
-  the project's own tests say. `messages_retired` stays on one line: `[loan-due.v1.json, …]`.
+  the project's own tests say. A published example that is not JSON can be repaired, and nothing compares the repair
+  with what was sent: the line of the result counts it as not compared, and `not_run` names the check. Read it by hand.
+  `messages_retired` stays on one line: `[loan-due.v1.json, …]`.
 - A checkout with the base branch: `fetch-depth: 0`, or a fetch of `base_ref` before the check.
 
 The survey runs `python3 <skill>/scripts/api_contract.py inventory` from the skill's own folder: it is not a

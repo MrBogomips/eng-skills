@@ -17,6 +17,12 @@ time.
 Paths to the skill's own files are relative to this skill's folder; every other path is relative to the target
 project's root.
 
+First, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/record_run.py" start --skill api-design`. If it prints a time,
+call the same script before the final reply, for whatever reason: `end --skill api-design --started <that time>
+--outcome <outcome> --mode <mode>`. The outcome is `ok` when the work was done, findings or not, `failed` when an error
+stopped it, `not_run` when it could not start. If it prints nothing, there is no run to record. The mode is `setup`,
+`review` or `survey`.
+
 ## 1. Tailoring
 
 Read `.eng-skills/api-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the

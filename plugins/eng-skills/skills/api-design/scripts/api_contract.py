@@ -345,7 +345,7 @@ def _folder(cfg: dict) -> str:
     return posixpath.normpath(cfg["messages_path"])
 
 
-def _fork(root: Path, cfg: dict) -> str:
+def _fork(root: Path, cfg: dict, config: str) -> str:
     """The commit the branch started from. NotRun when there is none, or nothing to compare with it."""
     if shutil.which("git") is None:
         raise NotRun("git not found on PATH")
@@ -353,7 +353,10 @@ def _fork(root: Path, cfg: dict) -> str:
     fork = (_git(root, "merge-base", "HEAD", cfg["base_ref"]) or "").strip()
     if not fork:
         raise NotRun(f"no common commit with {cfg['base_ref']!r}: fetch it first (in CI, fetch-depth: 0)")
-    if fork == head and _git(root, "status", "--porcelain", "--", ".") == "":
+    read = [_folder(cfg)]  # what the check reads: a change to another file gives it nothing to compare
+    if (root / config).resolve().is_relative_to(root.resolve()):
+        read.append(config)
+    if fork == head and _git(root, "status", "--porcelain", "--", *read) == "":
         raise NotRun(f"HEAD is already in {cfg['base_ref']}: pass --base with an earlier commit or release tag")
     return fork
 
@@ -376,18 +379,13 @@ def _published(root: Path, cfg: dict, config: str, fork: str) -> dict[str, bytes
 
 
 def _changed(name: str, before: bytes, now: dict[str, bytes], retired: set[str]) -> str | None:
-    """What happened to a published example that must not have, or None."""
+    """What happened to a published example that must not have, or None. ValueError when one of the two is not JSON."""
     if name not in now:
         if name in retired:
             print(f"retired: {name}")
             return None
         return f"REMOVED {name}: a message in this form may still be in a queue, or sent by an older release"
-    try:
-        same = _form(before) == _form(now[name])
-    except ValueError:  # one of the two is not JSON; the new one, when it is the one, has its own finding
-        print(f"not compared: {name} is not JSON on one side")
-        return None
-    return None if same else f"CHANGED {name}: put the new form in a file of its own, beside this one"
+    return None if _form(before) == _form(now[name]) else f"CHANGED {name}: put the new form in a file of its own, beside this one"
 
 
 def messages(root: Path, cfg: dict, config: str = DEFAULT_CONFIG) -> int:
@@ -406,18 +404,25 @@ def messages(root: Path, cfg: dict, config: str = DEFAULT_CONFIG) -> int:
         print(f"no example of a message in {folder}")
         findings.append(("high", "API-M1", f"{folder}:1"))
     try:
-        published, missed = _published(root, cfg, config, _fork(root, cfg)), []
+        published, missed = _published(root, cfg, config, _fork(root, cfg, config)), []
     except (NotRun, ConfigError) as exc:
         if not findings:
             return not_run(check, str(exc))
         print(f"published examples not compared: {exc}")
         published, missed = {}, [check]
+    uncompared = 0
     for name, before in published.items():
-        problem = _changed(name, before, now, retired)
+        try:
+            problem = _changed(name, before, now, retired)
+        except ValueError:  # the new one, when it is the one that is not JSON, has its own finding
+            print(f"not compared: {name} is not JSON on one side")
+            uncompared, missed = uncompared + 1, [check]
+            continue
         if problem:
             print(problem)
             findings.append(("high", "API-M2", f"{folder}/{name}:1"))
-    print(f"{'FAILED' if findings else 'PASSED'} {check}: {len(published)} published example(s), "
+    print(f"{'FAILED' if findings else 'PASSED'} {check}: published examples: "
+          f"{len(published) - uncompared} compared, {uncompared} not compared; "
           f"{len(findings)} finding(s), against {cfg['base_ref']}")
     print_block(findings, missed)
     return FAILED if findings else PASSED

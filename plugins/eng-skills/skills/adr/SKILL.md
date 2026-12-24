@@ -7,7 +7,8 @@ metadata:
 
 # ADR
 
-Needs a model of Opus class or above. On a less capable model, tell the user before going on: there the review report tends to reach the user reworded.
+Needs a model of Opus class or above. On a less capable model, tell the user before going on: there the review report
+tends to reach the user reworded.
 
 Every architectural decision ends up in an ADR, whatever method produced it. This skill keeps those
 records consistent: one structure, a status that people set, an active register that holds only what is in
@@ -16,6 +17,12 @@ force, and an index the model can read instead of every ADR.
 Paths to the skill's own files are relative to this skill's folder; every other path is relative to the
 target project's root, where the script runs. `adr_index.py` below stands for
 `python3 "${CLAUDE_SKILL_DIR}/scripts/adr_index.py" --config <tailoring file>`.
+
+First, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/record_run.py" start --skill adr`. If it prints a time, call the
+same script before the final reply, for whatever reason: `end --skill adr --started <that time> --outcome <outcome>
+--mode <mode>`. The outcome is `ok` when the work was done, findings or not, `failed` when an error stopped it,
+`not_run` when it could not start. If it prints nothing, there is no run to record. The mode is `write` for one ADR or
+its status, `setup` for a new register, `review` for the whole register.
 
 ## 1. Tailoring
 
@@ -117,14 +124,13 @@ Check the draft against the quality criteria and propose the changes, criterion 
 
 ## 5. Reviewing the whole register
 
-Run `adr_index.py check` when the tailoring file exists. It is a script, not the model reading every ADR (EFF-4),
-and it reads the whole register: it is cheap enough that it is never reduced to the changed ADRs. Check the wiring too: the `AGENTS.md` section and
-the pointers in project skills and agents still name the indexes and areas in force; propose the fixes as
-diffs. Then hand the review to the `adr-reviewer` agent
-with the register path, the tailoring file's path when there is one, and the check's output. The agent
-reviews in its own context and returns a report in the shape of
-[assets/review-report.md](assets/review-report.md). Give the user that report as it is, table included:
-reworded or regrouped, two reviews of the same register can no longer be compared.
+Run `adr_index.py check` when the tailoring file exists. It is a script, not the model reading every ADR (EFF-4), and it
+reads the whole register: it is cheap enough that it is never reduced to the changed ADRs. Check the wiring too: the
+`AGENTS.md` section and the pointers in project skills and agents still name the indexes and areas in force; propose the
+fixes as diffs. Then hand the review to the `adr-reviewer` agent with the register path, the tailoring file's path when
+there is one, and the check's output. The agent reviews in its own context and returns a report in the shape of
+[assets/review-report.md](assets/review-report.md). Give the user that report as it is, table included: reworded or
+regrouped, two reviews of the same register can no longer be compared.
 
 ## Mistakes the checks catch
 

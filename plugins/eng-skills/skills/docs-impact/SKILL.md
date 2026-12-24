@@ -12,17 +12,32 @@ offered step.
 
 The scanner finds what shares a term with the diff. You add what it cannot see, then hand the result over.
 
+First, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/record_run.py" start --skill docs-impact`. If it prints a time,
+call the same script before the final reply, for whatever reason: `end --skill docs-impact --started <that time>
+--outcome <outcome>`. The outcome is `ok` when the work was done, findings or not, `failed` when an error stopped it,
+`not_run` when it could not start. If it prints nothing, there is no run to record.
+
 ## 1. Resolve the inputs
 
-Read the `## Documentation` section of the project's `AGENTS.md` or `CLAUDE.md`, if there is one, and map it to
-scanner options (keys and examples: [references/configuration.md](references/configuration.md)):
+Read `.eng-skills/docs-impact.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives, and map the keys of its
+YAML front matter to scanner options (keys and examples: [references/configuration.md](references/configuration.md)).
+Keep the keys you do not know.
 
 | Key | Option |
 |---|---|
-| `Published as a whole:` globs | one `--docs` per glob (the doc set; default: README, `docs/`, `doc/`, top-level `*.md`) |
-| `Docs source: <path or git URL>[@ref]` | `--source <path or URL>` and `--source-ref <ref>` |
-| `Docs impact map: <code glob> => <doc glob>` (repeatable) | one `--map "<code glob> => <doc glob>"` each |
-| `Docs pages: off` | `--pages off` |
+| `docs` | one `--docs` per glob (the doc set; default: README, `docs/`, `doc/`, top-level `*.md`) |
+| `source`, `source_ref` | `--source <path or URL>` and `--source-ref <ref>` |
+| `map` | one `--map "<code> => <docs>"` for each entry |
+| `pages: off` | `--pages off` |
+
+When there is no file, look for a `## Documentation` section in `AGENTS.md` or `CLAUDE.md`, the earlier form of these
+settings. With one of the keys below in it, create the file from [assets/tailoring.md](assets/tailoring.md) with every
+value: `Published as a whole` → `docs`, `Docs source: <path or URL>[@ref]` → `source` and `source_ref`, `Docs impact
+map: <code> => <docs>` → an entry of `map`, `Docs pages` → `pages`. Do not edit the section. Tell the user that this
+skill now reads the file, and that `technical-writing` still reads the other lines and `Published as a whole` in the
+section until `.eng-skills/technical-writing.md` exists: the section can go when both files do. With no section the
+defaults hold: create the file only when the user gives a setting or the defaults do not fit the project. When both
+exist, the file wins.
 
 Base: the branch the pull request targets when the user or the project names it (`--base`); otherwise leave
 `--base` out and the scanner uses origin's default branch, then `main`, then `master`.

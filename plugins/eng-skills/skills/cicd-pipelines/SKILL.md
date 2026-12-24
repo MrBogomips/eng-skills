@@ -5,10 +5,10 @@ description: "Designs and optimizes CI/CD pipelines (GitHub Actions first) for p
 
 # CI/CD pipelines
 
-**This skill is moving** to `delivery`, in the `ops-skills` plugin, which carries this method forward. It stays here
-at least through 0.14, and the version that removes it will be announced in the changelog. Do the work with it as usual,
-and end the reply with one line that tells the user so: `/plugin install ops-skills@mrbogomips` installs the new one, whose
-`migrate_tailoring.py` script moves the project's `.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`.
+**This skill is moving** to `delivery`, in the `ops-skills` plugin, which carries this method forward. It stays here at
+least through 0.14, and the version that removes it will be announced in the changelog. Do the work with it as usual,
+and end the reply with one line that tells the user so: `/plugin install ops-skills@mrbogomips` installs the new one,
+whose `migrate_tailoring.py` script moves the project's `.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`.
 
 You already know the common techniques: one run per change, cancelling superseded pull request runs, an aggregate
 required check, timeouts, versions from one source, dependency caches. Apply them as usual. This skill adds what goes
@@ -30,6 +30,12 @@ Paths to the skill's own files are relative to this skill's folder; every other 
 project's root, where the script runs. Mechanisms per platform:
 [references/github-actions.md](references/github-actions.md). For another platform, apply the same rules and check
 its mechanisms in its official documentation.
+
+First, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/record_run.py" start --skill cicd-pipelines`. If it prints a
+time, call the same script before the final reply, for whatever reason: `end --skill cicd-pipelines --started <that
+time> --outcome <outcome> --mode <mode>`. The outcome is `ok` when the work was done, findings or not, `failed` when an
+error stopped it, `not_run` when it could not start. If it prints nothing, there is no run to record. The mode is
+`design` when workflows are written or changed, `review` when they are only read.
 
 ## 1. Tailoring
 

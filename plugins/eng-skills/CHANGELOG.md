@@ -27,6 +27,17 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
   get the new check.
 - `project-reviewer`: a read-only agent that reviews against the rule catalog of the skill that sends it.
 
+### Changed
+
+- `technical-writing` and `docs-impact` keep their settings in files of their own, `.eng-skills/technical-writing.md` and
+  `.eng-skills/docs-impact.md`. The first time each one writes, it copies there its values from the `## Documentation` section
+  of `CLAUDE.md` or `AGENTS.md`, and leaves the section as it is: remove it once both files exist, or as soon as
+  `technical-writing` has its own when no line in it is for `docs-impact`.
+- The criteria of `adr` say where each one applies, which settings change it and how it is verified, in the same columns
+  as the other catalogs. Identifiers and severities are the same.
+- `adr`, `api-design`, `cicd-pipelines`, `technical-writing` and `docs-impact` also record their own run where
+  `HARNESS_TRACE_DIR` points. No deviation from the contract is left in `filierai.yml`.
+
 ## 0.14.0 - 2026-12-23
 
 Follows version 0.5 of the shared plugin interface contract (principles 0.5, taxonomy 0.7).
