@@ -51,7 +51,8 @@ style_guide: none
 
 Up to 0.14 these settings were a `## Documentation` section of the instruction file. The skill copies its values into the
 file the first time it writes and leaves the section as it is. `docs-impact` still reads its own lines there until it has
-a file too: remove the section once both `.eng-skills/technical-writing.md` and `.eng-skills/docs-impact.md` exist.
+a file too: remove the section once both `.eng-skills/technical-writing.md` and `.eng-skills/docs-impact.md`
+exist, or at once when it has no `Published as a whole`, `Docs source`, `Docs impact map` or `Docs pages` line.
 
 Without it, the scanner's built-in rules still catch the common ID, tracker-key and host shapes.
 

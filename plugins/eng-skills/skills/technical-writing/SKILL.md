@@ -18,8 +18,8 @@ it, `not_run` when it could not start. If it prints nothing, there is no run to 
 ## 1. Read the project's documentation facts
 
 Read `.eng-skills/technical-writing.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
-keys of its YAML front matter: ID patterns, published files, languages, content types, glossary, style guide. Keep the
-keys you do not know.
+keys of its YAML front matter: ID patterns, published files, languages, content types, glossary, style guide. *Notes*
+holds the rules with no key: follow both. Keep the keys you do not know.
 
 When there is none, the first case that fits:
 
@@ -36,8 +36,9 @@ When there is none, the first case that fits:
 
 Take away the template keys that got no value, and tell the user the file was created. Do not edit the section. After a
 migration, tell the user that this skill now reads the file, and that `docs-impact` still reads `Published as a whole`,
-`Docs source`, `Docs impact map` and `Docs pages` in the section until `.eng-skills/docs-impact.md` exists: the section
-can go when both files do. When the section and the file both exist, the file wins.
+`Docs source`, `Docs impact map` and `Docs pages` in the section until `.eng-skills/docs-impact.md` exists. The section
+can go when both files exist, or at once when it has none of those four lines. When the section and the file both exist,
+the file wins.
 
 ## 2. Decide the audience of each text
 

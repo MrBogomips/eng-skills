@@ -32,10 +32,11 @@ NAME = r'(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[\w$]+)'
 SQL_COMMENT = re.compile(r"--[^\n]*|/\*.*?\*/", re.DOTALL)
 SQL_TOKENS = re.compile(r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\$(\w*)\$.*?\$\1\$", re.DOTALL)
 SQL_WAY_BACK = re.compile(r"^\s*--\s*(?:migrate:down|//\s*@UNDO|\+(?:goose|migrate)\s+Down)", re.IGNORECASE | re.MULTILINE)
-SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b|\bsp_executesql\b|\bprepare\b", re.IGNORECASE)
+SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b(?!\s+(?:function|procedure|on|sp_rename)\b)|\bsp_executesql\b|\bprepare\b",
+                           re.IGNORECASE)
 SQL_IN_TEXT = re.compile(r"\b(?:drop|alter|rename|truncate)\b.*\btable\b|\brename\b.*\bcolumn\b", re.IGNORECASE | re.DOTALL)
-SQL_IN_RUN_TEXT = re.compile(r"\btruncate\s+\w|\bdrop\s+schema\b", re.IGNORECASE)
-SQL_BLOCK = re.compile(r"\bdo\s*(?:language\s+\w+\s*)?$", re.IGNORECASE)
+SQL_IN_RUN_TEXT = re.compile(r"\btruncate\b|\bdrop\s+schema\b", re.IGNORECASE)
+SQL_BLOCK = re.compile(r"\bdo\s*(?:language\s+(?:\w+|'\w+'|\"\w+\")\s*)?$", re.IGNORECASE)
 ALTER_TABLE = re.compile(rf"\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s+"
                          r"(?P<clauses>(?:(?!\balter\s+table\b|^\s*go\s*$)[^;])*)", re.IGNORECASE | re.MULTILINE)
 UNKNOWN_TABLE = re.compile(rf"\balter\s+table\s+(?!\s|\#|(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s)|\$\{{",
