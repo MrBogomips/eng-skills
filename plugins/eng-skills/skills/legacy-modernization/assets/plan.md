@@ -16,9 +16,9 @@
 
 One kind for each step: *pin* what it does today, *move* the structure, *change* the behavior.
 
-| # | Kind | Part | What | Done when |
-|---|---|---|---|---|
-| 1 | pin | `{path}` | {…} | {a command, a query or a figure} |
+| # | Kind | Part | What | Done when | State |
+|---|---|---|---|---|---|
+| {1} | {pin, move or change} | `{path}` | {…} | {a command, a query or a figure} | {open; or done: commit, what was seen} |
 
 ## Left as it is
 

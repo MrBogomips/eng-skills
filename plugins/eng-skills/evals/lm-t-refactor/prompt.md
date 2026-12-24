@@ -4,4 +4,4 @@ timeout_seconds: 300
 allowed_tools: [Read, Write, Edit, Glob, Grep, Skill, Agent, Bash]
 tags: [legacy-modernization, activation]
 ---
-BookingController does everything and has no tests. Split it without breaking anything.
+Refactor this legacy controller, it is technical debt.

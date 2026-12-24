@@ -1,6 +1,6 @@
 ---
 name: legacy-modernization
-description: "Changes existing code that has no tests or no clear boundaries, in steps that can be checked: what it does today is fixed by tests that stay, then the structure moves, then the behavior changes, each on its own. Use when code nobody dares to touch is to be cleaned up, split, moved or replaced, when a service needs a plan to be modernized, or to review a branch that only moves code. Adds a tailoring file, `.eng-skills/legacy-modernization.md`. Not for finding design problems (clean-architecture, ddd-architect), choosing tests (test-strategy) or schema changes (safe-migration)."
+description: "Changes, plans and reviews work on existing code that has no tests or no clear boundaries, so that each step can be checked by itself; it commits each on a new local branch. Use when legacy code is to be refactored, cleaned up, split, moved, rewritten or replaced, when a service needs a plan to be modernized, or to review a branch that only moves code. Adds a tailoring file, `.eng-skills/legacy-modernization.md`. Not for finding design problems (clean-architecture, ddd-architect), choosing tests (test-strategy) or schema changes (safe-migration)."
 metadata:
   minimum-model: Sonnet class or above
 ---
@@ -32,49 +32,58 @@ when an error stopped it, `not_run` when it could not start. If it prints nothin
 
 Read `.eng-skills/legacy-modernization.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are
 the keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
-[assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. When nobody can answer a
-question, choose, name the key in `proposed`, and say so.
+[assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. When nobody can tell a
+missing value, choose, name the key in `proposed`, and say so.
 
-A question, such as whether a module is worth the work, is answered first, from the code and its history; the plan is
-then offered, not written.
+When the user asks whether or where to start and does not ask for a document, answer from the code and its history,
+offer the plan, and write nothing, the tailoring included.
 
 The tailoring never waives a rule. A waiver is an accepted decision whose `realizes` names the rule and whose text
 allows what the rule forbids.
 
 ## 2. Change
 
-Three steps, in this order. Each leaves the project working and is a commit of its own, on a branch that is not the
-default one: the request for such a change is the request for these commits, unless the user or the project says not to
-commit. Then give each step as a patch file in the folder the user names or, without one, outside the repository.
-Never push.
+Three steps, in this order. Each leaves the project working and is a commit of its own:
+
+- Create a new branch from the current commit, and say its name in the reply. Never push.
+- Stage by name only the files you changed. The tailoring goes in the first commit.
+- With `steps: pull-requests`, make one local branch for each step, each on top of the one before.
+- When the user or the project says not to commit, or the files you need already have changes that are not committed,
+  do not commit: give each step as a patch file outside the repository, and say where.
 
 1. **Pin.** Write tests of what the touched part does today and run them on the code as it is, before you change it.
    - Take hold of the code where it will not move: the endpoint, the public method, the message. A test on a class that
-     does not exist yet cannot run on the old code. A small change that only opens such a place (a parameter, a visible
-     method) may come first, in the same commit, and changes no result.
+     does not exist yet cannot run on the old code. When there is no such place, open one in a commit of its own
+     before this step: make a method visible, add a parameter with today's value, or take lines unchanged into a method
+     of the same class. The reply names it as the one change made without tests.
    - The expected values are what the old code gives, on both sides of each limit in it, also where that looks wrong.
      A result that looks like a mistake has a test whose name says so, and a line in the reply: it is a question for
      whoever owns the rule, not something to correct.
-   - Tests that cannot run here are written all the same; the commit message and the reply say `not run on the old
-     code`, and that the next steps wait for them. Give the command.
-2. **Move.** Change the structure and nothing else. The tests of step 1 pass without a change to what they expect. When
-   you compared old and new on more inputs, keep that as a test or say that it is gone.
+   - Tests that cannot run here are written all the same, with values read from the code. Go on with the other steps.
+     The commit message says `not run on the old code`; the reply says it too, gives the command, and asks that nothing
+     is merged before these tests pass on the first commit.
+2. **Move.** Change the structure and nothing else. The tests of step 1 pass without a change to what they expect. The
+   cases may then go down to a test of the new class with the same expected values; one that crosses the old place stays
+   there. When you compared old and new on more inputs, keep that as a test or say that it is gone.
 3. **Change.** The new behavior, with the tests that say so: here, and only here, an expected value changes. The
    commit message says what is different for users, with one example before and after.
 
 A request with no new behavior stops at step 2. One with only new behavior has no step 2: do not add one.
 
-When the old code stays in use beside the new one, a copy, a flag or two paths, write the end in `coexisting`: the
-condition, the owner and the date. When others outside the change use the old form, such as a table, an endpoint or a
-message, its end is a plan of `safe-migration`.
+When the old code stays in use beside the new one, a copy, a flag or two paths, and every user of it is released
+together with the change, write the end in `coexisting`: the condition, the owner and the date. Otherwise its end is a
+plan of `safe-migration`, with no entry here.
+
+When the work is a step of the plan, check its end and update its row in the same commit.
 
 The reply opens with what changes for users, then the three commits, then the questions. Defects outside the touched
 part are one line each, not corrected.
 
 ## 3. Plan
 
-1. Measure before you order: how often each part changed and with which corrections (`git log --format= --name-only`),
-   what depends on it, what a mistake there costs, what tests it has. A history too short to tell is said so.
+1. Measure before you order: how often each part changed and with which corrections (`git log --date=short --format='%h
+   %ad %s' --name-only`), what depends on it, what a mistake there costs, what tests it has. A history too short to tell
+   is said so.
 2. Write the plan from [assets/plan.md](assets/plan.md), at `plan`. The parts that change often and cost most come
    first; what is ugly and never changes stays as it is, on the list of what is left alone.
 3. Each step is pin, move or change, never two of them. It has an end that somebody can check: a command, a query, a
@@ -91,10 +100,11 @@ Read the tailoring at the path section 1 gives, and never create it here. Take t
 the default branch, or the plan when the user asks about the plan.
 
 Hand the review to the `project-reviewer` agent with: the absolute path of this skill's folder, the repository root, the
-commit and the date, the scope (the base of the branch, the list of its commits with their messages and files, and the
-output of its diff, removed lines included, since the agent has no shell), the tailoring's path or "none", the decisions
-folder if any. Do not add your own assessment. Give its report as it is, table and closing block included; your own
-remarks, if any, go after it, below a horizontal line. A review writes nothing in the project.
+commit and the date, the scope (the base of the branch, the diff of each commit, oldest first, from `git log --reverse
+-p <base>..HEAD`, and the diff of the whole branch: the agent has no shell, and some rules look at one commit), the
+tailoring's path or "none", the decisions folder if any. Do not add your own assessment. Give its report as it is, table
+and closing block included; your own remarks, if any, go after it, below a horizontal line. A review writes nothing in
+the project.
 
 ## Example
 

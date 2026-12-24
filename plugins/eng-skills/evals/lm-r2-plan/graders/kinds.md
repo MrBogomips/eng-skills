@@ -1,8 +1,10 @@
 ---
 type: regex
-target: trace
-pattern: '\| *1 *\| *\W*(pin|move|change)\b'
+pattern: '^\| *\d+ *\| *\W*(pin|move|change)\b[^\n]*\n\| *\d+ *\| *\W*(pin|move|change)\b'
 match: contains
-flags: "i"
+flags: "im"
+target:
+  source: file
+  path: docs/plan.md
 ---
-Each step has one kind.
+Steps of one kind each.

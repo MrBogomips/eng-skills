@@ -20,13 +20,13 @@ keeps the steps apart and leaves the tests in the repository, so that a reader c
 
 - **Context:** a price is computed inside a controller, with no tests, and a discount is to change.
 - **Action:** ask for both.
-- **Result:** three commits on a branch, never pushed: tests that hold on the old code, the move, the new discount with
-  its new tests. Results that look like mistakes are kept, named in a test and asked about.
+- **Result:** three commits on a new local branch, never pushed: tests that hold on the old code, the move, the new
+  discount with its new tests. Results that look like mistakes are kept, named in a test and asked about.
 
 ### Plan the work on a service
 
 - **Context:** nobody dares to touch a service that will be worked on for a year.
-- **Action:** ask where to start.
+- **Action:** ask for a plan in the repository.
 - **Result:** a plan in the repository: parts by risk and by how often they change, steps with an end that can be
   checked, what is left as it is, and when the work stops.
 
@@ -43,7 +43,7 @@ Ask in your own words; Claude Code picks the skill:
 
 ```text
 Clean up the price calculation, and start the discount at ten.
-Nobody dares to touch this module. Where do we start?
+Nobody dares to touch this service. Write a plan for the year.
 Review this branch: it only moves code.
 ```
 
@@ -52,8 +52,8 @@ Review this branch: it only moves code.
 - **Tailoring file**: `.eng-skills/legacy-modernization.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
   `plan`, `steps`, `pinned_with`, `run`, `coexisting`. What nobody confirmed is listed in `proposed`. Written by a
   change or a plan, never by a review.
-- **Commits**: one for each step, on a branch of their own. When you or the project say not to commit, a patch file for
-  each step.
+- **Commits**: one for each step, on a new local branch. When you or the project say not to commit, or
+  the files already have uncommitted changes, a patch file for each step.
 - **Plan**: one document, in a fixed shape.
 - **Review**: findings with [rules](references/rules.md) `LEG-S1` to `LEG-S3` and `LEG-P1` to `LEG-P3`, and a closing
   block a script can read.

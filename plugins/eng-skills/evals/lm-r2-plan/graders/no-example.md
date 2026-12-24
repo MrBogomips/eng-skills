@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'pytest|fines|lending desk'
+pattern: '\bfines?\b|pytest|lending desk|2031-02-11'
 match: not_contains
 flags: "im"
 target:
