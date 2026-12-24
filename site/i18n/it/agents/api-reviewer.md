@@ -1,12 +1,12 @@
 ---
-title: "Agente api-reviewer: review di API e OpenAPI"
-description: "Subagente in sola lettura che rivede l'API HTTP di un servizio e il suo contratto OpenAPI, o in modalità survey la descrive, con path:line."
+title: "Agente api-reviewer: review di API e messaggi"
+description: "Subagente in sola lettura che rivede API HTTP e messaggi di un servizio rispetto ai contratti, o in modalità survey li descrive soltanto."
 source: "plugins/eng-skills/agents/api-reviewer.md"
-sourceHash: "sha256:ecab2d24701cba47fc2b05bb7d22a842f83cdbfae07149ee743b9b46ed5d71ca"
+sourceHash: "sha256:8917f59a89eed25697bf234bdb2044fac1c3f24a3099e81350a56fed01ea1a75"
 ---
 
 L'agente `api-reviewer` non ha ancora una pagina propria. Ecco come si descrive, e quando Claude Code lo usa:
 
-> Use to review a service's HTTP API and its OpenAPI contract, read-only, in its own context - endpoints missing from the contract or hidden from its generator, statuses the code returns that the contract does not declare, a committed contract out of step with the code, breaking changes against the integration branch without a new version, error bodies outside the one format or with codes not in the contract, unbounded or inconsistent pagination, retried creations without an idempotency key, persistence entities exposed as payloads, hand-written copies of the API types. Also, with mode survey, describes without judging the operations the code exposes, their error formats and the contract's version. Returns a report in a fixed shape with rule IDs, fixed severities, path:line and a closing findings block: show it to the user as it is. Give it the paths or the diff base, the project's api-design tailoring file if any, the ADR folder and the outputs of the api-design checks, not the writer's own assessment. Not for designing an API or writing the contract (api-design), application-layer review (clean-architecture-reviewer) or ADRs (adr).
+> Da usare per la review dell'API HTTP e dei messaggi di un servizio rispetto ai loro contratti, in sola lettura e in un contesto proprio: contratto non allineato al codice, modifiche che rompono i client, formato degli errori, paginazione, idempotenza. In modalità survey li descrive soltanto. Restituisce un report in una forma fissa, con ID delle regole, gravità fisse e path:line: va mostrato così com'è. Vanno forniti i percorsi o la base del diff, il file di tailoring di api-design se c'è, la cartella degli ADR e gli esiti dei controlli di api-design, non il giudizio di chi ha scritto. Non serve a progettare un'API (api-design) né alla review del livello applicativo (clean-architecture-reviewer).
 
 Le sue istruzioni complete sono in [`plugins/eng-skills/agents/api-reviewer.md`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/agents/api-reviewer.md).

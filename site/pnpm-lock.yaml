@@ -18,8 +18,8 @@ importers:
         specifier: ^0.15.1
         version: 0.15.1(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
       '@mrbogomips/seo':
-        specifier: ^0.18.0
-        version: 0.18.0(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(@types/node@26.6.11)(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)
+        specifier: ^0.18.1
+        version: 0.18.1(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(@types/node@26.6.11)(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)
       '@mrbogomips/theme':
         specifier: ^0.23.0
         version: 0.23.0(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(@types/node@26.6.11)(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)
@@ -523,8 +523,8 @@ packages:
     peerDependencies:
       astro: ^7.4.13
 
-  '@mrbogomips/seo@0.18.0':
-    resolution: {integrity: sha512-xTe7etEjgxZ/rZ/y0+ed8aVxABNNEmQeELDw0dXfD6kczJ2fdOEK2IUvxIAzzplHZaDbxuwOpOYodclLzk7D0g==, tarball: https://npm.pkg.github.com/download/@mrbogomips/seo/0.18.0/5f0295e94efc733609364483555adc51e1be64cd}
+  '@mrbogomips/seo@0.18.1':
+    resolution: {integrity: sha512-16PFYz4ow+Ztc2IFaw64Zfie6ARsZhhbg6nqcM1smWIGryvljOEvIHfUb4weQtd31ErGoj1uLBVB0Hdb6sZoyA==, tarball: https://npm.pkg.github.com/download/@mrbogomips/seo/0.18.1/ca60cff734c73f273a10f6931538a7002d9dce0f}
     hasBin: true
     peerDependencies:
       '@astrojs/starlight': ^0.43.2
@@ -3022,7 +3022,7 @@ snapshots:
       '@mrbogomips/tokens': 0.5.0
       astro: 7.4.13(@types/node@26.6.11)(yaml@2.9.1)
 
-  '@mrbogomips/seo@0.18.0(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(@types/node@26.6.11)(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)':
+  '@mrbogomips/seo@0.18.1(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(@types/node@26.6.11)(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)':
     dependencies:
       '@astrojs/starlight': 0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
       '@axe-core/playwright': 4.14.1(playwright-core@1.65.1)
@@ -3049,7 +3049,7 @@ snapshots:
     dependencies:
       '@astrojs/starlight': 0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
       '@mrbogomips/components': 0.15.1(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
-      '@mrbogomips/seo': 0.18.0(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(@types/node@26.6.11)(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)
+      '@mrbogomips/seo': 0.18.1(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(@types/node@26.6.11)(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)
       '@mrbogomips/tokens': 0.5.0
       '@resvg/resvg-js': 2.6.2
       astro: 7.4.13(@types/node@26.6.11)(yaml@2.9.1)

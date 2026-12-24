@@ -3,7 +3,7 @@ import type { HomeText } from "./text";
 export const it: HomeText = {
   opening: {
     title: "Governare con metodo le proprie responsabilità.",
-    lead: "eng-skills è una collezione di plugin per Claude Code che ambisce a sostenere i professionisti nel governo metodico di ciò di cui rispondono: ingegneria, interfaccia, sicurezza ed esercizio.",
+    lead: "eng-skills è una collezione di plugin per Claude Code che ambisce a sostenere i professionisti nel governo metodico di ciò di cui rispondono: ingegneria, interfaccia, sicurezza e operations.",
     choose: "Scegli un ambito",
     pick: "Un solo metodo, qualunque sia la responsabilità",
     steps: [
@@ -47,7 +47,7 @@ export const it: HomeText = {
       "eng-skills": { name: "Ingegneria", example: "Un’API su cui altri contano", says: "Architettura, dati, contratti, test e documentazione.", limits: "Python 3 per gli script inclusi." },
       "ui-skills": { name: "Interfaccia", example: "Un’interfaccia coerente", says: "Token, componenti, schermate e prototipi.", limits: "La configurazione è per React e TypeScript; ogni altro frontend si può descrivere." },
       "sec-skills": { name: "Sicurezza", example: "Chi può fare che cosa", says: "Accessi, dati personali, minacce e dipendenze.", limits: "Il controllo degli accessi legge ASP.NET Core e Spring; la supply chain NuGet, Maven e Gradle." },
-      "ops-skills": { name: "Esercizio", example: "Una dipendenza che si ferma", says: "Dalla pipeline a chi viene svegliato da un allarme.", limits: "Per le pipeline, prima di tutto GitHub Actions. Python 3.9 e PyYAML per i controlli; quello sulle dipendenze legge C# e Java." },
+      "ops-skills": { name: "Operations", example: "Una dipendenza che si ferma", says: "Dalla pipeline a chi viene svegliato da un allarme.", limits: "Per le pipeline, prima di tutto GitHub Actions. Python 3.9 e PyYAML per i controlli; quello sulle dipendenze legge C# e Java." },
     },
     questions: {
       adr: "Perché si è deciso così, e la decisione vale ancora?",
