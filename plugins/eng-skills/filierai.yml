@@ -69,6 +69,12 @@ skills:
     rule_prefixes: [MIG-P, MIG-K]
     nodes:
       - architecture.evolution
+  codebase-conventions:
+    capabilities: [C1, C2, C4, C5, C9]
+    rule_prefixes: [CON-G, CON-C, CON-N, CON-L, CON-K]
+    nodes:
+      - code.conventions
+      - architecture.repo-layout
   test-strategy:
     capabilities: [C1, C2, C4, C5, C7, C9]
     rule_prefixes: [TST-S, TST-D]

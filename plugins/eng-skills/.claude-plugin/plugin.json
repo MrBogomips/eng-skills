@@ -1,7 +1,7 @@
 {
   "name": "eng-skills",
   "version": "0.14.0",
-  "description": "Skills and agents for engineering work: technical writing, documentation impact checks, architecture decision records, API design, integration design, persistence design, safe migrations, testing strategy, design simplification, CI/CD pipelines, domain-driven design, domain knowledge, clean architecture.",
+  "description": "Skills and agents for engineering work: technical writing, documentation impact checks, architecture decision records, API design, integration design, persistence design, safe migrations, codebase conventions, testing strategy, design simplification, CI/CD pipelines, domain-driven design, domain knowledge, clean architecture.",
   "author": {
     "name": "Giovanni Costagliola"
   },
