@@ -1,0 +1,56 @@
+---
+// The home of the collection: the method as a staircase, the four areas with a question for each skill, the principles they
+// share, and how to start.
+import { resolve } from "node:path";
+import "@mrbogomips/components/styles/line/controls.css";
+import "@mrbogomips/components/styles/line/command.css";
+import "./opening.css";
+import "./parts.css";
+import { ARROW } from "@mrbogomips/components/line";
+import Command from "@mrbogomips/components/line/Command.astro";
+import { readCollection } from "../../lib/collection.mjs";
+import Areas from "./Areas.astro";
+import { pageOf, PRINCIPLES, REPOSITORY } from "./links";
+import Opening from "./Opening.astro";
+import { AREAS, HOME, type AreaId, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { principles, start, areas } = HOME[lang];
+const { marketplace, plugins: shipped } = readCollection(resolve(process.cwd(), ".."));
+/** In the order of the choice at the top; `Areas` refuses a plugin that has no area. */
+const plugins = shipped.toSorted((a, b) => AREAS.indexOf(a.name as AreaId) - AREAS.indexOf(b.name as AreaId));
+---
+
+<div class="bleed home">
+  <Opening lang={lang} />
+  <Areas lang={lang} plugins={plugins} />
+  <section class="part principles" aria-labelledby="principles-title">
+    <div class="wrap">
+      <div class="part__head"><h2 id="principles-title">{principles.title}</h2><p>{principles.text}</p></div>
+      <dl class="holds">
+        {principles.list.map(({ name, says }) => <div><dt>{name}</dt><dd>{says}</dd></div>)}
+        <div class="holds__all"><dt class="vh">PRINCIPLES.md</dt><dd><a href={PRINCIPLES}>{principles.all}<Fragment set:html={ARROW} /></a></dd></div>
+      </dl>
+    </div>
+  </section>
+  <section class="part start on-wall" id="start" aria-labelledby="start-title">
+    <div class="wrap">
+      <div class="part__head"><h2 id="start-title">{start.title}</h2><p>{start.text}</p></div>
+      <div class="start__ways">
+        <div><h3 id="marketplace">{start.first}</h3><Command lang={lang} command={marketplace} /></div>
+        <div>
+          <h3 id="plugins">{start.then}</h3>
+          <ul>{plugins.map(({ name, install }) => <li><span>{areas.by[name as AreaId].name}</span><Command lang={lang} command={install} /></li>)}</ul>
+        </div>
+      </div>
+      <p class="start__end">
+        <a class="btn btn--chalk" href={pageOf(lang, "setup/")}>{start.guide}<Fragment set:html={ARROW} /></a>
+        <a class="btn btn--chalkline" href={REPOSITORY}>{start.source}</a>
+      </p>
+    </div>
+  </section>
+</div>

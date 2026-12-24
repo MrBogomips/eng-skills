@@ -1,12 +1,12 @@
 ---
 title: "Agente adr-reviewer: review del registro ADR"
-description: "Un subagente in sola lettura che rivede l'intero registro degli ADR e restituisce un report a forma fissa, con severità e path:line."
+description: "Un subagente in sola lettura che rivede l'intero registro degli ADR e restituisce un report a forma fissa, con gravità e path:line."
 source: "plugins/eng-skills/agents/adr-reviewer.md"
-sourceHash: "sha256:938b99de4ef71c890457c6b850b925e84e7223564161f60511d2ebccdbfcd006"
+sourceHash: "sha256:9213a416f9c44e9b7323d71ccb8d5862a6d7a9c34fd67b686a4e90877f83b73f"
 ---
 
 L'agente `adr-reviewer` non ha ancora una pagina propria. Ecco come si descrive, e quando Claude Code lo usa:
 
-> Use to review an architecture decision record register as a whole, read-only, in its own context - ADRs contradicting each other, superseded ADRs still active or superseded by unaccepted ones, lineage on the wrong ADR, missing negative consequences, verification claims with no check behind them, index out of sync, broken links, decisions in force without an ADR. Returns a ranked report with fixed severities and path:line for every finding, in a fixed shape: show it to the user as it is, table included, so that reviews stay comparable. Give it the register path, the project's ADR tailoring file if any and the output of the adr skill's index check, not the writer's own assessment. Not for writing, superseding or improving a single ADR: the adr skill does that.
+> Da usare per la review di un intero registro di ADR (architecture decision record), in sola lettura e in un contesto proprio: contraddizioni, ADR superati ancora attivi, discendenze sbagliate, conseguenze negative mancanti, controlli che non esistono, indice non allineato, link interrotti, decisioni senza ADR. Restituisce un report ordinato in una forma fissa, con gravità fisse e path:line: va mostrato così com'è, tabella compresa. Vanno forniti il percorso del registro, il file di tailoring degli ADR se c'è e l'esito del controllo dell'indice della skill adr, non il giudizio di chi ha scritto. Non serve a scrivere o migliorare un singolo ADR (adr).
 
 Le sue istruzioni complete sono in [`plugins/eng-skills/agents/adr-reviewer.md`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/agents/adr-reviewer.md).

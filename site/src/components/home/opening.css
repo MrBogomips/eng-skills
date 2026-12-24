@@ -1,0 +1,61 @@
+/* The opening: the headline stands where the staircase is still low, and the last steps climb beside it. */
+.home { overflow-x: clip; }
+.opening { --rise: 80px; --line: 10px; background: var(--wall); color: var(--chalk); padding-block: clamp(2.25rem, 4.5vw, 4rem) clamp(2.5rem, 4vw, 3.5rem); }
+.opening__title { font-size: clamp(2.6rem, 1.4rem + 3.6vw, 4.9rem); font-weight: 400; letter-spacing: -.036em; line-height: 1.02; text-wrap: balance; }
+.opening__head { display: grid; gap: var(--s-5); max-width: 54rem; }
+.opening__lead { font-size: var(--fs-lead); line-height: 1.45; color: var(--chalk-2); max-width: 42rem; }
+.opening__note { margin-top: var(--s-6); font-size: var(--fs-small); color: var(--chalk-2); }
+
+.pick { display: flex; flex-wrap: wrap; gap: .5rem; margin: var(--s-6) 0 0; padding: 0; border: 0; min-width: 0; }
+.pick legend { padding: 0; margin-bottom: .75rem; font: 500 var(--fs-h3)/1.25 var(--font-display); }
+.pick__one { position: relative; display: grid; align-content: center; padding: .45rem 1.25rem .5rem; border: 1.5px solid var(--chalk-2); border-radius: var(--r-press); cursor: pointer; transition: background var(--t-press), color var(--t-press); }
+.pick__one input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pick__name { font-weight: 500; line-height: 1.3; }
+.pick__example { font-size: var(--fs-fine); line-height: 1.3; color: var(--chalk-2); }
+.pick__one:hover { background: var(--wall-2); }
+.pick__one:has(:checked) { background: var(--chalk); border-color: var(--chalk); color: var(--wall-2); }
+.pick__one:has(:checked) .pick__example { color: inherit; }
+.pick__one:has(:focus-visible) { outline: 3px solid var(--signal); outline-offset: 3px; }
+
+/* One of the four texts of a step shows. The others keep their place, so that nothing moves when the choice changes. */
+.step__says { display: grid; margin-top: .4rem; font-size: var(--fs-small); line-height: 1.5; color: var(--chalk-2); }
+.step__says p { grid-area: 1 / 1; margin: 0; visibility: hidden; opacity: 0; }
+.opening:has([value="eng-skills"]:checked) [data-area="eng-skills"],
+.opening:has([value="ui-skills"]:checked) [data-area="ui-skills"],
+.opening:has([value="sec-skills"]:checked) [data-area="sec-skills"],
+.opening:has([value="ops-skills"]:checked) [data-area="ops-skills"] { visibility: visible; opacity: 1; transition: opacity var(--t-state) linear; }
+.home .step__says code { display: block; width: fit-content; max-width: 100%; margin-top: .5rem; padding: .15rem .5rem; background: var(--wall-2); color: var(--chalk); font-size: var(--fs-fine); overflow-wrap: anywhere; }
+/* A path breaks after a slash, never inside a name. */
+.step__says code span { display: inline-block; }
+
+.stairs { list-style: none; margin: var(--s-6) 0 0; padding: 0; }
+.step { position: relative; margin: 0; }
+.step__name { font: 500 var(--fs-h3)/1.25 var(--font-display); margin: 0; }
+.step__riser { position: absolute; overflow: visible; fill: none; stroke: var(--chalk); stroke-width: var(--line); }
+.step--dot::after { content: ""; position: absolute; width: 30px; height: 30px; border-radius: 50%; background: var(--signal); }
+
+/* Narrow: the line runs down beside the steps. */
+@media (max-width: 63.99rem) {
+  .step { padding: 0 0 1.75rem 2.75rem; }
+  .step__riser { display: none; }
+  .step__tread { position: absolute; left: 10px; top: .8rem; bottom: -.8rem; width: var(--line); background: var(--chalk); }
+  .step:last-child .step__tread { bottom: 0; border-radius: 0 0 var(--line) var(--line); }
+  .step--dot::after { left: 0; top: 0; }
+}
+
+/* Wide: five treads, each one rise higher than the one before. */
+@media (min-width: 64rem) {
+  .stairs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: calc(var(--rise) * -1); }
+  .step { margin-top: calc((4 - var(--n)) * var(--rise)); padding: 1.4rem 1.5rem 0 28px; }
+  .step:first-child { padding-left: 0; }
+  .step__tread { position: absolute; top: calc(var(--line) / -2); left: 28px; right: -28px; height: var(--line); background: var(--chalk); }
+  .step:not(:last-child) .step__tread { right: 28px; }
+  .step:first-child .step__tread { left: -100vw; }
+  /* Past the last step the staircase goes on, still to be built. */
+  .step:last-child .step__tread { right: 0; }
+  .step:last-child::before { content: ""; position: absolute; left: 100%; width: 100vw; top: -3px; height: 6px; background: radial-gradient(circle, var(--chalk-2) 3px, transparent 3.4px) 0 50% / 18px 6px repeat-x; margin-left: 14px; }
+  .step__riser { left: -28px; top: 0; }
+  .step--dot::after { top: -15px; left: 46%; }
+  .opening__head { max-width: 60%; }
+  .pick { max-width: 62%; }
+}

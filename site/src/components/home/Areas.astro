@@ -1,0 +1,49 @@
+---
+// The four areas, one plugin each: a question for every skill the repository ships. A new
+// skill without a question shows its name alone.
+import { getCollection } from "astro:content";
+import { HOME, type AreaId, type Lang } from "./text";
+import { pageOf } from "./links";
+
+interface Props {
+  lang: Lang;
+  plugins: readonly { name: string; version: string; skills: { name: string; page: string }[]; agents: { name: string; page: string }[] }[];
+}
+
+const { lang, plugins } = Astro.props;
+const t = HOME[lang].areas;
+const unknown = plugins.find(({ name }) => !(name in t.by));
+if (unknown) throw new Error(`home: the plugin ${unknown.name} has no area in text.${lang}.ts`);
+const ids = new Set((await getCollection("docs")).map((entry) => entry.id));
+const untranslated = (page: string): boolean => lang !== "en" && !ids.has(`${lang}/${page}`);
+---
+
+<section class="part" id="areas" aria-labelledby="areas-title">
+  <div class="wrap">
+    <div class="part__head"><h2 id="areas-title">{t.title}</h2><p>{t.text}</p></div>
+    {plugins.map(({ name, version, skills, agents }) => {
+      const area = t.by[name as AreaId];
+      return (
+        <article class="area" aria-labelledby={`area-${name}`}>
+          <div class="area__head">
+            <h3 id={`area-${name}`}>{area.name}</h3>
+            <p class="area__plugin"><code translate="no">{name}</code> v{version}</p>
+            <p>{area.says}</p>
+            <p class="area__small">{area.limits}</p>
+          </div>
+          <div>
+            <ul class="asks">
+              {skills.map((skill) => (
+                <li><a href={pageOf(lang, `${skill.page}/`)}>
+                  {t.questions[skill.name] && <span class="asks__q">{t.questions[skill.name]}</span>}
+                  <span class="asks__s"><code translate="no">{skill.name}</code>{untranslated(skill.page) && ` · ${t.english}`}</span>
+                </a></li>
+              ))}
+            </ul>
+            <p class="area__small">{t.reviewer[agents.length === 1 ? 0 : 1]}: {agents.map((agent, i) => <>{i > 0 && ", "}<a href={pageOf(lang, `${agent.page}/`)} translate="no">{agent.name}</a></>)}</p>
+          </div>
+        </article>
+      );
+    })}
+  </div>
+</section>

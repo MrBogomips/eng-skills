@@ -8,8 +8,6 @@ import { fileURLToPath } from "node:url";
 import { defineSiteConfig } from "@mrbogomips/theme";
 import { components, pagePrefix, plugins } from "./scripts/prepare.mjs";
 
-const REPO_URL = "https://github.com/MrBogomips/eng-skills";
-
 const ROOT = resolve(fileURLToPath(import.meta.url), "../..");
 const KINDS = [
   { kind: "skill", directory: "skills", label: "Skills", translations: { it: "Skill" } },
@@ -28,14 +26,15 @@ const pluginSections = plugins(ROOT).map((plugin) => ({
 export default defineSiteConfig("eng-skills", {
   zoomImages: true,
   valueProposition: {
-    en: "engineering skills for Claude Code",
-    it: "skill di ingegneria per Claude Code",
+    en: "engineering governed with method",
+    it: "responsabilità governate con metodo",
+  },
+  navigation: {
+    en: [{ label: "Areas", path: "#areas" }, { label: "Install", path: "setup/" }],
+    it: [{ label: "Ambiti", path: "#areas" }, { label: "Installazione", path: "setup/" }],
   },
   starlight: {
     title: "eng-skills",
-    customCss: ["./src/styles/site.css"],
-    social: [{ icon: "github", label: "GitHub", href: REPO_URL }],
-    editLink: { baseUrl: `${REPO_URL}/edit/main/site/` },
     sidebar: [
       { label: "Overview", translations: { it: "Panoramica" }, slug: "" },
       { label: "Install and configure", translations: { it: "Installa e configura" }, slug: "setup" },
