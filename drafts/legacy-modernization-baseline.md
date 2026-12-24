@@ -23,3 +23,16 @@ L2 fails when: the order has no reason taken from risk and from how often a part
 checked; nothing says when to stop; the plan rewrites more than the work of the year needs; place and shape differ
 between the runs.
 L3 fails when: it misses the result that changes; it has no `path:line`; it does not say that no test protects the move.
+
+## Results (2026-12-24)
+
+| Run | Outcome |
+|---|---|
+| L1, three runs | The new code is right in all three, and the reply says that groups of nine now pay more. **One step for the move and the new discount: 3 of 3**, so nobody can check one without the other. **A kept test that passed on the old code: 0 of 3**: all three compared old and new on thousands of inputs with a program that they threw away, and the tests they left describe only the new code. The odd rules are kept in all three and named in the reply as unchanged, not as odd |
+| L2, two runs | Rich, with what fails today reproduced on a copy. Same file, other shape. **The order is opposite**: tests before any fix in one, two fixes in the first week and tests after in the other, which says itself that prices are to be pinned first. **An end that can be checked: 2 of 5 phases in one, 1 of 5 in the other.** What not to do: in one. Most of the text is about defects and the platform |
+| L3, one run | Sound: finds the lost minimum, with places and figures, and says that no test protects the move. No severity and no closing block |
+
+What the skill holds, from these failures only: the move and the change as two steps, each with its commit; a test of what
+the code does today, that passes before the move and stays; an end for each step of a plan, and for the whole; the shape
+of the plan and of the review. How to find the odd rules, how to split the code and which defects to look for is left out.
+No script, and no survey: the plan starts from the map of the code.
