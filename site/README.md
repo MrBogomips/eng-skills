@@ -65,30 +65,29 @@ build (`pnpm build`, `pnpm dev`) and writes these pages, all ignored by git:
 | `<plugin>/skills/<name>`, `<plugin>/agents/<name>` | The same, for the plugins other than `eng-skills`; hand-written pages go to `pages/<plugin>/<kind>/<name>.mdx` |
 
 The sidebar has one section per plugin of `plugins/`. The pages of `eng-skills` have no plugin in their address,
-which predates the other plugins; the home page and the setup page present that plugin alone.
+which predates the other plugins; the setup page presents that plugin alone, the home page all of them.
 
-A new skill or agent therefore gets its page, its sidebar entry and, for `eng-skills`, its card on the home page
-with no change to the site. Pages from a README or a description are translated by committed files under `i18n/it/` (see
+A new skill or agent therefore gets its page, its sidebar entry and its place on the home page
+with no change to the site; its question on the home page is a line in `src/components/home/text.en.ts` and `text.it.ts`, and
+without one the page shows its name alone. A new plugin needs an area in the same files, or the build fails. Pages from a README or a description are translated by committed files under `i18n/it/` (see
 [Translating a generated page](#translating-a-generated-page)); without a translation, or once the English text has
 changed since it was translated, the Italian site shows the English page as untranslated, with Starlight's notice
 and `noindex`, and the build warns without failing. When a skill gains a README, its hand-written pages stop being used:
 `check.mjs` fails until they are deleted. `prepare.mjs` writes the new pages only once all of them were made, so a
 failure leaves the last good set in place.
 
-The home page also reads the repository at build time: the install commands are the first code block of the
-Installation section of `plugins/eng-skills/README.md`, the version comes from that plugin's manifest, and the links
-at the bottom go to its `README.md` and, once it has one, to its `DESIGN.md`.
+The home page also reads the repository at build time (`src/lib/collection.mjs`): each plugin's version comes from its manifest,
+its install command from the Installation section of its README, its skills and agents from its folders.
 
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
-| `astro.config.mjs` | One call to the harness's `defineSiteConfig`: title, sidebar, edit link, styles |
+| `astro.config.mjs` | One call to the harness's `defineSiteConfig`: title, navigation, sidebar |
 | `src/content/docs/` | The home page (`index.mdx`, `it/index.mdx`) and the 404 page; the generated pages land here too |
 | `pages/` | The hand-written skill and agent pages, English under `pages/<kind>/` and Italian under `pages/it/<kind>/` |
-| `src/components/` | `Catalog` (the skills and agents as cards), `RepoDocs` (README and DESIGN links), `Version` |
-| `src/lib/repo.mjs` | Reading the version, the install commands and the documents of `eng-skills` |
-| `src/styles/site.css` | The home page's sections, cards, steps and calls to action, on the harness's tokens |
+| `src/components/home/` | The home page: its parts, its styles and its words in both languages |
+| `src/lib/collection.mjs` | What the home page says the repository ships: versions, install commands, skills, agents |
 | `scripts/pages.mjs` | Pure functions that turn the repository's files into pages |
 | `scripts/prepare.mjs` | Reads the repository and writes the generated pages |
 | `scripts/i18n.mjs` | Translations of the generated pages: freshness, the page made from each, and the `status`, `source` and `stamp` commands |
