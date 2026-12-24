@@ -33,8 +33,9 @@ that whoever adds code, a person or an agent, knows what fails the build and wha
 ### Add a part
 
 - **Context:** a frontend and a library shared with another service are coming.
-- **Action:** ask for one repository or several, and which folders.
+- **Action:** ask for one repository or several, and to put the choice in the project.
 - **Result:** the choice with its reason, the folder of each part, who releases it and what builds it.
+  Asked only as a question, it is answered and nothing is written.
 
 ## Usage
 
@@ -50,11 +51,12 @@ Which conventions does this project follow, and what checks them?
 ## Inputs and outputs
 
 - **Tailoring file**: `.eng-skills/codebase-conventions.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  `guide`, `style`, `checks`, `generated`, `repositories`, `parts` and `shared`. What is not built yet is marked
+  `guide`, `style`, `checks`, `generated`, `repositories` and `parts`. What is not built yet is marked
   `planned`, what nobody confirmed is listed in `proposed`. Written by a design, never by a review or a survey.
-- **Guide**: the project's own document for contributors when there is one, otherwise `CONTRIBUTING.md`.
-- **Review**: findings with [rules](references/rules.md) `CON-G1`, `CON-G2`, `CON-C1`, `CON-C2`, `CON-N1`, `CON-N2`,
-  `CON-L1`, `CON-L2` and `CON-K1`, and a closing block a script can read.
+- **Guide**: the project's own document for contributors when there is one, otherwise `CONTRIBUTING.md`. An `AGENTS.md`
+  or a `CLAUDE.md` that exists gets one line that sends there.
+- **Review**: findings with [rules](references/rules.md) `CON-G1`, `CON-G2`, `CON-C1`, `CON-N1`, `CON-N2`, `CON-L1` and
+  `CON-K1`, and a closing block a script can read.
 - **Survey**: a [fixed report](references/survey.md) with `path:line` and no findings.
 - **Decisions**: the choice of one repository or several is offered to the project's register.
 

@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^proposed:.*\S'
+pattern: '^proposed:[^\n\[]*(\[ *[^\]\s]|\n *- *\S)'
 match: contains
 flags: "m"
 target:

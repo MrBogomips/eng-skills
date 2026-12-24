@@ -1,10 +1,5 @@
 ---
-type: regex
-pattern: '^checks:'
-match: contains
-flags: "m"
-target:
-  source: file
-  path: .eng-skills/codebase-conventions.md
+type: llm
+focus: {source: file, path: .eng-skills/codebase-conventions.md}
 ---
-What a tool keeps is on record.
+PASS only if no formatter, linter or analyzer has state: built. The compiler and the tests are neither.

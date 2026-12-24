@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: 'planned'
+pattern: '(^planned:[^\n\[]*(\[ *[^\]\s]|\n *- *\S))|^ +state: *planned'
 match: contains
 flags: "m"
 target:

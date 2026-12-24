@@ -29,15 +29,9 @@ parts:
     holds: the pages
     released: with the service, on every merge
     built_by: npm test
-# Code used by parts that are released apart, and how it reaches them.
-shared:
-  - id: decoders
-    from: src/stations
-    to: the archive of another team
-    how: a package with a version
 adr_dir: docs/adr                    # decisions; take it away when there is none
 planned: []                          # keys, or paths of parts, that are not there yet
-proposed: [repositories]             # keys, or ids and paths of entries, whose value nobody confirmed yet
+proposed: [repositories, types]           # keys, or ids and paths of entries, whose value nobody confirmed yet
 language: en                         # of the guide, the reviews and the surveys
 ---
 

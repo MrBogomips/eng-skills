@@ -30,20 +30,21 @@ when an error stopped it, `not_run` when it could not start. If it prints nothin
 
 ## 1. The record and the guide
 
-Two files, and no value in both:
+Two files. The guide repeats of the record only the folders and the names of the tools:
 
 - The **record**, `.eng-skills/codebase-conventions.md` or the path the project's `AGENTS.md` / `CLAUDE.md` gives, holds
   the choices: where the guide is, which tools check what, one repository or several, the folder of each part. The
   values are the keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
   [assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user.
 - The **guide**, the document people read, holds the conventions. It is the project's own when there is one, otherwise
-  `CONTRIBUTING.md`, from [assets/guide.md](assets/guide.md). When the project has an `AGENTS.md` or a `CLAUDE.md`, one
-  line in it sends to the guide; do not create one for this.
+  `CONTRIBUTING.md`, from [assets/guide.md](assets/guide.md). When the conventions are already in `AGENTS.md` or
+  `CLAUDE.md`, that file is the guide; when one of them exists and is not the guide, one line in it sends there. Do not
+  create one for this. In a guide that exists, the table holds the conventions you write; the rest stays as it is.
 
 Take what is decided from the project's documents, its configuration (`.editorconfig`, analyzers, formatters, build
 files) and its code. Ask the user, in one message, only for what a person knows: which of two ways is the one for new
-code, who else releases or reads a part. When nobody can answer, choose, name the key or the entry in `proposed`, and
-say so.
+code, who else releases or reads a part. When nobody can answer, choose, name the key or the entry in `proposed`, or
+mark the row of the guide **proposed**, and say so.
 
 A question, such as one repository or two, is answered first, from who works on what and what is released together; the
 record is then offered, not written.
@@ -56,15 +57,16 @@ allows what the rule forbids.
 1. Write a convention only when it changes what somebody would type. What the platform or its formatter already decides
    is one line that names it.
 2. Each row of the guide has the place to copy from, a path with the name of a type or a method, and what keeps it.
-   With a single example in the code, the row says so.
+   With a single example in the code, the row says so; a new one with no example has `none yet`.
 3. A convention that the code does not follow today is marked **new**, in the guide and not only in the reply, and is
    there only because the user asked for it or because two ways live side by side. Your other advice goes in the reply.
 4. When two ways live side by side, the guide names the one for new code and where the other still is. Moving the old
    code is another piece of work.
 5. *Kept by* is a tool that runs in CI, with its rule and its configuration file, or `review`. Look at what the build
    really runs before you name a tool. For a convention that a tool could keep, add an entry with `state: planned` to
-   `checks` in the record. Configure tools only when the user asked for it: then run them on the code as it is, say how
-   many places they report, and never leave the build red or turn a rule off without its reason.
+   `checks` in the record and, unless the user asked for the tool, its id to `proposed`. Configure tools only when the
+   user asked for it: then run them on the code as it is, say how many places they report, and never leave the build red
+   or turn a rule off without its reason.
 6. For the parts, give in `parts` the folder, what it holds, who releases it and which command builds and tests it. A
    new part goes in the build that CI runs in the same change that creates it. Do not move folders or create empty ones
    unless the user asked. Say what would make the choice wrong.

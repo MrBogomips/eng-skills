@@ -4,13 +4,13 @@
 
 ## Where code goes
 
-| Folder | Holds | Built and tested by |
-|---|---|---|
+| Folder | Holds |
+|---|---|
 
 ## Conventions
 
 *Copy from* is the place that shows it. *Kept by* is the tool that fails the build, or `review`. **New** marks what the
-code does not do yet.
+code does not do yet, **proposed** what nobody has confirmed.
 
 ### {Area, such as a language or a kind of file}
 
