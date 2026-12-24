@@ -22,6 +22,10 @@ is led to do the wrong thing; **low** costs time or clarity. No rule here is hig
 | CON-L1 | medium | Every part is built and tested by CI. | Projects, modules and packages in the repository: a project out of the solution, a module out of the parent, a folder that no job names. Which tests it needs is TST-S6. | `parts` | review: the part, and the command of CI that does not reach it. |
 | CON-K1 | medium | The record and the repository agree. | Projects with a record. | every key | review: a value not planned that the repository contradicts, or a planned one that is already there, when no other rule covers it. |
 
+How to look for CON-N1 and CON-N2: for each file, type, method, mapping and message that the scope adds, open two that
+were there before and are of the same kind, and compare them part by part: folder and name, modifiers, constructors, what
+is passed in, how it is mapped and registered, how it fails, how it is tested by name. Only then say that it follows.
+
 One departure repeated in several files is one finding, with the first place in *Where* and the others in the text.
 
 A review of conventions cites only the rules of this catalog. Wrong behavior, a missing test, a dependency between
