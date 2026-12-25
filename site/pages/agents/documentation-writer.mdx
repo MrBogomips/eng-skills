@@ -27,7 +27,7 @@ After [docs-impact](/eng-skills/skills/docs-impact/) writes its report, the skil
 
 ## <a id="how-it-works" />How it works
 
-The agent stays within the scope you give it: if it finds wrong or stale documentation nearby, it reports the issue instead of fixing it. Every fact it writes comes from the source material or the code. It reads the project's `## Documentation` section, determines the audience for each document and writes in the language of the document it edits. Project references are moved out of user documentation into implementation comments, specs or decision records rather than dropped, and the agent considers adding a diagram for flows, lifecycles, processes, architecture and data models.
+The agent stays within the scope you give it: if it finds wrong or stale documentation nearby, it reports the issue instead of fixing it. Every fact it writes comes from the source material or the code. It reads the project's `.eng-skills/technical-writing.md` file or, without one, the `## Documentation` section used up to 0.14, determines the audience for each document and writes in the language of the document it edits. Project references are moved out of user documentation into implementation comments, specs or decision records rather than dropped, and the agent considers adding a diagram for flows, lifecycles, processes, architecture and data models.
 
 Once the edits are done, it runs the leak scan on every file it changed and, for a rewrite or translation, the fidelity check against a copy of the original. It does not commit or push.
 

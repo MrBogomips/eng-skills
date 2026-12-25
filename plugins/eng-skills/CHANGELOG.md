@@ -2,7 +2,9 @@
 
 Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
 
-## Unreleased
+## 0.15.0 - 2026-12-25
+
+Follows version 0.5 of the shared plugin interface contract (principles 0.5, taxonomy 0.7), with no open deviation.
 
 ### Added
 
@@ -38,6 +40,8 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
   `technical-writing` has its own when no line in it is for `docs-impact`.
 - The criteria of `adr` say where each one applies, which settings change it and how it is verified, in the same columns
   as the other catalogs. Identifiers and severities are the same.
+- `test-strategy` does not report the tests of today's behavior that the record of `legacy-modernization` names under
+  `TST-S1`, `TST-S4` and `TST-S8`.
 - `adr`, `api-design`, `cicd-pipelines`, `technical-writing` and `docs-impact` also record their own run where
   `HARNESS_TRACE_DIR` points. No deviation from the contract is left in `filierai.yml`.
 
