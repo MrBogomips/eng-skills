@@ -3,6 +3,43 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.3.1
+
+The instructions of `ui-setup` for updating the check scripts were wrong in 0.3.0. The checks themselves are the same:
+with the scripts of 0.3.0 in your project, you do not need to copy them again.
+
+### If you updated the scripts with 0.3.0
+
+- **Look at what the baseline froze.** `ui-lint --update-baseline` freezes every violation it finds, not only those the
+  new checks brought. With the update committed, put the baseline from before it back for a moment. Run this from the
+  project's root, with the path your `violations_baseline` names:
+
+  ```sh
+  git show <commit before the update>:./ui/violations/baseline.json > ui/violations/baseline.json
+  git diff -R ui/violations/baseline.json
+  node .ui-skills/scripts/ui-check.mjs ui-lint
+  node .ui-skills/scripts/ui-check.mjs coverage
+  git restore ui/violations/baseline.json
+  ```
+
+  The diff shows which counts the update raised, by file and rule. For each of them the checks list every violation, the
+  ones frozen before included. The entry 0.3.0 below says which findings are new because the checks changed. Correct the
+  others, without the baseline in the same change: `diff` refuses it beside a screen (UI-D2). Once that is merged, lower
+  the baseline with `node .ui-skills/scripts/ui-check.mjs ui-lint --update-baseline`, in a change of its own.
+- **Move `prototype_dir`.** If `.ui-skills/ui-feature.md` still sets it, move the line to the front matter of
+  `.ui-skills/ui-prototype.md`; if that file is missing, ask `ui-setup` to create it from its template. Left where it is,
+  the key works; set in both files, `tailoring` fails and the checks that read the settings report "not run".
+
+### Fixed
+
+- `ui-setup`, when it updates the scripts: it checks that the baseline froze only the findings it listed, moves
+  `prototype_dir`, counts API types that differ from their contract (UI-C6) among the findings that cannot be frozen, and
+  corrects screens and state matrices in a change of their own, since `diff` refuses them beside the scripts (UI-D2).
+- `ui-setup` goes on with a Storybook 11 later than 11.1.0, and says it is not proved.
+- `ui-prototype` names what the color check is known not to see, and looks at the whole page itself when the project's
+  scripts are older than 0.3.0.
+- The READMEs of `ui-setup` and `ui-prototype`, and the entry 0.3.0 below, say what the checks really do.
+
 ## 0.3.0
 
 Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.
