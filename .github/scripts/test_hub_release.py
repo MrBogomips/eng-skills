@@ -24,16 +24,13 @@ class HubReleaseTest(unittest.TestCase):
                 status = hub_release.main([folder])
             return status, out.getvalue(), err.getvalue()
 
-    def test_contract_0_4_takes_the_release_that_carries_it(self):
-        self.assertEqual(self.run_on('# note\ncontract: "0.4"\nprinciples: "0.5"\n')[:2], (0, "v0.3.1\n"))
-
-    def test_contract_0_5_takes_the_release_that_carries_it(self):
-        self.assertEqual(self.run_on('contract: "0.5"   # current\n')[:2], (0, "v0.4.0\n"))
+    def test_the_known_contract_takes_the_release_that_carries_it(self):
+        self.assertEqual(self.run_on('# note\ncontract: "0.5"   # current\nprinciples: "0.5"\n')[:2], (0, "v0.4.1\n"))
 
     def test_anything_else_fails_and_prints_no_release(self):
-        cases = {"unknown": 'contract: "0.6"\n', "longer": 'contract: "0.50"\n', "missing": 'principles: "0.5"\n',
-                 "nested": 'skills:\n  contract: "0.5"\n', "empty": "contract:\n", "no file": None,
-                 "twice": 'contract: "0.4"\ncontract: "0.5"\n'}
+        cases = {"older": 'contract: "0.4"\n', "newer": 'contract: "0.6"\n', "longer": 'contract: "0.50"\n',
+                 "missing": 'principles: "0.5"\n', "nested": 'skills:\n  contract: "0.5"\n', "empty": "contract:\n", "no file": None,
+                 "twice": 'contract: "0.5"\ncontract: "0.5"\n'}
         for name, declaration in cases.items():
             with self.subTest(case=name):
                 status, out, err = self.run_on(declaration)
@@ -42,12 +39,26 @@ class HubReleaseTest(unittest.TestCase):
 
 
 class WorkflowTest(unittest.TestCase):
-    """The workflow must have one conformance step per release, or a chosen release would run nothing."""
+    """The workflow must run the release the script chooses, for every plugin."""
 
-    def test_every_release_has_its_conformance_step(self):
-        steps = re.findall(r"if: steps\.hub\.outputs\.release == '([^']+)'\n\s+uses: MrBogomips/filierai-hub@[0-9a-f]{40} # (\S+)",
-                           CI.read_text(encoding="utf-8"))
-        self.assertEqual(sorted(steps), sorted((r, r) for r in hub_release.RELEASES.values()))
+    def setUp(self):
+        self.workflow = CI.read_text(encoding="utf-8")
+
+    def test_every_hub_step_pins_the_known_release(self):
+        pins = re.findall(r"uses: MrBogomips/filierai-hub@(\S+) # (\S+)", self.workflow)
+        self.assertEqual(len(pins), self.workflow.count("uses: MrBogomips/filierai-hub@"))
+        self.assertEqual(len(set(pins)), 1, pins)
+        commit, release = pins[0]
+        self.assertRegex(commit, r"^[0-9a-f]{40}$")
+        self.assertEqual([release], list(hub_release.RELEASES.values()))
+
+    def test_the_contract_and_conformance_steps_run_for_every_plugin(self):
+        steps = self.workflow.split("\n      - ")
+        for text in ("python3 .github/scripts/hub_release.py", "mode: plugin"):
+            with self.subTest(step=text):
+                found = [step for step in steps if text in step]
+                self.assertEqual(len(found), 1)
+                self.assertNotRegex(found[0], r"(?m)^\s+(if|continue-on-error):")
 
 
 if __name__ == "__main__":

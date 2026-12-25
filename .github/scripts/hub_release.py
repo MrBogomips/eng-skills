@@ -3,9 +3,8 @@
 
 Usage: hub_release.py PLUGIN_FOLDER
 
-A hub release fails a plugin that declares another contract, so plugins that move to a new contract at different
-times need different releases. Prints the release, or fails when the plugin's filierai.yml declares no contract, more
-than one, or one with no release here. The workflow has one conformance step per release: add both together.
+Prints the release, or fails when the plugin's filierai.yml declares no contract, more than one, or one with no
+release here. The conformance step of the workflow pins the same release: change both together.
 """
 
 import re
@@ -13,7 +12,7 @@ import sys
 from pathlib import Path
 
 DECLARATION = "filierai.yml"
-RELEASES = {"0.4": "v0.3.1", "0.5": "v0.4.0"}
+RELEASES = {"0.5": "v0.4.1"}
 CONTRACT = re.compile(r"""^contract:[ \t]*(["'])([0-9.]+)\1[ \t]*(?:#.*)?$""", re.MULTILINE)
 
 
