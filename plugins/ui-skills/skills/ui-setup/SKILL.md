@@ -69,8 +69,9 @@ What holds in every step:
 - Work on a branch of its own, with nothing else in it. Screens keep looking and working as they did.
 - Install the versions in [assets/versions.json](assets/versions.json), exact: the plugin's CI proves them together.
   Keep a newer version the project already has, and say it is not one the plugin proves. Storybook is the exception:
-  it is proved up to 11.1.0, and the check `toolchain` fails on a major version other than `storybook_major`. With an older one, ask before you upgrade;
-  with a newer one, or with nobody to ask, stop before step 2 and say so.
+  the check `toolchain` fails on a major version other than `storybook_major`. With an older major, ask before you
+  upgrade; with a newer major, or with nobody to ask, stop before step 2 and say so. Within the major, the plugin is
+  proved from 11.0.2 to 11.1.0: with a later version go on, and say it is not proved.
 - Each skill keeps its own tailoring file. Create the ones that are missing from that skill's `assets/tailoring.md`,
   with the project's values; in one that exists, keep the values and the keys you do not know. A key set in two files stops the
   checks: where another file already holds it, move it. A path that does not exist yet is fine: it is where the first
@@ -106,7 +107,9 @@ A change of its own:
 3. Run the fast level in full: no part that ran before may be missing. When it fails on code nobody changed, the new
    scripts check more than the old ones. Compare with `${CLAUDE_SKILL_DIR}/../../CHANGELOG.md`, list the new findings for
    the user, and freeze them with `node .ui-skills/scripts/ui-check.mjs ui-lint --update-baseline`. The command freezes
-   everything it finds: check that the baseline's diff adds only the findings you listed, and correct any other before
-   you commit. It cannot freeze four: a pattern reference that no longer holds (UI-D12), a preview that does not make
-   accessibility an error (UI-A1), API types that differ from their contract (UI-C6) and a matrix with an error code the
-   contract does not have (UI-C8). Correct them in this change, with the user's agreement.
+   everything it finds: check that the baseline's diff adds only the findings you listed. It cannot freeze four: a
+   pattern reference that no longer holds (UI-D12), a preview that does not make accessibility an error (UI-A1), API
+   types that differ from their contract (UI-C6) and a matrix with an error code the contract does not have (UI-C8).
+   Correct these, and any other finding you did not list, with the user's agreement: in this change, except in a screen
+   or a state matrix. Those go in a change of their own, merged before this one, because `diff` fails when they change
+   together with the scripts or the baseline (UI-D2).

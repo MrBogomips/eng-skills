@@ -56,8 +56,9 @@ The plugin has a new version: update the check scripts.
 - **Project files**: dependencies and scripts in `package.json`, the tools' configuration, and a paragraph in `AGENTS.md`.
   Step 2 also downloads the official Storybook skills into the project.
 - **CI**: a GitHub Actions workflow. In step 3 one job may write to the repository: it pushes candidate images to a
-  branch and opens a pull request, or prints its link when GitHub Actions may not create one. Its first run has no
-  references: it ends "not run" until a person reviews and merges the proposed images.
+  branch and opens a pull request, or prints its link when GitHub Actions may not create one. The first
+  time, there are no references: the slow level ends "not run", which CI shows as failed, until a person reviews and
+  merges the proposed images.
 - **Decisions**: offered to the project's register; without one they stay open in the tailoring file.
 - **Survey**: a report on the terminal; nothing is written.
 
@@ -85,7 +86,8 @@ The plugin has a new version: update the check scripts.
 
 - React with TypeScript only. On another framework it surveys and stops. Steps 2 and 3 need Vite.
 - The checks read values in `.css` files only. In code, every `style={{…}}` outside stories and tests is a violation,
-  whatever its value; a style object passed by name is not seen. Values in Sass, Less, utility classes or CSS in JavaScript are not checked.
+  whatever its value; a style object passed by name is not seen. Values in Sass, Less, utility classes or CSS in
+  JavaScript are not checked.
 - The commands and the workflow are written for pnpm, and the workflow for GitHub Actions; with others, adapt them.
 - Step 2 needs Storybook 11: with an older version the setup asks before upgrading, with a newer one it stops.
 - API types need an OpenAPI contract in the repository: without one, nothing notices a changed API.

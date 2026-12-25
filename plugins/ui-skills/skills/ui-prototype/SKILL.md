@@ -36,8 +36,9 @@ form, move the line with its value: the checks stop on a key set twice. Install 
    `.ui-skills/scripts/ui-check.mjs` exists, run it with `ui-lint`: it reports a page that loads a file of the
    application or the reverse (UI-C5), and a color that is not a grey (UI-C7). It does not see copied markup, colors set
    by the script or given by the browser, `lab`, `oklab` and `color()`, or a tint that is almost grey: look at those
-   yourself. Scripts older than 0.3.0 (the version in `.ui-skills/scripts/lib/trace.mjs`) do not check prototypes: then,
-   as without them, look at everything yourself, and offer ui-setup to update them.
+   yourself. Scripts older than 0.3.0 (the version in `.ui-skills/scripts/lib/trace.mjs`; without that file they are
+   older) do not check the prototype's page: then, as when there are no scripts, look at everything yourself, and offer
+   ui-setup to update them.
 5. **Hand over** the path of the page, the question, what to watch, and what is still `open`.
 
 **When the outcome comes back**, write it in the record: what was chosen, or that nothing was, why, by whom and when. What

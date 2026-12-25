@@ -2,7 +2,7 @@
 title: "Skill ui-setup: controlli sull'interfaccia"
 description: "Prepara un frontend React e TypeScript, passo dopo passo, perché colori a mano, componenti non approvati e stati mancanti facciano fallire un controllo."
 source: "plugins/ui-skills/skills/ui-setup/README.md"
-sourceHash: "sha256:0cd92fa086afcee8953a5bda0946d70aa1f705e23b5add0bbc2480857d12b49b"
+sourceHash: "sha256:d22ff944ec04de2ea4a101606d0700afa57bf12ac72d371d9d453d037867b8d3"
 ---
 
 Installa i controlli che mantengono coerente un'interfaccia, un passo alla volta, in un progetto nuovo o in uno che si
@@ -58,9 +58,9 @@ The plugin has a new version: update the check scripts.
 - **File del progetto**: dipendenze e script in `package.json`, la configurazione degli strumenti e un paragrafo in
   `AGENTS.md`. Il passo 2 scarica nel progetto anche le skill ufficiali di Storybook.
 - **CI**: un workflow di GitHub Actions. Nel passo 3 un job può scrivere nel repository: invia le immagini candidate a
-  un branch e apre una pull request, oppure ne stampa il link quando GitHub Actions non può crearne una. Alla
-  prima esecuzione i riferimenti non ci sono: termina con "not run" finché una persona non rivede e unisce le immagini
-  proposte.
+  un branch e apre una pull request, oppure ne stampa il link quando GitHub Actions non può crearne una. La
+  prima volta i riferimenti non ci sono: il livello lento termina con "not run", che la CI mostra come fallito, finché
+  una persona non rivede e unisce le immagini proposte.
 - **Decisioni**: proposte al registro del progetto; in sua assenza restano aperte nel file di tailoring.
 - **Ricognizione**: un report sul terminale; non viene scritto nulla.
 
@@ -89,15 +89,15 @@ The plugin has a new version: update the check scripts.
 
 - Solo React con TypeScript. Con un altro framework fa la ricognizione e si ferma. I passi 2 e 3 richiedono Vite.
 - I controlli leggono i valori solo nei file `.css`. Nel codice, ogni `style={{…}}` fuori da story e test è una
-  violazione, qualunque sia il suo valore; un oggetto di stile passato per nome non viene visto. I valori in Sass, Less, classi utility o CSS in
-  JavaScript non vengono controllati.
+  violazione, qualunque sia il suo valore; un oggetto di stile passato per nome non viene visto. I valori in Sass, Less,
+  classi utility o CSS in JavaScript non vengono controllati.
 - I comandi e il workflow sono scritti per pnpm, e il workflow per GitHub Actions; con altri strumenti, adattali.
 - Il passo 2 richiede Storybook 11: con una versione precedente il setup chiede prima di aggiornare, con una successiva
   si ferma.
 - I tipi dell'API richiedono un contratto OpenAPI nel repository: senza, nulla si accorge di un'API cambiata.
 - Le violazioni esistenti vengono congelate, non corrette, e contate per file e regola: sostituire un valore congelato
   con un altro nello stesso file passa.
-- Gli errori del controllo dei tipi e del linter non vengono congelati. Un controllo dei tipi che fallisce già resta fuori
+- Gli errori del controllo dei tipi e del linter non vengono congelati. Un controllo dei tipi che già fallisce resta fuori
   dal livello finché i suoi errori non sono corretti. Un linter installato dal setup parte senza le regole che il codice
   esistente viola; quello che il progetto ha già resta com'è.
 - Le risposte simulate con `msw` non sono verificate dalla CI del plugin.
