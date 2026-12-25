@@ -34,12 +34,14 @@ form, move the line with its value: the checks stop on a key set twice. Install 
      question and the word "prototype".
 4. **Check.** Go through every option to the end in a browser, or say that you did not. When
    `.ui-skills/scripts/ui-check.mjs` exists, run it with `ui-lint`: it reports a page that loads a file of the
-   application or the reverse (UI-C5), and a color that is not a grey (UI-C7). It reads neither copied markup nor colors
-   set by the script: look at those yourself. Without it, look at every color.
+   application or the reverse (UI-C5), and a color that is not a grey (UI-C7). It does not see copied markup, colors set
+   by the script or given by the browser, `lab`, `oklab` and `color()`, or a tint that is almost grey: look at those
+   yourself. Scripts older than 0.3.0 (the version in `.ui-skills/scripts/lib/trace.mjs`) do not check prototypes: then,
+   as without them, look at everything yourself, and offer ui-setup to update them.
 5. **Hand over** the path of the page, the question, what to watch, and what is still `open`.
 
 **When the outcome comes back**, write it in the record: what was chosen, or that nothing was, why, by whom and when. What
 nobody said stays `open`. With no record in the repository, create it from what the request says, with no page, and say
 that the prototype is not there. Then stop, unless the request asks for the real screens: they are new work, with
-ui-feature, which deletes the folder with the first screen, once the state matrix that holds the outcome is approved. When nothing will be built, propose to
-delete it.
+ui-feature, which deletes the folder with the first screen, once the state matrix that holds the outcome is approved.
+When nothing will be built, propose to delete it.

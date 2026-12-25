@@ -10,7 +10,8 @@ and when the trial ends. The page is thrown away; the answer is kept.
 ## Why
 
 A prototype in the application's colors gets comments on its look, and tends to stay: somebody imports it, or nobody
-remembers what it was for. This skill keeps it grey, in a folder of its own, beside a record of the question, of who decides and of when the trial ends.
+remembers what it was for. This skill keeps it grey, in a folder of its own, beside a record of the question, of who
+decides and of when the trial ends.
 
 ## Use cases
 
@@ -39,7 +40,7 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 ## Inputs and outputs
 
 - **Tailoring file**: `.ui-skills/ui-prototype.md`, created on first use, with the folder of the prototypes:
-  `prototypes/` by default, as below. In an older project the skill moves that setting out of `.ui-skills/ui-feature.md`.
+  `prototypes/` by default. In an older project the skill moves that setting out of `.ui-skills/ui-feature.md`.
 - **Page**: `prototypes/<flow>/index.html`, with its style and script inside.
 - **Record**: `prototypes/<flow>/README.md`: question, options, what to watch, who decides, end, outcome. What nobody
   said stays `open`.
@@ -63,8 +64,7 @@ prototypes. It cannot be empty, nor the source folder or one that holds it.
 - UI-C7 reads pages and `.css` files. It does not see colors set by a script or given by the browser, nor `lab`, `oklab`
   and `color()`; a tint that is almost grey passes.
 - `ui-feature` deletes a prototype with the first real screen, once the state matrix that holds the outcome is
-  approved. When nothing will be
-  built, the skill proposes to delete it.
+  approved. When nothing will be built, the skill proposes to delete it.
 
 ## Related skills
 
