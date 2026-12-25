@@ -32,10 +32,14 @@ NAME = r'(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[\w$]+)'
 SQL_COMMENT = re.compile(r"--[^\n]*|/\*.*?\*/", re.DOTALL)
 SQL_TOKENS = re.compile(r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\$(\w*)\$.*?\$\1\$", re.DOTALL)
 SQL_WAY_BACK = re.compile(r"^\s*--\s*(?:migrate:down|//\s*@UNDO|\+(?:goose|migrate)\s+Down)", re.IGNORECASE | re.MULTILINE)
-SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b(?!\s+(?:function|procedure|on|sp_rename)\b)|\bsp_executesql\b|\bprepare\b",
+SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b(?!\s+(?:on|sp_rename)\b)|\bsp_executesql\b|\bprepare\b",
                            re.IGNORECASE)
 SQL_IN_TEXT = re.compile(r"\b(?:drop|alter|rename|truncate)\b.*\btable\b|\brename\b.*\bcolumn\b", re.IGNORECASE | re.DOTALL)
-SQL_IN_RUN_TEXT = re.compile(r"\btruncate\b|\bdrop\s+schema\b", re.IGNORECASE)
+SQL_TRIGGER = re.compile(r"\bcreate\b[^;]*?\btrigger\b[^;]*?\bexecute\s+(?:function|procedure)\b", re.IGNORECASE)
+# Only for a text that runs: a verb cut from its object is a removal put together with values.
+SQL_IN_RUN_TEXT = re.compile(r"\btruncate\b(?![,.;:!?)']|\s+on\b)|\bdrop\s+schema\b|\b(?:drop|alter|rename)\s+(?:%|\$|'$)",
+                             re.IGNORECASE)
+SQL_IMMEDIATE = re.compile(r"\bimmediate\s*$", re.IGNORECASE)
 SQL_BLOCK = re.compile(r"\bdo\s*(?:language\s+(?:\w+|'\w+'|\"\w+\")\s*)?$", re.IGNORECASE)
 ALTER_TABLE = re.compile(rf"\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s+"
                          r"(?P<clauses>(?:(?!\balter\s+table\b|^\s*go\s*$)[^;])*)", re.IGNORECASE | re.MULTILINE)
@@ -183,18 +187,23 @@ def sql_removals(source: str) -> list[int] | None:
     """Offsets of the statements that remove, rename or retype a table or a column; None when not sure to understand."""
     down = SQL_WAY_BACK.search(source)
     source = source[:down.start()] if down else source
-    texts = []
+    texts, unread = [], []
 
     def token(match: re.Match) -> str:
-        if match[0].startswith("$") and SQL_BLOCK.search(match.string[:match.start()]):
+        before = match.string[max(0, match.start() - 200):match.start()]  # enough for the words that introduce it
+        runs_now = SQL_BLOCK.search(before)
+        if match[0].startswith("'") and runs_now:
+            unread.append(match[0])
+        if match[0].startswith("$") and runs_now:
             mark = len(match[1]) + 2  # a block that runs now: what it holds is read like the rest
             return " " * mark + SQL_TOKENS.sub(token, match[0][mark:-mark]) + " " * mark
-        if match[0].startswith("'") or (match[0].startswith("$") and match.string is not source):
-            texts.append(match[0])
+        nested = match.string is not source or SQL_IMMEDIATE.search(before)
+        if match[0].startswith("'") or (match[0].startswith("$") and nested):
+            texts.append(SQL_COMMENT.sub(lambda m: blank(m[0]), match[0]))
         return blank(match[0])
     code = SQL_TOKENS.sub(token, source)
-    runs_text = SQL_RUNS_TEXT.search(code)
-    if "'" in code or UNKNOWN_TABLE.search(code):
+    runs_text = SQL_RUNS_TEXT.search(SQL_TRIGGER.sub("", code))
+    if unread or "'" in code or UNKNOWN_TABLE.search(code):
         return None
     if any(SQL_IN_TEXT.search(text) and (runs_text or "\n" in text) for text in texts):
         return None

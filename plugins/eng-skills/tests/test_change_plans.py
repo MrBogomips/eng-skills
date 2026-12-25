@@ -228,7 +228,13 @@ class RemovalTest(Case):
                     "do $$ begin execute 'truncate booking'; end $$;",
                     "do $$ begin execute 'drop schema old cascade'; end $$;", "EXEC('drop schema old');",
                     "do $$ begin execute 'truncate ' || quote_ident(r.name); end $$;",
-                    "do $$ begin execute format('truncate %I', r.name); end $$;"):
+                    "do $$ begin execute format('truncate %I', r.name); end $$;",
+                    "execute procedure run_ddl('drop table a');",
+                    "do $$ declare function text := 'drop table a'; begin execute function; end $$;",
+                    "execute immediate $$ begin drop table a; end $$;", "do 'begin drop table a; end';",
+                    "do $$ begin execute 'drop ' || 'table ' || n; end $$;",
+                    "do $$ begin execute format('drop %s %I', 'table', n); end $$;",
+                    "do $$ begin execute 'drop /* x */ schema old'; end $$;"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
                 self.write(SQL, sql)
@@ -246,10 +252,20 @@ class RemovalTest(Case):
     def test_a_text_that_names_a_removal_and_does_not_run_is_no_removal(self):
         text = "insert into help values ('Names over 40 letters: we truncate them');\n"
         for sql in ("create trigger t before insert on a for each row execute function f();",
+                    "create trigger t before insert on a for each row execute procedure f();",
                     "grant execute on function f() to app;", "exec sp_rename 'a.ix', 'iy', 'INDEX';"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
                 self.write(SQL, text + sql)
+                self.expect(0)
+
+    def test_a_text_that_runs_and_only_names_truncate_is_no_removal(self):
+        for sql in ("insert into op values ('INSERT'), ('TRUNCATE');\nexec sp_refreshview 'dbo.v';",
+                    "exec sp_addextendedproperty N'MS_Description', N'Rows to truncate.', N'SCHEMA', N'dbo';",
+                    "do $$ begin execute 'grant insert, truncate, references on t to ' || r; end $$;"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
                 self.expect(0)
 
     def test_a_temporary_table_needs_no_plan(self):
