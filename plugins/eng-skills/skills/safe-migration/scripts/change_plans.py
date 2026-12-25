@@ -35,12 +35,10 @@ SQL_WAY_BACK = re.compile(r"^\s*--\s*(?:migrate:down|//\s*@UNDO|\+(?:goose|migra
 SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b(?!\s+(?:on|sp_rename)\b)|\bsp_executesql\b|\bprepare\b",
                            re.IGNORECASE)
 SQL_IN_TEXT = re.compile(r"\b(?:drop|alter|rename|truncate)\b.*\btable\b|\brename\b.*\bcolumn\b", re.IGNORECASE | re.DOTALL)
-SQL_TRIGGER = re.compile(r"\bcreate\b[^;]*?\btrigger\b[^;]*?\bexecute\s+(?:function|procedure)\b", re.IGNORECASE)
-# Only for a text that runs: a verb cut from its object is a removal put together with values.
-SQL_IN_RUN_TEXT = re.compile(r"\btruncate\b(?![,.;:!?)']|\s+on\b)|\bdrop\s+schema\b|\b(?:drop|alter|rename)\s+(?:%|\$|'$)",
-                             re.IGNORECASE)
+SQL_REMOVING_WORD = re.compile(r"(?:drop|alter|rename|truncate)\b", re.IGNORECASE)
+SQL_CALL = re.compile(rf"\bexecute\s+(?:function|procedure)\s+{NAME}(?:\s*\.\s*{NAME})*\s*\(\s*\)", re.IGNORECASE)
 SQL_IMMEDIATE = re.compile(r"\bimmediate\s*$", re.IGNORECASE)
-SQL_BLOCK = re.compile(r"\bdo\s*(?:language\s+(?:\w+|'\w+'|\"\w+\")\s*)?$", re.IGNORECASE)
+SQL_BLOCK = re.compile(r"\bdo\s*(?:language\s+(?:\w+|'\w+'|\"\w+\")\s*)?(?:e|u&)?$", re.IGNORECASE)
 ALTER_TABLE = re.compile(rf"\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s+"
                          r"(?P<clauses>(?:(?!\balter\s+table\b|^\s*go\s*$)[^;])*)", re.IGNORECASE | re.MULTILINE)
 UNKNOWN_TABLE = re.compile(rf"\balter\s+table\s+(?!\s|\#|(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s)|\$\{{",
@@ -199,18 +197,17 @@ def sql_removals(source: str) -> list[int] | None:
             return " " * mark + SQL_TOKENS.sub(token, match[0][mark:-mark]) + " " * mark
         nested = match.string is not source or SQL_IMMEDIATE.search(before)
         if match[0].startswith("'") or (match[0].startswith("$") and nested):
-            texts.append(SQL_COMMENT.sub(lambda m: blank(m[0]), match[0]))
+            texts.append(match[0])
         return blank(match[0])
     code = SQL_TOKENS.sub(token, source)
-    runs_text = SQL_RUNS_TEXT.search(SQL_TRIGGER.sub("", code))
+    readable = SQL_COMMENT.sub(lambda m: blank(m[0]), source)
+    calls = {m.start() for m in SQL_CALL.finditer(readable)}  # with no argument, as in a trigger: no text to run
+    runs_text = any(m.start() not in calls for m in SQL_RUNS_TEXT.finditer(code))
     if unread or "'" in code or UNKNOWN_TABLE.search(code):
         return None
-    if any(SQL_IN_TEXT.search(text) and (runs_text or "\n" in text) for text in texts):
-        return None
-    if runs_text and any(SQL_IN_RUN_TEXT.search(text) for text in texts):
-        return None
+    if any(SQL_REMOVING_WORD.search(text) if runs_text else "\n" in text and SQL_IN_TEXT.search(text) for text in texts):
+        return None  # what a text that runs does is for a person to read, however it is put together
     # sp_rename says in its third text what it renames, so it is read where the texts still are.
-    readable = SQL_COMMENT.sub(lambda m: blank(m[0]), source)
     found = [m.end() - len(m[0].lstrip()) for m in REMOVING_STATEMENT.finditer(code)
              if m[0].lower() != "sp_rename" or REMOVING_STATEMENT.match(readable, m.start())]
     found += [m.start() for m in ALTER_TABLE.finditer(code)
