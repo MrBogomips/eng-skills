@@ -268,6 +268,14 @@ class RemovalTest(Case):
                 self.write(SQL, text + sql)
                 self.expect(0)
 
+    def test_comment_marks_in_a_text_hide_nothing(self):
+        for sql in ("insert into l values ('--'); exec sp_rename 'a.b','c','COLUMN';",
+                    "insert into t values ('image/*');\nexec sp_rename 'a.b','c','COLUMN';\n/* done */ select 1;"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
+                self.expect(1)
+
     def test_a_text_that_runs_and_removes_nothing(self):
         for sql in ("do $$ begin execute 'create index ix on ' || n; end $$;", "exec sp_refreshview 'dbo.v';"):
             with self.subTest(sql=sql):

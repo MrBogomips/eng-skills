@@ -29,7 +29,6 @@ CHECK, DEFAULT_CONFIG = "planned-removals", ".eng-skills/safe-migration.md"
 WAYS, PHASES = ("phased", "one-step"), ("add", "move", "remove", "done")
 
 NAME = r'(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[\w$]+)'
-SQL_COMMENT = re.compile(r"--[^\n]*|/\*.*?\*/", re.DOTALL)
 SQL_TOKENS = re.compile(r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\$(\w*)\$.*?\$\1\$", re.DOTALL)
 SQL_WAY_BACK = re.compile(r"^\s*--\s*(?:migrate:down|//\s*@UNDO|\+(?:goose|migrate)\s+Down)", re.IGNORECASE | re.MULTILINE)
 SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b(?!\s+(?:on|sp_rename)\b)|\bsp_executesql\b|\bprepare\b",
@@ -200,7 +199,7 @@ def sql_removals(source: str) -> list[int] | None:
             texts.append(match[0])
         return blank(match[0])
     code = SQL_TOKENS.sub(token, source)
-    readable = SQL_COMMENT.sub(lambda m: blank(m[0]), source)
+    readable = SQL_TOKENS.sub(lambda m: blank(m[0]) if m[0][:2] in ("--", "/*") else m[0], source)
     calls = {m.start() for m in SQL_CALL.finditer(readable)}  # with no argument, as in a trigger: no text to run
     runs_text = any(m.start() not in calls for m in SQL_RUNS_TEXT.finditer(code))
     if unread or "'" in code or UNKNOWN_TABLE.search(code):

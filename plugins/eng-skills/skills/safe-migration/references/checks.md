@@ -38,6 +38,7 @@ Reads SQL files and the `Up` method of EF Core migrations, the SQL in its texts 
 - a column that becomes required, a constraint, data deleted by a `delete`: the review reads those;
 - views, what a function removes when it is called, a text kept in a variable between `$$` and run later, a word cut
   between two texts;
+- in EF Core, a text prepared in one `Sql()` call and run in another: each call is read alone;
 - a block with a comment between `DO` or `EXECUTE IMMEDIATE` and its text;
 - undo files (`U2__….sql`, `….down.sql` beside its `….up.sql`) and what follows a `-- migrate:down` line, which are the
   way back;
