@@ -68,39 +68,16 @@ jobs:
       - name: Validate the manifest and every skill, agent and command
         run: npx --yes @anthropic-ai/claude-code@2.1.337 plugin validate "plugins/${{ matrix.plugin }}" --strict
 
-      # A hub release checks one version of the contract, and the plugins move to a new one at different times.
-      - name: Hub release for the contract the plugin declares
-        id: hub
-        run: |
-          release=$(python3 .github/scripts/hub_release.py "plugins/${{ matrix.plugin }}")
-          echo "release=$release" | tee -a "$GITHUB_OUTPUT"
+      # Fails on a contract with no known release; the step below pins the release this one names.
+      - name: The plugin declares a contract with a known hub release
+        run: python3 .github/scripts/hub_release.py "plugins/${{ matrix.plugin }}"
 
       # Exit 0 passes, with the checks it could not run reported as not run; 1 fails.
-      - name: Conformance with the interface contract 0.4
-        id: contract-0-4
-        if: steps.hub.outputs.release == 'v0.3.1'
-        uses: MrBogomips/filierai-hub@6a7932e6e506f33e229de8fec4aa196a86a0c8da # v0.3.1
+      - name: Conformance with the interface contract
+        uses: MrBogomips/filierai-hub@f00db4a1e490bfe1ad9795cf72c9811ba3a3c013 # v0.4.1
         with:
           mode: plugin
           root: plugins/${{ matrix.plugin }}
-
-      - name: Conformance with the interface contract 0.5
-        id: contract-0-5
-        if: steps.hub.outputs.release == 'v0.4.0'
-        uses: MrBogomips/filierai-hub@52a6eaf9f466be6ad86df6835750ba8fb8c708e8 # v0.4.0
-        with:
-          mode: plugin
-          root: plugins/${{ matrix.plugin }}
-
-      # Skipped steps do not fail a job: without this, a plugin no step checked would pass.
-      - name: Exactly one conformance step ran
-        env:
-          OUTCOMES: ${{ steps.contract-0-4.outcome }} ${{ steps.contract-0-5.outcome }}
-        run: |
-          case "$OUTCOMES" in
-            "success skipped" | "skipped success") ;;
-            *) echo "::error::conformance steps: $OUTCOMES"; exit 1 ;;
-          esac
 
       # The traces of ui-skills come from its fast level, in the ui-fast job.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -118,7 +95,7 @@ jobs:
 
       - name: Format of the execution traces
         if: matrix.plugin != 'ui-skills'
-        uses: MrBogomips/filierai-hub@6a7932e6e506f33e229de8fec4aa196a86a0c8da # v0.3.1
+        uses: MrBogomips/filierai-hub@f00db4a1e490bfe1ad9795cf72c9811ba3a3c013 # v0.4.1
         with:
           mode: traces
           traces-path: .traces
@@ -292,7 +269,7 @@ jobs:
         run: cp -R "$RUNNER_TEMP/traces" "$GITHUB_WORKSPACE/.traces"
 
       - name: Format of the execution traces
-        uses: MrBogomips/filierai-hub@6a7932e6e506f33e229de8fec4aa196a86a0c8da # v0.3.1
+        uses: MrBogomips/filierai-hub@f00db4a1e490bfe1ad9795cf72c9811ba3a3c013 # v0.4.1
         with:
           mode: traces
           traces-path: .traces

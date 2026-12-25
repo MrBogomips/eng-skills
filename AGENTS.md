@@ -85,7 +85,7 @@ pipx run --spec git+https://github.com/MrBogomips/filierai-hub@<release> filiera
 ```
 
 `<release>` is the hub release that carries the contract the plugin declares in `filierai.yml`, as
-`.github/scripts/hub_release.py` says: `v0.3.1` for contract 0.4, `v0.4.0` for 0.5.
+`.github/scripts/hub_release.py` says: `v0.4.1` for contract 0.5.
 
 From the repository root:
 
