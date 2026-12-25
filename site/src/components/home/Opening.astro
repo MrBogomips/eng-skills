@@ -1,0 +1,55 @@
+---
+// The first screen: the method as a staircase that climbs across the page. The steps stay; the area chosen changes what each
+// one holds. The choice is a group of radio buttons that the stylesheet reads, so it works without scripts.
+import { ARROW } from "@mrbogomips/components/line";
+import { route } from "@mrbogomips/components/line/drawing";
+import { AREAS, HOME, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].opening;
+const areas = HOME[lang].areas.by;
+/** A riser, in pixels: from the tread before to this one. The stylesheet has the same height. */
+const [WIDTH, RISE] = [56, 80];
+const riser = route([[0, RISE], [WIDTH / 2, RISE], [WIDTH / 2, 0], [WIDTH, 0]], 24);
+/** The step that belongs to the person. */
+const DECISION = 1;
+---
+
+<section class="opening on-wall" aria-labelledby="_top">
+  <div class="wrap opening__in">
+    <div class="opening__head">
+      <h1 class="opening__title" id="_top" data-page-title>{t.title}</h1>
+      <p class="opening__lead">{t.lead}</p>
+      <p><a class="btn btn--chalk" href="#areas">{t.choose}<Fragment set:html={ARROW} /></a></p>
+    </div>
+    <fieldset class="pick">
+      <legend>{t.pick}</legend>
+      {AREAS.map((id, i) => (
+        <label class="pick__one">
+          <input type="radio" name="area" value={id} checked={i === 0} />
+          <span class="pick__name">{areas[id].name}</span>
+          <span class="pick__example">{areas[id].example}</span>
+        </label>
+      ))}
+    </fieldset>
+    <ol class="stairs">
+      {t.steps.map(({ name, by }, i) => (
+        <li class:list={["step", { "step--dot": i === DECISION }]} style={`--n:${i}`}>
+          <span class="step__tread" aria-hidden="true"></span>
+          {i > 0 && <svg class="step__riser" width={WIDTH} height={RISE} viewBox={`0 0 ${WIDTH} ${RISE}`} aria-hidden="true"><path d={riser} /></svg>}
+          <h2 class="step__name" id={`step-${i + 1}`}>{name}</h2>
+          <div class="step__says">
+            {AREAS.map((id) => (
+              <p data-area={id}><span class="vh">{areas[id].name}: </span>{by[id].says}{by[id].code && <> <code translate="no">{by[id].code.split(/(?<=\/)/).map((piece) => <span>{piece}</span>)}</code></>}</p>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ol>
+    <p class="opening__note">{t.note}</p>
+  </div>
+</section>

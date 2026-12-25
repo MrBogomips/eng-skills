@@ -12,7 +12,7 @@
     "dev": "node scripts/prepare.mjs && astro dev",
     "build": "node scripts/prepare.mjs && astro build --force",
     "preview": "astro preview",
-    "test": "node --test check.test.mjs scripts/prepare.test.mjs scripts/i18n.test.mjs",
+    "test": "node --test check.test.mjs scripts/prepare.test.mjs scripts/i18n.test.mjs src/lib/collection.test.mjs",
     "i18n:status": "node scripts/i18n.mjs status",
     "check:sources": "node check.mjs",
     "check:static": "mrbogomips-seo check:static dist --site eng-skills",
@@ -22,8 +22,9 @@
   "dependencies": {
     "@astrojs/mdx": "^8.0.3",
     "@astrojs/starlight": "^0.43.2",
-    "@mrbogomips/seo": "^0.12.0",
-    "@mrbogomips/theme": "^0.16.0",
+    "@mrbogomips/components": "^0.15.1",
+    "@mrbogomips/seo": "^0.18.1",
+    "@mrbogomips/theme": "^0.23.0",
     "astro": "^7.4.13"
   },
   "devDependencies": {
