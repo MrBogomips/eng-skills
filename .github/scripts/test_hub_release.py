@@ -52,13 +52,25 @@ class WorkflowTest(unittest.TestCase):
         self.assertRegex(commit, r"^[0-9a-f]{40}$")
         self.assertEqual([release], list(hub_release.RELEASES.values()))
 
-    def test_the_contract_and_conformance_steps_run_for_every_plugin(self):
-        steps = self.workflow.split("\n      - ")
-        for text in ("python3 .github/scripts/hub_release.py", "mode: plugin"):
-            with self.subTest(step=text):
-                found = [step for step in steps if text in step]
-                self.assertEqual(len(found), 1)
-                self.assertNotRegex(found[0], r"(?m)^\s+(if|continue-on-error):")
+    def test_the_contract_and_conformance_steps_are_these(self):
+        # Whole steps, up to the blank line after them: a condition, a tolerated failure or a fixed folder fails here.
+        contract = """
+      - name: The plugin declares a contract with a known hub release
+        run: python3 .github/scripts/hub_release.py "plugins/${{ matrix.plugin }}"
+
+"""
+        conformance = """
+      - name: Conformance with the interface contract
+        uses: MrBogomips/filierai-hub@<pin>
+        with:
+          mode: plugin
+          root: plugins/${{ matrix.plugin }}
+
+"""
+        workflow = re.sub(r"(uses: MrBogomips/filierai-hub@).*", r"\1<pin>", self.workflow)
+        for step in (contract, conformance):
+            with self.subTest(step=step.split("\n")[1]):
+                self.assertEqual(workflow.count(step), 1)
 
 
 if __name__ == "__main__":
