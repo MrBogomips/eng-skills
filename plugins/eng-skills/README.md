@@ -30,6 +30,7 @@ wrote them.
 - [`persistence-design`](skills/persistence-design/README.md): how a system stores its data, on record with what keeps each promise true, how customers stay apart and where reports read.
 - [`safe-migration`](skills/safe-migration/README.md): what others use changed or removed in phases, one plan for each change with who removes the old form and when, and a check in CI on unplanned removals.
 - [`codebase-conventions`](skills/codebase-conventions/README.md): the conventions of a codebase in one guide, each with the place to copy from and what keeps it, a tool or a reader; one repository or several, and the folder of each part.
+- [`legacy-modernization`](skills/legacy-modernization/README.md): code without tests changed in steps that can be checked: what it does today, then the structure, then the behavior; the plan for a service and the review of a move.
 - [`test-strategy`](skills/test-strategy/README.md): how a project tests, on record in one file; tests written and reviewed against it, and a check on skipped tests.
 - [`design-simplifier`](skills/design-simplifier/README.md): a design challenged before it is built, showing requirement by requirement what still meets it after the cuts.
 - [`domain-kb-write`](skills/domain-kb-write/README.md): what the business means, one file for each term, rule, process, actor or choice, and where the code says otherwise.
@@ -43,7 +44,7 @@ wrote them.
 - `documentation-reviewer`: reviews written or changed documentation independently, read-only.
 - `adr-reviewer`: reviews a whole ADR register independently, read-only, in a fixed report.
 - `api-reviewer`: reviews or surveys a service's HTTP API and its contract independently, read-only, in a fixed report.
-- `project-reviewer`: reviews a project against the rules of the skill that sends it (`integration-design`, `persistence-design`, `safe-migration`, `codebase-conventions`) independently, read-only, in a fixed report.
+- `project-reviewer`: reviews a project against the rules of the skill that sends it (`integration-design`, `persistence-design`, `safe-migration`, `codebase-conventions`, `legacy-modernization`) independently, read-only, in a fixed report.
 - `test-reviewer`: reviews the tests of a change against the project's strategy independently, on a copy, in a fixed report.
 - `simplicity-reviewer`: looks for what a design can do without, independently, read-only, in a fixed report.
 - `ddd-reviewer`: reviews a codebase or module against DDD rules independently, read-only, in a fixed report.
@@ -59,8 +60,8 @@ wrote them.
 Install the whole plugin: `adr` hands register reviews to the `adr-reviewer` agent, `ddd-architect` hands reviews to
 `ddd-reviewer` and decisions to `adr`, `clean-architecture` hands reviews to `clean-architecture-reviewer` and offers
 `ddd-reviewer` on code with a domain model, `test-strategy` hands reviews to `test-reviewer`, `design-simplifier` to
-`simplicity-reviewer`, `integration-design`, `persistence-design`, `safe-migration` and `codebase-conventions` to
-`project-reviewer`, and the
+`simplicity-reviewer`, `integration-design`, `persistence-design`, `safe-migration`, `codebase-conventions` and
+`legacy-modernization` to `project-reviewer`, and the
 documentation agents rely on `technical-writing`. To try the plugin from a checkout instead, see [Development](#development).
 
 ## Quick start
@@ -80,7 +81,7 @@ Python 3 for the bundled scripts (standard library only).
 ## Configuration
 
 `adr`, `api-design`, `cicd-pipelines`, `ddd-architect`, `clean-architecture`, `integration-design`,
-`persistence-design`, `safe-migration`, `codebase-conventions`, `test-strategy` and `domain-kb-write` keep their settings in `.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by
+`persistence-design`, `safe-migration`, `codebase-conventions`, `legacy-modernization`, `test-strategy` and `domain-kb-write` keep their settings in `.eng-skills/<skill>.md` at the project root, created when the skill first designs or writes, never by
 a review. `design-simplifier` reads a file of the same kind, written only when you ask to keep the settings.
 `domain-kb-read` reads the file of `domain-kb-write`. The settings are the keys of the file's YAML front matter; a file
 from an earlier version, with the settings in the body, is rewritten in this form the next time the skill writes, with

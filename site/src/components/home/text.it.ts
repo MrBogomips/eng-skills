@@ -61,6 +61,7 @@ export const it: HomeText = {
       "domain-kb-read": "Che cosa significa questo termine per il business, e il codice concorda?",
       "domain-kb-write": "Dov’è scritto che cosa intende il business?",
       "integration-design": "Che fine fa un messaggio in ritardo, perso o ripetuto?",
+      "legacy-modernization": "La pulizia del codice ha cambiato qualcos’altro?",
       "persistence-design": "Che cosa rende vera ogni promessa sui dati?",
       "safe-migration": "Chi rimuove la vecchia forma, ed entro quando?",
       "technical-writing": "Questo testo è adatto a chi lo leggerà?",
