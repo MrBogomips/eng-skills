@@ -60,7 +60,7 @@ python3 .ops-skills/scripts/resilience.py data
 - **Tailoring file**: `.ops-skills/resilience.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
   services, dependencies, data, restores done. What is not decided is `open`, until a date: the check passes with a
   notice, and that part is not verified. Findings that were there already go in `known`: only new ones fail.
-- **[Checks](references/checks.md)**, copied into the project. Exit 0 passed, 1 failed, 2 not run.
+- **[Checks](references/checks.md)**: exit 0 passed, 1 failed, 2 not run.
 
   | Check | Fails when |
   |---|---|
@@ -70,7 +70,6 @@ python3 .ops-skills/scripts/resilience.py data
 - **Decisions**: offered to the project's register; without one they stay in the tailoring file.
 - **Review**: findings with [rules](references/rules.md) `OPS-R1` to `OPS-R12`, fixed severities, and
   a closing block a script can read. It writes nothing in the project.
-- **Survey**: a report in a fixed shape, with no findings.
 
 ## Requirements
 

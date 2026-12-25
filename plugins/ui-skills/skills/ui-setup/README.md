@@ -33,8 +33,8 @@ so nobody has to fix it first, and only a new violation fails.
 
 - **Context:** a frontend is inherited.
 - **Action:** ask to describe it.
-- **Result:** components, native controls, variables and hand-written values, with counts and the first `path:line` of each, and no
-  judgement.
+- **Result:** components, native controls, variables and hand-written values, with counts and `path:line` (the first
+  eight places of a repeated value), and no judgement.
 
 ## Usage
 
@@ -56,7 +56,9 @@ The plugin has a new version: update the check scripts.
 - **Project files**: dependencies and scripts in `package.json`, the tools' configuration, and a paragraph in `AGENTS.md`.
   Step 2 also downloads the official Storybook skills into the project.
 - **CI**: a GitHub Actions workflow. In step 3 one job may write to the repository: it pushes candidate images to a
-  branch and opens a pull request, or prints its link when GitHub Actions may not create one.
+  branch and opens a pull request, or prints its link when GitHub Actions may not create one. The first
+  time, there are no references: the slow level ends "not run", which CI shows as failed, until a person reviews and
+  merges the proposed images.
 - **Decisions**: offered to the project's register; without one they stay open in the tailoring file.
 - **Survey**: a report on the terminal; nothing is written.
 
@@ -64,7 +66,7 @@ The plugin has a new version: update the check scripts.
 
 - A model of Sonnet class or above.
 - Node.js 22.12 or later; React with TypeScript. The versions the plugin proves together are in
-  [assets/versions.json](assets/versions.json).
+  [assets/versions.json](assets/versions.json); Storybook is proved from 11.0.2 to 11.1.0.
 
 ## Configuration
 
@@ -73,7 +75,7 @@ The plugin has a new version: update the check scripts.
 | Setting | Default | What it changes |
 |---|---|---|
 | `stack` | React, TypeScript, Vite, Vitest | nothing in the scripts: it tells people and agents what the project uses |
-| `api_contract`, `api_types`, `api_types_command` | none | the OpenAPI file, the types made from it, and the command that makes them |
+| `api_contract`, `api_types`, `api_types_command` | none | the OpenAPI file, the types made from it, and the command that makes them, which must write to `{out}`: without it the check `api-types` reports "not run" |
 | `api_error_schema` | none | the schema that lists the error codes; without it they are not compared with the states |
 | `api_errors_without_state` | none | error codes no screen can meet |
 | `api_simulation` | `fake-client` | `msw` for screens that call the API themselves |
@@ -83,14 +85,17 @@ The plugin has a new version: update the check scripts.
 ## Limitations
 
 - React with TypeScript only. On another framework it surveys and stops. Steps 2 and 3 need Vite.
-- The checks read values in `.css` files only. In code, every `style={{…}}` is a violation, whatever its value; a style
-  object passed by name is not seen. Values in Sass, Less, utility classes or CSS in JavaScript are not checked.
+- The checks read values in `.css` files only. In code, every `style={{…}}` outside stories and tests is a violation,
+  whatever its value; a style object passed by name is not seen. Values in Sass, Less, utility classes or CSS in
+  JavaScript are not checked.
 - The commands and the workflow are written for pnpm, and the workflow for GitHub Actions; with others, adapt them.
 - Step 2 needs Storybook 11: with an older version the setup asks before upgrading, with a newer one it stops.
 - API types need an OpenAPI contract in the repository: without one, nothing notices a changed API.
 - Existing violations are frozen, not fixed, and counted by file and rule: replacing a frozen value with another one in
-  the same file passes. Type checking stays out of the level until its errors are fixed, and the linter starts without the
-  rules the existing code breaks.
+  the same file passes.
+- Errors of the type checker and the linter are not frozen. Type checking that already fails stays out of the level until
+  its errors are fixed. A linter the setup installs starts without the rules the existing code breaks; one the project
+  already has is kept.
 - Simulated responses with `msw` are not proven by the plugin's CI.
 
 ## The three steps

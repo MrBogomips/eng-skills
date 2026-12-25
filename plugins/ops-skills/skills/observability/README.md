@@ -60,7 +60,7 @@ python3 .ops-skills/scripts/observability.py objectives
 - **Tailoring file**: `.ops-skills/observability.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives, created
   when you first set up logging or define objectives. A review writes nothing in the project; a survey may propose
   the file, and writes it only if you agree.
-- **Checks**, copied into the project. Exit 0 passed, 1 failed, 2 not run.
+- **Checks**: exit 0 passed, 1 failed, 2 not run.
 
   | Check | Command | Fails when |
   |---|---|---|
@@ -70,7 +70,7 @@ python3 .ops-skills/scripts/observability.py objectives
 
 - **Objectives file**: `docs/slo.md`, or the one the project already has.
 - **Review**: findings with rules `OPS-O1` to `OPS-O10`, fixed severities, and a closing block a script can read.
-- **Survey**: a report in a fixed shape, with `path:line` and no findings.
+- **Survey**: a report in a fixed shape, with `path:line`.
 
 ## Requirements
 

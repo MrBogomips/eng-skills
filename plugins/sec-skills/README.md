@@ -82,7 +82,7 @@ From the plugin's folder:
 ```sh
 claude --plugin-dir .
 claude plugin validate . --strict
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.1 filierai-hub check plugin --root .
 python3 -m unittest discover -s tests/access_control
 python3 -m unittest discover -s tests/data_protection
 python3 -m unittest discover -s tests/threat_modeling

@@ -69,8 +69,9 @@ What holds in every step:
 - Work on a branch of its own, with nothing else in it. Screens keep looking and working as they did.
 - Install the versions in [assets/versions.json](assets/versions.json), exact: the plugin's CI proves them together.
   Keep a newer version the project already has, and say it is not one the plugin proves. Storybook is the exception:
-  the check `toolchain` fails on a major version other than `storybook_major`. With an older one, ask before you upgrade;
-  with a newer one, or with nobody to ask, stop before step 2 and say so.
+  the check `toolchain` fails on a major version other than `storybook_major`. With an older major, ask before you
+  upgrade; with a newer major, or with nobody to ask, stop before step 2 and say so. Within the major, the plugin is
+  proved from 11.0.2 to 11.1.0: with a later version go on, and say it is not proved.
 - Each skill keeps its own tailoring file. Create the ones that are missing from that skill's `assets/tailoring.md`,
   with the project's values; in one that exists, keep the values and the keys you do not know. A key set in two files stops the
   checks: where another file already holds it, move it. A path that does not exist yet is fine: it is where the first
@@ -87,8 +88,9 @@ see the rule named there reported, and take it out again. A red level is not eno
 
 Reply with: the step done and what it now stops, each with the rule; how many violations are frozen; what you saw
 fail; checks that did not run and why; styles the checks do not read (Sass, Less, utility classes, CSS in JavaScript),
-when the survey shows any; what the step wrote outside the frontend, such as `AGENTS.md`, the CI workflow or skills; near-duplicates the survey showed (components, almost equal colors), for a
-person to decide; the open choices; what the next step adds.
+when the survey shows any; what the step wrote outside the frontend, such as `AGENTS.md`, the CI workflow or skills;
+near-duplicates the survey showed (components, almost equal colors), for a person to decide; the open choices; what the
+next step adds.
 
 ## 5. Update the scripts
 
@@ -96,13 +98,18 @@ A change of its own:
 
 1. Note which parts the fast level runs now. Replace the folder `.ui-skills/scripts/` with the plugin's, without `test/`.
 2. Run `node .ui-skills/scripts/ui-check.mjs tailoring`, which checks only the form. Then compare each file with its
-   template, add the keys and level parts it lacks and keep the project's values. Create `ui-setup.md` if it is missing.
+   template, add the keys and level parts it lacks and keep the project's values. Create `ui-setup.md` and
+   `ui-prototype.md` if they are missing. When `ui-feature.md` holds `prototype_dir`, move its value to
+   `ui-prototype.md` and delete the line: a key set in two files stops the checks.
    Two exceptions: never copy `step`, write the one that matches what is installed (3 when the slow level is there); and
    leave the part `api-types` out while `api_contract` is null. When the contract lists its error codes (an `enum`, or
-   constants), set
-   `api_error_schema` too, as step 2 says: left null, `coverage` does not compare them.
+   constants), set `api_error_schema` too, as step 2 says: left null, `coverage` does not compare them.
 3. Run the fast level in full: no part that ran before may be missing. When it fails on code nobody changed, the new
-   scripts check more than the old ones. Compare with the plugin's `CHANGELOG.md`, list the new findings for the user,
-   and freeze those, and only those, with `ui-lint --update-baseline`. It cannot freeze three: a pattern reference that no
-   longer holds (UI-D12), a preview that does not make accessibility an error (UI-A1) and a matrix with an error code the
-   contract does not have (UI-C8). Correct them in this change, with the user's agreement.
+   scripts check more than the old ones. Compare with `${CLAUDE_SKILL_DIR}/../../CHANGELOG.md`, list the new findings for
+   the user, and freeze them with `node .ui-skills/scripts/ui-check.mjs ui-lint --update-baseline`. The command freezes
+   everything it finds: check that the baseline's diff adds only the findings you listed. It cannot freeze four: a
+   pattern reference that no longer holds (UI-D12), a preview that does not make accessibility an error (UI-A1), API
+   types that differ from their contract (UI-C6) and a matrix with an error code the contract does not have (UI-C8).
+   Correct these, and any other finding you did not list, with the user's agreement: in this change, except in a screen
+   or a state matrix. Those go in a change of their own, merged before this one, because `diff` fails when they change
+   together with the scripts or the baseline (UI-D2).

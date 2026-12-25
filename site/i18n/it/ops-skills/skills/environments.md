@@ -2,7 +2,7 @@
 title: "Skill environments: ambienti e costi"
 description: "Decide dove gira un sistema e quanto costa, e controlla che ogni ambiente fornisca le impostazioni lette dai servizi, senza segreti nel repository."
 source: "plugins/ops-skills/skills/environments/README.md"
-sourceHash: "sha256:a94656bd9c32dcf103437f6b02f381e3e4ab50155e4040798dec9f9dc35763c6"
+sourceHash: "sha256:7ed09a048d50db25eb708db5f3c4f17619ab078ebcc0a9c19204ee096d0956fb"
 ---
 
 Definisce le scelte di piattaforma di un progetto, con il loro costo mensile, e lascia dei check che confrontano ciò che il
@@ -64,8 +64,8 @@ python3 .ops-skills/scripts/environments.py table
 - **File di tailoring**: `.ops-skills/environments.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md` del progetto:
   servizi, ambienti, nomi dei segreti, scelte, costi e, in `isolated`, le impostazioni che non devono portare un altro
   ambiente dove portano la produzione. `settings` non si esegue senza `isolated`; scrivi `[]` quando non c'è nulla da tenere
-  separato. I rilievi che c'erano già vanno in `known`: vengono comunque stampati, e fanno fallire solo quelli nuovi.
-- **Check**, copiati nel progetto. Exit 0 superato, 1 fallito, 2 non eseguito.
+  separato. I rilievi che c'erano già vanno in `known`: vengono stampati, ma fanno fallire solo quelli nuovi.
+- **Check**: exit 0 superato, 1 fallito, 2 non eseguito.
 
   | Check | Fallisce quando |
   |---|---|
@@ -76,8 +76,8 @@ python3 .ops-skills/scripts/environments.py table
   arrivarci.
 - **Review**: rilievi secondo le regole da `OPS-E1` a `OPS-E10`, gravità fisse e un blocco finale leggibile da uno script.
   Non scrive nulla nel progetto.
-- **Ricognizione**: un report a forma fissa, con `path:line` e senza rilievi. La sua tabella delle impostazioni viene dal
-  comando `table`, che non è un check: non fallisce quando manca un'impostazione.
+- **Ricognizione**: un report a forma fissa. La sua tabella delle impostazioni viene dal comando `table`, che non fallisce
+  quando manca un'impostazione.
 
 ## Requisiti
 

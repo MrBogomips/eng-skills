@@ -2,7 +2,7 @@
 title: "Skill observability: log, metriche e SLO"
 description: "Imposta, controlla e rivede log e misure dei servizi: un contratto di log, richieste tracciabili, nessun dato personale, obiettivi con error budget."
 source: "plugins/ops-skills/skills/observability/README.md"
-sourceHash: "sha256:c67bfe4b536475b2e25bc1038b0878223f5733e89901573f71e7aad009023765"
+sourceHash: "sha256:174118c4187f49f1b6bc66217cc62461a48c2a4f7f074b84c4c045b55b9922c5"
 ---
 
 Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei check che li mantengono
@@ -63,7 +63,7 @@ python3 .ops-skills/scripts/observability.py objectives
 - **File di tailoring**: `.ops-skills/observability.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md` del
   progetto, creato la prima volta che imposti il logging o definisci gli obiettivi. Una review non scrive nulla nel
   progetto; una ricognizione può proporre il file, e lo scrive solo se sei d'accordo.
-- **Check**, copiati nel progetto. Exit 0 superato, 1 fallito, 2 non eseguito.
+- **Check**: exit 0 superato, 1 fallito, 2 non eseguito.
 
   | Check | Comando | Fallisce quando |
   |---|---|---|
@@ -73,7 +73,7 @@ python3 .ops-skills/scripts/observability.py objectives
 
 - **File degli obiettivi**: `docs/slo.md`, o quello che il progetto ha già.
 - **Review**: rilievi secondo le regole da `OPS-O1` a `OPS-O10`, gravità fisse e un blocco finale leggibile da uno script.
-- **Ricognizione**: un report a forma fissa, con `path:line` e senza rilievi.
+- **Ricognizione**: un report a forma fissa, con `path:line`.
 
 ## Requisiti
 

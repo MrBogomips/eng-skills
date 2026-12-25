@@ -2,7 +2,7 @@
 title: "Skill ui-prototype: prototipi di flusso"
 description: "Crea una pagina grigia cliccabile che risolve una domanda aperta su un nuovo flusso, registra chi decide e quando, e la tiene separata dall'applicazione."
 source: "plugins/ui-skills/skills/ui-prototype/README.md"
-sourceHash: "sha256:c6a0378c22904383d89a7605954d0e103064c6d0e0fbb57c9801c6deccd38983"
+sourceHash: "sha256:87944cc2e94784083f023093d46df2de3327ab1ea0c605cca131f9e05044c7ab"
 ---
 
 Permette di provare due o tre versioni di un flusso su una pagina grigia cliccabile prima che qualcuno lo costruisca, e
@@ -42,7 +42,7 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 ## Ingressi e uscite
 
 - **File di tailoring**: `.ui-skills/ui-prototype.md`, creato al primo uso, con la cartella dei prototipi:
-  `prototypes/` se non indicato altro, come qui sotto. In un progetto meno recente la skill sposta quell'impostazione
+  `prototypes/` se non indicato altro. In un progetto meno recente la skill sposta quell'impostazione
   fuori da `.ui-skills/ui-feature.md`.
 - **Pagina**: `prototypes/<flow>/index.html`, con stile e script al suo interno.
 - **Documento**: `prototypes/<flow>/README.md`: domanda, opzioni, che cosa osservare, chi decide, fine, esito. Ciò che
