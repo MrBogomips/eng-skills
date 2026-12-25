@@ -2,7 +2,7 @@
 title: "Installa e configura eng-skills"
 description: "Come installare il plugin eng-skills e configurarlo per un progetto, secondo quanto descritto nel README del repository."
 source: "plugins/eng-skills/README.md"
-sourceHash: "sha256:363c2e2e36cd6123bafdbef6e4dcdf37a88d58f0897078bfc80de1db106d2e43"
+sourceHash: "sha256:4b403faa46473de24e5c4fa71bdd96328988c46a58ed913d09d89d8ae87d6252"
 ---
 
 ## Installazione
@@ -16,8 +16,8 @@ Installa il plugin per intero: `adr` affida le review del registro all'agente `a
 affida le review a `ddd-reviewer` e le decisioni a `adr`, `clean-architecture` affida le review a
 `clean-architecture-reviewer` e offre `ddd-reviewer` sul codice con un modello di dominio, `test-strategy` affida le
 review a `test-reviewer`, `design-simplifier` a `simplicity-reviewer`, `integration-design`, `persistence-design`,
-`safe-migration` e `codebase-conventions` a `project-reviewer`, e gli agenti di documentazione si appoggiano a
-`technical-writing`. Per provare il plugin da un checkout, vedi
+`safe-migration`, `codebase-conventions` e `legacy-modernization` a `project-reviewer`, e gli agenti di documentazione
+si appoggiano a `technical-writing`. Per provare il plugin da un checkout, vedi
 [Development](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/README.md#development).
 
 ## Avvio rapido
@@ -37,8 +37,8 @@ Python 3 per gli script inclusi (solo libreria standard).
 ## Configurazione
 
 `adr`, `api-design`, `cicd-pipelines`, `ddd-architect`, `clean-architecture`, `integration-design`,
-`persistence-design`, `safe-migration`, `codebase-conventions`, `test-strategy` e `domain-kb-write` tengono le loro
-impostazioni in `.eng-skills/<skill>.md` nella radice del progetto, creato quando la skill progetta o scrive per la
+`persistence-design`, `safe-migration`, `codebase-conventions`, `legacy-modernization`, `test-strategy` e
+`domain-kb-write` tengono le loro impostazioni in `.eng-skills/<skill>.md` nella radice del progetto, creato quando la skill progetta o scrive per la
 prima volta, mai da una review. `design-simplifier` legge un file dello stesso tipo, scritto solo quando chiedi di
 conservare le impostazioni. `domain-kb-read` legge il file di `domain-kb-write`. Le impostazioni sono le chiavi del
 front matter YAML del file; un file di una versione precedente, con le impostazioni nel corpo, viene riscritto in
