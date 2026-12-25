@@ -76,7 +76,7 @@ this plugin or a shared file. They include the check that the plugin works on it
 traces the bundled scripts write. To run the plugin checks locally, from the plugin's folder:
 
 ```sh
-pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.0 filierai-hub check plugin --root .
+pipx run --spec git+https://github.com/MrBogomips/filierai-hub@v0.4.1 filierai-hub check plugin --root .
 ```
 
 ## Execution traces

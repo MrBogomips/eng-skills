@@ -62,8 +62,8 @@ python3 .ops-skills/scripts/environments.py table
 - **Tailoring file**: `.ops-skills/environments.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
   services, environments, names of the secrets, choices, costs, and in `isolated` the settings that must not lead
   another environment where they lead production. `settings` does not run without `isolated`; write `[]` when nothing
-  has to be kept apart. Findings that were there already go in `known`: they are still printed, and only new ones fail.
-- **Checks**, copied into the project. Exit 0 passed, 1 failed, 2 not run.
+  has to be kept apart. Findings that were there already go in `known`: printed, but only new ones fail.
+- **Checks**: exit 0 passed, 1 failed, 2 not run.
 
   | Check | Fails when |
   |---|---|
@@ -73,8 +73,8 @@ python3 .ops-skills/scripts/environments.py table
 - **Decisions**: offered to the project's register, or one document with facts, assumptions and the way there.
 - **Review**: findings with rules `OPS-E1` to `OPS-E10`, fixed severities, and a closing block a script can read. It
   writes nothing in the project.
-- **Survey**: a report in a fixed shape, with `path:line` and no findings. Its settings table comes from the `table`
-  command, which is not a check: it does not fail when a setting is missing.
+- **Survey**: a report in a fixed shape. Its settings table comes from the `table` command, which does not fail when a
+  setting is missing.
 
 ## Requirements
 

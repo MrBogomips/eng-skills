@@ -2,7 +2,7 @@
 title: "Skill resilience: guasti e backup"
 description: "Registra cosa fa il sistema senza ogni dipendenza e come i dati si copiano, ripristinano e cancellano, e segnala lacune e ripristini troppo vecchi."
 source: "plugins/ops-skills/skills/resilience/README.md"
-sourceHash: "sha256:3d94ec398a2132b3d7a79974649e92c129ba5ca9f5153f562f8b9a50a0594142"
+sourceHash: "sha256:4af371761e9c0c34c2f46717231f0dacfa61e8124c9babbccefdac61a5202fab"
 ---
 
 Ripara e previene i disservizi, definisce backup, ripristini e tempi di conservazione dei dati, e lascia due controlli
@@ -64,7 +64,7 @@ python3 .ops-skills/scripts/resilience.py data
   progetto: servizi, dipendenze, dati, ripristini eseguiti. Ciò che non è deciso è `open`, fino a una data: il
   controllo passa con un avviso, e quella parte non è verificata. I rilievi che c'erano già vanno in `known`: fanno
   fallire solo quelli nuovi.
-- **[Controlli](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/resilience/references/checks.md)**, copiati nel progetto. Codici di uscita: 0 superato, 1 fallito, 2 non eseguito.
+- **[Controlli](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/resilience/references/checks.md)**: codici di uscita 0 superato, 1 fallito, 2 non eseguito.
 
   | Controllo | Fallisce quando |
   |---|---|
@@ -74,7 +74,6 @@ python3 .ops-skills/scripts/resilience.py data
 - **Decisioni**: proposte al registro del progetto; se non ce n'è uno restano nel file di tailoring.
 - **Review**: rilievi con le [regole](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/resilience/references/rules.md) da `OPS-R1` a `OPS-R12`, gravità fisse e
   un blocco finale che uno script può leggere. Non scrive niente nel progetto.
-- **Ricognizione**: un report a forma fissa, senza rilievi.
 
 ## Requisiti
 
