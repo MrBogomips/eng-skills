@@ -16,7 +16,7 @@ with the scripts of 0.3.0 in your project, you do not need to copy them again.
 
   ```sh
   git show <commit before the update>:./ui/violations/baseline.json > ui/violations/baseline.json
-  git diff ui/violations/baseline.json
+  git diff -R ui/violations/baseline.json
   node .ui-skills/scripts/ui-check.mjs ui-lint
   node .ui-skills/scripts/ui-check.mjs coverage
   git restore ui/violations/baseline.json
