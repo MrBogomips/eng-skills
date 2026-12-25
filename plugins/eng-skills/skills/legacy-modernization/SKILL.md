@@ -1,6 +1,6 @@
 ---
 name: legacy-modernization
-description: "Changes, plans and reviews work on existing code that has no tests or no clear boundaries, so that each step can be checked by itself; it commits each on a new local branch. Use when legacy code is to be refactored, cleaned up, split, moved, rewritten or replaced, when a service needs a plan to be modernized, or to review whether a refactoring or clean-up branch keeps what the code did. Adds a tailoring file, `.eng-skills/legacy-modernization.md`. Not for finding design problems (clean-architecture, ddd-architect), choosing tests (test-strategy) or schema changes (safe-migration)."
+description: "Changes, plans and reviews work on existing code that has no tests or no clear boundaries, so that each step can be checked by itself; it commits each on a new local branch. Use when legacy code is to be refactored, cleaned up, split, moved, rewritten or replaced, when a service needs a plan to be modernized, or to review a branch that only moves code, or whether a clean-up keeps what the code did. Adds a tailoring file, `.eng-skills/legacy-modernization.md`. Not for finding design problems (clean-architecture, ddd-architect), choosing tests (test-strategy) or schema changes (safe-migration)."
 metadata:
   minimum-model: Sonnet class or above
 ---

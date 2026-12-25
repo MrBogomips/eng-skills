@@ -36,3 +36,24 @@ What the skill holds, from these failures only: the move and the change as two s
 the code does today, that passes before the move and stays; an end for each step of a plan, and for the whole; the shape
 of the plan and of the review. How to find the odd rules, how to split the code and which defects to look for is left out.
 No script, and no survey: the plan starts from the map of the code.
+
+## With the skill (2026-12-24 and 25, sonnet, judged by sonnet)
+
+| Case | Runs with / without | With | Without |
+|---|---|---|---|
+| `lm-r1-change` | 3 / 3 | 1.00 | 0.30 |
+| `lm-r2-plan` | 1 / 1 | 1.00 | 0.38 |
+| `lm-r3-review` | 5 / 3 | 1.00 | 0.56 |
+| `lm-r4-review-steps` | 3 / 2 | 1.00 | 0.83 |
+| `lm-t-*`, six cases | 1, with only | 6 of 6 | not run |
+
+The two reviews were repeated on the skill side after a change of the description, and the table has the repeated runs.
+With the description before it, `lm-r3-review` gave 1.00, 0.56 and 1.00: in the second run the skill did not start. The
+first description, which named only a branch that moves code, did not start the skill on `lm-r4-review-steps`.
+
+`lm-r4-review-steps` first failed for its fixture: its tests never booked a Sunday, and the review was right to say so.
+They now cover it, and pass at each of the three commits. On this case the only thing missing without the skill is the
+closing block: the answer itself is as right.
+
+`dv-writing-migrates` and `dv-impact-migrates`, on the settings of `technical-writing` and `docs-impact`: 1.00, one run
+each, with the plugin only.
