@@ -29,14 +29,15 @@ CHECK, DEFAULT_CONFIG = "planned-removals", ".eng-skills/safe-migration.md"
 WAYS, PHASES = ("phased", "one-step"), ("add", "move", "remove", "done")
 
 NAME = r'(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[\w$]+)'
-SQL_COMMENT = re.compile(r"--[^\n]*|/\*.*?\*/", re.DOTALL)
 SQL_TOKENS = re.compile(r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|\$(\w*)\$.*?\$\1\$", re.DOTALL)
 SQL_WAY_BACK = re.compile(r"^\s*--\s*(?:migrate:down|//\s*@UNDO|\+(?:goose|migrate)\s+Down)", re.IGNORECASE | re.MULTILINE)
-SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b(?!\s+(?:function|procedure|on|sp_rename)\b)|\bsp_executesql\b|\bprepare\b",
+SQL_RUNS_TEXT = re.compile(r"\bexec(?:ute)?\b(?!\s+(?:on|sp_rename)\b)|\bsp_executesql\b|\bprepare\b",
                            re.IGNORECASE)
 SQL_IN_TEXT = re.compile(r"\b(?:drop|alter|rename|truncate)\b.*\btable\b|\brename\b.*\bcolumn\b", re.IGNORECASE | re.DOTALL)
-SQL_IN_RUN_TEXT = re.compile(r"\btruncate\b|\bdrop\s+schema\b", re.IGNORECASE)
-SQL_BLOCK = re.compile(r"\bdo\s*(?:language\s+(?:\w+|'\w+'|\"\w+\")\s*)?$", re.IGNORECASE)
+SQL_REMOVING_WORD = re.compile(r"(?:drop|alter|rename|truncate)\b", re.IGNORECASE)
+SQL_CALL = re.compile(rf"\bexecute\s+(?:function|procedure)\s+{NAME}(?:\s*\.\s*{NAME})*\s*\(\s*\)", re.IGNORECASE)
+SQL_IMMEDIATE = re.compile(r"\bimmediate\s*$", re.IGNORECASE)
+SQL_BLOCK = re.compile(r"\bdo\s*(?:language\s+(?:\w+|'\w+'|\"\w+\")\s*)?(?:e|u&)?$", re.IGNORECASE)
 ALTER_TABLE = re.compile(rf"\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s+"
                          r"(?P<clauses>(?:(?!\balter\s+table\b|^\s*go\s*$)[^;])*)", re.IGNORECASE | re.MULTILINE)
 UNKNOWN_TABLE = re.compile(rf"\balter\s+table\s+(?!\s|\#|(?:if\s+exists\s+)?(?:only\s+)?{NAME}(?:\s*\.\s*{NAME})*\s)|\$\{{",
@@ -183,25 +184,29 @@ def sql_removals(source: str) -> list[int] | None:
     """Offsets of the statements that remove, rename or retype a table or a column; None when not sure to understand."""
     down = SQL_WAY_BACK.search(source)
     source = source[:down.start()] if down else source
-    texts = []
+    texts, unread = [], []
 
     def token(match: re.Match) -> str:
-        if match[0].startswith("$") and SQL_BLOCK.search(match.string[:match.start()]):
+        before = match.string[max(0, match.start() - 200):match.start()]  # enough for the words that introduce it
+        runs_now = SQL_BLOCK.search(before)
+        if match[0].startswith("'") and runs_now:
+            unread.append(match[0])
+        if match[0].startswith("$") and runs_now:
             mark = len(match[1]) + 2  # a block that runs now: what it holds is read like the rest
             return " " * mark + SQL_TOKENS.sub(token, match[0][mark:-mark]) + " " * mark
-        if match[0].startswith("'") or (match[0].startswith("$") and match.string is not source):
+        nested = match.string is not source or SQL_IMMEDIATE.search(before)
+        if match[0].startswith("'") or (match[0].startswith("$") and nested):
             texts.append(match[0])
         return blank(match[0])
     code = SQL_TOKENS.sub(token, source)
-    runs_text = SQL_RUNS_TEXT.search(code)
-    if "'" in code or UNKNOWN_TABLE.search(code):
+    readable = SQL_TOKENS.sub(lambda m: blank(m[0]) if m[0][:2] in ("--", "/*") else m[0], source)
+    calls = {m.start() for m in SQL_CALL.finditer(readable)}  # with no argument, as in a trigger: no text to run
+    runs_text = any(m.start() not in calls for m in SQL_RUNS_TEXT.finditer(code))
+    if unread or "'" in code or UNKNOWN_TABLE.search(code):
         return None
-    if any(SQL_IN_TEXT.search(text) and (runs_text or "\n" in text) for text in texts):
-        return None
-    if runs_text and any(SQL_IN_RUN_TEXT.search(text) for text in texts):
-        return None
+    if any(SQL_REMOVING_WORD.search(text) if runs_text else "\n" in text and SQL_IN_TEXT.search(text) for text in texts):
+        return None  # what a text that runs does is for a person to read, however it is put together
     # sp_rename says in its third text what it renames, so it is read where the texts still are.
-    readable = SQL_COMMENT.sub(lambda m: blank(m[0]), source)
     found = [m.end() - len(m[0].lstrip()) for m in REMOVING_STATEMENT.finditer(code)
              if m[0].lower() != "sp_rename" or REMOVING_STATEMENT.match(readable, m.start())]
     found += [m.start() for m in ALTER_TABLE.finditer(code)

@@ -4,6 +4,7 @@ import io
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -228,7 +229,20 @@ class RemovalTest(Case):
                     "do $$ begin execute 'truncate booking'; end $$;",
                     "do $$ begin execute 'drop schema old cascade'; end $$;", "EXEC('drop schema old');",
                     "do $$ begin execute 'truncate ' || quote_ident(r.name); end $$;",
-                    "do $$ begin execute format('truncate %I', r.name); end $$;"):
+                    "do $$ begin execute format('truncate %I', r.name); end $$;",
+                    "execute procedure run_ddl('drop table a');",
+                    "do $$ declare function text := 'drop table a'; begin execute function; end $$;",
+                    "execute immediate $$ begin drop table a; end $$;", "do 'begin drop table a; end';",
+                    "do $$ begin execute 'drop ' || 'table ' || n; end $$;",
+                    "do $$ begin execute format('drop %s %I', 'table', n); end $$;",
+                    "do $$ begin execute 'drop /* x */ schema old'; end $$;",
+                    "EXEC('insert into log values (''a -- b''); drop table a');",
+                    "do $$ begin execute 'drop' || ' table ' || n; end $$;",
+                    "do $$ begin execute 'truncate' || ' ' || n; end $$;",
+                    "do $$ begin execute format('%s %I', 'truncate', n); end $$;",
+                    "do $$ begin execute E'-- note\\ndrop table a'; end $$;",
+                    "do E'begin drop table a; end';", "do language plpgsql E'begin drop table a; end';",
+                    "do $$ begin execute 'grant insert, truncate on t to ' || r; end $$;"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
                 self.write(SQL, sql)
@@ -246,11 +260,35 @@ class RemovalTest(Case):
     def test_a_text_that_names_a_removal_and_does_not_run_is_no_removal(self):
         text = "insert into help values ('Names over 40 letters: we truncate them');\n"
         for sql in ("create trigger t before insert on a for each row execute function f();",
-                    "grant execute on function f() to app;", "exec sp_rename 'a.ix', 'iy', 'INDEX';"):
+                    "create trigger t before insert on a for each row execute procedure f();",
+                    "grant execute on function f() to app;", "exec sp_rename 'a.ix', 'iy', 'INDEX';",
+                    "do $$ begin perform f(); end $$;"):
             with self.subTest(sql=sql):
                 git(self.root, "switch", "-qC", "topic", "main")
                 self.write(SQL, text + sql)
                 self.expect(0)
+
+    def test_comment_marks_in_a_text_hide_nothing(self):
+        for sql in ("insert into l values ('--'); exec sp_rename 'a.b','c','COLUMN';",
+                    "insert into t values ('image/*');\nexec sp_rename 'a.b','c','COLUMN';\n/* done */ select 1;"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
+                self.expect(1)
+
+    def test_a_text_that_runs_and_removes_nothing(self):
+        for sql in ("do $$ begin execute 'create index ix on ' || n; end $$;", "exec sp_refreshview 'dbo.v';"):
+            with self.subTest(sql=sql):
+                git(self.root, "switch", "-qC", "topic", "main")
+                self.write(SQL, sql)
+                self.expect(0)
+
+    def test_a_long_script_is_read_in_time(self):
+        body = "create trigger t{0} on a after insert as begin\n" + "  set nocount on\n" * 20 + "end\ngo\n"
+        self.write(SQL, "".join(body.format(i) for i in range(400)) + "insert into a values ('x');\n" * 20000)
+        start = time.monotonic()
+        self.expect(0)
+        self.assertLess(time.monotonic() - start, 10)
 
     def test_a_temporary_table_needs_no_plan(self):
         for sql in ("create table #t (a int);\nalter table #t add b int;\ndrop table  #t;",

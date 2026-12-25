@@ -23,9 +23,10 @@ Fails on:
 - an open plan with no `owner`, `condition` or `remove_by`, and a plan in one step with no `why` (MIG-P3).
 
 Did not run (`2`) when a migration is of a kind it does not read (Java, XML, YAML, another library in C#), in another
-encoding than UTF-8, or holds SQL it is not sure to understand, such as SQL run from a text, put together with values or
-with a placeholder in it: the file is listed as `NOT READ`. Name it in the `removes` of its plan or, once somebody saw
-that it removes nothing, in the tailoring: `read_by_hand: [V5__copy.java]`.
+encoding than UTF-8, or holds SQL it is not sure to understand: a placeholder in it, a `DO` block written as a quoted
+text, or SQL run from a text (`EXECUTE`, `EXEC`, `PREPARE`) in a file where any text has the word `drop`, `alter`,
+`rename` or `truncate`, also when that text removes nothing: the file is listed as `NOT READ`. Name it in the `removes`
+of its plan or, once somebody saw that it removes nothing, in the tailoring: `read_by_hand: [V5__copy.java]`.
 
 Lists every removal that a plan names, for the reviewer to compare with the plan: the name covers the whole file. Lists
 every plan, with `OVERDUE` on those past their date. A date that passes fails nothing: it must not stop work that
@@ -35,7 +36,10 @@ Reads SQL files and the `Up` method of EF Core migrations, the SQL in its texts 
 
 - what was merged before and is not released yet: two branches of the same release pass one by one;
 - a column that becomes required, a constraint, data deleted by a `delete`: the review reads those;
-- views, and what a function removes when it is called;
+- views, what a function removes when it is called, a text kept in a variable between `$$` and run later, a word cut
+  between two texts;
+- in EF Core, a text prepared in one `Sql()` call and run in another: each call is read alone;
+- a block with a comment between `DO` or `EXECUTE IMMEDIATE` and its text;
 - undo files (`U2__….sql`, `….down.sql` beside its `….up.sql`) and what follows a `-- migrate:down` line, which are the
   way back;
 - operations, messages and functions: `api-design` has checks for the first two.
