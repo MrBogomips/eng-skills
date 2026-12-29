@@ -133,16 +133,16 @@ Eval grader syntax (not in `--help`):
 
 ## Authoring skills
 
-Create a skill with `skill-maker:skill-new` (marketplace `mrbogomips`): it runs the value gate and the
+Create a skill with `bogoskills:skill-new` (plugin `bogoskills@mrbogomips`): it runs the value gate and the
 baseline first, then hands the writing to Anthropic's official tools, `skill-creator` for the skill, its
 evals and its trigger tests, and `plugin-dev` (`claude-plugins-official`) for agents, hooks, commands and
-the plugin structure. Check the result with `skill-maker:skill-check` and with `plugin-dev`'s
+the plugin structure. Check the result with `bogoskills:skill-check` and with `plugin-dev`'s
 `skill-reviewer` and `plugin-validator` agents before a release. Revise an existing skill with
 `skill-creator`, eval first.
 
 Whatever the tool, the test comes first: write the eval or pressure test, confirm the baseline fails
-without the skill, then write the skill. `superpowers:writing-skills` adds the pressure tests for
-discipline skills.
+without the skill, then write the skill. For a discipline skill, add pressure tests: rule T5 (pressure for
+discipline skills) of the `bogoskills` authoring rulebook.
 
 - Each deliverable is a skill, plus agents where a separate context helps, such as a writer/reviewer pair for
   independent review.
