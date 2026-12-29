@@ -1,6 +1,6 @@
 # Skill backlog
 
-Skills planned for this plugin, not yet gated. Each one goes through `skill-maker:skill-new` before it is
+Skills planned for this plugin, not yet gated. Each one goes through `bogoskills:skill-new` before it is
 written; a drop is recorded here with its date and reason.
 
 | Skill | Idea | Status | Notes |
