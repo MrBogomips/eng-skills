@@ -47,16 +47,23 @@ Review how the parts of this system exchange data.
 What runs on a schedule here?
 ```
 
+## Configuration
+
+The settings file is `.eng-skills/integration-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The
+first design creates it, with every exchange and job the code has; a review, a survey or a question does not. It is
+committed with the project. Its keys are in the YAML front matter: style, consistency, delivery guarantee, broker,
+scheduler, the facts that must be true together, `exchanges` and `jobs`. What is not built yet is marked `planned`;
+values nobody confirmed yet are listed in `proposed`.
+
 ## Inputs and outputs
 
-- **Tailoring file**: `.eng-skills/integration-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  style, consistency, delivery guarantee, broker, scheduler, the facts that must be true together, `exchanges` and
-  `jobs`. Values nobody confirmed yet are listed in `proposed`. Written by a design, never by a review or a survey.
-- **Guide**: one document for people, the project's own when there is one.
+- **Settings file**: `.eng-skills/integration-design.md`, the record of exchanges and jobs, see
+  [Configuration](#configuration).
+- **Guide**: one document for people, the project's own when there is one, at the path in the key `guide`.
 - **Review**: findings with [rules](references/rules.md) `INT-E1` to `INT-E7`, `INT-J1`, `INT-J2` and `INT-R1`, and a
   closing block a script can read.
 - **Survey**: a [fixed report](references/survey.md) with `path:line` and no findings.
-- **Decisions**: offered to the project's register; without one the values stay in the tailoring file
+- **Decisions**: offered to the project's register; without one the values stay in the settings file
   and the reasons in the guide.
 
 ## Requirements
@@ -69,11 +76,19 @@ What runs on a schedule here?
 - No automatic check: the review reads the code, it does not run it.
 - Tried on ASP.NET Core with RabbitMQ and on Spring Boot with Spring Modulith. The rules do not depend on the stack, but
   others have not been tried.
-- The fields of a message and the contract of an API belong to [`api-design`](../api-design/README.md); how to build
-  an idempotent consumer or a process with compensation to [`clean-architecture`](../clean-architecture/README.md); events between
-  aggregates to [`ddd-architect`](../ddd-architect/README.md). Time limits and retries of a call, and the choice of the
-  product that hosts a broker, are not covered.
+- Time limits and retries of a call, and the choice of the product that hosts a broker, are not covered.
 
-## Agents
+## Related skills
 
-- `project-reviewer`: reviews against the rules of this skill in its own context, read-only.
+- **Pairs with**: [`api-design`](../api-design/README.md): the fields of a message and the contract of an API.
+- **Pairs with**: [`persistence-design`](../persistence-design/README.md): records who reads a table; whether they should read
+  a table, a view or a copy is decided here.
+- **Pairs with**: [`clean-architecture`](../clean-architecture/README.md): how to build an idempotent consumer or a process with
+  compensation.
+- **Pairs with**: [`ddd-architect`](../ddd-architect/README.md): events between aggregates.
+- **Before this one**: [`design-simplifier`](../design-simplifier/README.md): asks what the design can do without; an exchange
+  that is too big for its load is decided here.
+- **Pairs with**: [`safe-migration`](../safe-migration/README.md): reads `exchanges` to find who uses what is about to go.
+- **Pairs with**: [`adr`](../adr/README.md): when it is installed, records the choices that are hard to take back.
+- **Reviewer**: [`project-reviewer`](../../agents/project-reviewer.md): reviews against the rules of this skill in its own
+  context, read-only.

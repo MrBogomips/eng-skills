@@ -40,7 +40,7 @@ const untranslated = (page: string): boolean => lang !== "en" && !ids.has(`${lan
                 </a></li>
               ))}
             </ul>
-            <p class="area__small">{t.reviewer[agents.length === 1 ? 0 : 1]}: {agents.map((agent, i) => <>{i > 0 && ", "}<a href={pageOf(lang, `${agent.page}/`)} translate="no">{agent.name}</a></>)}{area.note && `, ${area.note}`}</p>
+            <p class="area__small">{t.reviewer[agents.length === 1 ? 0 : 1]}: {agents.map((agent, i) => <>{i > 0 && ", "}<a href={pageOf(lang, `${agent.page}/`)} translate="no">{agent.name}</a></>)}{area.unreviewed && <>, {t.except} <a href={pageOf(lang, `${skills.find((s) => s.name === area.unreviewed)?.page}/`)} translate="no">{area.unreviewed}</a></>}</p>
           </div>
         </article>
       );

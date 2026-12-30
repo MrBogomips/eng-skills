@@ -36,6 +36,18 @@ so nobody has to fix it first, and only a new violation fails.
 - **Result:** components, native controls, variables and hand-written values, with counts and `path:line` (the first
   eight places of a repeated value), and no judgement.
 
+## How
+
+### The three steps
+
+| Step | What fails from then on |
+|---|---|
+| 1. Tokens and lint | a raw value or a primitive token in a style, a kit style overridden from a page, a native control where the kit has one, a view that imports the data layer, a new kit component nobody approved |
+| 2. Storybook and states | a new kit component with no contract, a contract entry with no story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract, an API error code with no state |
+| 3. Visual references | a kit component or key page that looks different, a broken critical flow |
+
+Each step works without the next, and is a pull request of its own.
+
 ## Usage
 
 Ask in your own words; Claude Code picks the skill:
@@ -47,19 +59,36 @@ Describe this frontend: components, values written by hand, use of the theme var
 The plugin has a new version: update the check scripts.
 ```
 
+## Configuration
+
+`.ui-skills/ui-setup.md`, in its front matter. The setup fills it:
+
+| Setting | In the template | What it changes |
+|---|---|---|
+| `stack` | React, TypeScript, Vite, Vitest | nothing in the scripts: it tells people and agents what the project uses |
+| `api_contract`, `api_types`, `api_types_command` | none | the OpenAPI file, the types made from it, and the command that makes them, which must write to `{out}`: without it the check `api-types` reports "not run" |
+| `api_error_schema` | none | the schema that lists the error codes; without it they are not compared with the states |
+| `api_errors_without_state` | none | error codes no screen can meet |
+| `api_simulation` | `fake-client` | `msw` for screens that call the API themselves |
+| `decisions_dir` | none | the project's decision records, which the agent [`ui-reviewer`](../../agents/ui-reviewer.md) reads |
+| `open_choices` | none | choices nobody has confirmed yet |
+
 ## Inputs and outputs
 
-- **Tailoring file**: `.ui-skills/ui-setup.md`, with the stack, the API contract and the choices still open. The setup
-  also creates the files of the other skills of the plugin, from their templates.
+- **Settings files**: `.ui-skills/ui-setup.md`, with the stack, the API contract and the choices still open. Step 1 also
+  creates, from their templates, `.ui-skills/ui-check.md`, `.ui-skills/ui-tokens.md`, `.ui-skills/ui-kit.md`,
+  `.ui-skills/ui-feature.md` and `.ui-skills/ui-prototype.md`. A description creates none.
 - **Scripts**: a copy in `.ui-skills/scripts/`, run with `node .ui-skills/scripts/ui-check.mjs level fast`.
+- **Design tokens**: the source in `tokens/` and the compiled files in `src/tokens/`.
 - **Baseline**: `ui/violations/baseline.json`, the violations that were there, by file and rule.
 - **Project files**: dependencies and scripts in `package.json`, the tools' configuration, and a paragraph in `AGENTS.md`.
-  Step 2 also downloads the official Storybook skills into the project.
+  Step 2 also downloads the official Storybook skills into the project. Step 3 adds end-to-end tests in `tests/e2e/`.
+  Each step is committed on a branch of its own.
 - **CI**: a GitHub Actions workflow. In step 3 one job may write to the repository: it pushes candidate images to a
   branch and opens a pull request, or prints its link when GitHub Actions may not create one. The first
   time, there are no references: the slow level ends "not run", which CI shows as failed, until a person reviews and
   merges the proposed images.
-- **Decisions**: offered to the project's register; without one they stay open in the tailoring file.
+- **Decisions**: offered to the project's register; without one they stay open in the settings file.
 - **Survey**: a report on the terminal; nothing is written.
 
 ## Requirements
@@ -67,20 +96,6 @@ The plugin has a new version: update the check scripts.
 - A model of Sonnet class or above.
 - Node.js 22.12 or later; React with TypeScript. The versions the plugin proves together are in
   [assets/versions.json](assets/versions.json); Storybook is proved from 11.0.2 to 11.1.0.
-
-## Configuration
-
-`.ui-skills/ui-setup.md`, in its front matter. The setup fills it:
-
-| Setting | Default | What it changes |
-|---|---|---|
-| `stack` | React, TypeScript, Vite, Vitest | nothing in the scripts: it tells people and agents what the project uses |
-| `api_contract`, `api_types`, `api_types_command` | none | the OpenAPI file, the types made from it, and the command that makes them, which must write to `{out}`: without it the check `api-types` reports "not run" |
-| `api_error_schema` | none | the schema that lists the error codes; without it they are not compared with the states |
-| `api_errors_without_state` | none | error codes no screen can meet |
-| `api_simulation` | `fake-client` | `msw` for screens that call the API themselves |
-| `decisions_dir` | none | the project's decision records, for the reviewer |
-| `open_choices` | none | choices nobody has confirmed yet |
 
 ## Limitations
 
@@ -98,19 +113,11 @@ The plugin has a new version: update the check scripts.
   already has is kept.
 - Simulated responses with `msw` are not proven by the plugin's CI.
 
-## The three steps
-
-| Step | What fails from then on |
-|---|---|
-| 1. Tokens and lint | a raw value or a primitive token in a style, a kit style overridden from a page, a native control where the kit has one, a view that imports the data layer, a new kit component nobody approved |
-| 2. Storybook and states | a new kit component with no contract, a contract entry with no story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract, an API error code with no state |
-| 3. Visual references | a kit component or key page that looks different, a broken critical flow |
-
-Each step works without the next, and is a pull request of its own.
-
 ## Related skills
 
 - **Pairs with**: [`ui-check`](../ui-check/README.md): runs the checks this skill installs and reads their reports.
 - **Pairs with**: [`ui-tokens`](../ui-tokens/README.md): changes the design tokens after the setup.
 - **Pairs with**: [`ui-kit`](../ui-kit/README.md): adds or changes a component of the kit after the setup.
 - **Pairs with**: [`ui-feature`](../ui-feature/README.md): builds the screens, with their states, from step 2 on.
+- **Pairs with**: [`ui-prototype`](../ui-prototype/README.md): needs no setup; the installed checks keep a prototype grey and apart.
+- **Pairs with**: [`adr`](../../../eng-skills/skills/adr/README.md): when it is installed, records the choices that are hard to undo.

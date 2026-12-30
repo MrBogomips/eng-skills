@@ -16,7 +16,7 @@ const DESCRIPTION_MAX = 160;
 
 export const INSTALL_HEADING = /^install(ation)?\b/i;
 /** The README sections a plugin's page leaves out: they are for whoever works on the repository. */
-export const REPOSITORY_HEADING = /^(development|license|trial project|suite conformance)\b/i;
+export const REPOSITORY_HEADING = /^(development|license|trial project|(suite )?conformance)\b/i;
 
 /** Text with its byte-order mark dropped and its line ends made `\n`. */
 export const normalize = (text) => text.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
@@ -328,7 +328,7 @@ export function principlesPage({ text, source, history }) {
     frontmatter({
       title: "The principles the plugins share",
       description: "The principles every plugin of the collection carries: the person decides, reviews are independent, and a check that did not run never counts as passed.",
-      editUrl: false,
+      editUrl: `${REPO_URL}/edit/main/${urlPath(source)}`,
       ...dates(history),
     }) + `\n${body}\n\nEvery plugin carries [the same text](${REPO_URL}/blob/main/${urlPath(source)}).\n`
   );

@@ -12,7 +12,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TRANSLATED_LANGS, translationProblems } from "./scripts/i18n.mjs";
 import { MAIN_PLUGIN_DIR, parseFrontmatter, readmeInstall } from "./scripts/pages.mjs";
-import { components, pagePrefix, pluginPageId, plugins, ROOT_PAGES } from "./scripts/prepare.mjs";
+import { components, GUIDES, pagePrefix, pluginPageId, plugins, ROOT_PAGES } from "./scripts/prepare.mjs";
 import { checkRelations } from "./scripts/relations.mjs";
 
 /** AI attribution and AI-service links: never in the site, the commits or the pull request. */
@@ -59,7 +59,11 @@ function writtenPages(siteDir, repoDir) {
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).filter((f) => /\.mdx?$/.test(f))) {
       const id = f.replace(/\.mdx?$/, "");
-      if (!ROOT_PAGES.includes(id)) add(lang, id, join(dir, f));
+      if (![...ROOT_PAGES, ...GUIDES].includes(id)) add(lang, id, join(dir, f));
+    }
+    for (const id of GUIDES) {
+      const file = join(siteDir, "pages", lang === "en" ? "" : lang, `${id}.mdx`);
+      if (existsSync(file)) add(lang, id, file);
     }
     for (const folder of folders) {
       const src = join(siteDir, "pages", lang === "en" ? "" : lang, folder);

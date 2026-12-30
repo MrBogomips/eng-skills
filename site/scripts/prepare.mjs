@@ -2,6 +2,7 @@
 // Writes the site pages that come from elsewhere in the repository, before every build, so the site keeps
 // no second copy of them (all are ignored by git):
 // - one page per plugin, from its README: at setup for eng-skills, at <plugin>/ for the others;
+// - method and story, from pages/;
 // - principles, from the principles every plugin carries, and tools, from relations.json: what each skill and agent
 //   reads and writes;
 // - one page per skill and per agent of every plugin under plugins/: at skills/<name> and agents/<name> for
@@ -26,6 +27,8 @@ const LANGS = ["en", "it"];
 const KINDS = { skill: "skills", agent: "agents" };
 /** The pages written at the root of the site, besides the components' (ignored by git). */
 export const ROOT_PAGES = ["setup", "principles", "tools"];
+/** The hand-written pages of pages/ that present no component: the method and a worked example. */
+export const GUIDES = ["method", "story"];
 
 const list = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []);
 
@@ -150,8 +153,14 @@ export function plan(site = SITE) {
     const history = dated(`${relative(repo, site)}/${RELATIONS}`);
     for (const lang of LANGS) pages.set(join(docs, lang === "en" ? "" : lang, "tools.md"), relationsPage({ tools, components: all, plugins: plugins(repo), lang, history }));
   }
+  for (const id of GUIDES) {
+    for (const lang of LANGS) {
+      const file = `${relative(repo, site)}/pages/${lang === "en" ? "" : `${lang}/`}${id}.mdx`;
+      if (existsSync(join(repo, file))) pages.set(join(docs, lang === "en" ? "" : lang, `${id}.mdx`), writtenPage(read(file), { source: file, history: dated(file) }));
+    }
+  }
   // Last, so that a translation follows the English text as its author wrote it.
-  const names = new Map(all.map((c) => [c.name, c.page]));
+  const names = new Map([...plugins(repo).map((plugin) => [plugin, pluginPageId(plugin)]), ...all.map((c) => [c.name, c.page])]);
   for (const [path, text] of pages) {
     const id = relative(docs, path).replace(/\.mdx?$/, "");
     const lang = LANGS.find((l) => l !== "en" && id.startsWith(`${l}/`)) ?? "en";
@@ -175,6 +184,7 @@ export function prepare(site = SITE) {
   const generated = [...Object.values(KINDS), ...plugins(resolve(site, "..")).map(pagePrefix).filter(Boolean)];
   for (const lang of LANGS) for (const dir of generated) rmSync(join(docs, lang === "en" ? "" : lang, dir), { recursive: true, force: true });
   for (const lang of LANGS) for (const page of ROOT_PAGES) rmSync(join(docs, lang === "en" ? "" : lang, `${page}.md`), { force: true });
+  for (const lang of LANGS) for (const page of GUIDES) rmSync(join(docs, lang === "en" ? "" : lang, `${page}.mdx`), { force: true });
   for (const [path, text] of pages) write(path, text);
   return { made, translations };
 }

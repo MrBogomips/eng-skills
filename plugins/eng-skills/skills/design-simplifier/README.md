@@ -46,6 +46,12 @@ Anything we can cut before we start building?
 Simplify docs/design.md.
 ```
 
+## Configuration
+
+The settings file is `.eng-skills/design-simplifier.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives: where the
+requirements are, who maintains the system, its size, the parts that are given, the most an agent should open for one
+step, the language of the report. It is optional: the skill writes it only when you ask to keep these answers.
+
 ## Inputs and outputs
 
 - **Design and requirements**: files of the project. Without written requirements the skill lists the ones it understood,
@@ -57,9 +63,7 @@ Simplify docs/design.md.
   for a review.
 - **Accepted decisions**, when the project records them: a part one asks for is not reported as needless. One that lists
   a rule under `realizes` can waive it for the cases its text allows. A proposed decision waives nothing.
-- **Tailoring file**: `.eng-skills/design-simplifier.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  where the requirements are, who maintains the system, its size, the parts that are given, the most an agent should
-  open for one step, the language of the report. Optional, written only when you ask to keep it.
+- **Settings file**: `.eng-skills/design-simplifier.md`, optional, see [Configuration](#configuration).
 
 ## Requirements
 
@@ -71,6 +75,9 @@ Simplify docs/design.md.
 - It judges by reading: sizes and volumes come from the documents and the files, nothing is measured or run.
 - It does not choose an architecture, and it adds no part unless you agree.
 
-## Agents
+## Related skills
 
-- `simplicity-reviewer`: reviews the design read-only, in its own context, without the author's assessment.
+- **Pairs with**: [`integration-design`](../integration-design/README.md): leaves a component too big for its load to this
+  skill.
+- **Reviewer**: [`simplicity-reviewer`](../../agents/simplicity-reviewer.md): reviews the design read-only, in its own
+  context, without the author's assessment.

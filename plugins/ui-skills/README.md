@@ -42,11 +42,64 @@ is already there, and make the next violation fail. A person still approves the 
 
 ## How
 
+### From an open question to a checked screen
+
+A new screen starts at step 3. The first two steps come before it only when there is something to settle. A change to the kit
+alone starts at 3a.
+
+```mermaid
+flowchart LR
+  accTitle: From an open question to a checked screen
+  accDescr: A prototype settles the steps of a flow and a mockup settles the look, when either is open. The screen is built once its approver has approved the list of its states, with new components approved on their own. The checks run before the change is done and in CI.
+  p[1. prototype] -->|a version won| m[2. mockup]
+  m -->|your yes| s[3. screen]
+  k[3a. component] -->|proposal approved| s
+  s -->|states approved, then built| c[4. check]
+%% ink1: s
+%% ink2: k
+%% ink3: p m
+```
+
+| Step | When | Who approves |
+|---|---|---|
+| 1. Prototype, with [`ui-prototype`](skills/ui-prototype/README.md) | the steps of a new flow are undecided | the person or role that the prototype's record names decides which version won |
+| 2. Mockup, with [`ui-mockup`](skills/ui-mockup/README.md) | the look of the screen is to be agreed before any code | you, with a yes in the conversation |
+| 3. Screen, with [`ui-feature`](skills/ui-feature/README.md) | a screen is built or changed | the approver of the screens, on the list of states, before the code |
+| 3a. Component, with [`ui-kit`](skills/ui-kit/README.md) | the kit needs a new component or a change to one | the approver of the kit, on the proposal, before the code |
+| 4. Check, with [`ui-check`](skills/ui-check/README.md) | before a change is done, then in CI | nobody for the checks; a person reviews and merges new reference images |
+
+`ui-feature` writes the prototype's outcome in the list of states, whose rows start from the approved mockup too. Once the
+list is approved, it deletes the prototype's folder with the first screen. A prototype and a mockup need no setup; the list
+of states comes with step 2 of the [setup](skills/ui-setup/README.md), and the reference images with its step 3.
+
+### What counts as an approval
+
+| What | How it is approved | What reopens it |
+|---|---|---|
+| Mockup | You say yes in the conversation, and the skill writes who and when in `mockup/states.md`. Silence, or a request to build, is not a yes | any change to the mockup |
+| New component, or a change to its contract | The approver fills `approved_by` and `approved_on` in `ui/proposals/<component>.md` | a change to the contract |
+| States of a screen | The approver fills the same two fields in `ui/features/<screen>/states.md` | a change to a state |
+
+For a component and for the states, a yes in the chat is not enough, and the skills never fill the two fields. The approval of a
+mockup does not approve the states.
+
+The approvers are the settings `kit_approver` and `feature_approver`. Their initial values, `interface-owner` and
+`frontend-owner`, are only role names: who answers for the kit, and who answers for the screens. The setup
+asks who approves when the repository does not show it, and you can write a name there. No script reads the two settings:
+the checks see that the fields are filled, not who filled them.
+
+### What a change cannot do
+
 A change to a screen cannot turn its own checks green. One that also edits the checks, their configuration, the frozen
 violations or the reference images fails, and reference images are made only in CI, in a pull request of their own. The
 cost is one more pull request when a check has to change.
 
-The check scripts are a copy in your project: they do not follow an update of the plugin until you ask for it, and new
+### The check scripts
+
+A check script exits with 0 when it passed, 1 when it failed, 3 when it did not run and 2 for a wrong command. In the scripts of
+`sec-skills` and `ops-skills`, "did not run" is 2.
+
+The scripts are a copy in your project: they do not follow an update of the plugin until you ask for it, and new
 scripts may find more.
 
 ## Included components
@@ -63,8 +116,8 @@ scripts may find more.
 
 ## Agents
 
-- `ui-reviewer`: reviews a pull request, read-only, for what the checks cannot see, such as components that nearly
-  duplicate each other.
+- [`ui-reviewer`](agents/ui-reviewer.md): reviews a pull request, read-only, for what the checks cannot see, such as
+  components that nearly duplicate each other. `ui-check` offers it.
 
 ## Installation
 
@@ -93,8 +146,9 @@ frontend up so that it stays consistent, first step only."
 ## Configuration
 
 Each skill but `ui-mockup` keeps the project's choices in `.ui-skills/<skill>.md`, in the YAML front matter: commit these files and edit
-them by hand. The setup creates them. The skill's README lists its settings. Never set one
-key in two files: every check then reports "not run".
+them by hand. The setup creates them, and a skill that finds its own missing creates it, except `ui-check`. The skill's README lists
+its settings, with the values the template starts from. Never set one
+key in two files: the `tailoring` check then fails, and the others report "not run".
 
 The environment variable `HARNESS_TRACE_DIR`, unset by default, names an absolute folder. Each run of a skill or of a
 script then appends one event to `ui-skills.jsonl` there: names, times and outcomes only.
@@ -115,7 +169,7 @@ script then appends one event to `ui-skills.jsonl` there: names, times and outco
   `skills-lock.json`;
 - design tokens in the DTCG 2025.10 format in `tokens/`, compiled by Terrazzo to CSS variables and typed
   JavaScript in `src/tokens/`, with a light and a dark theme;
-- the tailoring files and the copied check scripts in `.ui-skills/`.
+- the settings files and the copied check scripts in `.ui-skills/`.
 
 Requirements: Node.js 22.12 or later and pnpm. From the plugin's folder:
 

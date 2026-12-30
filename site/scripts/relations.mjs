@@ -103,7 +103,7 @@ export function checkRelations(site, root, components) {
       continue;
     }
     for (const list of LISTS) if (!Array.isArray(entry[list])) problems.push(`${name}: no list "${list}"`);
-    for (const file of FILES.flatMap((list) => entry[list] ?? [])) if (!text.includes(file)) problems.push(`${name}: its files never name ${file}`);
+    for (const file of FILES.flatMap((list) => entry[list] ?? [])) if (!text.includes(file.replace(/\/$/, ""))) problems.push(`${name}: its files never name ${file}`);
     for (const word of OTHERS.flatMap((list) => entry[list] ?? [])) if (!WORDS[word]) problems.push(`${name}: "${word}" is not among the words of scripts/relations.mjs`);
     for (const other of entry.worksWith ?? []) {
       if (!tools[other]) problems.push(`${name}: works with ${other}, which has no entry`);

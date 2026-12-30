@@ -226,8 +226,8 @@
     },
     "ui-prototype": {
       "reads": [".ui-skills/ui-prototype.md"],
-      "creates": [".ui-skills/ui-prototype.md", "prototypes"],
-      "updates": ["prototypes", ".ui-skills/ui-prototype.md", ".ui-skills/ui-feature.md"],
+      "creates": [".ui-skills/ui-prototype.md", "prototypes/"],
+      "updates": ["prototypes/", ".ui-skills/ui-prototype.md", ".ui-skills/ui-feature.md"],
       "readsAlso": [],
       "writesAlso": [],
       "worksWith": ["ui-feature", "ui-mockup", "ui-setup"]

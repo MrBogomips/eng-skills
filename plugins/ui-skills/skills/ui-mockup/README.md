@@ -31,7 +31,8 @@ directions.
 ## How
 
 A yes from you in the conversation approves the mockup; a request to build is not one. Where the plan of the work and
-the mockup disagree, the plan wins.
+the mockup disagree, the plan wins. See [what counts as an approval](../../README.md#what-counts-as-an-approval)
+in the whole path.
 
 ## Usage
 
@@ -51,6 +52,7 @@ Change the confirmation: the new due date first. Then show me again.
   the product as it is or as proposed, and links to nothing published. With more than one screen to judge, it starts with
   a numbered list of them, which the reply repeats: where each is, what to look at, the request it answers, new or changed.
 - **Images**: `mockup/screens/`, one per screen and state.
+- **Directions**: `mockup/directions.html`, only when the product has no style yet: the main screen in three looks.
 - **Status**: `status.md` of the work folder, created with `State: in design` when there is none.
 - **List**: `mockup/states.md`: screens and states, what was not drawn and why, new texts, open questions, and who
   approved and when.
@@ -72,5 +74,5 @@ Change the confirmation: the new due date first. Then show me again.
 
 ## Related skills
 
-- **Alternative**: [`ui-prototype`](../ui-prototype/README.md): grey pages, when the steps of the flow are still undecided.
-- **Alternative**: [`ui-feature`](../ui-feature/README.md): when the screen is to be built.
+- **Before this one**: [`ui-prototype`](../ui-prototype/README.md): grey pages, when the steps of the flow are still undecided.
+- **After this one**: [`ui-feature`](../ui-feature/README.md): builds the screen; its list of states starts from the approved mockup.

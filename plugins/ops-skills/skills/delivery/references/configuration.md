@@ -3,8 +3,9 @@
 Contents: Keys · Migrating from `cicd-pipelines` · Example.
 
 The project's tailoring file is `.ops-skills/delivery.md` at its root, committed with the project, or the path its
-`AGENTS.md` / `CLAUDE.md` gives. On first use the skill creates it from `assets/delivery.md`, fills what the
-repository shows, asks for the rest and tells the user. Only the skill writes it; a reviewer reads it.
+`AGENTS.md` / `CLAUDE.md` gives. When there is none, a design or a decision on branches creates it from
+`assets/delivery.md`, fills what the repository shows, asks for the rest and tells the user. A review does not create it;
+a survey may propose it, and writes it only after the person agrees. Only the skill writes it; a reviewer reads it.
 
 The keys sit in the YAML front matter, read by scripts. Only keys with a known value are written: the others are
 left out, never written as a placeholder. Unknown keys are kept and ignored. Prose notes go in the body. The file
@@ -164,7 +165,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/migrate_tailoring.py"
 
 It carries the values over as front matter and leaves the old file in place. From a file with bullets it keeps the
 prose from the first `##` heading on: copy any earlier note by hand. `gates`, `paths` and the
-keys that file never had are then filled as on first use.
+keys that file never had are then filled as when the file is created.
 
 ## Example
 

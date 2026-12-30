@@ -46,7 +46,7 @@ export const it: HomeText = {
     by: {
       "eng-skills": { name: "Ingegneria", example: "Un’API su cui altri contano", says: "Architettura, dati, contratti, test e documentazione.", limits: "Python 3 per gli script inclusi; alcune skill chiedono di più, e la pagina del plugin lo elenca." },
       "ui-skills": { name: "Interfaccia", example: "Un’interfaccia coerente", says: "Token, componenti, schermate e prototipi.", limits: "La configurazione è per React e TypeScript; ogni altro frontend si può descrivere." },
-      "sec-skills": { name: "Sicurezza", example: "Chi può fare che cosa", says: "Accessi, dati personali, minacce e dipendenze.", limits: "Il controllo degli accessi legge ASP.NET Core e Spring; la supply chain NuGet, Maven e Gradle.", note: "per ogni skill tranne supply-chain" },
+      "sec-skills": { name: "Sicurezza", example: "Chi può fare che cosa", says: "Accessi, dati personali, minacce e dipendenze.", limits: "Il controllo degli accessi legge ASP.NET Core e Spring; la supply chain NuGet, Maven e Gradle.", unreviewed: "supply-chain" },
       "ops-skills": { name: "Operations", example: "Una dipendenza che si ferma", says: "Dalla pipeline a chi viene svegliato da un allarme.", limits: "Per le pipeline, prima di tutto GitHub Actions. Python 3.9 e PyYAML per i controlli; quello sulle dipendenze legge C# e Java." },
     },
     questions: {
@@ -87,6 +87,7 @@ export const it: HomeText = {
     },
     moving: { "cicd-pipelines": "sta passando a delivery" },
     reviewer: ["Revisore indipendente", "Agenti"],
+    except: "per ogni skill tranne",
     english: "in inglese",
   },
   principles: {

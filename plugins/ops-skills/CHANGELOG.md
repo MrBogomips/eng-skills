@@ -2,6 +2,13 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
+## 0.4.1
+
+- `delivery`: its guide to the settings says that a design or a decision on branches creates the file; a review does not,
+  and a survey may only propose it.
+- The READMEs share one order of sections, with settings, related skills and the agent that reviews.
+- The check scripts only report version 0.4.1 in their traces: you need not copy them again.
+
 ## 0.4.0
 
 Interface contract 0.5 (principles 0.5, taxonomy 0.7), checked against `filierai-hub` v0.4.0.

@@ -108,7 +108,7 @@ export function translate({ english, translation, lang, file, history }) {
       title: data.title,
       description: data.description,
       sidebar: label ? { label: parseLabel(label) } : undefined,
-      editUrl: /\neditUrl: false\n/.test(english) ? false : `${REPO_URL}/edit/main/${urlPath(data.source)}`,
+      editUrl: `${REPO_URL}/edit/main/${urlPath(data.source)}`,
       published: history.published,
       lastUpdated: history.updated ?? history.published,
     }) + `\n${localized}\n`;

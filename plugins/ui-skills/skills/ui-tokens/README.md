@@ -13,6 +13,21 @@ it. You get the new value in every theme, with the contrast of text and backgrou
 tokens the value lives in one place, but only while nobody edits the generated files, and while each component uses the
 token that says what the color is for. This skill keeps both true.
 
+## Use cases
+
+### Change a color everywhere
+
+- **Context:** the brand green is too light, and many screens use it.
+- **Action:** ask for a darker one.
+- **Result:** the value changes in the token source, the style sheets are rebuilt, and the contrast of the declared pairs is
+  checked in every theme.
+
+### Add a value that no token gives
+
+- **Context:** a screen needs a background color for a warning, and no token says "warning".
+- **Action:** ask for the token.
+- **Result:** a token named by its role, with a value in every theme, in a change of its own before the screen that uses it.
+
 ## Usage
 
 Ask in your own words:
@@ -30,25 +45,27 @@ use, run:
 node .ui-skills/scripts/ui-check.mjs token-list
 ```
 
-## Inputs and outputs
-
-- **Source**: the token files, in the Design Tokens Community Group (DTCG) format, in `tokens/`.
-- **Outputs**: `src/tokens/`, compiled by Terrazzo. Never edit them by hand: the check compares them with the source.
-
-## Requirements
-
-- The checks and the token tool installed by [`ui-setup`](../ui-setup/README.md), step 1.
-
 ## Configuration
 
-`.ui-skills/ui-tokens.md`, in its front matter:
+`.ui-skills/ui-tokens.md`, in its front matter. `ui-setup` creates the file; if it is missing, this skill does:
 
-| Setting | Default | What it changes |
+| Setting | In the template | What it changes |
 |---|---|---|
 | `tokens_tool` | `terrazzo` | the name of the compiler, for people and agents: no script reads it |
 | `tokens_resolver` | `tokens/tokens.resolver.json` | where the checks find the source; keep it equal to `tokens` in `terrazzo.config.ts` |
 | `tokens_out` | `src/tokens` | where the checks find the compiled files; keep it equal to `outDir` in `terrazzo.config.ts` |
 | `primitive_token_prefixes` | `[color-palette-, space-scale-]` | tokens that only other tokens may use |
+
+## Inputs and outputs
+
+- **Settings file**: `.ui-skills/ui-tokens.md`.
+- **Source**: the token files, in the Design Tokens Community Group (DTCG) format, in `tokens/`.
+- **Outputs**: `src/tokens/`, compiled by Terrazzo and committed. Never edit them by hand: the check compares them with the source.
+- **Contrast pairs**: in `terrazzo.config.ts`, where the skill adds each new pair of text and background.
+
+## Requirements
+
+- The checks and the token tool installed by [`ui-setup`](../ui-setup/README.md), step 1.
 
 ## Limitations
 

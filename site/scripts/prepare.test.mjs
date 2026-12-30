@@ -92,7 +92,6 @@ test("a plugin's page refuses a README with no installation section", () => {
 
 test("the page of the principles drops the comment, the version line and the title", () => {
   const page = principlesPage({ text: "<!-- Generated. -->\nPrinciples version: 0.5\n\n# Plugin principles\n\nText.\n\n## Quality\n\n1. One.\n", source: "plugins/a/PRINCIPLES.md", history: HISTORY });
-  assert.match(page, /editUrl: false\n/);
   assert.match(page, /---\n\nText\.\n\n## Quality/);
   assert.doesNotMatch(page, /Generated|version: 0\.5|# Plugin principles/);
 });

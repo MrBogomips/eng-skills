@@ -48,13 +48,19 @@ One repository or two for the new frontend?
 Which conventions does this project follow, and what checks them?
 ```
 
+## Configuration
+
+The settings file is `.eng-skills/codebase-conventions.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. It
+holds `guide`, `style`, `checks`, `generated`, `repositories` and `parts`. What is not built yet is marked `planned`, what
+nobody confirmed is listed in `proposed`. A design creates it, never a review or a survey; after a plain question the
+skill offers it.
+
 ## Inputs and outputs
 
-- **Tailoring file**: `.eng-skills/codebase-conventions.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  `guide`, `style`, `checks`, `generated`, `repositories` and `parts`. What is not built yet is marked
-  `planned`, what nobody confirmed is listed in `proposed`. Written by a design, never by a review or a survey.
-- **Guide**: the project's own document for contributors when there is one, otherwise `CONTRIBUTING.md`. An `AGENTS.md`
-  or a `CLAUDE.md` that exists gets one line that sends there.
+- **Settings file**: `.eng-skills/codebase-conventions.md`, see [Configuration](#configuration).
+- **Guide**: the project's own document for contributors when there is one, otherwise `CONTRIBUTING.md`. When
+  the conventions are already in `AGENTS.md` or `CLAUDE.md`, that file is the guide. When one of them exists and is not
+  the guide, it gets one line that sends there.
 - **Review**: findings with [rules](references/rules.md) `CON-G1`, `CON-G2`, `CON-C1`, `CON-N1`, `CON-N2`, `CON-L1` and
   `CON-K1`, and a closing block a script can read.
 - **Survey**: a [fixed report](references/survey.md) with `path:line` and no findings.
@@ -63,6 +69,7 @@ Which conventions does this project follow, and what checks them?
 ## Requirements
 
 - A model of Sonnet class or above.
+- git, to review a branch.
 - Python 3.9 or later for the optional record of runs, standard library only.
 
 ## Limitations
@@ -73,8 +80,15 @@ Which conventions does this project follow, and what checks them?
 - Layers belong to [`clean-architecture`](../clean-architecture/README.md), modules to
   [`ddd-architect`](../ddd-architect/README.md), tests to [`test-strategy`](../test-strategy/README.md), comments to
   [`technical-writing`](../technical-writing/README.md), pipelines to
-  [`cicd-pipelines`](../cicd-pipelines/README.md).
+  [`delivery`](../../../ops-skills/skills/delivery/README.md).
 
-## Agents
+## Related skills
 
-- `project-reviewer`: reviews against the rules of this skill in its own context, read-only.
+- **Pairs with**: [`clean-architecture`](../clean-architecture/README.md), [`ddd-architect`](../ddd-architect/README.md),
+  [`test-strategy`](../test-strategy/README.md) and [`technical-writing`](../technical-writing/README.md): the guide links to
+  their record or document when the project has one.
+- **Pairs with**: [`delivery`](../../../ops-skills/skills/delivery/README.md): the jobs of CI. Its earlier form,
+  [`cicd-pipelines`](../cicd-pipelines/README.md), is moving there.
+- **Pairs with**: [`adr`](../adr/README.md): records the choice of one repository or several.
+- **Reviewer**: [`project-reviewer`](../../agents/project-reviewer.md): reviews against the rules of this skill in its own
+  context, read-only.

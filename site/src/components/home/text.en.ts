@@ -46,7 +46,7 @@ export const en: HomeText = {
     by: {
       "eng-skills": { name: "Engineering", example: "An API others rely on", says: "Architecture, data, contracts, tests and documentation.", limits: "Python 3 for the bundled scripts; some skills ask for more, and the plugin’s page lists it." },
       "ui-skills": { name: "Interface", example: "A consistent interface", says: "Tokens, components, screens and prototypes.", limits: "The setup is for React and TypeScript; any other frontend can be described." },
-      "sec-skills": { name: "Security", example: "Who may do what", says: "Access, personal data, threats and dependencies.", limits: "Access control reads ASP.NET Core and Spring; the supply chain, NuGet, Maven and Gradle.", note: "for every skill but supply-chain" },
+      "sec-skills": { name: "Security", example: "Who may do what", says: "Access, personal data, threats and dependencies.", limits: "Access control reads ASP.NET Core and Spring; the supply chain, NuGet, Maven and Gradle.", unreviewed: "supply-chain" },
       "ops-skills": { name: "Operations", example: "A dependency that stops", says: "From the pipeline to whoever is woken by an alarm.", limits: "Pipelines on GitHub Actions first. Python 3.9 and PyYAML for the checks; the one on dependencies reads C# and Java." },
     },
     questions: {
@@ -87,6 +87,7 @@ export const en: HomeText = {
     },
     moving: { "cicd-pipelines": "moving to delivery" },
     reviewer: ["Independent reviewer", "Agents"],
+    except: "for every skill but",
     english: "in English",
   },
   principles: {

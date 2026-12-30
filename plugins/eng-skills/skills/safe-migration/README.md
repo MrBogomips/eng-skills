@@ -36,6 +36,27 @@ This skill writes the end down on the first day, and lets a script look after it
 - **Action:** ask what is half migrated.
 - **Result:** each change with its old and new form, its date and owner when they are written, and the places left.
 
+## How
+
+A change goes out in phases, and each one waits for something a person can look up. When nothing else uses the old form,
+one step is enough, and the plan says how you know.
+
+```mermaid
+flowchart LR
+  accTitle: The phases of a safe migration
+  accDescr: The new form is added beside the old one. The other users move to it. When the condition in the plan is seen, the code stops using the old form. When no older copy runs, the old form is removed, by the date and the person the plan names.
+  add[add: both forms live] -->|the new form works| users[move: users leave the old form]
+  users -->|condition seen| code[move: the code leaves it]
+  code -->|no older copy runs| remove[remove: the old form goes]
+  remove --> done[done]
+  add -.->|way back| before[the version before]
+%% ink1: remove
+%% ink3: before
+%% hot: code>remove
+```
+
+Every phase says how to go back, or that it cannot and what is lost. The removal is a branch of its own.
+
 ## Usage
 
 Ask in your own words; Claude Code picks the skill:
@@ -47,14 +68,26 @@ Review this branch before we release it: it removes a table.
 What is deprecated here, and until when?
 ```
 
+## Configuration
+
+The settings file is `.eng-skills/safe-migration.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The first
+change you ask for creates it; a review, a survey or a question does not. It is committed with the project. Its keys are
+in the YAML front matter:
+
+- `plans`: the folder of the plans;
+- `migrations`: the folder or folders of the migrations, or `none`;
+- `base_ref`: what a branch is compared with;
+- `read_by_hand`: migrations the check cannot read, and that somebody saw remove nothing.
+
 ## Inputs and outputs
 
-- **Tailoring file**: `.eng-skills/safe-migration.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives: the
-  folder of the plans, the folders of the migrations, the branch to compare with.
-- **Plans**: one Markdown file for each change, in the folder the tailoring names. Finished ones stay, with `phase:
+- **Input**: the code, the migrations and the documents and, when the project has them, `readers` in
+  `.eng-skills/persistence-design.md` and `exchanges` in `.eng-skills/integration-design.md`.
+- **Settings file**: `.eng-skills/safe-migration.md`, see [Configuration](#configuration).
+- **Plans**: one Markdown file for each change, in the folder the settings file names. Finished ones stay, with `phase:
   done`.
-- **Check**: [`planned-removals`](references/checks.md), a script the project keeps and runs in CI. It exits 0 passed,
-  1 failed or 2 not run.
+- **Check**: [`planned-removals`](references/checks.md), a script copied to `.eng-skills/safe-migration/change_plans.py`.
+  The step that runs it in CI is shown as a diff and added on your yes. It exits 0 passed, 1 failed or 2 not run.
 - **Review**: findings with [rules](references/rules.md) `MIG-P1` to `MIG-P7` and `MIG-K1`, and a closing block a script
   can read.
 - **Survey**: a [fixed report](references/survey.md) with `path:line` and no findings.
@@ -67,16 +100,25 @@ What is deprecated here, and until when?
 ## Limitations
 
 - The check reads SQL files and EF Core migrations; on other kinds it says that it did not run, until a plan
-  or the tailoring names the file. It sees one branch at a time, not
+  or the settings file names the file. It sees one branch at a time, not
   what else goes out in the same release.
 - A plan past its date is listed and fails nothing.
 - The way back is tried by whoever carries out the phase: the skill asks for it and cannot prove it.
 - Tried on Spring Boot with Flyway and PostgreSQL, two copies side by side. EF Core migrations are covered by the tests
   of the script only.
-- What breaks the clients of an API or of a message is found by [`api-design`](../api-design/README.md); which database
-  and which tables belong to [`persistence-design`](../persistence-design/README.md). Release strategies and feature
-  flags are not covered.
+- For stored data, it plans the end of a table or a column that others use: who uses it, the phases, the owner and the
+  date of the removal. Backups, restores and how long data is kept are for
+  [`resilience`](../../../ops-skills/skills/resilience/README.md), in the plugin `ops-skills`, which also asks for a copy
+  before a change that cannot be undone, and for a release that stops when a migration fails halfway.
+- Release strategies and feature flags are not covered.
 
-## Agents
+## Related skills
 
-- `project-reviewer`: reviews against the rules of this skill in its own context, read-only.
+- **Before this one**: [`persistence-design`](../persistence-design/README.md): which database and which tables; its record says
+  who else reads them.
+- **Pairs with**: [`integration-design`](../integration-design/README.md): its record says which systems exchange the data.
+- **Pairs with**: [`api-design`](../api-design/README.md): finds what breaks the clients of an API or of a message.
+- **Pairs with**: [`legacy-modernization`](../legacy-modernization/README.md): old and new code whose users are all released
+  together with the change.
+- **Reviewer**: [`project-reviewer`](../../agents/project-reviewer.md): reviews against the rules of this skill in its own
+  context, read-only.
