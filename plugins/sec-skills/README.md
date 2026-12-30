@@ -96,7 +96,8 @@ section on what the survey does not cover. Nothing in the project changes.
 
 Each skill keeps its settings in `.sec-skills/<skill>.md` at the project root, in the YAML front matter, and its scripts
 in `.sec-skills/scripts/`, so CI does not need the plugin. A setup creates them; a survey or a review does not. A line of
-the project's `AGENTS.md` can move the settings file. The skill's README lists its settings.
+the project's `AGENTS.md` can move the settings file. The file is committed with the project. The skill's README lists
+its settings.
 
 **After an update of the plugin, let the skill copy the scripts of all the skills you use again.** They share a script,
 and scripts of different releases answer `not run`.

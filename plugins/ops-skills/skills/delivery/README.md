@@ -67,8 +67,8 @@ python3 .github/scripts/delivery_gates.py protection --repo OWNER/NAME
 
 The keys are in the YAML front matter of `.ops-skills/delivery.md`, or of the path the project's `AGENTS.md` /
 `CLAUDE.md` gives. A design or a decision on branches creates the file, fills what the repository shows and asks once
-for the rest. A review does not; a description may propose it, and writes it only if you agree. The project commits it.
-A key with no known value is left out. [Every key in detail](references/configuration.md).
+for the rest. A review does not; a description may propose it, and writes it only if you agree. The file is committed
+with the project. A key with no known value is left out. [Every key in detail](references/configuration.md).
 
 | Key | What it sets | When missing |
 |---|---|---|

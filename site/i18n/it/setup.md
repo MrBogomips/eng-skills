@@ -2,7 +2,7 @@
 title: "eng-skills: che cosa fa e come si installa"
 description: "Il plugin eng-skills per Claude Code: skill e agenti per il lavoro di ingegneria, e come si installa e si configura in un progetto."
 source: "plugins/eng-skills/README.md"
-sourceHash: "sha256:d8f3693bb99530270effbed8eee9998f55530032f4818f405bed864e8fa5208d"
+sourceHash: "sha256:01b0008e0719f7f628587f19334d76e561157f2134cc87fd461bc95a4091331a"
 ---
 
 Un plugin per Claude Code con skill e agenti per il lavoro di ingegneria: scrittura tecnica, controllo dell'impatto
@@ -173,8 +173,8 @@ solo per la [registrazione delle esecuzioni](#configuration), che è facoltativa
 ## Configurazione
 
 Ogni skill tiene le sue impostazioni in `.eng-skills/<skill>.md` nella radice del progetto, come chiavi del front matter
-YAML del file. Un progetto può indicare un altro percorso nel suo `AGENTS.md` / `CLAUDE.md`. Che cosa crea il file
-dipende dalla skill:
+YAML del file. Un progetto può indicare un altro percorso nel suo `AGENTS.md` / `CLAUDE.md`. Il file è committato con il
+progetto. Che cosa crea il file dipende dalla skill:
 
 | Skill | Il file delle impostazioni viene creato |
 |---|---|

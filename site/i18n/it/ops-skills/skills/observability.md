@@ -2,7 +2,7 @@
 title: "Skill observability: log, metriche e SLO"
 description: "Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li mantengono veri."
 source: "plugins/ops-skills/skills/observability/README.md"
-sourceHash: "sha256:dac431f6fb2ca918fd217189836c93c5d75b5ad5c1440a5ad6d8f400cfa5eaac"
+sourceHash: "sha256:7b8c1b260fbe56a03a60a4bb204289a0a16813b7f1c328c9cf7280db3d4fb82f"
 ---
 
 Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li
@@ -62,7 +62,7 @@ python3 .ops-skills/scripts/observability.py objectives
 Le chiavi stanno nel front matter YAML di `.ops-skills/observability.md`, o del percorso indicato dall'`AGENTS.md` /
 `CLAUDE.md` del progetto. La skill crea il file quando imposta o cambia log, tracing o metriche, o quando definisce gli
 obiettivi. Ci scrive ciò che il repository mostra, chiede il resto una volta sola, e lascia fuori ciò che nessuno sa. Il
-progetto ne fa il commit.
+file è committato con il progetto.
 
 | Chiave | Che cosa imposta |
 |---|---|

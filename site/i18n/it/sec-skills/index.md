@@ -2,7 +2,7 @@
 title: "sec-skills: che cosa fa e come si installa"
 description: "Il plugin sec-skills per Claude Code: controllo degli accessi, protezione dei dati, modello delle minacce e supply chain, con controlli in CI."
 source: "plugins/sec-skills/README.md"
-sourceHash: "sha256:8151f2a13bbc1e9a673d92c00587618954af0e1727b7f6b215626b74e2a657ca"
+sourceHash: "sha256:82257efc862704a9c2860d7dfa8fd6f31b9f794f833519ad3b2718a43e931311"
 ---
 
 Un plugin per Claude Code per le scelte tecniche di sicurezza di un prodotto software: controllo degli accessi,
@@ -105,8 +105,8 @@ sezione su ciò che la ricognizione non copre. Nel progetto non cambia nulla.
 
 Ogni skill tiene le sue impostazioni in `.sec-skills/<skill>.md` nella radice del progetto, nel front matter YAML, e i
 suoi script in `.sec-skills/scripts/`, così la CI non ha bisogno del plugin. Li crea la configurazione iniziale; una
-ricognizione o una review no. Una riga dell'`AGENTS.md` del progetto può spostare il file delle impostazioni. Il README
-della skill ne elenca le impostazioni.
+ricognizione o una review no. Una riga dell'`AGENTS.md` del progetto può spostare il file delle impostazioni. Il file è
+committato con il progetto. Il README della skill ne elenca le impostazioni.
 
 **Dopo un aggiornamento del plugin, lascia che la skill copi di nuovo gli script di tutte le skill che usi.** Hanno uno
 script in comune, e script di release diverse rispondono `not run`.

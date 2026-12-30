@@ -72,10 +72,10 @@ What holds in every step:
   the check `toolchain` fails on a major version other than `storybook_major`. With an older major, ask before you
   upgrade; with a newer major, or with nobody to ask, stop before step 2 and say so. Within the major, the plugin is
   proved from 11.0.2 to 11.1.0: with a later version go on, and say it is not proved.
-- Each skill keeps its own tailoring file. Create the ones that are missing from that skill's `assets/tailoring.md`,
-  with the project's values; in one that exists, keep the values and the keys you do not know. A key set in two files stops the
-  checks: where another file already holds it, move it. A path that does not exist yet is fine: it is where the first
-  file will go.
+- Each skill keeps its own tailoring file. The file is committed with the project. Create the ones that are missing from
+  that skill's `assets/tailoring.md`, with the project's values; in one that exists, keep the values and the keys you do
+  not know. A key set in two files stops the checks: where another file already holds it, move it. A path that does not
+  exist yet is fine: it is where the first file will go.
 - What the project already has wins over a template: extend its linter, its tests and its CI workflow. Show
   the workflow's diff in the reply.
 - Close with `node .ui-skills/scripts/ui-check.mjs level fast`, then commit the step on its branch.

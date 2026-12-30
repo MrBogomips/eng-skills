@@ -94,7 +94,7 @@ three for both. The first `release` fails until a person has tried the rollback 
 
 The keys are in the YAML front matter of `.ops-skills/release-rollout.md`, or of the path the project's `AGENTS.md` /
 `CLAUDE.md` gives. The skill creates the file when it decides a release or changes flags, and writes only that part. A
-review or a description does not create it. The project commits it.
+review or a description does not create it. The file is committed with the project.
 
 | Key | What it sets |
 |---|---|

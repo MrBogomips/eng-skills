@@ -60,8 +60,8 @@ elsewhere.
 ## Configuration
 
 `.sec-skills/data-protection.md`, proposed when the skill sets up the census. A survey or a review does not create it; a
-review offers it at the end. A line in the project's `AGENTS.md` can move it: then pass `--tailoring <file>` to every
-check, in CI too.
+review offers it at the end. The file is committed with the project. A line in the project's `AGENTS.md` can move it:
+then pass `--tailoring <file>` to every check, in CI too.
 
 | Key | In the template | Meaning |
 |---|---|---|

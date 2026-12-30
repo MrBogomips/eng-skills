@@ -2,7 +2,7 @@
 title: "Skill domain-kb-write: scrivere il dominio"
 description: "Mette per iscritto ciò che si impara sul business in voci che persone, agenti e script ritrovano: un file Markdown per ogni significato."
 source: "plugins/eng-skills/skills/domain-kb-write/README.md"
-sourceHash: "sha256:280028585bf94138829aae9ac3d88f0bbef47c8d6a19754a8927e0434e6e75ab"
+sourceHash: "sha256:9414d876cf7d6ffe86581c8ce12616fafb4c9829a654d0ff92f002d0295c00a0"
 ---
 
 Mette per iscritto ciò che si impara sul business, in voci che persone, agenti e script ritrovano: un file per
@@ -51,7 +51,7 @@ Members can hold six loans now, not five. Correct the rule.
 ## Configurazione
 
 Il file delle impostazioni è `.eng-skills/domain-kb-write.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md`
-del progetto. La skill lo crea al primo uso, con ciò che il progetto mostra. Va nei commit insieme al progetto. Le
+del progetto. La skill lo crea al primo uso, con ciò che il progetto mostra. Il file è committato con il progetto. Le
 sue chiavi stanno nel front matter YAML:
 
 - `domain_dir`: la cartella delle voci, `docs/domain` quando manca;

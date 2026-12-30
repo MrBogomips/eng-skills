@@ -2,7 +2,7 @@
 title: "Skill delivery: pipeline CI/CD e branch"
 description: "Progetta, velocizza, descrive e rivede le pipeline CI/CD, a partire da GitHub Actions, e stabilisce quali branch esistono e chi approva."
 source: "plugins/ops-skills/skills/delivery/README.md"
-sourceHash: "sha256:0cb12efdd5674ffbc340fc88289aa5f02c2eca9fa66c6bc098e66885b08e769a"
+sourceHash: "sha256:81ddf2a0be2c1a0aff30fe3ecd4554dc257b754958c109232b5d2d5236b532ed"
 ---
 
 Progetta, velocizza, descrive e rivede le pipeline CI/CD, a partire da GitHub Actions. Stabilisce anche quali branch
@@ -74,8 +74,8 @@ python3 .github/scripts/delivery_gates.py protection --repo OWNER/NAME
 Le chiavi stanno nel front matter YAML di `.ops-skills/delivery.md`, o del percorso indicato dall'`AGENTS.md` /
 `CLAUDE.md` del progetto. Un design o una decisione sui branch creano il file, lo compilano con ciò che il
 repository mostra e chiedono il resto una volta sola. Una review no; una descrizione può proporlo, e lo scrive solo se
-sei d'accordo. Il progetto ne fa il commit.
-Una chiave senza un valore noto viene omessa. [Tutte le chiavi nel dettaglio](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/delivery/references/configuration.md).
+sei d'accordo. Il file è committato con il progetto. Una chiave senza un valore noto viene omessa. [Tutte le chiavi nel
+dettaglio](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/delivery/references/configuration.md).
 
 | Chiave | Che cosa imposta | Se manca |
 |---|---|---|

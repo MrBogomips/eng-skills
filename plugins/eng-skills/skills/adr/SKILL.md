@@ -49,8 +49,8 @@ is none, create `.eng-skills/adr.md` from
   ADR uses the same words. When [references/](references/) has `presets-<language>.md` for the register's
   language, copy its values.
 
-Ask the user only for what the repository does not show, and tell them the file was created. A review
-never creates it: the reviewer infers the values and says so.
+Ask the user only for what the repository does not show, and tell them the file was created. The file is
+committed with the project. A review never creates it: the reviewer infers the values and says so.
 
 When the register is new, settle three more things with the user before the first ADR, each with its default
 as the recommended answer, and record them in the tailoring:

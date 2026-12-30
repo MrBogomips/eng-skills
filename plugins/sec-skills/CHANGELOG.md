@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+- Every skill says that its settings file is committed with the project, in its instructions and in its README.
+- `supply-chain`: the template of the settings no longer has `script` and `script_version`, which no script read. A
+  file that has them keeps working: you can delete the two lines.
+- The scripts change only in the plugin version they write in their traces: you need not copy them again.
+
 ## 0.3.1
 
 **Update from 0.3.0.** Its `supply-chain` reports can show secrets written in a Gradle build file or a command: the

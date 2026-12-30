@@ -146,10 +146,10 @@ frontend up so that it stays consistent, first step only."
 
 ## Configuration
 
-Each skill but `ui-mockup` keeps the project's choices in `.ui-skills/<skill>.md`, in the YAML front matter: commit these files and edit
-them by hand. The setup creates them, and a skill that finds its own missing creates it, except `ui-check`. The skill's README lists
-its settings, with the values the template starts from. Never set one
-key in two files: the `tailoring` check then fails, and the others report "not run".
+Each skill but `ui-mockup` keeps the project's choices in `.ui-skills/<skill>.md`, in the YAML front matter. The file is
+committed with the project. Edit it by hand. The setup creates it, and a skill that finds its own missing creates it,
+except `ui-check`. The skill's README lists its settings, with the values the template starts from. Never set one key in
+two files: the `tailoring` check then fails, and the others report "not run".
 
 The environment variable `HARNESS_TRACE_DIR`, unset by default, names an absolute folder. Each run of a skill or of a
 script then appends one event to `ui-skills.jsonl` there: names, times and outcomes only.

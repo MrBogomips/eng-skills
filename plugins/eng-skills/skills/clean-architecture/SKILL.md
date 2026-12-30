@@ -22,12 +22,12 @@ project's root.
 Read `.eng-skills/clean-architecture.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. If there is
 none, create it from [assets/tailoring.md](assets/tailoring.md), filling what the repository shows (stack,
 layout, modules, whether entities or aggregates guard their own invariants (`domain_model`), the forms its pipeline, unit of work and ports take), ask
-the user only for what the code does not show, and tell them the file was created. Propose, as a diff the user
-accepts or not, one line for the project's `AGENTS.md` (or `CLAUDE.md`): "Use the `clean-architecture` skill for
-application-layer work (use cases, handlers, services) and architecture reviews." Implementation requests rarely
-name architecture; the line keeps the skill in reach for them in every session. Before a review with no
-tailoring, offer to create it the same way: show the inferred values and ask about the uncertain ones; if the
-user declines, the review runs on inferred values and says so.
+the user only for what the code does not show, and tell them the file was created. The file is committed with
+the project. Propose, as a diff the user accepts or not, one line for the project's `AGENTS.md` (or
+`CLAUDE.md`): "Use the `clean-architecture` skill for application-layer work (use cases, handlers, services) and
+architecture reviews." Implementation requests rarely name architecture; the line keeps the skill in reach for
+them in every session. Before a review with no tailoring, offer to create it the same way: show the inferred
+values and ask about the uncertain ones; if the user declines, the review runs on inferred values and says so.
 
 The values are the keys of the file's YAML front matter; keep the keys you do not know, and the Pattern choices and
 notes in the body. A file in the earlier form, with the values in a fenced `ca-config` block, is rewritten when the

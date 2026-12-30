@@ -2,7 +2,7 @@
 title: "Skill ui-feature: schermate e stati"
 description: "Costruisce o modifica una schermata con i componenti del kit UI, con una matrice degli stati approvata da una persona e una story testata per ciascuno."
 source: "plugins/ui-skills/skills/ui-feature/README.md"
-sourceHash: "sha256:d9481a39e814cf90f77a97e486250106a24001620be59b7538e9105caddbe19b"
+sourceHash: "sha256:75f9b2f1460bd508d8fcaa4d72ff88c7194d0d1a041b49db4a71864cc5f7df92"
 ---
 
 Costruisce una pagina, un modulo o un elenco a partire dai componenti del tuo kit. Ottieni una matrice degli stati che
@@ -48,8 +48,8 @@ richiede una nuova approvazione.
 
 ## Configurazione
 
-`.ui-skills/ui-feature.md`, nel suo front matter. `ui-setup` crea il file; se manca, lo crea questa skill, in una
-modifica a sé prima della schermata:
+`.ui-skills/ui-feature.md`, nel suo front matter. Il file è committato con il progetto. `ui-setup` lo crea; se manca, lo
+crea questa skill, in una modifica a sé prima della schermata:
 
 | Impostazione | Nel template | Che cosa cambia |
 |---|---|---|

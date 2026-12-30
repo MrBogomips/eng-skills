@@ -38,7 +38,8 @@ A request that covers both data and dependencies takes both paths, under the mod
 Read `.ops-skills/resilience.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the keys
 of its YAML front matter; keep the keys you do not know. When there is none, create it from
 [assets/resilience.md](assets/resilience.md): keep its comments, which say what each key means, and replace every
-value, which is an example. Write the part your mode works on and leave the other part out. Tell the user.
+value, which is an example. Write the part your mode works on and leave the other part out. Tell the user. The file is
+committed with the project.
 
 An entry records what the code and the scripts do once your change is in, not what they ought to do. Figures the owner
 decides, such as how much may be lost, come from the project's documents or from the user. With nobody to ask, propose

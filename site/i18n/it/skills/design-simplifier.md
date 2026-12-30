@@ -2,7 +2,7 @@
 title: "Skill design-simplifier: semplificare i design"
 description: "Cerca ciò di cui un design può fare a meno prima che venga realizzato e mostra, requisito per requisito, che cosa continua a soddisfarlo."
 source: "plugins/eng-skills/skills/design-simplifier/README.md"
-sourceHash: "sha256:ed9426c900e248be7f35e71dce38b6a74b15ee6d5a7429c790dde81eb79820c7"
+sourceHash: "sha256:55a50587d1ae7282706a08ee3f7c20efc361d1cda22c36afa27859094d479acb"
 ---
 
 Un revisore separato cerca ciò di cui un design può fare a meno: parti che nessun requisito richiede, parti più
@@ -54,7 +54,7 @@ Simplify docs/design.md.
 Il file delle impostazioni è `.eng-skills/design-simplifier.md`, o il percorso indicato dall'`AGENTS.md` /
 `CLAUDE.md` del progetto: dove stanno i requisiti, chi mantiene il sistema, quanto è grande, le parti che non si
 discutono, quanto al massimo un agente dovrebbe aprire per un passo, la lingua del report. È facoltativo: la skill lo scrive
-solo quando chiedi di conservare queste risposte.
+solo quando chiedi di conservare queste risposte. Il file è committato con il progetto.
 
 ## Ingressi e uscite
 

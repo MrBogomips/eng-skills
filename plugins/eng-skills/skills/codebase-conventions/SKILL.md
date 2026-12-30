@@ -36,7 +36,8 @@ configuration file:
 - The **record**, `.eng-skills/codebase-conventions.md` or the path the project's `AGENTS.md` / `CLAUDE.md` gives, holds
   the choices: where the guide is, which tools check what, one repository or several, the folder of each part. The
   values are the keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
-  [assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user.
+  [assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The file is
+  committed with the project.
 - The **guide**, the document people read, holds the conventions. It is the project's own when there is one, otherwise
   `CONTRIBUTING.md`, from [assets/guide.md](assets/guide.md). When the conventions are already in `AGENTS.md` or
   `CLAUDE.md`, that file is the guide; when one of them exists and is not the guide, one line in it sends there. Do not

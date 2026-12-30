@@ -72,8 +72,8 @@ What is deprecated here, and until when?
 ## Configuration
 
 The settings file is `.eng-skills/safe-migration.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The first
-change you ask for creates it; a review, a survey or a question does not. It is committed with the project. Its keys are
-in the YAML front matter:
+change you ask for creates it; a review, a survey or a question does not. The file is committed with the project. Its
+keys are in the YAML front matter:
 
 - `plans`: the folder of the plans;
 - `migrations`: the folder or folders of the migrations, or `none`;

@@ -3,6 +3,14 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.4.5
+
+### Changed
+
+- Every skill that creates a settings file says that the file is committed with the project, in its instructions and in
+  its README. The README of `ui-check`, whose file `ui-setup` creates, says it too.
+- The check scripts only report version 0.4.5 in their traces: you need not copy them again.
+
 ## 0.4.4
 
 ### Changed

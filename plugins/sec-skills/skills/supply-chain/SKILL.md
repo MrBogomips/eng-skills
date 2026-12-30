@@ -45,9 +45,9 @@ reads a rewritten copy outside the project. Whenever you rewrite it, keep every 
 know.
 
 If the file is missing, propose it from [assets/supply-chain.md](assets/supply-chain.md), and ask the person, in one
-message with a recommendation for each, what the project does not show. When nobody can answer, go on with the
-recommendation, write it under "To confirm" in the file and list it in your reply, with the sources you allowed and
-those you left out.
+message with a recommendation for each, what the project does not show. The file is committed with the project. When
+nobody can answer, go on with the recommendation, write it under "To confirm" in the file and list it in your reply,
+with the sources you allowed and those you left out.
 
 - `sources`: the sources the project declares today, from the "Package sources" table of the survey. The public home of
   an ecosystem (nuget.org, Maven Central, the Gradle Plugin Portal, Google's repository for Android) is `origin: setup`.

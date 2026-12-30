@@ -137,7 +137,8 @@ optional [record of runs](#configuration).
 ## Configuration
 
 Each skill keeps its settings in `.eng-skills/<skill>.md` at the project root, as keys of the file's YAML front matter. A
-project can give another path in its `AGENTS.md` / `CLAUDE.md`. What creates the file depends on the skill:
+project can give another path in its `AGENTS.md` / `CLAUDE.md`. The file is committed with the project. What creates the
+file depends on the skill:
 
 | Skill | The settings file is created |
 |---|---|

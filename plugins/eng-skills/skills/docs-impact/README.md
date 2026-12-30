@@ -57,7 +57,7 @@ pages: off
 
 `docs` sets the documents to check; `source` points to documentation kept outside the repository, a local path or a
 git URL; each entry of `map` ties code to the pages that document it; `pages: off` skips GitHub Pages detection and the
-navigation check. [Every key in detail](references/configuration.md).
+navigation check. [Every key in detail](references/configuration.md). The file is committed with the project.
 
 Up to 0.14 these were lines of a `## Documentation` section of the instruction file: their values are copied into the
 file, and the section can go once `.eng-skills/technical-writing.md` exists too.

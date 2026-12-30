@@ -65,9 +65,9 @@ python3 .sec-skills/scripts/supply_chain.py check declared-sources
 
 ## Configuration
 
-`.sec-skills/supply-chain.md`, written by a setup once you agree. A survey or a run of the checks does not create it. A
-line in the project's `AGENTS.md` can move it, and every command then needs `--tailoring <file>`. `sources`, and
-`sdk_roll_forward` for .NET, are required: without them their check is `not run`.
+`.sec-skills/supply-chain.md`, written by a setup once you agree. A survey or a run of the checks does not create it.
+The file is committed with the project. A line in the project's `AGENTS.md` can move it, and every command then needs
+`--tailoring <file>`. `sources`, and `sdk_roll_forward` for .NET, are required: without them their check is `not run`.
 
 | Key | What a setup writes | Meaning |
 |---|---|---|

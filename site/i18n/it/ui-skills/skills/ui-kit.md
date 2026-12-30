@@ -2,7 +2,7 @@
 title: "Skill ui-kit: componenti del kit UI"
 description: "Aggiunge o modifica un componente del kit UI, con una proposta approvata, un contratto scritto e una story testata per ogni variante, stato e tasto."
 source: "plugins/ui-skills/skills/ui-kit/README.md"
-sourceHash: "sha256:37b4d2646c8eec30011e8f89c4b7760e826880f2f46baa493197820860f88017"
+sourceHash: "sha256:cebb92f878ca04aa2b8b51d0d149cce365fc8b6155b85bdaf12e850175170323"
 ---
 
 Aggiunge un componente al tuo kit, o modifica il comportamento di uno esistente. Ottieni una breve proposta da
@@ -46,7 +46,8 @@ Una correzione che non cambia varianti, stati, prop o tasti non richiede una pro
 
 ## Configurazione
 
-`.ui-skills/ui-kit.md`, nel suo front matter. `ui-setup` crea il file; se manca, lo crea questa skill:
+`.ui-skills/ui-kit.md`, nel suo front matter. Il file è committato con il progetto. `ui-setup` lo crea; se manca, lo
+crea questa skill:
 
 | Impostazione | Nel template | Che cosa cambia |
 |---|---|---|

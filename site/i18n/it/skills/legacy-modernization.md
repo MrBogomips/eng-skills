@@ -2,7 +2,7 @@
 title: "Skill legacy-modernization: codice senza test"
 description: "Modifica il codice esistente senza test in passi verificabili: prima fissa ciò che fa oggi, poi sposta la struttura, infine cambia il comportamento."
 source: "plugins/eng-skills/skills/legacy-modernization/README.md"
-sourceHash: "sha256:a0ad3e83a0613c83fd7aee10c99cf192c0c0a8986cb63a1f69114e24633a094c"
+sourceHash: "sha256:7fb320e16494283a6df2c8f6fb360484a3ada150d186805d5e1357f92eeb036d"
 ---
 
 Modifica in tre passi, ognuno con il suo commit, il codice che non ha test o confini chiari: i test di ciò che fa oggi,
@@ -69,7 +69,8 @@ Review this branch: it only moves code.
 
 Il file delle impostazioni è `.eng-skills/legacy-modernization.md`, o il percorso indicato dall'`AGENTS.md` /
 `CLAUDE.md` del progetto. Lo crea la prima modifica o il primo piano; una review, o una domanda su dove cominciare, non
-lo creano. Una modifica lo mette nel suo primo commit. Le sue chiavi stanno nel front matter YAML:
+lo creano. Una modifica lo mette nel suo primo commit. Il file è committato con il progetto. Le sue chiavi stanno nel
+front matter YAML:
 
 - `plan`: dove si trova il piano;
 - `steps`: come si tengono separati i passi, `commits` o `pull-requests`;

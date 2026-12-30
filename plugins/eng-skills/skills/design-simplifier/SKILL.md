@@ -20,7 +20,8 @@ root.
 1. The tailoring, `.eng-skills/design-simplifier.md` or the path the project's `AGENTS.md` / `CLAUDE.md` gives, if there
    is one. It holds what a design does not say and every review asks again: where the requirements are, who maintains
    the system, its size, the parts that are given. Without one, go on. Create it from
-   [assets/tailoring.md](assets/tailoring.md) only when the user asks to keep these answers.
+   [assets/tailoring.md](assets/tailoring.md) only when the user asks to keep these answers. The file is
+   committed with the project.
 2. The design: the files the user names, or the ones this session wrote. When there are none, ask which one. A design
    that is only in the conversation is first written to a temporary file outside the project, whole, with no comment of
    yours.

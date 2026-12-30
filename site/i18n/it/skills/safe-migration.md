@@ -2,7 +2,7 @@
 title: "Skill safe-migration: modifiche senza fermi"
 description: "Pianifica come cambiare o rimuovere ciò che altri usano, a sistema acceso, con responsabile e scadenza, e blocca in CI rimozioni non previste."
 source: "plugins/eng-skills/skills/safe-migration/README.md"
-sourceHash: "sha256:4a3b258560a354ce575cfb0a1712c0a44e104f9a53223f15391ab15085065eb5"
+sourceHash: "sha256:16825077b14defae53f66bd574604478b9ac8ca835ba601c1a146000782545a5"
 ---
 
 Modifica ciò che altri usano senza fermarli: un piano per ogni modifica dice chi usa la vecchia forma, che cosa porta
@@ -76,8 +76,8 @@ What is deprecated here, and until when?
 ## Configurazione
 
 Il file delle impostazioni è `.eng-skills/safe-migration.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md` del
-progetto. Lo crea la prima modifica che chiedi; una review, una ricognizione o una domanda non lo creano. È committato
-con il progetto. Le sue chiavi stanno nel front matter YAML:
+progetto. Lo crea la prima modifica che chiedi; una review, una ricognizione o una domanda non lo creano. Il file è
+committato con il progetto. Le sue chiavi stanno nel front matter YAML:
 
 - `plans`: la cartella dei piani;
 - `migrations`: la cartella o le cartelle delle migrazioni, oppure `none`;

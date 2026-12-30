@@ -33,11 +33,12 @@ error stopped it, `not_run` when it could not start. If it prints nothing, there
 
 Read `.eng-skills/persistence-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
 keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
-[assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The first time it
-describes the storage as the code has it today, defects included. What this work decides to change gets the target: an
-entry with `state` says `planned`, a key without one is named in the list `planned`, and a promise keeps in `kept_by`
-what holds today, with the target in its own `planned`. What to look for is in
-[references/survey.md](references/survey.md); the reply says what was not read.
+[assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The file is
+committed with the project. The first time it describes the storage as the code has it today, defects included.
+What this work decides to change gets the target: an entry with `state` says `planned`, a key without one is
+named in the list `planned`, and a promise keeps in `kept_by` what holds today, with the target in its own
+`planned`. What to look for is in [references/survey.md](references/survey.md); the reply says what was not
+read.
 
 Take what is already decided from the project's documents, its accepted decisions and its code. Ask the user, in one
 message, for what only a person knows: who approves a change of the schema, how many rows to expect, who else connects

@@ -2,7 +2,7 @@
 title: "Skill ui-check: controlli del frontend"
 description: "Esegue i controlli di un frontend nella misura giusta per ogni modifica, ne legge i report e tiene distinto «non eseguito» da «superato»."
 source: "plugins/ui-skills/skills/ui-check/README.md"
-sourceHash: "sha256:09c29e11e78f34c7b9041aeb9bc336ff405c454f9e06272ddc9549f1bddf7c85"
+sourceHash: "sha256:5b894c6ccfd5b2ae2093c5774312dc181733073ff993f79a152a3c9364bf787a"
 ---
 
 Esegue i due livelli di controlli installati da `ui-setup`: uno veloce prima di considerare chiusa una modifica, uno
@@ -66,7 +66,8 @@ il controllo è superato, 1 quando è fallito, 3 quando non è stato eseguito e 
 ## Configurazione
 
 `.ui-skills/ui-check.md`, nel suo front matter. Un percorso che nessuna parte elenca nel proprio `when`, e che non è
-nemmeno in `unchecked_paths`, fa eseguire l'intero livello. `ui-setup` crea il file dal template.
+nemmeno in `unchecked_paths`, fa eseguire l'intero livello. `ui-setup` crea il file dal template. Il file è committato
+con il progetto.
 
 | Impostazione | Nel template | Che cosa cambia |
 |---|---|---|

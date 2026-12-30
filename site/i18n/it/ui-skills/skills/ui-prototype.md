@@ -2,7 +2,7 @@
 title: "Skill ui-prototype: prototipi di flusso"
 description: "Crea una pagina grigia cliccabile per una domanda aperta su un nuovo flusso, e registra chi decide e quando termina la prova. La pagina si butta."
 source: "plugins/ui-skills/skills/ui-prototype/README.md"
-sourceHash: "sha256:ab077012b402ddf1f2a18d9ff24a1e8c251b64ca38d33b4fb382e980893ac7ee"
+sourceHash: "sha256:d1bc68e1af94a4596c301bed6c9d3e8f8d9cf97e0f572b8090a169543bbd7e77"
 ---
 
 Permette di provare due o tre versioni di un flusso su una pagina grigia cliccabile prima che qualcuno lo costruisca, e
@@ -42,7 +42,8 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 ## Configurazione
 
 `.ui-skills/ui-prototype.md`, nel suo front matter: `prototype_dir`, che di default vale `prototypes`, è la cartella
-dei prototipi. Non può essere vuota, né coincidere con la cartella dei sorgenti o con una che la contiene.
+dei prototipi. Non può essere vuota, né coincidere con la cartella dei sorgenti o con una che la contiene. Il file è
+committato con il progetto.
 
 ## Ingressi e uscite
 

@@ -15,9 +15,10 @@ When `ui-check.mjs` answers a command below with its usage text, the project's s
 without that command, and offer ui-setup to update them.
 
 Paths below are the settings in the front matter of `.ui-skills/ui-kit.md`. If the file is missing, create it
-from [assets/tailoring.md](assets/tailoring.md), and tell the user. If its settings are in a fenced `yaml settings`
-block in the body, an earlier form, convert it with `node .ui-skills/scripts/ui-check.mjs tailoring --convert`,
-which keeps every value, and tell the user. Keep the keys you do not know.
+from [assets/tailoring.md](assets/tailoring.md), and tell the user. The file is committed with the project. If its
+settings are in a fenced `yaml settings` block in the body, an earlier form, convert it with
+`node .ui-skills/scripts/ui-check.mjs tailoring --convert`, which keeps every value, and tell the user. Keep the keys you
+do not know.
 
 When `step` in `.ui-skills/ui-check.md` is 1, there is no Storybook yet: search the kit by reading `kit_dir`, do point 2,
 point 4 without stories, point 5 and point 6, and say that contract and stories come with step 2 of the setup.

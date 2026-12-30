@@ -68,7 +68,7 @@ you did not ask about, it runs with `due`.
 
 The keys are in the YAML front matter of `.ops-skills/incident-readiness.md`, or of the path the project's `AGENTS.md` /
 `CLAUDE.md` gives. The skill creates the file when it prepares who is on call or writes up an incident, and writes only
-that part. A review or a description does not create it. The project commits it.
+that part. A review or a description does not create it. The file is committed with the project.
 
 | Key | What it sets |
 |---|---|

@@ -2,7 +2,7 @@
 title: "Skill clean-architecture: architettura pulita"
 description: "Rivede l'architettura applicativa (regola di dipendenza, SOLID) e tiene il codice nuovo lontano dagli anti-pattern del codice vicino."
 source: "plugins/eng-skills/skills/clean-architecture/README.md"
-sourceHash: "sha256:1b8b326d60428bea86cc16668a5a8e0b163d8b84fe4b293bc5ee7dc0ef0b08c9"
+sourceHash: "sha256:b29311c2695171d5dec94b1201748b6452d3d44e762ced2d9104578b6ea509eb"
 ---
 
 Rivede l'architettura attorno a un dominio o a un codebase CRUD secondo regole a gravità fisse: regola di
@@ -57,7 +57,7 @@ Il file delle impostazioni è `.eng-skills/clean-architecture.md`, o il percorso
 ha scelto per pipeline, unit of work e porte. Le eccezioni stanno negli ADR, non qui. Quando manca, lo crea un design
 o un'implementazione, che propone anche una riga per `AGENTS.md`: tiene la skill a portata di mano per il lavoro di
 implementazione. Prima di una review la skill si limita a proporre di crearlo: se rifiuti, la review lavora su
-valori dedotti e lo dice.
+valori dedotti e lo dice. Il file è committato con il progetto.
 
 I valori sono le chiavi del suo front matter YAML. Un file di una versione precedente viene riscritto in questa
 forma, con tutti i valori conservati, la prossima volta che la skill progetta o scrive.

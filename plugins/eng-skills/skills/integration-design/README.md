@@ -50,8 +50,8 @@ What runs on a schedule here?
 ## Configuration
 
 The settings file is `.eng-skills/integration-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The
-first design creates it, with every exchange and job the code has; a review, a survey or a question does not. It is
-committed with the project. Its keys are in the YAML front matter: style, consistency, delivery guarantee, broker,
+first design creates it, with every exchange and job the code has; a review, a survey or a question does not. The file
+is committed with the project. Its keys are in the YAML front matter: style, consistency, delivery guarantee, broker,
 scheduler, the facts that must be true together, `exchanges` and `jobs`. What is not built yet is marked `planned`;
 values nobody confirmed yet are listed in `proposed`.
 

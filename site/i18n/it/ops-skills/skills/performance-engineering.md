@@ -2,7 +2,7 @@
 title: "Skill performance-engineering: velocità"
 description: "Decide quanto deve essere veloce ciascuna cosa, la misura sotto il carico del momento di punta e la rende più veloce una modifica dimostrata alla volta."
 source: "plugins/ops-skills/skills/performance-engineering/README.md"
-sourceHash: "sha256:d182dbdeb73b52ecd24dd95d59b324de44e38f3633a580607a1732b5a6cb9cca"
+sourceHash: "sha256:17990bfed8dfefa065aad4d96dbc9924034d7cb71fb7051bd48f8e0d5e5e5a43"
 ---
 
 Decide quanto deve essere veloce ciascuna cosa, la misura sotto il carico del momento di punta e la rende più veloce una
@@ -76,7 +76,7 @@ alto.
 Le chiavi stanno nel front matter YAML di `.ops-skills/performance-engineering.md`, o del percorso indicato
 dall'`AGENTS.md` / `CLAUDE.md` del progetto. La skill crea il file quando fissa gli obiettivi o cerca che cosa è lento.
 Il confronto di due versioni, la riparazione di una causa che indichi tu, una review o una descrizione non lo creano. Il
-progetto ne fa il commit.
+file è committato con il progetto.
 
 | Chiave | Che cosa imposta |
 |---|---|

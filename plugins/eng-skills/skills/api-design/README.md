@@ -52,7 +52,7 @@ Reviews and surveys run in the `api-reviewer` agent, independent of whoever wrot
 The settings file is `.eng-skills/api-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives: contract path,
 regenerate command, integration branch, version policy, error format, pagination, idempotency. The checks read it too;
 waivers live in ADRs. A setup creates it and offers a line for `AGENTS.md`. A review or a survey does not: it works on a
-draft outside the project and offers it at the end.
+draft outside the project and offers it at the end. The file is committed with the project.
 
 The values are the keys of its YAML front matter. In a setup, a file from an earlier version is rewritten into that form,
 with every value kept, by `api_contract.py migrate`, and the project's copy of the script is replaced with the new one. A

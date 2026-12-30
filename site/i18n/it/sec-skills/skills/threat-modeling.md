@@ -2,7 +2,7 @@
 title: "Skill threat-modeling: minacce"
 description: "Tiene il modello delle minacce in un file committato (confini, minacce, invarianti, rischi); la CI lo segnala quando cambia il codice di un punto di ingresso."
 source: "plugins/sec-skills/skills/threat-modeling/README.md"
-sourceHash: "sha256:265095e35adf3bd229d1f2fbdfd8424172c0ede16cf075f79d7152eb1abc56db"
+sourceHash: "sha256:459a982ab3bc3fe1882db3db2e0a28a3772ae36997f3af4ed9421097e61b15e0"
 ---
 
 La skill tiene il modello delle minacce di un prodotto in un unico file: dove entrano i dati esterni, compreso il testo
@@ -98,9 +98,9 @@ python3 .sec-skills/scripts/threat_modeling.py seen --file src/Hooks/BookingHook
 ## Configurazione
 
 `.sec-skills/threat-modeling.md`, proposto quando la skill scrive il modello. Una ricognizione o una review non lo
-creano; una review lo propone alla fine. Una riga nell'`AGENTS.md` del progetto può spostarlo: in quel caso passa
-`--tailoring <file>` a ogni comando, anche in CI. Un repository con diversi servizi ha un file per servizio, usato allo
-stesso modo dalla radice del repository.
+creano; una review lo propone alla fine. Il file è committato con il progetto. Una riga nell'`AGENTS.md` del progetto
+può spostarlo: in quel caso passa `--tailoring <file>` a ogni comando, anche in CI. Un repository con diversi servizi ha
+un file per servizio, usato allo stesso modo dalla radice del repository.
 
 | Chiave | Nel template | Significato |
 |---|---|---|

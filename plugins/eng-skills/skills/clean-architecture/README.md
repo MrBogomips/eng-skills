@@ -53,7 +53,7 @@ The settings file is `.eng-skills/clean-architecture.md`, or the path the projec
 layout, modules, whether the code has a domain model, and the forms the project chose for its pipeline, unit of work and
 ports. Waivers live in ADRs, not here. A design or an implementation creates it when it is missing, and offers a line for
 `AGENTS.md` that keeps the skill in reach for implementation work. Before a review the skill only offers to create it: if
-you decline, the review runs on inferred values and says so.
+you decline, the review runs on inferred values and says so. The file is committed with the project.
 
 The values are the keys of its YAML front matter. A file from an earlier version is rewritten into that form, with every
 value kept, the next time the skill designs or writes.

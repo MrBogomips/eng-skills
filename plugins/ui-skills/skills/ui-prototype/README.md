@@ -40,7 +40,7 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 ## Configuration
 
 `.ui-skills/ui-prototype.md`, in its front matter: `prototype_dir`, `prototypes` by default, is the folder of the
-prototypes. It cannot be empty, nor the source folder or one that holds it.
+prototypes. It cannot be empty, nor the source folder or one that holds it. The file is committed with the project.
 
 ## Inputs and outputs
 

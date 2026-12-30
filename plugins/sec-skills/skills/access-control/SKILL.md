@@ -36,8 +36,9 @@ Read `.sec-skills/access-control.md`, or the path the project's `AGENTS.md` or `
 command but `skill-run` with `--tailoring`. The values are the keys of its YAML front matter; keep the keys you do not
 know. If the file is missing, a survey and a review go on without it, and the review offers it at the end; a setup
 proposes it from [assets/access-control.md](assets/access-control.md) with what the code shows, and asks the person, in
-one message with a recommendation for each, only for what it does not show. A choice nobody can make yet is `null`, and
-you list it as open. Then run `config`: it fails on a value the checks cannot use.
+one message with a recommendation for each, only for what it does not show. The file is committed with the project. A
+choice nobody can make yet is `null`, and you list it as open. Then run `config`: it fails on a value the checks cannot
+use.
 
 The tailoring chooses variants; it never waives a rule. An exception is a decision a person accepted, listed under
 `exceptions`: one whose decision is missing or not accepted waives nothing, and the check of its rule fails on it.

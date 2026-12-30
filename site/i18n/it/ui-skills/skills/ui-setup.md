@@ -2,7 +2,7 @@
 title: "Skill ui-setup: controlli sull'interfaccia"
 description: "Prepara un frontend React e TypeScript, passo dopo passo, perché colori a mano, componenti non approvati e stati mancanti facciano fallire un controllo."
 source: "plugins/ui-skills/skills/ui-setup/README.md"
-sourceHash: "sha256:656923cfabb18419792b56bda7c29523a4743921c44a79f704f001c2db41d7bc"
+sourceHash: "sha256:a12b8fe3fe23bb55f2b7d053d6b9b09ed0cf4c38ffbcfe3811bc21b41440d863"
 ---
 
 Installa i controlli che tengono coerente un'interfaccia, un passo alla volta, in un progetto nuovo o in uno che è già
@@ -63,7 +63,7 @@ The plugin has a new version: update the check scripts.
 
 ## Configurazione
 
-`.ui-skills/ui-setup.md`, nel suo front matter. Lo compila il setup:
+`.ui-skills/ui-setup.md`, nel suo front matter. Il file è committato con il progetto. Lo compila il setup:
 
 | Impostazione | Nel template | Che cosa cambia |
 |---|---|---|

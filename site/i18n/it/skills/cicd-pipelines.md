@@ -2,7 +2,7 @@
 title: "Skill cicd-pipelines: pipeline CI/CD"
 description: "Progetta e ottimizza pipeline CI/CD, GitHub Actions per prima, per un feedback più rapido sulle pull request e meno minuti fatturati."
 source: "plugins/eng-skills/skills/cicd-pipelines/README.md"
-sourceHash: "sha256:4160a2ed5e52215c7fcd19bdb1b24ddba3cacec5af78c9e45b7b7e14756b0430"
+sourceHash: "sha256:5f811d741ebe476694dc9876147a6e79b3737a9877cb89d88d258dc5f708100b"
 ---
 
 Progetta una nuova pipeline CI/CD od ottimizza una esistente, GitHub Actions per prima, puntando al tempo di feedback
@@ -58,10 +58,11 @@ scritto, e ogni scelta aperta è segnata come assunzione.
 
 ## Configurazione
 
-Il file delle impostazioni è `.eng-skills/cicd-pipelines.md`, committato con il progetto, o il percorso indicato
-dall'`AGENTS.md` / `CLAUDE.md` del progetto. La skill lo crea ogni volta che manca, anche in una review. Contiene la
+Il file delle impostazioni è `.eng-skills/cicd-pipelines.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md` del
+progetto. La skill lo crea ogni volta che manca, anche in una review. Il file è committato con il progetto. Contiene la
 policy di sicurezza (`enforce`, `report` o `ignore`; `report` se non scegli), il contesto dei costi, i controlli
-richiesti, le piattaforme, e il ruolo di ogni branch con la profondità della sua verifica. [Ogni chiave in dettaglio](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/cicd-pipelines/references/configuration.md).
+richiesti, le piattaforme, e il ruolo di ogni branch con la profondità della sua verifica. [Ogni chiave in
+dettaglio](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/cicd-pipelines/references/configuration.md).
 
 Vengono scritti solo i valori noti, come chiavi del front matter YAML del file. Un file di una versione precedente
 viene riscritto in questa forma, con tutti i valori conservati, la prossima volta che la skill scrive la pipeline; una

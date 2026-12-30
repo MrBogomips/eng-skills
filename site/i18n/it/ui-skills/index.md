@@ -2,7 +2,7 @@
 title: "ui-skills: che cosa fa e come si installa"
 description: "Un plugin per Claude Code che tiene coerente un frontend React e TypeScript: design token, kit di componenti, schermate con i loro stati e controlli."
 source: "plugins/ui-skills/README.md"
-sourceHash: "sha256:7b13c66fe97f262d1471c98b61906db81feb3135dd66bf658ab7c8397bbfb46c"
+sourceHash: "sha256:ce228624e006db3bc0aa78abdfc1603fdfa4fc8b478430b24df319dab09e5187"
 ---
 
 Un plugin per Claude Code che tiene coerente un frontend in React e TypeScript mentre lo modificano agenti di
@@ -150,8 +150,8 @@ setup, chiedi: «Prepara questo frontend perché resti coerente, solo il primo p
 
 ## Configurazione
 
-Ogni skill, tranne `ui-mockup`, tiene le scelte del progetto in `.ui-skills/<skill>.md`, nel front matter YAML: fai il
-commit di questi file e modificali a mano. Li crea il setup, e una skill che non trova il proprio lo crea, tranne
+Ogni skill, tranne `ui-mockup`, tiene le scelte del progetto in `.ui-skills/<skill>.md`, nel front matter YAML. Il file
+è committato con il progetto. Modificalo a mano. Lo crea il setup, e una skill che non trova il proprio lo crea, tranne
 `ui-check`. Il README della skill ne elenca le impostazioni, con i valori da cui parte il template. Non impostare mai
 una stessa chiave in due file: il controllo `tailoring` allora fallisce, e gli altri riportano «non eseguito».
 

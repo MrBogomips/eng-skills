@@ -32,10 +32,11 @@ error stopped it, `not_run` when it could not start. If it prints nothing, there
 
 Read `.eng-skills/integration-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
 keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
-[assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The first time, it lists
-every exchange and job the code has, not only the new ones: each as the code behaves today, `state: built`, defects
-included. One that this work decides to change gets the target and `state: planned`. The list of what to look for is in
-[references/survey.md](references/survey.md); the reply says what was not read.
+[assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The file is
+committed with the project. The first time, it lists every exchange and job the code has, not only the new ones:
+each as the code behaves today, `state: built`, defects included. One that this work decides to change gets the
+target and `state: planned`. The list of what to look for is in [references/survey.md](references/survey.md);
+the reply says what was not read.
 
 Take what is already decided from the project's documents, its accepted decisions and its code. Ask the user, in one
 message, for what only a person knows: how late a receiver may be before somebody is harmed, what another team can

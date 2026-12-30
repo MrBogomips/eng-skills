@@ -47,7 +47,7 @@ Read `.ops-skills/performance-engineering.md`, or the path the project's `AGENTS
 goes to every call of the script with `--tailoring`. The values are the keys of its YAML front matter; keep the keys you
 do not know. When there is none, create it from [assets/performance-engineering.md](assets/performance-engineering.md):
 keep its comments, which say what each key means. Every value is an example: replace it, or take its key away. Tell the
-user.
+user. The file is committed with the project.
 
 Limits and loads come from the project's documents or from the user. With nobody to ask, propose them from what people
 do with the system, never from what the code reaches today, list them in `proposed`, and say so in the reply.

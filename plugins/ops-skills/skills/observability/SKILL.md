@@ -35,11 +35,11 @@ error stopped it, `not_run` when it could not start. The mode is one word: `setu
 Read `.ops-skills/observability.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
 keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
 [assets/observability.md](assets/observability.md), whose comments say what each key means and whose values are
-examples: write only the values the repository shows, and tell the user. Ask once, in one question, for what the
-repository cannot show: the products that receive the telemetry, retention, and which fields are personal or secret
-when the project has no classification. With nobody to ask, leave the unknown keys out and list them in the reply as
-open choices. `sensitive` is the exception: fill it with the personal and secret fields the code shows, and list them
-as to be confirmed.
+examples: write only the values the repository shows, and tell the user. The file is committed with the project. Ask
+once, in one question, for what the repository cannot show: the products that receive the telemetry, retention, and
+which fields are personal or secret when the project has no classification. With nobody to ask, leave the unknown keys
+out and list them in the reply as open choices. `sensitive` is the exception: fill it with the personal and secret
+fields the code shows, and list them as to be confirmed.
 
 The tailoring chooses variants; it never waives a rule. A waiver is an accepted decision of the project whose
 `realizes` names the rule. Read the project's accepted decisions on these rules before you design.

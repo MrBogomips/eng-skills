@@ -52,7 +52,7 @@ What do our tests replace with mocks?
 
 The settings file is `.eng-skills/test-strategy.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. It is created
 when you settle the strategy or have tests written; a review or a survey does not create it. Written for the tests of one
-change, it holds only the keys that change needs. It is committed with the project.
+change, it holds only the keys that change needs. The file is committed with the project.
 
 Its keys are in the YAML front matter: levels, what a unit is, what is real and what is replaced, isolation, clock,
 end-to-end flows, test data, tools. Property-based and mutation testing are on for the places you name, or `none`. Values
