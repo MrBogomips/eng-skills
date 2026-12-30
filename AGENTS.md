@@ -101,6 +101,16 @@ scanner, so they need `--scaffold --allow-tools Bash Write Edit`:
 claude plugin eval . --scaffold --allow-tools Bash Write Edit --no-publish --trust-plugin --runs 1
 ```
 
+Evals run with an empty home, and a version manager's `node` shim on `PATH` (Volta's, in `~/.volta/bin`) then finds no
+toolchain. It takes the next `node` on `PATH`, which is the shim again, and starts copy after copy. Symptom: a `node`
+command that never returns, thousands of processes, then `Node is not available` with `Resource temporarily
+unavailable` in Volta's log; every skill that runs a script triggers it. Remedy: leave the shim's folder out of `PATH`,
+so that `node` is a real binary:
+
+```sh
+PATH=$(echo "$PATH" | tr ':' '\n' | grep -v '/\.volta/bin' | paste -sd: -) claude plugin eval . ...
+```
+
 Regex graders must target what the guidance forbids, not words a correct answer may also use (a rejected
 alternative named with its reason is not history).
 

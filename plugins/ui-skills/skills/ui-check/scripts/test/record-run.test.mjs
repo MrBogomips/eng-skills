@@ -1,7 +1,7 @@
 // The event of a skill's own run.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -39,4 +39,26 @@ test('a value that must not reach the trace drops the event and never fails', ()
     assert.equal(existsSync(dir), false, JSON.stringify(wrong))
   }
   assert.equal(run(folder(), 'pause').status, 0)
+})
+
+// Every skill runs this script first. The preload replaces each way of starting a process with one that only logs.
+const NO_CHILDREN = `
+const cp = require('node:child_process')
+for (const name of ['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync', 'fork']) {
+  cp[name] = () => { require('node:fs').appendFileSync(process.env.SPAWN_LOG, name + '\\n'); throw new Error(name) }
+}
+require('node:module').syncBuiltinESMExports()
+`
+
+test('the script starts no process, of itself or of anything else', () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'ui-run-'))
+  const preload = path.join(tmp, 'no-children.cjs')
+  writeFileSync(preload, NO_CHILDREN)
+  const log = path.join(tmp, 'spawned')
+  const env = { ...process.env, HARNESS_TRACE_DIR: path.join(tmp, 'traces'), SPAWN_LOG: log }
+  for (const args of [['start', '--skill', 'ui-tokens'], ['end', '--skill', 'ui-tokens', '--started', START, '--outcome', 'ok']]) {
+    const result = spawnSync(process.execPath, ['--require', preload, RECORD, ...args], { encoding: 'utf8', env, timeout: 30000 })
+    assert.equal(result.status, 0, result.stderr)
+  }
+  assert.equal(existsSync(log), false, 'the script started a process')
 })
