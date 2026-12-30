@@ -1,0 +1,44 @@
+---
+title: "Agente test-reviewer"
+description: "Un subagent che rivede i test di una modifica o di un progetto rispetto alla strategia dichiarata, e rompe una copia del codice per vedere se un test fallisce."
+sidebar:
+  label: test-reviewer
+---
+
+L'agente rivede i test in un contesto suo, in modo indipendente da chi li ha scritti. Li giudica rispetto alla strategia che il progetto dichiara e alle regole della skill [test-strategy](/eng-skills/it/skills/test-strategy/), e non modifica niente nel progetto.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Usalo quando i test passano e vuoi sapere se dimostrano qualcosa: prima di un merge, o su un intero progetto. Chiedi una review con parole tue, e `test-strategy` esegue il suo controllo sui test saltati e manda l'agente:
+
+```text
+Rivedi i test di questo branch prima del merge.
+```
+
+La richiesta contiene la radice del repository, il commit e la data, il perimetro (percorsi, o la base di un branch), il percorso del file delle impostazioni, la guida ai test, la cartella delle decisioni, l'output del controllo e la cartella della skill. Se non ti fidi del codice del branch, chiedi una review fatta solo leggendo.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge le regole, il file delle impostazioni `.eng-skills/test-strategy.md`, le decisioni del progetto, il codice sotto test e ciò che i documenti ne promettono. Senza un file delle impostazioni, ricava le scelte dai documenti e dai test.
+
+Legge ogni test nel perimetro. Poi copia il progetto in una cartella temporanea, esegue lì i test e rompe il codice un comportamento alla volta, per vedere se un test fallisce. Alla fine rimuove la copia e i suoi container.
+
+## <a id="what-it-produces" />Che cosa produce
+
+Un report dalla forma fissa. L'intestazione riporta il commit, il perimetro e il verdetto: pulito, oppure il numero di rilievi di gravità alta, media e bassa. Le sezioni seguono in quest'ordine:
+
+- **Rilievi**: gravità, regola, `path:line`, il difetto e la sua correzione. Un difetto del codice che i test lasciano passare è un rilievo senza regola;
+- **Controlli**: l'esito del controllo sui test saltati, dei test e di ogni rottura, oppure perché non sono stati eseguiti;
+- **Ammesso dal progetto**: la regola, e la decisione che ammette l'eccezione;
+- **Decisioni da prendere**: domande a cui può rispondere solo una persona;
+- **Già presenti**: difetti che c'erano prima del branch, e che non contano nel verdetto;
+- **Copertura**: che cosa è stato letto per intero, letto a campione o non letto.
+
+Si chiude con un blocco che uno script può leggere.
+
+## <a id="limits" />Limiti
+
+- Compila ed esegue il codice del branch sulla tua macchina, a meno che tu gli dica di non farlo.
+- Senza la toolchain del progetto giudica leggendo, e lo dice sotto "Controlli".
+- Non esegue i test che si collegano a un ambiente condiviso.
+- Non scrive e non corregge test: lo fa `test-strategy`.

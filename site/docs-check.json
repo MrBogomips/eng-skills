@@ -1,0 +1,4 @@
+{
+  "product": ["../plugins/*/skills/*/SKILL.md", "../plugins/*/agents/*.md"],
+  "relations": "relations.json"
+}

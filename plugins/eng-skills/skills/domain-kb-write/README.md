@@ -46,15 +46,25 @@ We keep asking what "overdue" means. Start a knowledge base of the domain.
 Members can hold six loans now, not five. Correct the rule.
 ```
 
+## Configuration
+
+The settings file is `.eng-skills/domain-kb-write.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The skill
+creates it on first use, with what the project shows. It is committed with the project. Its keys are in the YAML front
+matter:
+
+- `domain_dir`: the folder of the entries, `docs/domain` when missing;
+- `contexts`: the parts of the business where one word can mean two things;
+- `owner`: who confirms what the domain says;
+- `language`: of the entries.
+
 ## Inputs and outputs
 
 - **Input**: notes, a conversation, documents, the project itself.
 - **Entries**: one Markdown file each in `docs/domain/`, with a type (`concept`, `rule`, `process`, `actor`,
   `business-choice`), a title, a few sentences and links. The full form is in [entry.md](references/entry.md).
-- **Tailoring file**: `.eng-skills/domain-kb-write.md`, created on first use: the folder, the contexts, where one word can mean two
-  things, who confirms what the domain says, the language.
+- **Settings file**: `.eng-skills/domain-kb-write.md`, see [Configuration](#configuration).
 - **One line in `AGENTS.md`** (or `CLAUDE.md`), when a base is started: where it is, and that a change to a rule changes
-  its entry in the same pull request. A project with neither file gets one.
+  its entry in the same pull request.
 - **Reply**: the entries touched, what the code does differently, what was left out, what a person has to confirm.
 
 ## Requirements
@@ -67,3 +77,10 @@ Members can hold six loans now, not five. Correct the rule.
 - It keeps no history: that is in the repository.
 - Personal facts are left out of the entries, but not removed from the notes you give it.
 - The form is checked by reading. `filierai-hub check domain-kb` checks it with a script, in projects that use it.
+
+## Related skills
+
+- **Pairs with**: [`domain-kb-read`](../domain-kb-read/README.md): answers questions from the entries and compares them with
+  the code.
+- **Pairs with**: [`adr`](../adr/README.md): when it is installed, records the choices about how the software is built.
+- **Alternative**: [`ddd-architect`](../ddd-architect/README.md): when the domain is to be modeled.

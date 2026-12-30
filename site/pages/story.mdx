@@ -1,0 +1,113 @@
+---
+title: "An API, from the request to the decision"
+description: "A worked example, start to finish: a library puts its loans API under a contract, a change breaks a client, a reviewer reads it, and a person decides."
+---
+
+This page follows one piece of work from the first sentence to the last file. A library has a service that lends books. A mobile app and the desks of the branches call its HTTP API, and last month a renamed field stopped the app. Marta maintains the service and has the `eng-skills` plugin [installed](/eng-skills/setup/#installation). The names and the findings are invented; the files, the checks and the order of the steps are the plugin's.
+
+```mermaid
+sequenceDiagram
+  accTitle: Who does what, from the request to the decision
+  accDescr {
+    Marta asks for a contract; the api-design skill writes the settings and the contract and adds the checks to CI.
+    A pull request breaks a client and CI stops it. Before the release api-reviewer reads the API and returns a report.
+    Marta decides what the report leaves open, and the adr skill records the decision.
+  }
+  participant M as Marta
+  participant S as api-design
+  participant C as CI
+  participant R as api-reviewer
+  participant A as adr
+  M->>S: put the API under a contract
+  S-->>M: settings, contract, checks to accept
+  M->>C: a change that breaks a client
+  C-->>M: contract-compat fails
+  M->>S: review before the release
+  S->>R: scope and check results
+  R-->>M: report, one decision open
+  M->>A: record what was decided
+%% ink1: M
+%% hot: R>M
+```
+
+## <a id="request" />1. The request
+
+Marta opens Claude Code in the repository and writes what she wants, in her own words:
+
+```text
+set up an API contract for this service, and make CI fail when a change breaks clients
+```
+
+The `api-design` skill starts. It reads the code and fills in what the repository shows: where the API project is, which error bodies it returns today, how its lists are paged, which branch the work is merged into. It asks Marta only what the code does not say, such as whether a breaking change needs a new major version or a new path prefix. Her answers go into the first file:
+
+- `.eng-skills/api-design.md`, the settings of the skill for this project. Marta can read it, correct it and commit it like any other file.
+
+## <a id="contract" />2. The contract
+
+The skill makes the build write the contract from the code, and declares on each endpoint the statuses it returns. Then it looks for error bodies outside the one format and lists them, each with its file and line. Two handlers return a plain string. Changing them changes what the app receives, so the skill proposes the change and waits: Marta says yes.
+
+Two more files are born:
+
+- `contract/openapi.json`, the contract, generated from the code and committed;
+- `.eng-skills/api-design/api_contract.py`, the project's own copy of the checks, so that CI runs them without the plugin.
+
+The change to the CI workflow and one line for `AGENTS.md` come as diffs. Marta asked for the CI checks, so the skill applies that part at once; the line in `AGENTS.md` waits for her yes.
+
+## <a id="ci" />3. CI says no
+
+A week later a colleague renames `dueDate` to `dueOn` and opens a pull request. The build regenerates the contract, and three checks read it:
+
+| Check | Question | Result |
+| --- | --- | --- |
+| `contract-drift` | Does the contract match the code? | passed |
+| `contract-compat` | Does the change break whoever calls the API? | **failed** |
+| `error-format` | Does every error have the one format? | passed |
+
+Each check ends in one of three ways: passed, failed, or not run. A check that could not run, for example because a tool is missing, stops the job too, and its first line says why: it is never taken for a success.
+
+The colleague has a choice to make: keep the old name, or publish a new version. Removing the old field later, once nobody reads it, is a piece of work of its own, which the `safe-migration` skill plans in phases.
+
+## <a id="review" />4. The review before the release
+
+Before the release Marta asks:
+
+```text
+review the API of this service before we release it
+```
+
+The skill runs the checks again, leaving the files as they were, and hands their results to the `api-reviewer` agent. The agent has not seen the work being done, works read-only and applies the same rules every time, with severities it cannot change. Its report always has the same shape. An extract:
+
+```text
+| # | Severity | Rule   | Where                          | Finding                          | Fix                      |
+| 1 | medium   | API-S4 | src/Loans/LoanEndpoints.cs:48  | the list of loans has no paging  | decision needed: #1      |
+| 2 | low      | API-S7 | src/Loans/LoanEndpoints.cs:73  | the operation has no id          | name it renewLoan        |
+
+Decisions needed
+1. Loans of a reader: (A) page the list; (B) record why it stays whole.
+```
+
+Marta has the second one fixed. The first is not a defect to correct at once: it asks for a choice, and the report leaves it to her.
+
+## <a id="decision" />5. The decision
+
+A reader has at most ten books on loan, so Marta decides that the list stays whole. The skill offers to record it, and the `adr` skill writes the record: the context, the options, the reason, and the rule it makes an exception to. The record is born *proposed*. It counts only when somebody accepts it, with a name and a date: Marta says that she and the lead of the app accepted it that day.
+
+From then on a review reports that list under *Waived by the project*, with the number of the decision, and no longer as a finding.
+
+## <a id="files" />What is left in the repository
+
+| File | Written by | What it is for |
+| --- | --- | --- |
+| `.eng-skills/api-design.md` | `api-design`, at the setup | the project's choices on its API |
+| `.eng-skills/api-design/api_contract.py` | `api-design`, at the setup | the checks, run by CI without the plugin |
+| `contract/openapi.json` | the build | the contract the app and the desks rely on |
+| the CI workflow | `api-design`, at the setup | runs the checks on every change that can touch the contract |
+| `.eng-skills/adr.md` | `adr`, at its first record | where the decisions are and how they are written |
+| `docs/adr/` | `adr` | the decision, with its reason, and an index |
+
+All of them are committed. The report of the review is in the conversation: it becomes a file only if Marta asks for one.
+
+## <a id="next" />Where to go from here
+
+- [The method](/eng-skills/method/) explains the five steps this story went through, and the words used here.
+- [What each tool reads and writes](/eng-skills/tools/) has the same table for every skill and agent.

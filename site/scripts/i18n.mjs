@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { blocks, frontmatter, githubSlug, parseFrontmatter, REPO_URL, SITE_NAME, urlPath } from "./pages.mjs";
+import { blocks, frontmatter, githubSlug, headings, parseFrontmatter, REPO_URL, SITE_NAME, urlPath } from "./pages.mjs";
 
 export const TRANSLATED_LANGS = ["it"];
 const TITLE_RANGE = [30, 60];
@@ -40,16 +40,6 @@ export function sourceHash(text) {
 
 /** Where the translation of a page lives, relative to `site/`. */
 export const translationPath = (lang, id) => `i18n/${lang}/${id}.md`;
-
-/** The `## `/`### ` headings of some Markdown, outside code fences, in order. */
-function headings(markdown) {
-  return blocks(markdown)
-    .filter((b) => !b.code)
-    .flatMap((b) => b.text.split("\n"))
-    .map((line) => /^ {0,3}(#{2,6}) +(.+?)(?: +#+)? *$/.exec(line))
-    .filter(Boolean)
-    .map((m) => ({ level: m[1].length, text: m[2] }));
-}
 
 /**
  * The translated body with each heading given the anchor of its English twin (`## <a id="usage" />Uso`), so

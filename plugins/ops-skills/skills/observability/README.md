@@ -55,11 +55,34 @@ python3 .ops-skills/scripts/observability.py trail --logs artifacts/logs
 python3 .ops-skills/scripts/observability.py objectives
 ```
 
+## Configuration
+
+The keys are in the YAML front matter of `.ops-skills/observability.md`, or of the path the project's `AGENTS.md` /
+`CLAUDE.md` gives. The skill creates the file when it sets up or changes logs, tracing or metrics, or defines
+objectives. It writes what the repository shows, asks once for the rest, and leaves out what nobody knows. The project
+commits it.
+
+| Key | What it sets |
+|---|---|
+| `log_format`, `telemetry`, `telemetry_stack`, `telemetry_products` | how services log and what receives the telemetry; alert rules are written only for a product named here |
+| `correlation` | how the identifier travels: W3C headers or a header of yours |
+| `fields`, `levels`, `production_level` | the log contract: the names every line carries, the levels allowed and the lowest one in production |
+| `services` | each service, its folder and stack, and where it writes each field |
+| `flows` | what must be followed end to end, step by step |
+| `sensitive`, `redactors`, `canaries` | the fields that never reach telemetry, the functions that mask them, and the made-up values the test looks for. Without `sensitive`, `log-source` does not run |
+| `trace_sampling_percent`, `log_retention_days` | share of traces and days of logs kept |
+| `objectives_file`, `pattern_refs` | where the objectives and the code references are |
+
+With the environment variable `HARNESS_TRACE_DIR` set to the absolute path of a folder, each run of the skill and of its
+script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
+
 ## Inputs and outputs
 
-- **Tailoring file**: `.ops-skills/observability.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives, created
-  when you first set up logging or define objectives. A review writes nothing in the project; a survey may propose
-  the file, and writes it only if you agree.
+- **Settings file**: `.ops-skills/observability.md`, written by the skill, see [Configuration](#configuration). A review
+  writes nothing in the project; a survey may propose the file, and writes it only if you agree.
+- **Changes**: the code that logs and measures, and a test that runs a flow and saves the logs.
+- **Check script**: `.ops-skills/scripts/observability.py`, copied by the skill. CI gets only the checks whose input
+  exists; when the project has `.ops-skills/delivery.md`, the new jobs are declared there, among its `gates`.
 - **Checks**: exit 0 passed, 1 failed, 2 not run.
 
   | Check | Command | Fails when |
@@ -68,7 +91,7 @@ python3 .ops-skills/scripts/observability.py objectives
   | `log-trail` | `trail` | a flow loses its identifier; a line breaks the contract; a test value leaks |
   | `objectives` | `objectives` | an objective lacks a part; a live indicator names no line of code; an alert can never fire |
 
-- **Objectives file**: `docs/slo.md`, or the one the project already has.
+- **Objectives file**: the one `objectives_file` names, `docs/slo.md` in the template, written by the skill.
 - **Review**: findings with rules `OPS-O1` to `OPS-O10`, fixed severities, and a closing block a script can read.
 - **Survey**: a report in a fixed shape, with `path:line`.
 
@@ -89,3 +112,14 @@ python3 .ops-skills/scripts/observability.py objectives
 - It writes alert rules only for a product the project named and only for live indicators; for the others, the
   thresholds that `objectives` prints are the specification. It never says that a proposed target was measured.
 - It does not write runbooks, run load tests or look for the cause of one incident.
+
+## Related skills
+
+- **Pairs with**: [`incident-readiness`](../incident-readiness/README.md): writes the runbooks of the alarms defined here.
+- **Pairs with**: [`performance-engineering`](../performance-engineering/README.md): sets the limits checked before a release, from which a latency objective can take its threshold.
+- **Pairs with**: [`release-rollout`](../release-rollout/README.md): takes from the objectives the number that stops a release.
+- **Pairs with**: [`resilience`](../resilience/README.md): decides what happens when a dependency stops; how long logs are kept is decided here.
+- **Pairs with**: [`environments`](../environments/README.md): decides where the services run and which settings they get.
+- **Pairs with**: [`delivery`](../delivery/README.md): decides which changes run the checks and which jobs block a merge.
+- **Pairs with**: [`adr`](../../../eng-skills/skills/adr/README.md): records the choices as decisions, when `eng-skills` is installed.
+- **Reviewer**: [`delivery-reviewer`](../../agents/delivery-reviewer.md): reviews logs, metrics and objectives, read-only.

@@ -6,7 +6,7 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineSiteConfig } from "@mrbogomips/theme";
-import { components, pagePrefix, plugins } from "./scripts/prepare.mjs";
+import { components, pagePrefix, pluginPageId, plugins } from "./scripts/prepare.mjs";
 
 const ROOT = resolve(fileURLToPath(import.meta.url), "../..");
 const KINDS = [
@@ -15,12 +15,15 @@ const KINDS = [
 ];
 const shipped = components(ROOT);
 
-/** One sidebar section per plugin, with a group for each kind of component it ships. */
+/** One sidebar section per plugin: its page, then a group for each kind of component it ships. */
 const pluginSections = plugins(ROOT).map((plugin) => ({
   label: plugin,
-  items: KINDS.filter(({ kind }) => shipped.some((c) => c.plugin === plugin && c.kind === kind)).map(
-    ({ directory, label, translations }) => ({ label, translations, items: [{ autogenerate: { directory: `${pagePrefix(plugin)}${directory}` } }] }),
-  ),
+  items: [
+    { label: "The plugin", translations: { it: "Il plugin" }, slug: pluginPageId(plugin).replace(/\/index$/, "") },
+    ...KINDS.filter(({ kind }) => shipped.some((c) => c.plugin === plugin && c.kind === kind)).map(
+      ({ directory, label, translations }) => ({ label, translations, items: [{ autogenerate: { directory: `${pagePrefix(plugin)}${directory}` } }] }),
+    ),
+  ],
 }));
 
 export default defineSiteConfig("eng-skills", {
@@ -30,14 +33,17 @@ export default defineSiteConfig("eng-skills", {
     it: "responsabilità governate con metodo",
   },
   navigation: {
-    en: [{ label: "Areas", path: "#areas" }, { label: "Install", path: "setup/" }],
-    it: [{ label: "Ambiti", path: "#areas" }, { label: "Installazione", path: "setup/" }],
+    en: [{ label: "Areas", path: "#areas" }, { label: "Method", path: "method/" }, { label: "Install", path: "#start" }],
+    it: [{ label: "Ambiti", path: "#areas" }, { label: "Metodo", path: "method/" }, { label: "Installazione", path: "#start" }],
   },
   starlight: {
     title: "eng-skills",
     sidebar: [
       { label: "Overview", translations: { it: "Panoramica" }, slug: "" },
-      { label: "Install and configure", translations: { it: "Installa e configura" }, slug: "setup" },
+      { label: "The method", translations: { it: "Il metodo" }, slug: "method" },
+      { label: "An API, start to finish", translations: { it: "Un’API, dall’inizio alla fine" }, slug: "story" },
+      { label: "What each tool reads and writes", translations: { it: "Che cosa legge e scrive ogni strumento" }, slug: "tools" },
+      { label: "The principles", translations: { it: "I principi" }, slug: "principles" },
       ...pluginSections,
     ],
   },

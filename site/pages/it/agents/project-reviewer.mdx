@@ -1,0 +1,49 @@
+---
+title: "Agente project-reviewer"
+description: "Un subagent in sola lettura che rivede un progetto, un design o un branch secondo il catalogo di regole della skill che lo manda, e restituisce un report fisso."
+sidebar:
+  label: project-reviewer
+---
+
+L'agente rivede un solo argomento, quello della skill che lo manda, in un contesto suo e in modo indipendente da chi ha fatto il lavoro. Applica il catalogo di regole di quella skill, e non modifica niente.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Non lo chiami tu. Chiedi una review con parole tue, e lo manda la skill a cui l'argomento appartiene:
+
+- [integration-design](/eng-skills/it/skills/integration-design/): come le parti di un sistema si scambiano i dati;
+- [persistence-design](/eng-skills/it/skills/persistence-design/): come vengono conservati i dati;
+- [safe-migration](/eng-skills/it/skills/safe-migration/): un branch o un piano che modifica o rimuove ciò che altri usano;
+- [codebase-conventions](/eng-skills/it/skills/codebase-conventions/): le convenzioni di una codebase;
+- [legacy-modernization](/eng-skills/it/skills/legacy-modernization/): un branch che sposta o sostituisce codice vecchio, o il piano per farlo.
+
+```text
+Rivedi come le parti di questo sistema si scambiano i dati.
+```
+
+La skill gli passa la propria cartella, la radice del repository, il commit e la data, il perimetro, il percorso del file delle impostazioni, la cartella delle decisioni e l'output dei controlli della skill, quando ce ne sono. Lascia fuori la propria valutazione.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge il catalogo, il file delle impostazioni della skill, le decisioni del progetto e ciò che i suoi documenti promettono. Poi applica ogni regola al perimetro. Senza un file delle impostazioni, ricava le scelte dai documenti e dal codice del progetto, e lo dice nel report.
+
+Ogni difetto è un rilievo, con la gravità che il catalogo assegna alla sua regola. Una decisione accettata può ammettere un'eccezione a una regola, solo per i casi che il suo testo consente. Su un branch, i rilievi riguardano ciò che il branch aggiunge o modifica.
+
+## <a id="what-it-produces" />Che cosa produce
+
+Un report dalla forma fissa. L'intestazione riporta il commit, il perimetro e il verdetto: pulito, oppure il numero di rilievi di gravità alta, media e bassa. Le sezioni seguono in quest'ordine:
+
+- **Rilievi**: gravità, regola, `path:line`, il difetto e la sua correzione;
+- **Già presenti**: difetti che c'erano prima del branch;
+- **Ammesso dal progetto**: la regola, e la decisione che ammette l'eccezione;
+- **Decisioni da prendere**: domande a cui può rispondere solo una persona;
+- **Fuori da questa review**: difetti di un altro argomento, una riga ciascuno;
+- **Copertura**: che cosa è stato letto per intero, letto a campione o non letto.
+
+Si chiude con un blocco che uno script può leggere. La skill mostra il report così com'è.
+
+## <a id="limits" />Limiti
+
+- Legge i file e vi fa ricerche, nient'altro. Non ha una shell, quindi non esegue né il codice né i controlli.
+- Se il catalogo non si apre, si ferma: non applica mai regole a memoria.
+- Ciò che dipende da un'impostazione o da un sistema esterno al repository diventa una domanda, non un rilievo.

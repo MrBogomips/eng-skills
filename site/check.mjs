@@ -5,13 +5,15 @@
 // hand-written page for a skill or agent the repository does not ship, or that the skill's own README has
 // replaced; a link between pages that leaves the page's language; a link to a page that will not exist or to
 // an anchor the target page does not declare; a translation in i18n/ with incomplete front matter, a title or
-// description out of range, or no generated page to translate. Prints one line per problem.
+// description out of range, or no generated page to translate; a skill or agent that relations.json leaves out, or a file
+// or relation in it that the plugins' own files never name. Prints one line per problem.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TRANSLATED_LANGS, translationProblems } from "./scripts/i18n.mjs";
 import { MAIN_PLUGIN_DIR, parseFrontmatter, readmeInstall } from "./scripts/pages.mjs";
-import { components, pagePrefix, plugins } from "./scripts/prepare.mjs";
+import { components, GUIDES, pagePrefix, pluginPageId, plugins, ROOT_PAGES } from "./scripts/prepare.mjs";
+import { checkRelations } from "./scripts/relations.mjs";
 
 /** AI attribution and AI-service links: never in the site, the commits or the pull request. */
 export const FORBIDDEN = [
@@ -25,8 +27,6 @@ export const FORBIDDEN = [
 
 const BASE = "/eng-skills/";
 const KINDS = { skill: "skills", agent: "agents" };
-/** Root pages scripts/prepare.mjs writes from the README of eng-skills, in English only (ignored by git). */
-const GENERATED_ROOT = ["setup"];
 
 function walk(dir) {
   if (!existsSync(dir)) return [];
@@ -59,7 +59,11 @@ function writtenPages(siteDir, repoDir) {
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).filter((f) => /\.mdx?$/.test(f))) {
       const id = f.replace(/\.mdx?$/, "");
-      if (!GENERATED_ROOT.includes(id)) add(lang, id, join(dir, f));
+      if (![...ROOT_PAGES, ...GUIDES].includes(id)) add(lang, id, join(dir, f));
+    }
+    for (const id of GUIDES) {
+      const file = join(siteDir, "pages", lang === "en" ? "" : lang, `${id}.mdx`);
+      if (existsSync(file)) add(lang, id, file);
     }
     for (const folder of folders) {
       const src = join(siteDir, "pages", lang === "en" ? "" : lang, folder);
@@ -88,7 +92,7 @@ export function checkSources(siteDir, repoDir = resolve(siteDir, "..")) {
   const shipped = new Set(all.map((c) => c.page));
   const withReadme = new Set(all.filter((c) => c.readme && existsSync(join(repoDir, c.readme))).map((c) => c.page));
   // Pages written before the build, in English only: the Italian site shows them untranslated.
-  const generated = new Set(["404", ...GENERATED_ROOT, ...[...shipped].filter((id) => !pages.en.has(id))]);
+  const generated = new Set(["404", ...ROOT_PAGES, ...plugins(repoDir).map((p) => pluginPageId(p).replace(/\/index$/, "")), ...[...shipped].filter((id) => !pages.en.has(id))]);
 
   for (const [lang, other] of [["en", "it"], ["it", "en"]]) {
     for (const [id, page] of pages[lang]) {
@@ -99,7 +103,7 @@ export function checkSources(siteDir, repoDir = resolve(siteDir, "..")) {
   }
 
   // Translations of the generated pages: usable front matter, and a generated page to translate.
-  const translatable = new Set(["setup", ...[...shipped].filter((id) => !pages.en.has(id))]);
+  const translatable = new Set(["principles", ...plugins(repoDir).map(pluginPageId), ...[...shipped].filter((id) => !pages.en.has(id))]);
   for (const lang of TRANSLATED_LANGS) {
     const dir = join(siteDir, "i18n", lang);
     for (const file of walk(dir).filter((f) => f.endsWith(".md"))) {
@@ -126,7 +130,7 @@ export function checkSources(siteDir, repoDir = resolve(siteDir, "..")) {
       }
     }
   }
-  return problems;
+  return [...problems, ...checkRelations(siteDir, repoDir, all)];
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

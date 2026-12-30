@@ -1,27 +1,27 @@
 ---
 title: "Skill design-simplifier: semplificare i design"
-description: "Mette alla prova un design prima che venga realizzato, propone cosa tagliare e mostra, requisito per requisito, che non si perde nulla."
+description: "Cerca ciò di cui un design può fare a meno prima che venga realizzato e mostra, requisito per requisito, che cosa continua a soddisfarlo."
 source: "plugins/eng-skills/skills/design-simplifier/README.md"
-sourceHash: "sha256:406fd4c9462b97e42997cfc4dd543c6282f572bb9eda5a50d09372f09b47114e"
+sourceHash: "sha256:d061df1cb008efe8917f002d7fb6ce9a1c3a950e86ea0569adb61b203d5de528"
 ---
 
-Un revisore separato cerca ciò di cui un design può fare a meno: parti che nessun requisito richiede, parti
-sovradimensionate rispetto al carico, informazioni tenute in due posti, setup lunghi, file difficili da leggere.
-Il report mostra, requisito per requisito, che cosa continua a soddisfarlo.
+Un revisore separato cerca ciò di cui un design può fare a meno: parti che nessun requisito richiede, parti più
+grandi del carico che reggono, fatti tenuti in due posti, setup lunghi, file difficili da leggere. Il report
+mostra, requisito per requisito, che cosa continua a soddisfarlo.
 
 ## Perché
 
-Se gli si chiede di semplificare un design, un modello capace trova già quasi tutte le parti inutili. Dice che
-non si perde nulla senza mostrarlo, sorvola sui nomi di file che non dicono niente e ogni risposta ha una forma
+Se gli chiedi di semplificare un design, un modello capace trova già quasi tutte le parti inutili. Dice che
+non si perde nulla ma non lo mostra, sorvola sui nomi di file che non dicono niente, e ogni risposta ha una forma
 diversa. Questa skill aggiunge ciò che manca: una riga per ogni requisito con ciò che lo soddisfa dopo i tagli,
-uno sguardo ai file così come li apre una persona o un agente e un report fisso con regole e gravità.
+uno sguardo ai file così come li apre una persona o un agente, e un report fisso con regole e gravità.
 
 ## Casi d'uso
 
 ### Prima di realizzare
 
 - **Contesto:** un design è finito ed è cresciuto mentre veniva scritto.
-- **Azione:** chiedi che cosa si può togliere prima di iniziare il lavoro.
+- **Azione:** chiedi che cosa si può togliere prima che il lavoro cominci.
 - **Risultato:** i tagli, che cosa continua a soddisfare ogni requisito dopo averli fatti e i requisiti che nulla
   soddisfa.
 
@@ -30,11 +30,11 @@ uno sguardo ai file così come li apre una persona o un agente e un report fisso
 - **Contesto:** un progetto tiene dati o documenti che un agente di programmazione legge, e ogni attività apre file
   troppo grandi.
 - **Azione:** chiedi di rivedere la disposizione dei file.
-- **Risultato:** dove un passo apre molto più del necessario e una disposizione che segue il lavoro.
+- **Risultato:** i punti in cui un passo apre molto più di quanto gli serve, e una disposizione che segue il lavoro.
 
 ### Semplificare il design stesso
 
-- **Contesto:** la review è conclusa e sei d'accordo.
+- **Contesto:** la review è fatta e sei d'accordo.
 - **Azione:** chiedi di applicarla.
 - **Risultato:** i file del design modificati sul posto. Le domande a cui puoi rispondere solo tu restano aperte, e
   un requisito che il design non soddisfa viene segnalato, non colmato.
@@ -49,22 +49,27 @@ Anything we can cut before we start building?
 Simplify docs/design.md.
 ```
 
+## Configurazione
+
+Il file delle impostazioni è `.eng-skills/design-simplifier.md`, o il percorso indicato dall'`AGENTS.md` /
+`CLAUDE.md` del progetto: dove stanno i requisiti, chi mantiene il sistema, quanto è grande, le parti che non si
+discutono, quanto al massimo un agente dovrebbe aprire per un passo, la lingua del report. È facoltativo: la skill lo scrive
+solo quando chiedi di conservare queste risposte.
+
 ## Ingressi e uscite
 
-- **Design e requisiti**: file del progetto. In assenza di requisiti scritti la skill elenca quelli che ha inteso,
-  e il report lo dichiara.
+- **Design e requisiti**: file del progetto. Se i requisiti non sono scritti, la skill elenca quelli che ha capito,
+  e il report lo dice.
 - **Report**: rilievi con le [regole](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/design-simplifier/references/rules.md) `SIM-F1`, da `SIM-P1` a `SIM-P3`, `SIM-S1` e da `SIM-A1` a
-  `SIM-A3`, gravità fisse, la tabella dei requisiti, le regole in deroga, le decisioni aperte e un blocco finale
-  leggibile da uno script. Una review non modifica alcun file del progetto.
-- **Design semplificato**: "simplify" modifica i file del design senza chiedere un'ulteriore conferma. Per vedere
-  prima i tagli, chiedi una review.
-- **Decisioni accettate**, quando il progetto le registra: una parte richiesta da una di esse non viene segnalata
-  come inutile. Una decisione che elenca una regola sotto `realizes` può derogarvi nei casi che il suo testo
-  ammette. Una decisione proposta non deroga a nulla.
-- **File di tailoring**: `.eng-skills/design-simplifier.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md`
-  del progetto: dove stanno i requisiti, chi mantiene il sistema, quanto è grande, le parti date per acquisite,
-  quanto al massimo un agente dovrebbe aprire per un passo, la lingua del report. Facoltativo, scritto solo
-  quando chiedi di conservarlo.
+  `SIM-A3`, gravità fisse, la tabella dei requisiti, le regole per cui vale un'eccezione, le decisioni aperte e un
+  blocco finale che uno script può leggere. Una review non modifica alcun file del progetto.
+- **Design semplificato**: "simplify" modifica i file del design senza una conferma a parte. Per vedere prima i
+  tagli, chiedi una review.
+- **Decisioni accettate**, quando il progetto le registra: una parte che una di esse richiede non viene segnalata
+  come inutile. Una decisione che elenca una regola sotto `realizes` può farle eccezione nei casi che il suo testo
+  ammette. Una decisione proposta non ammette nessuna eccezione.
+- **File delle impostazioni**: `.eng-skills/design-simplifier.md`, facoltativo, vedi
+  [Configurazione](#configuration).
 
 ## Requisiti
 
@@ -74,9 +79,11 @@ Simplify docs/design.md.
 
 - Lavora su design, specifiche, piani e disposizioni di file, non sul codice.
 - Giudica leggendo: dimensioni e volumi vengono dai documenti e dai file, nulla viene misurato o eseguito.
-- Non sceglie un'architettura e non aggiunge parti se non sei d'accordo.
+- Non sceglie un'architettura, e non aggiunge nessuna parte se non sei d'accordo.
 
-## Agenti
+## Skill correlate
 
-- `simplicity-reviewer`: esegue la review del design in sola lettura, in un contesto proprio, senza la valutazione
-  dell'autore.
+- **Si affianca a**: [`integration-design`](/eng-skills/skills/integration-design/): lascia a questa skill un
+  componente troppo grande per il suo carico.
+- **Revisore**: [`simplicity-reviewer`](/eng-skills/agents/simplicity-reviewer/): rivede il design in sola lettura,
+  in un contesto suo, senza la valutazione dell'autore.

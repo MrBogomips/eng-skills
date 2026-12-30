@@ -1,0 +1,113 @@
+---
+title: "Un'API, dalla richiesta alla decisione"
+description: "Un esempio svolto per intero: una biblioteca mette sotto contratto l'API dei prestiti, una modifica rompe un client, un revisore la legge e una persona decide."
+---
+
+Questa pagina segue un lavoro dalla prima frase all'ultimo file. Una biblioteca ha un servizio che presta libri. Un'app mobile e gli sportelli delle sedi chiamano la sua API HTTP, e il mese scorso un campo rinominato ha bloccato l'app. Marta mantiene il servizio e ha il plugin `eng-skills` [installato](/eng-skills/it/setup/#installation). I nomi e i rilievi sono inventati; i file, i controlli e l'ordine dei passi sono quelli del plugin.
+
+```mermaid
+sequenceDiagram
+  accTitle: Chi fa che cosa, dalla richiesta alla decisione
+  accDescr {
+    Marta chiede un contratto; la skill api-design scrive le impostazioni e il contratto e aggiunge i controlli alla CI.
+    Una pull request rompe un client e la CI la ferma. Prima del rilascio api-reviewer legge l'API e restituisce un report.
+    Marta decide ciò che il report lascia aperto, e la skill adr registra la decisione.
+  }
+  participant M as Marta
+  participant S as api-design
+  participant C as CI
+  participant R as api-reviewer
+  participant A as adr
+  M->>S: metti l'API sotto contratto
+  S-->>M: impostazioni, contratto, controlli da accettare
+  M->>C: una modifica che rompe un client
+  C-->>M: contract-compat fallisce
+  M->>S: review prima del rilascio
+  S->>R: perimetro ed esiti dei controlli
+  R-->>M: report, una decisione aperta
+  M->>A: registra ciò che è stato deciso
+%% ink1: M
+%% hot: R>M
+```
+
+## <a id="request" />1. La richiesta
+
+Marta apre Claude Code nel repository e scrive che cosa vuole, con parole sue:
+
+```text
+imposta un contratto per l'API di questo servizio, e fai fallire la CI quando una modifica rompe i client
+```
+
+Parte la skill `api-design`. Legge il codice e compila ciò che il repository mostra: dove si trova il progetto dell'API, quali corpi di errore restituisce oggi, come sono paginate le sue liste, in quale branch confluisce il lavoro. A Marta chiede solo ciò che il codice non dice, per esempio se una modifica incompatibile richiede una nuova versione major o un nuovo prefisso nel percorso. Le sue risposte finiscono nel primo file:
+
+- `.eng-skills/api-design.md`, le impostazioni della skill per questo progetto. Marta può leggerlo, correggerlo e farne il commit come per qualsiasi altro file.
+
+## <a id="contract" />2. Il contratto
+
+La skill fa scrivere il contratto alla build, a partire dal codice, e dichiara su ogni endpoint gli status che restituisce. Poi cerca i corpi di errore che non seguono il formato unico e li elenca, ciascuno con file e riga. Due handler restituiscono una semplice stringa. Cambiarli cambia ciò che l'app riceve, perciò la skill propone la modifica e aspetta: Marta dice di sì.
+
+Nascono altri due file:
+
+- `contract/openapi.json`, il contratto, generato dal codice e salvato con un commit;
+- `.eng-skills/api-design/api_contract.py`, la copia dei controlli che appartiene al progetto, così la CI li esegue senza il plugin.
+
+La modifica al workflow della CI e una riga per `AGENTS.md` arrivano come diff. Marta ha chiesto i controlli in CI, quindi la skill applica subito quella parte; la riga in `AGENTS.md` aspetta il suo sì.
+
+## <a id="ci" />3. La CI dice di no
+
+Una settimana dopo un collega rinomina `dueDate` in `dueOn` e apre una pull request. La build rigenera il contratto, e tre controlli lo leggono:
+
+| Controllo | Domanda | Risultato |
+| --- | --- | --- |
+| `contract-drift` | Il contratto corrisponde al codice? | superato |
+| `contract-compat` | La modifica rompe chi chiama l'API? | **fallito** |
+| `error-format` | Ogni errore ha il formato unico? | superato |
+
+Ogni controllo finisce in uno di tre modi: superato, fallito o non eseguito. Anche un controllo che non è stato possibile eseguire, per esempio perché manca uno strumento, ferma il job, e la sua prima riga dice perché: non viene mai preso per un successo.
+
+Il collega deve fare una scelta: tenere il vecchio nome, o pubblicare una nuova versione. Togliere il vecchio campo più avanti, quando nessuno lo leggerà più, è un lavoro a sé, che la skill `safe-migration` pianifica in fasi.
+
+## <a id="review" />4. La review prima del rilascio
+
+Prima del rilascio Marta chiede:
+
+```text
+rivedi l'API di questo servizio prima del rilascio
+```
+
+La skill esegue di nuovo i controlli, lasciando i file com'erano, e ne passa i risultati all'agente `api-reviewer`. L'agente non ha visto fare il lavoro, lavora in sola lettura e applica ogni volta le stesse regole, con gravità che non può cambiare. Il suo report ha sempre la stessa forma. Un estratto:
+
+```text
+| # | Severity | Rule   | Where                          | Finding                          | Fix                      |
+| 1 | medium   | API-S4 | src/Loans/LoanEndpoints.cs:48  | the list of loans has no paging  | decision needed: #1      |
+| 2 | low      | API-S7 | src/Loans/LoanEndpoints.cs:73  | the operation has no id          | name it renewLoan        |
+
+Decisions needed
+1. Loans of a reader: (A) page the list; (B) record why it stays whole.
+```
+
+Marta fa correggere il secondo. Il primo non è un difetto da correggere subito: chiede una scelta, e il report la lascia a lei.
+
+## <a id="decision" />5. La decisione
+
+Un lettore ha al massimo dieci libri in prestito, quindi Marta decide che la lista resta intera. La skill propone di registrare la decisione, e la skill `adr` scrive l'ADR: il contesto, le opzioni, il motivo e la regola a cui fa eccezione. La decisione nasce *proposta*. Conta solo quando qualcuno la accetta, con un nome e una data: Marta dice che lei e il responsabile dell'app l'hanno accettata quel giorno.
+
+Da quel momento una review riporta quella lista sotto *Ammesso dal progetto*, con il numero della decisione, e non più come rilievo.
+
+## <a id="files" />Che cosa resta nel repository
+
+| File | Scritto da | A che cosa serve |
+| --- | --- | --- |
+| `.eng-skills/api-design.md` | `api-design`, alla configurazione | le scelte del progetto sulla sua API |
+| `.eng-skills/api-design/api_contract.py` | `api-design`, alla configurazione | i controlli, eseguiti dalla CI senza il plugin |
+| `contract/openapi.json` | la build | il contratto su cui contano l'app e gli sportelli |
+| il workflow della CI | `api-design`, alla configurazione | esegue i controlli a ogni modifica che può toccare il contratto |
+| `.eng-skills/adr.md` | `adr`, al suo primo ADR | dove stanno le decisioni e come sono scritte |
+| `docs/adr/` | `adr` | la decisione, con il suo motivo, e un indice |
+
+Di tutti viene fatto il commit. Il report della review è nella conversazione: diventa un file solo se Marta lo chiede.
+
+## <a id="next" />Come proseguire
+
+- [Il metodo](/eng-skills/it/method/) spiega i cinque passi che questa storia ha attraversato, e le parole usate qui.
+- [Che cosa legge e scrive ogni strumento](/eng-skills/it/tools/) ha la stessa tabella per ogni skill e ogni agente.

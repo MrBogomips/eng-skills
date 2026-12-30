@@ -16,21 +16,40 @@ nothing wrong. The skill gives fixed rules and severities, one script for the th
 check that did not do its work never counts as clean. Next to lock files and a scanner, it adds who allowed each
 repository, and which packages each one may serve.
 
+## Use cases
+
+### Fix versions and sources
+
+- **Context:** versions float, and a build file can add a repository without anybody deciding it.
+- **Action:** ask that CI fail when a version is not fixed or a package comes from a repository you did not approve.
+- **Result:** the settings file and the scripts once you agree, one CI step proposed per check, and the findings that
+  stay open.
+
+### Accept a vulnerability for a while
+
+- **Context:** the vulnerability tool reports an advisory that has no fix you can take today.
+- **Action:** ask to accept it.
+- **Result:** a proposed decision with an end date. Once a person accepts it, the check lists the finding as an exception
+  and does not fail on it.
+
 ## How
 
-- **You approve the sources.** At setup only the public home of each ecosystem is written down. Any other repository in
-  the build stays a finding until you allow it.
+- **You approve the sources.** At setup only the public home of each ecosystem is allowed for you. Any other repository in
+  the build stays a finding until you allow it by name.
 - **The vulnerability tool is yours.** Any program that writes a SARIF report works. An empty report counts only after
   that command was seen to find a vulnerable package planted in a copy of your project. The check runs the command
   written in the project's settings: read it first when the project, or the branch, is somebody else's. A newly
   published advisory turns it red with no change of yours, so you may prefer it on a schedule only.
 - **Gradle files are read, not run.** A declaration the script cannot make out is a finding with its line, not a gap.
 - **Exceptions need a decision** that a person accepted, with an end date when you want one.
+- **No independent reviewer.** The plugin's `security-design-reviewer` agent does not cover this skill: the skill runs the
+  checks and reports what they print.
 
 ## Usage
 
-Ask in Claude Code. The first request gives a table and changes nothing; the second writes settings, scripts and CI
-steps in the project; the third runs the checks and gives a table of findings:
+Ask in Claude Code. The first request gives a table and changes nothing. The second shows the settings file and the
+scripts, writes them once you agree, and proposes the CI steps; when nobody can answer, it goes on and lists what it
+chose. The third runs the checks and gives a table of findings, and writes nothing in the project:
 
 ```text
 list what this project depends on: version, where each comes from, license
@@ -44,9 +63,26 @@ After a setup, run a check from the project root (`--help` lists the options):
 python3 .sec-skills/scripts/supply_chain.py check declared-sources
 ```
 
+## Configuration
+
+`.sec-skills/supply-chain.md`, written by a setup once you agree. A survey or a run of the checks does not create it. A
+line in the project's `AGENTS.md` can move it, and every command then needs `--tailoring <file>`. `sources`, and
+`sdk_roll_forward` for .NET, are required: without them their check is `not run`.
+
+| Key | What a setup writes | Meaning |
+|---|---|---|
+| `sources` | the public home of each ecosystem, and any other repository you allow by name | the repositories packages may come from |
+| `pinning` | `lock-file` where the project commits lock files, else `exact-version` | or `bracketed` (NuGet); `lock-file` is for NuGet and Gradle; one for all, or one for each ecosystem |
+| `sdk_roll_forward` | the value in `global.json`, `patch` if it has none | .NET only |
+| `vulnerability_command` | the tool the project or its CI already runs, or the one you choose; without an answer `null`, and the check is `not run` | how to run the vulnerability tool, with `{report}` where it writes; no pipes or variables |
+| `vulnerability_proof` | an entry for each ecosystem in which the tool was seen to work; otherwise empty, and listed as an open step | the command that was seen to report a planted package |
+| `decisions_dir` | the project's decision register, if it has one; else `null` | where the project's decisions are |
+| `exceptions` | empty | accepted decisions that waive a rule for one package, source or advisory |
+
 ## Inputs and outputs
 
-- **Settings**: `.sec-skills/supply-chain.md` (see Configuration).
+- **Settings file**: `.sec-skills/supply-chain.md` (see [Configuration](#configuration)).
+- **Decisions**: read in the folder `decisions_dir` names. The skill can propose one there; a person accepts it.
 - **Checks**, run in CI from the project's own copy of the scripts, `.sec-skills/scripts/`. Each exits with 0 (no
   findings), 1 (failed) or 2 (not run):
   - `pinned-versions`: every direct dependency, plugin and tool has one fixed version;
@@ -65,22 +101,6 @@ python3 .sec-skills/scripts/supply_chain.py check declared-sources
 - For `known-vulnerabilities`, a tool that writes SARIF and reads your files; tried with OSV-Scanner 2.8. Such tools
   usually do not read Gradle build files: a Gradle project needs its lock files committed.
 - Restore or build the project first to see licenses.
-
-## Configuration
-
-`.sec-skills/supply-chain.md`, created on first use; a line in the project's `AGENTS.md` can move it, and every
-command then needs `--tailoring <file>`. `sources`, and `sdk_roll_forward` for .NET, are required: without them their
-check is `not run`.
-
-| Key | At setup | Meaning |
-|---|---|---|
-| `sources` | the public home of each ecosystem | the repositories packages may come from |
-| `pinning` | `exact-version` | or `bracketed` (NuGet), or `lock-file` (NuGet and Gradle); one for all, or one for each ecosystem |
-| `sdk_roll_forward` | the value in `global.json` | .NET only |
-| `vulnerability_command` | none | how to run the vulnerability tool, with `{report}` where it writes; no pipes or variables |
-| `vulnerability_proof` | empty | for each ecosystem, the command that was seen to report a planted package |
-| `decisions_dir` | none | where the project's decisions are |
-| `exceptions` | empty | accepted decisions that waive a rule for one package, source or advisory |
 
 ## Limitations
 

@@ -47,17 +47,22 @@ Review our database schema before the launch.
 How does this service store its data?
 ```
 
+## Configuration
+
+The settings file is `.eng-skills/persistence-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The
+first design creates it, with the storage as the code has it; a review, a survey or a question does not. It is committed
+with the project. Its keys are in the YAML front matter: database, migrations and their approval, access and mapping,
+`tenancy`, `promises`, `readers`, `growth`, `reports` and `totals`. What is not built yet is marked `planned`, what nobody
+confirmed is listed in `proposed`.
+
 ## Inputs and outputs
 
-- **Tailoring file**: `.eng-skills/persistence-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives:
-  database, migrations and their approval, access and mapping, `tenancy`, `promises`, `readers`, `growth`, `reports` and
-  `totals`. What is not built yet is marked `planned`, what nobody confirmed is listed in `proposed`. Written by a
-  design, never by a review or a survey.
-- **Guide**: one document for people, the project's own when there is one.
+- **Settings file**: `.eng-skills/persistence-design.md`, the record of the storage, see [Configuration](#configuration).
+- **Guide**: one document for people, the project's own when there is one, at the path in the key `guide`.
 - **Review**: findings with [rules](references/rules.md) `PER-D1` to `PER-D6`, `PER-O1` to `PER-O3`, `PER-T1` to
   `PER-T3`, `PER-R1`, `PER-R2` and `PER-K1`, and a closing block a script can read.
 - **Survey**: a [fixed report](references/survey.md) with `path:line` and no findings.
-- **Decisions**: offered to the project's register; without one the values stay in the tailoring file and the reasons in
+- **Decisions**: offered to the project's register; without one the values stay in the settings file and the reasons in
   the guide.
 
 ## Requirements
@@ -70,12 +75,16 @@ How does this service store its data?
 - No automatic check: the review reads the code and the migrations, it connects to no database and measures nothing.
 - Tried on ASP.NET Core with EF Core and on Spring Boot with JPA and Flyway, both on PostgreSQL. Document stores have
   not been tried.
-- It decides the target; the steps that take a running system there belong to
-  [`safe-migration`](../safe-migration/README.md).
-- Aggregates, repositories and versions belong to [`ddd-architect`](../ddd-architect/README.md), data that leaves for
-  another system to [`integration-design`](../integration-design/README.md). Backups, how long data is kept, permissions
-  and the tuning of one query are not covered.
+- It decides the target, not the steps that take a running system there.
+- Backups, how long data is kept, permissions and the tuning of one query are not covered.
 
-## Agents
+## Related skills
 
-- `project-reviewer`: reviews against the rules of this skill in its own context, read-only.
+- **Pairs with**: [`safe-migration`](../safe-migration/README.md): the steps that take a running system from the old schema to
+  the new one; it reads `readers` to find who uses a table.
+- **Pairs with**: [`ddd-architect`](../ddd-architect/README.md): aggregates, repositories and the version of an aggregate.
+- **Pairs with**: [`integration-design`](../integration-design/README.md): data that leaves for another system, and whether
+  another reader gets a table, a view or a copy.
+- **Pairs with**: [`adr`](../adr/README.md): when it is installed, records the choices that are hard to take back.
+- **Reviewer**: [`project-reviewer`](../../agents/project-reviewer.md): reviews against the rules of this skill in its own
+  context, read-only.

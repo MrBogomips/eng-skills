@@ -1,0 +1,44 @@
+---
+title: "Agente ddd-reviewer"
+description: "Un subagent in sola lettura che rivede il modello di dominio di una codebase con le regole del domain-driven design o descrive come è implementato ogni pattern."
+sidebar:
+  label: ddd-reviewer
+---
+
+L'agente legge il modello di dominio di una codebase come un architetto che deve modificarlo. Lavora in un contesto suo, in modo indipendente da chi ha scritto il codice, e non modifica niente.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Chiedi con parole tue, e la skill [ddd-architect](/eng-skills/it/skills/ddd-architect/) manda l'agente in una di due modalità:
+
+- **review**, quella predefinita: per trovare dove il codice viola le regole;
+- **`audit`**: per descrivere come il codice implementa ogni pattern, come riferimento per il codice nuovo.
+
+```text
+rivedi il modulo Ordering e cerca i problemi di DDD
+mostrami come questo repository implementa il DDD, come riferimento per il codice nuovo
+```
+
+Anche la skill [clean-architecture](/eng-skills/it/skills/clean-architecture/) propone questa review sul codice che ha un modello di dominio, e in una review generale dell'architettura la esegue accanto alla propria.
+
+L'agente riceve i percorsi o i moduli, il percorso del file delle impostazioni (`.eng-skills/ddd-architect.md` per impostazione predefinita) quando c'è e la cartella degli ADR; per un audit, anche il commit corrente. Se lo chiami per nome, dagli le stesse cose, non la tua valutazione. Senza percorsi, prende tutte le cartelle dei sorgenti.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge le impostazioni, ogni ADR, poi aggregati, value object, mapping di persistenza, repository, handler e la pubblicazione degli eventi. In una review applica due gruppi di regole della skill `ddd-architect`:
+
+- **Tattiche** (da `DDD-T1` a `DDD-T14`): per esempio, un aggregato per ogni transazione, effetti sugli altri aggregati tramite eventi, identificatori tipizzati, un lato di lettura che non carica aggregati;
+- **Strategiche** (da `DDD-S1` a `DDD-S6`): i confini tra i moduli, e ogni documento di design nel perimetro.
+
+Controlla ciò che un pattern garantisce, non la sua forma: restituire un risultato o lanciare un'eccezione è una scelta del progetto. Un ADR accettato che nomina una regola può ammettere un'eccezione a quella regola; uno proposto no.
+
+## <a id="what-it-produces" />Che cosa produce
+
+- **Review**: una tabella di rilievi con gravità (alta, media, bassa), regola, `path:line`, evidenza e correzione; una nota di mentoring per ciascuno; punti di forza; eccezioni ammesse; decisioni da prendere; copertura.
+- **Audit**: per ogni pattern, la scelta locale, il suo esempio migliore come `path:line`, la firma e le varianti, più i pattern che non sono presenti. Propone impostazioni e file di riferimento dei pattern, che la skill scrive solo dopo il tuo sì. Non contiene giudizi.
+
+## <a id="limits" />Limiti
+
+- Legge i file e vi fa ricerche, nient'altro: non compila e non esegue niente, e non applica correzioni.
+- Non progetta un modello. Livelli e SOLID spettano a [clean-architecture-reviewer](/eng-skills/it/agents/clean-architecture-reviewer/).
+- Su un perimetro ampio legge a campione una parte del codice, e il report dice quale.

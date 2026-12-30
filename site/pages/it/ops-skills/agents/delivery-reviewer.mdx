@@ -1,0 +1,45 @@
+---
+title: "Agente delivery-reviewer"
+description: "Un subagent in sola lettura che rivede un tema operativo di un repository, dalle pipeline alle prestazioni, secondo regole fisse con gravità fisse."
+sidebar:
+  label: delivery-reviewer
+---
+
+L'agente rivede una parte di come il tuo sistema viene costruito, eseguito e rilasciato, mettendosi al posto di chi verrà chiamato quando si guasta. Giudica i file, non quello che qualcuno ne racconta. Tutte e sette le skill di `ops-skills` gli affidano le loro review.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Usalo prima di un merge o di un rilascio. Lo chiama per te la skill a cui chiedi una review: [delivery](/eng-skills/it/ops-skills/skills/delivery/), [observability](/eng-skills/it/ops-skills/skills/observability/), [environments](/eng-skills/it/ops-skills/skills/environments/), [resilience](/eng-skills/it/ops-skills/skills/resilience/), [release-rollout](/eng-skills/it/ops-skills/skills/release-rollout/), [incident-readiness](/eng-skills/it/ops-skills/skills/incident-readiness/) o [performance-engineering](/eng-skills/it/ops-skills/skills/performance-engineering/). Puoi anche chiederlo per nome:
+
+```text
+usa l'agente delivery-reviewer su questo repository, ambito resilience, base origin/main
+```
+
+Indica un solo ambito, che è il nome di una skill, e la radice del repository. Aggiungi, quando li hai, il file delle impostazioni della skill, la cartella delle decisioni, la base della modifica e l'output dei controlli già eseguiti. Lascia fuori la tua valutazione. Per `delivery` puoi chiedere le sole regole di sicurezza.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge le regole dell'ambito, il suo file delle impostazioni e i file che l'ambito copre, come i workflow per `delivery` o le regole di allarme e i runbook per `incident-readiness`. Il file delle impostazioni è uno tra `.ops-skills/delivery.md`, `.ops-skills/observability.md`, `.ops-skills/environments.md`, `.ops-skills/resilience.md`, `.ops-skills/release-rollout.md`, `.ops-skills/incident-readiness.md` e `.ops-skills/performance-engineering.md`. Se manca, l'agente applica le regole predefinite e lo dice.
+
+Esegue i controlli dell'ambito con gli script del plugin, mai con la copia del progetto, che la modifica in esame può alterare. Poi applica ogni regola che vale. Una base non restringe la review: i rilievi che la modifica tocca vengono contrassegnati.
+
+Una regola a cui una decisione accettata del progetto fa eccezione viene elencata a parte e non viene contata. Una decisione soltanto proposta non fa eccezione a nulla.
+
+## <a id="what-it-produces" />Che cosa produce
+
+Il report ha sempre la stessa forma:
+
+- un'intestazione con la data, l'ambito, il commit e il verdetto;
+- i rilievi, ciascuno con gravità, regola, `path:line` e correzione;
+- le regole a cui il progetto ha fatto eccezione, e le decisioni che solo il responsabile può prendere;
+- la copertura: che cosa è stato letto, campionato o lasciato fuori, e le regole che non si applicano;
+- un blocco finale che uno script può leggere, e che nomina anche i controlli non eseguiti.
+
+Le gravità sono alta, media e bassa, e `delivery` aggiunge critica. Ogni regola ha la sua, e l'agente non la cambia mai.
+
+## <a id="limits" />Limiti
+
+- Non scrive nulla, non corregge nulla e non chiama alcuna API che modifichi qualcosa.
+- Non progetta, e non scopre perché una singola esecuzione è fallita.
+- Non installa nulla: un controllo che non può girare viene riportato come non eseguito, mai come superato.
+- Di un segreto o di un dato personale indica il punto, mai il valore.

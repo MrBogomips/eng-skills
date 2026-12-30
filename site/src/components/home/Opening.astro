@@ -3,18 +3,22 @@
 // one holds. The choice is a group of radio buttons that the stylesheet reads, so it works without scripts.
 import { ARROW } from "@mrbogomips/components/line";
 import { route } from "@mrbogomips/components/line/drawing";
+import { pageOf } from "./links";
 import { AREAS, HOME, type Lang } from "./text";
 
 interface Props {
   lang: Lang;
+  plugins: readonly { agents: { name: string; page: string }[] }[];
 }
 
-const { lang } = Astro.props;
+const { lang, plugins } = Astro.props;
 const t = HOME[lang].opening;
 const areas = HOME[lang].areas.by;
 /** A riser, in pixels: from the tread before to this one. The stylesheet has the same height. */
 const [WIDTH, RISE] = [56, 80];
 const riser = route([[0, RISE], [WIDTH / 2, RISE], [WIDTH / 2, 0], [WIDTH, 0]], 24);
+/** An agent named by a step leads to its page. */
+const agentPage = (code: string): string | undefined => plugins.flatMap(({ agents }) => agents).find(({ name }) => name === code)?.page;
 /** The step that belongs to the person. */
 const DECISION = 1;
 ---
@@ -44,7 +48,9 @@ const DECISION = 1;
           <h2 class="step__name" id={`step-${i + 1}`}>{name}</h2>
           <div class="step__says">
             {AREAS.map((id) => (
-              <p data-area={id}><span class="vh">{areas[id].name}: </span>{by[id].says}{by[id].code && <> <code translate="no">{by[id].code.split(/(?<=\/)/).map((piece) => <span>{piece}</span>)}</code></>}</p>
+              <p data-area={id}><span class="vh">{areas[id].name}: </span>{by[id].says}{by[id].code && <> {agentPage(by[id].code)
+                ? <a href={pageOf(lang, `${agentPage(by[id].code)}/`)}><code translate="no">{by[id].code}</code></a>
+                : <code translate="no">{by[id].code.split(/(?<=\/)/).map((piece) => <span>{piece}</span>)}</code>}</>}</p>
             ))}
           </div>
         </li>

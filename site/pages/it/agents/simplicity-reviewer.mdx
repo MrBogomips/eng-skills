@@ -1,0 +1,48 @@
+---
+title: "Agente simplicity-reviewer"
+description: "Un subagent in sola lettura che cerca ciò di cui un design può fare a meno, e mostra requisito per requisito che cosa lo soddisfa ancora dopo i tagli."
+sidebar:
+  label: simplicity-reviewer
+---
+
+L'agente mette alla prova un design prima che venga costruito, dalla parte di chi dovrà costruirlo, farlo funzionare e leggerlo. Cerca ciò che si può togliere, e rinuncia a ogni taglio che lascerebbe un requisito non soddisfatto. Lavora in un contesto suo e non modifica niente.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Usalo su un design, una specifica, un piano o una struttura di file, non sul codice. Chiedi con parole tue, e la skill [design-simplifier](/eng-skills/it/skills/design-simplifier/) manda l'agente:
+
+```text
+docs/design.md è più complicato del necessario?
+```
+
+La skill raccoglie ciò che serve all'agente: il design, che cosa deve fare, la cartella delle decisioni accettate, il file delle impostazioni (`.eng-skills/design-simplifier.md` per impostazione predefinita) quando c'è, il commit e la data, e la dimensione dei file di cui il design parla. Quando non ci sono requisiti scritti, la skill elenca quelli che ha capito, e il report li segnala come tali. Se chiami l'agente per nome, dagli le stesse cose e non difendere il design.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente elenca i requisiti con i loro numeri, per esempio un tempo o una dimensione, e trova la parte che soddisfa ciascuno. Poi si chiede che cosa smette di funzionare senza ogni parte, ogni passo di configurazione e ogni file. Elenca anche che cosa apre una persona o un agente per ogni passo del lavoro, e quanto è grande.
+
+Le regole sono quelle della skill `design-simplifier`:
+
+- **`SIM-F1`**: un requisito che nessuna parte soddisfa;
+- **Da `SIM-P1` a `SIM-P3`**: parti che non servono a nessuno, parti più grandi del loro carico, fatti tenuti in due posti;
+- **`SIM-S1`**: passi di configurazione che nessun requisito richiede, o che un solo comando potrebbe fare;
+- **Da `SIM-A1` a `SIM-A3`**: file troppo grandi per un solo passo, nomi che non dicono niente, file senza lettore.
+
+Una parte che le impostazioni indicano come un dato di partenza non viene mai tagliata. Un taglio che toglie una protezione o una funzione, per esempio un backup, diventa una domanda per una persona.
+
+## <a id="what-it-produces" />Che cosa produce
+
+Un report dalla forma fissa:
+
+- **Rilievi**: gravità (alta, media, bassa), regola, `path:line` e correzione.
+- **Requisiti dopo i tagli**: una riga per ogni requisito, con ciò che lo soddisfa ancora.
+- **Ammesso dal progetto**, **Decisioni da prendere** e **Copertura**.
+- In chiusura, un blocco YAML che uno script può leggere.
+
+Un design già semplice riceve un report pulito.
+
+## <a id="limits" />Limiti
+
+- Giudica leggendo: non misura e non esegue niente.
+- Non modifica nessun file. Le correzioni le applica la skill, quando le chiedi di semplificare il design.
+- Non propone parti che i requisiti non chiedono, e non dice niente sulla formulazione.

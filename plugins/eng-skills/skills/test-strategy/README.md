@@ -48,21 +48,30 @@ Review the tests of this branch before we merge.
 What do our tests replace with mocks?
 ```
 
+## Configuration
+
+The settings file is `.eng-skills/test-strategy.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. It is created
+when you settle the strategy or have tests written; a review or a survey does not create it. Written for the tests of one
+change, it holds only the keys that change needs. It is committed with the project.
+
+Its keys are in the YAML front matter: levels, what a unit is, what is real and what is replaced, isolation, clock,
+end-to-end flows, test data, tools. Property-based and mutation testing are on for the places you name, or `none`. Values
+nobody confirmed yet are listed in `proposed`.
+
 ## Inputs and outputs
 
-- **Tailoring file**: `.eng-skills/test-strategy.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives: levels,
-  what a unit is, what is real and what is replaced, isolation, clock, end-to-end flows, test data, tools.
-  Property-based and mutation testing are on for the places you name, or `none`. Values nobody confirmed yet are listed
-  in `proposed`. Written when you settle the strategy or have tests written, never by a review.
-- **Guide**: one document for people, the project's own when there is one, and one line in `AGENTS.md` or `CLAUDE.md`
-  that sends to it.
+- **Settings file**: `.eng-skills/test-strategy.md`, see [Configuration](#configuration).
+- **Guide**: one document for people, the project's own when there is one, at the path in the key `guide`, and one line in
+  `AGENTS.md` or `CLAUDE.md` that sends to it.
 - **[Check](references/checks.md)** `skipped-tests`, a script copied to `.eng-skills/test-strategy/skipped_tests.py`. It
   fails when a skipped test has no reason, no date, or a past one. The date goes in the reason, `YYYY-MM-DD`, the last
-  good day: `[Fact(Skip = "The scanner is being repaired. Until 2027-03-31")]`. Exit 0 passed, 1 failed, 2 not run.
+  good day: `[Fact(Skip = "The scanner is being repaired. Until 2027-03-31")]`. Exit 0 passed, 1 failed, 2 not run. When
+  the project has CI, it goes in the job of the tests.
 - **Review**: findings with [rules](references/rules.md) `TST-S1` to `TST-S9`, `TST-D1` and `TST-D2`, fixed severities,
-  and a closing block a script can read; a defect of the code has no rule. It writes nothing in the project.
+  and a closing block a script can read; a defect of the code has no rule. It writes nothing in the project. When there
+  is a `.eng-skills/legacy-modernization.md`, it reads there which tests fix what old code does.
 - **Survey**: tests by level, skipped tests and what is replaced, with counts and `path:line`, and no findings.
-- **Decisions**: offered to the project's register; without one they stay in the tailoring file.
+- **Decisions**: offered to the project's register; without one they stay in the settings file.
 
 ## Requirements
 
@@ -78,11 +87,17 @@ What do our tests replace with mocks?
 - It does not see skips under a condition or decided while the test runs, TestNG's `enabled = false`, xUnit's `Explicit`,
   or most attributes the project defines itself.
 - It does not measure coverage and does not look into why one test fails.
-- Architecture tests belong to [`ddd-architect`](../ddd-architect/README.md) and
-  [`clean-architecture`](../clean-architecture/README.md); tests of the user interface are out of scope.
+- Tests of the user interface are out of scope.
+- A review builds and runs the code of the branch on your machine, in a copy. If you do not trust that code, ask for a
+  review by reading only.
 
-## Agents
+## Related skills
 
-- `test-reviewer`: reviews tests in its own context. It runs and breaks only a copy of the project, in a temporary
-  folder. It builds and runs the code of the branch on your machine: if you do not trust that code, ask for a review by
-  reading only.
+- **Pairs with**: [`ddd-architect`](../ddd-architect/README.md) and [`clean-architecture`](../clean-architecture/README.md):
+  architecture tests.
+- **Pairs with**: [`legacy-modernization`](../legacy-modernization/README.md): tests that fix what old code does before it is
+  changed; its plans link to this record.
+- **Pairs with**: [`codebase-conventions`](../codebase-conventions/README.md): leaves what is tested, and how, to this skill.
+- **Pairs with**: [`adr`](../adr/README.md): when it is installed, records the choices that are hard to take back.
+- **Reviewer**: [`test-reviewer`](../../agents/test-reviewer.md): reviews tests in its own context. It runs and breaks only a
+  copy of the project, in a temporary folder.

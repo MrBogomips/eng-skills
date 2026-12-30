@@ -39,7 +39,8 @@ Is docs/domain still true?
 ## Inputs and outputs
 
 - **Input**: the entries in `docs/domain/`, or in the folder that `domain_dir` names in
-  `.eng-skills/domain-kb-write.md`, the code, and newer documents of the project.
+  `.eng-skills/domain-kb-write.md` (or in the file the project's `AGENTS.md` / `CLAUDE.md` gives), the code, and newer
+  documents of the project. This skill has no settings file of its own, and does not create the one of `domain-kb-write`.
 - **Output**: an answer or a report in the reply. No file of the project changes.
 
 ## Requirements
@@ -51,3 +52,9 @@ Is docs/domain still true?
 - It does not decide which of the two is right: a person of the business does.
 - It compares by reading, and runs nothing.
 - Without a base it answers from the documents and the code, and says so.
+
+## Related skills
+
+- **Before this one**: [`domain-kb-write`](../domain-kb-write/README.md): starts the base, and corrects an entry that this
+  skill finds wrong.
+- **Alternative**: [`ddd-architect`](../ddd-architect/README.md): when a domain model is to be reviewed.

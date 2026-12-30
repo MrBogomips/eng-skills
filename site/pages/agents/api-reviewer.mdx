@@ -1,0 +1,41 @@
+---
+title: "api-reviewer agent"
+description: "A read-only subagent that reviews a service's HTTP API and messages against their contracts, or describes them without judging, in a fixed report."
+sidebar:
+  label: api-reviewer
+---
+
+The agent reads a service's API as a colleague who maintains its clients. It works in its own context, independently of whoever wrote the code, and changes nothing.
+
+## <a id="when-to-use-it" />When to use it
+
+Ask in your own words, and the [api-design](/eng-skills/skills/api-design/) skill sends the agent in one of two modes:
+
+- **`review`**, the default: before a release, or when a change may break clients;
+- **`survey`**: to know what an API exposes, with no judgement.
+
+```text
+review the API of this service before we release it
+what operations does this API expose, and how are errors and versioning handled?
+```
+
+The agent cannot run git or the checks, so the request has to carry their results. The skill gives it the commit and the date, the paths or the diff of the branch, the path of the settings file (`.eng-skills/api-design.md` by default), the folder of the decision records, and the output of the checks. For a survey it gives the inventory of the contract instead of the checks. If you call the agent by name, give it the same things, not your own assessment.
+
+## <a id="how-it-works" />How it works
+
+The agent reads the contract file, every endpoint definition in the scope and the code that builds the responses. For messages it reads what sends them, what reads them, and their tests.
+
+In a review it applies the rules of the `api-design` skill: contract and versions (`API-C`), messages (`API-M`) and style (`API-S`), such as error format, pagination and idempotency. It takes the findings of the checks as they are. A check that did not run is reported as not run, and its rules are judged by reading. An accepted decision record can waive a rule for the cases it allows.
+
+Without a settings file, it infers the choices from the code, and says so.
+
+## <a id="what-it-produces" />What it produces
+
+- **Review**: findings with severity (high, medium, low), rule, `path:line`, evidence and fix; the outcome of each check; mentoring notes; strengths; waived rules; decisions needed; coverage; and a closing YAML block that a script can read.
+- **Survey**: how the contract is made, one row for each operation and each message, every way the code builds an error body, what is not present, and proposed settings. It has no findings and no severities.
+
+## <a id="limits" />Limits
+
+- It only reads and searches files: it calls no endpoint and runs no check.
+- On a large scope it reads the endpoint definitions in full and samples the handlers. The report says which.
+- It does not design an API. The application layer behind it belongs to [clean-architecture-reviewer](/eng-skills/agents/clean-architecture-reviewer/).

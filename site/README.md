@@ -54,18 +54,28 @@ and no source carries AI attribution.
 
 ## Where the pages come from
 
-The site keeps no second copy of what the repository already says. `scripts/prepare.mjs` runs before every
+The site keeps no second copy of what the repository already says, but for `relations.json`. `scripts/prepare.mjs` runs before every
 build (`pnpm build`, `pnpm dev`) and writes these pages, all ignored by git:
 
 | Page | Written from |
 | --- | --- |
-| `setup.md` (Install and configure) | The Installation, Usage and Configuration sections of `plugins/eng-skills/README.md`, in README order |
+| `setup` (the page of `eng-skills`), `<plugin>/` | The whole README of the plugin, but for the sections about developing it |
+| `principles` | `plugins/eng-skills/PRINCIPLES.md` |
+| `tools` (What each tool reads and writes) | `relations.json`, in both languages, with the words in `scripts/relations.mjs` |
+| `method`, `story` | The hand-written `pages/method.mdx` and `pages/story.mdx` |
 | `skills/<name>` | The skill's own `README.md` if it has one; else the hand-written `pages/skills/<name>.mdx`; else a short page from the `description` in its `SKILL.md` |
 | `agents/<name>` | The hand-written `pages/agents/<name>.mdx`; else a short page from the agent's `description` |
 | `<plugin>/skills/<name>`, `<plugin>/agents/<name>` | The same, for the plugins other than `eng-skills`; hand-written pages go to `pages/<plugin>/<kind>/<name>.mdx` |
 
 The sidebar has one section per plugin of `plugins/`. The pages of `eng-skills` have no plugin in their address,
-which predates the other plugins; the setup page presents that plugin alone, the home page all of them.
+which predates the other plugins, and neither has its plugin page, `/setup/`.
+
+The first time a section names a skill, an agent or a plugin in code, the build turns the name into a link to its page
+(`linkNames` in `scripts/pages.mjs`), so nobody writes those links by hand.
+
+`relations.json` says, for each skill and agent, the files it reads, creates and updates, and the others it works with. Update
+it with the skill: the build fails when an entry has no skill or agent, when one has no entry, and when a relation is
+written on one side only. `docs-check.json` gives the same data to the review of the site.
 
 A new skill or agent therefore gets its page, its sidebar entry and its place on the home page
 with no change to the site; its question on the home page is a line in `src/components/home/text.en.ts` and `text.it.ts`, and
@@ -85,13 +95,15 @@ its install command from the Installation section of its README, its skills and 
 | --- | --- |
 | `astro.config.mjs` | One call to the harness's `defineSiteConfig`: title, navigation, sidebar |
 | `src/content/docs/` | The home page (`index.mdx`, `it/index.mdx`) and the 404 page; the generated pages land here too |
-| `pages/` | The hand-written skill and agent pages, English under `pages/<kind>/` and Italian under `pages/it/<kind>/` |
+| `pages/` | The hand-written pages: the guides and the agents, English under `pages/` and Italian under `pages/it/` |
+| `relations.json` | What each skill and agent reads, writes and works with |
 | `src/components/home/` | The home page: its parts, its styles and its words in both languages |
 | `src/lib/collection.mjs` | What the home page says the repository ships: versions, install commands, skills, agents |
 | `scripts/pages.mjs` | Pure functions that turn the repository's files into pages |
+| `scripts/relations.mjs` | The page made from `relations.json`, and its checks |
 | `scripts/prepare.mjs` | Reads the repository and writes the generated pages |
 | `scripts/i18n.mjs` | Translations of the generated pages: freshness, the page made from each, and the `status`, `source` and `stamp` commands |
-| `i18n/it/` | The Italian translations of the generated pages: `setup.md`, `skills/<name>.md`, `agents/<name>.md`, `<plugin>/skills/<name>.md`… |
+| `i18n/it/` | The Italian translations of the generated pages: `setup.md`, `principles.md`, `<plugin>/index.md`, `skills/<name>.md`, `<plugin>/skills/<name>.md`… |
 
 ## Writing a page
 

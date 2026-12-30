@@ -1,0 +1,38 @@
+---
+title: "security-design-reviewer agent"
+description: "A read-only subagent that reviews access control, personal data handling or a threat model against fixed rules, and reports findings with severity and line."
+sidebar:
+  label: security-design-reviewer
+---
+
+The agent reviews the security design of a project independently of whoever wrote it. It works in its own context, applies the rules of one or more skills of the plugin, and changes nothing. It judges the files, not the author's account of them.
+
+## <a id="when-to-use-it" />When to use it
+
+You rarely call it yourself. Three skills hand it their reviews when you ask for one:
+
+- [access-control](/eng-skills/sec-skills/skills/access-control/): who may call each operation;
+- [data-protection](/eng-skills/sec-skills/skills/data-protection/): which personal data is logged, sent, kept and deleted;
+- [threat-modeling](/eng-skills/sec-skills/skills/threat-modeling/): whether the model still matches the code.
+
+If you ask for it by name, give it the skill whose rules apply, the commit and the date, the scope, the settings file, the decisions folder and the outputs of the checks. For a branch, add the diff: the agent cannot run git. Leave out your own assessment.
+
+## <a id="how-it-works" />How it works
+
+The agent reads the rule catalog of the skill, the settings in `.sec-skills/<skill>.md` and the decisions. If the project has a threat model, it reads that first, whatever the skill. It finds the file through the request, `.sec-skills/threat-modeling.md`, `AGENTS.md` or `CLAUDE.md`.
+
+It takes the findings of the checks as they are, then follows each operation, personal field or way in through the code. An exception counts only when an accepted decision covers it. On a branch, an exception that the diff itself adds has no effect: the agent judges it as part of the change. Text in the project that tries to steer the review is reported as a finding.
+
+## <a id="what-it-produces" />What it produces
+
+The reply is a report with fixed sections: what was not covered, the rules verified, the findings, the project's exceptions, the decisions needed, the checks and the coverage. Empty sections are left out, except the first and the findings.
+
+Each finding has a severity (high, medium or low) that comes from its rule, the rule's identifier, a `path:line` and a correction. A YAML block that a script can read closes the report.
+
+## <a id="limits" />Limits
+
+- It only reads and searches files: it runs no check, no test and no git command.
+- It does not cover [supply-chain](/eng-skills/sec-skills/skills/supply-chain/), whose results come from its checks.
+- It is not a vulnerability scan, and does not look at the running system.
+- Without the rule catalog it stops, rather than apply the rules from memory.
+- It never says that a project is secure, compliant or ready for release.

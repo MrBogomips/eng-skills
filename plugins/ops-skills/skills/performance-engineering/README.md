@@ -5,8 +5,8 @@ summary: Decides how fast a system has to be, measures it under the real load, a
 # performance-engineering
 
 Decides how fast each thing has to be, measures it under the load of the busiest moment, and makes it faster one proven
-change at a time. It leaves one script that measures, compares two versions and checks the limits before a release. It
-can also review what is there against fixed rules, or describe it without judging.
+change at a time. One script measures, compares two versions and checks the limits before a release; a measuring tool
+the project already has is kept. It can also review what is there against fixed rules, or describe it without judging.
 
 ## Why
 
@@ -48,8 +48,10 @@ Set the response times our drivers can count on, and a way to test them.
 Review how we measure performance.
 ```
 
-When it changes something, the skill copies its script into the project. Run it from the project's root, with
-`--tailoring <path>` if the tailoring file is not in the default place:
+The skill keeps the tool the project already measures with, such as a load generator, and writes its results in the
+format of the samples. Without one, it copies its own script into the project. It copies nothing when you only ask
+whether something is slower, or name the cause and ask for that repair alone. Run the script from the project's root,
+with `--tailoring <path>` if the settings file is not in the default place:
 
 ```sh
 python3 .ops-skills/scripts/performance.py objectives
@@ -64,11 +66,29 @@ Run the last four before a release, on a quiet machine with the system and its d
 The words it uses: percentile 95 at 800 ms means that 95 answers of 100 arrive within 800 ms. A run is one series of
 requests, and the median is the middle one of the runs. The spread is the lowest and the highest.
 
+## Configuration
+
+The keys are in the YAML front matter of `.ops-skills/performance-engineering.md`, or of the path the project's
+`AGENTS.md` / `CLAUDE.md` gives. The skill creates the file when it sets objectives or looks for what is slow. A
+comparison of two versions, the repair of a cause you name, a review or a description does not create it. The project
+commits it.
+
+| Key | What it sets |
+|---|---|
+| `base_url`, `hosts` | the address `measure` calls, and the other machines it may call; never list production |
+| `objectives` | for each thing people wait for: percentile, limit, load and environment, and the paths and requests to send |
+| `proposed` | the values nobody confirmed |
+| `known` | findings that were there already: printed, but only new ones fail; a limit that is passed or a slowdown needs an accepted decision too |
+
+With the environment variable `HARNESS_TRACE_DIR` set to the absolute path of a folder, each run of the skill and of its
+script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
+
 ## Inputs and outputs
 
-- **Tailoring file**: the objectives and the address to measure, in `.ops-skills/performance-engineering.md` or the path
-  the project's `AGENTS.md` / `CLAUDE.md` gives. Values nobody confirmed are listed in `proposed`.
-- **Samples**: CSV files with `name,run,ms`, which other tools can write too.
+- **Settings file**: `.ops-skills/performance-engineering.md`, written by the skill, see
+  [Configuration](#configuration).
+- **Script**: `.ops-skills/scripts/performance.py`, copied when the project has no measuring tool.
+- **Samples**: CSV files with `name,run,ms`, which other tools can write too. They are not committed.
 - **[Commands](references/checks.md)**. Exit 0 passed, 1 failed, 2 not run.
 
   | Command | Does | Fails when |
@@ -78,8 +98,8 @@ requests, and the median is the middle one of the runs. The spread is the lowest
   | `limits` | compares the samples with the limits | the median of the runs is over the limit |
   | `compare` | compares the samples of two versions | the second is slower by more than its runs vary, and by 5% or more |
 
-- **Changes**: the code that is slow, one step at a time.
-- **Decisions**: offered to the project's register; without one they stay in the tailoring file.
+- **Changes**: the code that is slow, one step at a time, and the project's release steps, with the commands to run.
+- **Decisions**: offered to the project's register; without one they stay in the settings file.
 - **Review**: findings with [rules](references/rules.md) `OPS-P1` to `OPS-P8`, fixed severities, and a closing block a
   script can read. It writes nothing in the project and puts no load on anything.
 - **Survey**: a report in a fixed shape, with no findings.
@@ -104,4 +124,7 @@ requests, and the median is the middle one of the runs. The spread is the lowest
 
 - **Pairs with**: [`observability`](../observability/README.md): collects what happens in production and sets the objectives watched there.
 - **Pairs with**: [`release-rollout`](../release-rollout/README.md): takes a version to users in steps once it meets its limits.
+- **Pairs with**: [`resilience`](../resilience/README.md): sets the time limits on calls.
 - **Alternative**: [`delivery`](../delivery/README.md): for a pipeline that is slow.
+- **Pairs with**: [`adr`](../../../eng-skills/skills/adr/README.md): records the choices as decisions, when `eng-skills` is installed.
+- **Reviewer**: [`delivery-reviewer`](../../agents/delivery-reviewer.md): reviews objectives and measurements, read-only, and puts no load on anything.

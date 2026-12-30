@@ -25,8 +25,8 @@ decides and of when the trial ends.
 
 - **Context:** the trial is over and somebody chose.
 - **Action:** say what was chosen and why.
-- **Result:** the outcome in the record; from step 2 of the setup, `ui-feature` moves it into the screen's state
-  matrix and deletes the folder.
+- **Result:** the outcome in the record; from step 2 of the setup, `ui-feature` copies it into the screen's state
+  matrix and, once the matrix is approved, deletes the folder in the change that builds the first screen.
 
 ## Usage
 
@@ -37,10 +37,15 @@ We can't agree on the order of these steps: make something people can click thro
 We tried the two versions: the day first won, nobody got lost. Write it down.
 ```
 
+## Configuration
+
+`.ui-skills/ui-prototype.md`, in its front matter: `prototype_dir`, `prototypes` by default, is the folder of the
+prototypes. It cannot be empty, nor the source folder or one that holds it.
+
 ## Inputs and outputs
 
-- **Tailoring file**: `.ui-skills/ui-prototype.md`, created on first use, with the folder of the prototypes:
-  `prototypes/` by default. In an older project the skill moves that setting out of `.ui-skills/ui-feature.md`.
+- **Settings file**: `.ui-skills/ui-prototype.md`, created by `ui-setup`, or by this skill when it is
+  missing, with the folder of the prototypes: `prototypes/` by default. In an older project the skill moves that setting out of `.ui-skills/ui-feature.md`.
 - **Page**: `prototypes/<flow>/index.html`, with its style and script inside.
 - **Record**: `prototypes/<flow>/README.md`: question, options, what to watch, who decides, end, outcome. What nobody
   said stays `open`.
@@ -51,11 +56,6 @@ We tried the two versions: the day first won, nobody got lost. Write it down.
 - With the scripts that [`ui-setup`](../ui-setup/README.md) installs, the check `ui-lint` also reports a prototype that
   shares files with the application (UI-C5) and a color that is not a grey (UI-C7).
 
-## Configuration
-
-`.ui-skills/ui-prototype.md`, in its front matter: `prototype_dir`, `prototypes` by default, is the folder of the
-prototypes. It cannot be empty, nor the source folder or one that holds it.
-
 ## Limitations
 
 - For flows and paths, not for comparing looks: the application's colors, components and styles are left out on purpose.
@@ -64,10 +64,11 @@ prototypes. It cannot be empty, nor the source folder or one that holds it.
   `fetch`, other sites or a path in the build configuration.
 - UI-C7 reads pages and `.css` files. It does not see colors set by a script or given by the browser, nor `lab`, `oklab`
   and `color()`; a tint that is almost grey passes.
-- `ui-feature` deletes a prototype with the first real screen, once the state matrix that holds the outcome is
+- `ui-feature` deletes a prototype in the change that builds the first real screen, once the state matrix that holds the outcome is
   approved. When nothing will be built, the skill proposes to delete it.
 
 ## Related skills
 
-- **Alternative**: [`ui-feature`](../ui-feature/README.md): when the steps are decided and the real screen is to be built.
-- **Alternative**: [`ui-mockup`](../ui-mockup/README.md): when the steps are decided and the look of the screens is to be approved.
+- **After this one**: [`ui-mockup`](../ui-mockup/README.md): when the steps are decided and the look of the screens is to be approved.
+- **After this one**: [`ui-feature`](../ui-feature/README.md): builds the real screen from the outcome, then deletes the prototype.
+- **Pairs with**: [`ui-setup`](../ui-setup/README.md): installs the check that keeps a prototype grey and apart.

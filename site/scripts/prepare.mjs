@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Writes the site pages that come from elsewhere in the repository, before every build, so the site keeps
 // no second copy of them (all are ignored by git):
-// - src/content/docs/setup.md, from the install, usage and configuration sections of the README of eng-skills;
+// - one page per plugin, from its README: at setup for eng-skills, at <plugin>/ for the others;
+// - method and story, from pages/;
+// - principles, from the principles every plugin carries, and tools, from relations.json: what each skill and agent
+//   reads and writes;
 // - one page per skill and per agent of every plugin under plugins/: at skills/<name> and agents/<name> for
 //   eng-skills, whose addresses predate the other plugins, and at <plugin>/skills/<name> and
 //   <plugin>/agents/<name> for the others. The source of each, in order of preference: the skill's own
@@ -10,17 +13,22 @@
 // Pages from a plugin's README, a skill's README or the front matter are translated by committed files under
 // i18n/<lang>/ (see scripts/i18n.mjs): a translation is used while the English text it was made from is
 // unchanged; otherwise, or with none, the Italian site shows the English page as untranslated, and the run
-// warns. A new skill or agent therefore gets its page, and its sidebar entry, with no change to the site.
+// warns. In every page, the first citation of a skill or an agent in each section links to its page. A new skill or agent therefore gets its page, and its sidebar entry, with no change to the site.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TRANSLATED_LANGS, translate, translationPath } from "./i18n.mjs";
-import { MAIN_PLUGIN, MAIN_PLUGIN_DIR, parseFrontmatter, readmePage, setupPage, stubPage, writtenPage } from "./pages.mjs";
+import { linkNames, MAIN_PLUGIN, MAIN_PLUGIN_DIR, parseFrontmatter, pluginPage, principlesPage, readmePage, stubPage, writtenPage } from "./pages.mjs";
+import { RELATIONS, relationsPage } from "./relations.mjs";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LANGS = ["en", "it"];
 const KINDS = { skill: "skills", agent: "agents" };
+/** The pages written at the root of the site, besides the components' (ignored by git). */
+export const ROOT_PAGES = ["setup", "principles", "tools"];
+/** The hand-written pages of pages/ that present no component: the method and a worked example. */
+export const GUIDES = ["method", "story"];
 
 const list = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []);
 
@@ -34,6 +42,9 @@ export function plugins(root) {
 
 /** Where the pages of a plugin's components live, under the site's root: "" for eng-skills. */
 export const pagePrefix = (plugin) => (plugin === MAIN_PLUGIN ? "" : `${plugin}/`);
+
+/** The page of a plugin: "setup" for eng-skills. */
+export const pluginPageId = (plugin) => (plugin === MAIN_PLUGIN ? "setup" : `${plugin}/index`);
 
 /** The skills and agents the repository ships, plugin by plugin: { plugin, kind, name, page, dir, source, readme }. */
 export function components(root) {
@@ -84,19 +95,33 @@ export function plan(site = SITE) {
   const docs = join(site, "src/content/docs");
   const read = (path) => readFileSync(join(repo, path), "utf8");
   const dated = (path, options) => history(repo, path, options);
-  const setup = `${MAIN_PLUGIN_DIR}/README.md`;
-  const english = new Map([["setup", { text: setupPage(read(setup), dated(setup)), source: setup }]]);
-  const pages = new Map([[join(docs, "setup.md"), english.get("setup").text]]);
+  const all = components(repo);
+  /** The site's page for a file of the repository: a skill's README, an agent's file, a plugin's README. */
+  const targets = new Map([
+    ...all.map((c) => [c.readme ?? c.source, c.page]),
+    ...plugins(repo).map((plugin) => [`plugins/${plugin}/README.md`, pluginPageId(plugin)]),
+  ]);
+  const english = new Map();
+  const pages = new Map();
+  const add = (id, text, source) => {
+    english.set(id, { text, source });
+    pages.set(join(docs, `${id}.md`), text);
+  };
+  for (const plugin of plugins(repo)) {
+    const source = `plugins/${plugin}/README.md`;
+    add(pluginPageId(plugin), pluginPage({ plugin, readme: read(source), history: dated(source, { imported: plugin !== MAIN_PLUGIN }), pages: targets }), source);
+  }
+  const principles = `${MAIN_PLUGIN_DIR}/PRINCIPLES.md`;
+  if (existsSync(join(repo, principles))) add("principles", principlesPage({ text: read(principles), source: principles, history: dated(principles) }), principles);
   const made = [];
-  for (const c of components(repo)) {
+  for (const c of all) {
     const imported = c.plugin !== MAIN_PLUGIN;
     const label = `${imported ? `${c.plugin} ` : ""}${c.kind} ${c.name}`;
     const out = (lang, ext) => join(docs, lang === "en" ? "" : lang, `${c.page}.${ext}`);
     const written = writtenSources(relative(repo, site), c);
     if (c.readme && existsSync(join(repo, c.readme))) {
-      const text = readmePage({ name: c.name, kind: c.kind, readme: read(c.readme), dir: c.dir, history: dated(c.readme, { imported }) });
-      pages.set(out("en", "md"), text);
-      english.set(c.page, { text, source: c.readme });
+      const text = readmePage({ name: c.name, kind: c.kind, readme: read(c.readme), dir: c.dir, history: dated(c.readme, { imported }), pages: targets });
+      add(c.page, text, c.readme);
       const superseded = written.filter((p) => existsSync(join(repo, p)));
       made.push(`${label}: README${superseded.length ? ` (no longer used, can be deleted: ${superseded.join(", ")})` : ""}`);
     } else if (existsSync(join(repo, written[0]))) {
@@ -107,8 +132,7 @@ export function plan(site = SITE) {
     } else {
       const { data } = parseFrontmatter(read(c.source));
       const text = stubPage({ name: c.name, kind: c.kind, plugin: c.plugin, description: data.description, source: c.source, history: dated(c.source, { imported }) });
-      pages.set(out("en", "md"), text);
-      english.set(c.page, { text, source: c.source });
+      add(c.page, text, c.source);
       made.push(`${label}: front matter`);
     }
   }
@@ -122,6 +146,25 @@ export function plan(site = SITE) {
       if (result.page) pages.set(join(docs, lang, `${id}.md`), result.page);
       translations.push({ lang, id, file, state: result.state, reason: result.reason });
     }
+  }
+  const relations = join(site, RELATIONS);
+  if (existsSync(relations)) {
+    const { tools } = JSON.parse(readFileSync(relations, "utf8"));
+    const history = dated(`${relative(repo, site)}/${RELATIONS}`);
+    for (const lang of LANGS) pages.set(join(docs, lang === "en" ? "" : lang, "tools.md"), relationsPage({ tools, components: all, plugins: plugins(repo), lang, history }));
+  }
+  for (const id of GUIDES) {
+    for (const lang of LANGS) {
+      const file = `${relative(repo, site)}/pages/${lang === "en" ? "" : `${lang}/`}${id}.mdx`;
+      if (existsSync(join(repo, file))) pages.set(join(docs, lang === "en" ? "" : lang, `${id}.mdx`), writtenPage(read(file), { source: file, history: dated(file) }));
+    }
+  }
+  // Last, so that a translation follows the English text as its author wrote it.
+  const names = new Map([...plugins(repo).map((plugin) => [plugin, pluginPageId(plugin)]), ...all.map((c) => [c.name, c.page])]);
+  for (const [path, text] of pages) {
+    const id = relative(docs, path).replace(/\.mdx?$/, "");
+    const lang = LANGS.find((l) => l !== "en" && id.startsWith(`${l}/`)) ?? "en";
+    pages.set(path, linkNames(text, names, { self: lang === "en" ? id : id.slice(lang.length + 1), lang }));
   }
   return { pages, made, english, translations };
 }
@@ -140,7 +183,8 @@ export function prepare(site = SITE) {
   const docs = join(site, "src/content/docs");
   const generated = [...Object.values(KINDS), ...plugins(resolve(site, "..")).map(pagePrefix).filter(Boolean)];
   for (const lang of LANGS) for (const dir of generated) rmSync(join(docs, lang === "en" ? "" : lang, dir), { recursive: true, force: true });
-  for (const lang of TRANSLATED_LANGS) rmSync(join(docs, lang, "setup.md"), { force: true });
+  for (const lang of LANGS) for (const page of ROOT_PAGES) rmSync(join(docs, lang === "en" ? "" : lang, `${page}.md`), { force: true });
+  for (const lang of LANGS) for (const page of GUIDES) rmSync(join(docs, lang === "en" ? "" : lang, `${page}.mdx`), { force: true });
   for (const [path, text] of pages) write(path, text);
   return { made, translations };
 }
@@ -148,7 +192,7 @@ export function prepare(site = SITE) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { made, translations } = prepare();
-    console.log(`prepare: setup page and ${made.length} component pages written`);
+    console.log(`prepare: ${made.length} component pages written, with the plugins' own`);
     for (const line of made) console.log(`  ${line}`);
     const fresh = translations.filter((t) => t.state === "fresh");
     console.log(`prepare: ${fresh.length} of ${translations.length} generated pages translated`);

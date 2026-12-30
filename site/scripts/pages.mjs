@@ -5,7 +5,7 @@
 
 export const SITE_NAME = "eng-skills";
 export const REPO_URL = "https://github.com/MrBogomips/eng-skills";
-/** The folder of the plugin the home and the setup page present, in a repository that hosts several. */
+/** The plugin whose pages have no plugin in their address: it predates the others. */
 export const MAIN_PLUGIN = "eng-skills";
 export const MAIN_PLUGIN_DIR = `plugins/${MAIN_PLUGIN}`;
 const TITLE_SUFFIX = ` · ${SITE_NAME}`;
@@ -14,9 +14,9 @@ const TITLE_MAX = 60;
 const DESCRIPTION_MIN = 70;
 const DESCRIPTION_MAX = 160;
 
-/** The README sections the setup page carries, matched on their `## ` heading. */
 export const INSTALL_HEADING = /^install(ation)?\b/i;
-export const SETUP_HEADING = /^(install|installation|usage|using|setup|getting started|quick ?start|requirements|(project )?configuration)\b/i;
+/** The README sections a plugin's page leaves out: they are for whoever works on the repository. */
+export const REPOSITORY_HEADING = /^(development|license|trial project|(suite )?conformance)\b/i;
 
 /** Text with its byte-order mark dropped and its line ends made `\n`. */
 export const normalize = (text) => text.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
@@ -162,7 +162,7 @@ export function describe(text) {
     out = next;
     if (out.length >= DESCRIPTION_MIN) break;
   }
-  if (out.length >= DESCRIPTION_MIN) return out;
+  if (out.length >= DESCRIPTION_MIN) return out.replace(/:$/, ".");
   const cut = clean.slice(0, DESCRIPTION_MAX - 1);
   return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }
@@ -184,22 +184,57 @@ export function githubSlug(heading) {
 }
 
 /**
- * Relative links and images of a file at `dir` in the repository, made absolute on GitHub. When `anchors`
- * is given (the sections the page keeps), a link to any other anchor goes to the file on GitHub.
+ * Relative links and images of a file at `dir` in the repository, made absolute: to the site's page when `pages`
+ * (repository path to page id) has one for the target, else to GitHub. When `anchors` is given (the sections the
+ * page keeps), a link to any other anchor goes to the file on GitHub.
  */
-export function absoluteLinks(markdown, dir, anchors) {
-  const base = `${REPO_URL}/blob/main/${dir ? `${urlPath(dir)}/` : ""}`;
+export function absoluteLinks(markdown, dir, anchors, pages = new Map()) {
+  const root = `${REPO_URL}/blob/main/`;
+  const base = `${root}${dir ? `${urlPath(dir)}/` : ""}`;
   const file = dir ? `${base}README.md` : REPO_URL;
   const rewrite = (text) =>
     text.replace(/(!?)\[([^\]]*)\]\((?!https?:|mailto:|\/)([^)\s]+)([^)]*)\)/g, (all, bang, label, target, rest) => {
       if (target.startsWith("#")) return anchors && !anchors.has(target.slice(1)) ? `[${label}](${file}${target}${rest})` : all;
       const url = new URL(target, base);
+      const page = url.href.startsWith(root) && pages.get(decodeURIComponent(url.href.slice(root.length).split("#")[0]));
+      if (page && !bang) return `[${label}](${siteUrl(page)}${url.hash}${rest})`;
       if (bang) url.searchParams.set("raw", "true");
       return `${bang}[${label}](${url.href}${rest})`;
     });
   return blocks(markdown)
     .map((b) => (b.code ? b.text : rewrite(b.text)))
     .join("\n");
+}
+
+/** The address of a page of the site, by its id; `ui-skills/index` is the page of `ui-skills/`. */
+export const siteUrl = (id, lang = "en") => `/${SITE_NAME}/${lang === "en" ? "" : `${lang}/`}${id.replace(/(^|\/)index$/, "$1").replace(/([^/])$/, "$1/")}`;
+
+/**
+ * A finished page with the first citation, in each section, of every skill or agent of the repository linked to its page:
+ * a name written as code, not in a heading, not in a link already. `names` maps a name to its page id.
+ */
+export function linkNames(page, names, { self, lang = "en" } = {}) {
+  const head = /^---\n[\s\S]*?\n---\n/.exec(page)?.[0] ?? "";
+  let seen = new Set();
+  const cite = (all, label, code) => {
+    if (label !== undefined) {
+      const cited = /^`([^`]+)`$/.exec(label)?.[1] ?? label;
+      if (names.has(cited)) seen.add(cited);
+      return all;
+    }
+    if (!names.has(code) || names.get(code) === self || seen.has(code)) return all;
+    seen.add(code);
+    return `[${all}](${siteUrl(names.get(code), lang)})`;
+  };
+  const line = (text) => {
+    if (/^ {0,3}#{1,6} /.test(text)) {
+      if (/^ {0,3}#{2,3} /.test(text)) seen = new Set();
+      return text;
+    }
+    return text.replace(/\[((?:[^\[\]`]|`[^`]*`)*)\]\([^)]*\)|(?<!`)`([^`\n]+)`(?!`)/g, cite);
+  };
+  const body = blocks(page.slice(head.length)).map((b) => (b.code ? b.text : b.text.split("\n").map(line).join("\n")));
+  return head + body.join("\n");
 }
 
 /** A repository path as a URL path: each segment percent-encoded, so `#` or a space stays in the path. */
@@ -226,8 +261,8 @@ function dates({ published, updated }) {
 }
 
 /** A component page from its README: the README's body under a title and description of its own. */
-export function readmePage({ name, kind, readme, dir, history }) {
-  const { preamble, sections } = splitSections(readme.replace(/^﻿/, ""));
+export function readmePage({ name, kind, readme, dir, history, pages }) {
+  const { preamble, sections } = splitSections(parseFrontmatter(readme).body);
   const intro = preamble.replace(/^\s*# .*$/m, "").trim();
   const description = describe(firstParagraph(intro || sections[0]?.text || ""));
   if (!description) throw new Error(`${dir}/README.md: no paragraph of at least ${DESCRIPTION_MIN} characters to describe the page`);
@@ -239,7 +274,7 @@ export function readmePage({ name, kind, readme, dir, history }) {
       sidebar: { label: name },
       editUrl: `${REPO_URL}/edit/main/${urlPath(dir)}/README.md`,
       ...dates(history),
-    }) + `\n${absoluteLinks(body, dir)}\n`
+    }) + `\n${absoluteLinks(body, dir, undefined, pages)}\n`
   );
 }
 
@@ -266,26 +301,47 @@ export function stubPage({ name, kind, plugin = MAIN_PLUGIN, description, source
   );
 }
 
-/** The setup page: the install, usage and configuration sections of the README in `dir`, in README order. */
-export function setupPage(readme, history, dir = MAIN_PLUGIN_DIR) {
+/** A plugin's page: its README, without the sections for whoever works on the repository. */
+export function pluginPage({ plugin, readme, history, pages, dir = `plugins/${plugin}` }) {
   const url = `${REPO_URL}/blob/main/${urlPath(dir)}/README.md`;
-  const { sections } = splitSections(readme);
-  const picked = sections.filter((s) => s.heading && SETUP_HEADING.test(s.heading));
-  if (!picked.length) throw new Error(`${dir}/README.md: no Installation, Usage or Configuration section for the setup page`);
-  const installs = picked.some((s) => INSTALL_HEADING.test(s.heading));
-  const description =
-    describe(firstParagraph(picked[0].text.replace(/^## .*$/m, ""))) ||
-    `How to ${installs ? "install the eng-skills plugin and configure it" : "configure the eng-skills plugin"} for a project, as its README describes it.`;
-  const body = picked.map((s) => s.text).join("\n\n");
+  const { preamble, sections } = splitSections(parseFrontmatter(readme).body);
+  const picked = sections.filter((s) => s.heading && !REPOSITORY_HEADING.test(s.heading));
+  if (!picked.some((s) => INSTALL_HEADING.test(s.heading))) throw new Error(`${dir}/README.md: no Installation section for the plugin's page`);
+  const intro = preamble.replace(/^\s*# .*$/m, "").trim();
+  const description = describe(firstParagraph(intro)) || `The ${plugin} plugin for Claude Code: what it is for, how it works, how to install it and how to configure it.`;
+  const body = [intro, ...picked.map((s) => s.text)].filter(Boolean).join("\n\n");
+  const anchors = new Set(headings(body).map((h) => githubSlug(h.text)));
   return (
     frontmatter({
-      title: installs ? "Install and configure eng-skills" : "Configure eng-skills",
+      title: `${plugin}: what it does and how to install it`,
       description,
       editUrl: `${REPO_URL}/edit/main/${urlPath(dir)}/README.md`,
       ...dates(history),
-    }) +
-    `\n${absoluteLinks(body, dir, new Set(picked.map((s) => githubSlug(s.heading))))}\n\nThis page shows the ${installs ? "installation and configuration sections" : "configuration section"} of the plugin's [README](${url}).\n`
+    }) + `\n${absoluteLinks(body, dir, anchors, pages)}\n\nThis page comes from the plugin's [README](${url}).\n`
   );
+}
+
+/** The page of the principles every plugin carries a copy of. */
+export function principlesPage({ text, source, history }) {
+  const body = normalize(text).replace(/^<!--.*-->\n/, "").replace(/^Principles version:.*\n/m, "").replace(/^\s*# .*$/m, "").trim();
+  return (
+    frontmatter({
+      title: "The principles the plugins share",
+      description: "The principles every plugin of the collection carries: the person decides, reviews are independent, and a check that did not run never counts as passed.",
+      editUrl: `${REPO_URL}/edit/main/${urlPath(source)}`,
+      ...dates(history),
+    }) + `\n${body}\n\nEvery plugin carries [the same text](${REPO_URL}/blob/main/${urlPath(source)}).\n`
+  );
+}
+
+/** The `## ` to `###### ` headings of some Markdown, outside code fences, in order: { level, text }. */
+export function headings(markdown) {
+  return blocks(markdown)
+    .filter((b) => !b.code)
+    .flatMap((b) => b.text.split("\n"))
+    .map((line) => /^ {0,3}(#{2,6}) +(.+?)(?: +#+)? *$/.exec(line))
+    .filter(Boolean)
+    .map((m) => ({ level: m[1].length, text: m[2] }));
 }
 
 /** A hand-written page from `site/pages/`, given the edit link and dates it cannot get from its copy. */

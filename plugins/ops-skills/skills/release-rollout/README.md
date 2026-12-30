@@ -5,8 +5,8 @@ summary: Decides how a new version reaches its users, what stops it and how it i
 # release-rollout
 
 Decides who gets a new version first, what stops it and how it is taken back, and keeps the feature flags in order. It
-leaves three checks: one compares the flags with the code, two notice what time makes stale. It can also review what is
-there against fixed rules, or describe it without judging. It prepares releases and never runs one.
+leaves a script with three checks: one compares the flags with the code, two notice what time makes stale. It can also
+review what is there against fixed rules, or describe it without judging. It prepares releases and never runs one.
 
 ## Why
 
@@ -38,6 +38,34 @@ notices a flag the code reads and nobody declared, one that is past its date, an
 - **Action:** ask how a new version gets out and what stops it, or ask for a review.
 - **Result:** a description that does not judge, or a review with fixed severities, both with `path:line`.
 
+## How
+
+A release goes out in the way the project chose, and each way has its own steps. In all of them somebody has tried the
+way back; in all but `direct` a signal that passes its number stops the release, and the previous version returns.
+
+- **`direct`**: everyone at once.
+- **`gradual`**: server by server, or group by group.
+- **`canary`**: a small part, compared with the rest before going on.
+- **`blue-green`**: a second set of servers, then a switch.
+
+```mermaid
+flowchart LR
+  accTitle: How a version goes out, and how it comes back
+  accDescr: A new version reaches users in one of four ways. Direct gives it to every user at once. Gradual, canary and blue-green go on only while the signals hold; when one passes its number, the previous version comes back.
+  v[new version] --> d[direct]
+  v --> g[gradual]
+  v --> c[canary]
+  v --> b[blue-green]
+  d --> all[every user]
+  g --> q{signals hold?}
+  c --> q
+  b --> q
+  q -->|yes| all
+  q -->|no| back[previous version]
+%% ink1: all
+%% ink3: back
+```
+
 ## Usage
 
 Ask in your own words; Claude Code picks the skill:
@@ -50,7 +78,7 @@ How does a new version reach our users today, and what stops it?
 ```
 
 When it decides something, the skill copies its script into the project. Run it from the project's root, with
-`--tailoring <path>` if the tailoring file is not in the default place:
+`--tailoring <path>` if the settings file is not in the default place:
 
 ```sh
 python3 .ops-skills/scripts/rollout.py flags
@@ -58,16 +86,36 @@ python3 .ops-skills/scripts/rollout.py expired
 python3 .ops-skills/scripts/rollout.py release
 ```
 
-The first `release` fails until a person has tried the rollback for real: that is its purpose. Run `flags` on every
-change, the other two once a week, never as a condition to merge.
+The skill adds to CI the checks of what you asked for: `flags` and `expired` for flags, `release` for a release, all
+three for both. The first `release` fails until a person has tried the rollback for real: that is its purpose. Run
+`flags` on every change, the other two once a week, never as a condition to merge.
+
+## Configuration
+
+The keys are in the YAML front matter of `.ops-skills/release-rollout.md`, or of the path the project's `AGENTS.md` /
+`CLAUDE.md` gives. The skill creates the file when it decides a release or changes flags, and writes only that part. A
+review or a description does not create it. The project commits it.
+
+| Key | What it sets |
+|---|---|
+| `strategy`, `steps` | how a version reaches users: `direct`, `gradual`, `canary` or `blue-green`; who gets it in order, and how long each step holds |
+| `decides`, `stop` | the role that stops a release, and each signal with the number that stops it |
+| `way_back` | the script that puts the previous version back, why the data allows it, and when it was last tried |
+| `try_every_days` | the age at which that trial is too old; 180 when missing |
+| `flags` | the register of the flags, the names of its fields, the folders of the code and the functions that read a flag; `none` when there are no flags |
+| `proposed` | the keys whose values nobody confirmed |
+| `known` | findings that were there already: printed, but only new ones fail; an expired flag and the high rules need an accepted decision too |
+
+With the environment variable `HARNESS_TRACE_DIR` set to the absolute path of a folder, each run of the skill and of its
+script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 
 ## Inputs and outputs
 
-- **Tailoring file**: the project's choices, in `.ops-skills/release-rollout.md` or the path its `AGENTS.md` /
-  `CLAUDE.md` gives. Values nobody confirmed are listed in `proposed`. Findings that were there already go in `known`
-  and do not fail; an expired flag and the high rules need an accepted decision too.
+- **Settings file**: `.ops-skills/release-rollout.md`, written by the skill, see [Configuration](#configuration).
 - **Changes**: release scripts, migrations not yet released, code that reads flags, their register, CI.
-- **[Checks](references/checks.md)**, copied into the project. Exit 0 passed, 1 failed, 2 not run.
+- **Check script**: `.ops-skills/scripts/rollout.py`, copied by the skill. When the project has
+  `.ops-skills/delivery.md`, the job of `flags` is declared there, among its `gates`.
+- **[Checks](references/checks.md)**. Exit 0 passed, 1 failed, 2 not run.
 
   | Check | Fails when |
   |---|---|
@@ -76,7 +124,7 @@ change, the other two once a week, never as a condition to merge.
   | `release` | no strategy is declared; a release in steps has no steps, no person who stops it, or a signal without its number; the rollback is missing, never tried, or tried too long ago (180 days, unless you say otherwise) |
 
 - **Plan of a version**: written where the project keeps its operations documents.
-- **Decisions**: offered to the project's register; without one they stay in the tailoring file.
+- **Decisions**: offered to the project's register; without one they stay in the settings file.
 - **Review**: findings with [rules](references/rules.md) `OPS-L1` to `OPS-L9`, fixed severities, and a closing block a
   script can read. It writes nothing in the project.
 - **Survey**: a report in a fixed shape, with no findings.
@@ -85,14 +133,14 @@ change, the other two once a week, never as a condition to merge.
 
 - A model of Sonnet class or above.
 - Python 3.9 or later and PyYAML for the checks.
-- For `flags`, a register the script can read: a YAML or JSON file, or the tailoring file itself.
+- For `flags`, a register the script can read: a YAML or JSON file, or the settings file itself.
 
 ## Limitations
 
 - It releases nothing and touches no server: the release, the trial of the rollback and a change of a live flag are a
   person's work.
 - `release` compares what the file declares. Whether the scripts do it is for the review and for the trial.
-- `flags` reads the usual source files of fifteen languages, tests left out, and names written as text or as constants,
+- `flags` reads the usual source files of sixteen languages, tests left out, and names written as text or as constants,
   in the first argument of the functions you name. Any other call is a notice to follow by hand. It does not query a
   flag service, and does not say whether a flag's value is right.
 
@@ -101,3 +149,7 @@ change, the other two once a week, never as a condition to merge.
 - **Pairs with**: [`delivery`](../delivery/README.md): builds, approves and promotes the version that this skill puts in front of users.
 - **Pairs with**: [`observability`](../observability/README.md): defines the objectives and alerts from which a stop number is taken.
 - **Pairs with**: [`resilience`](../resilience/README.md): changes stored data in steps, so that the previous version still works.
+- **Pairs with**: [`incident-readiness`](../incident-readiness/README.md): writes the runbooks, which link the rollback steps prepared here.
+- **Pairs with**: [`performance-engineering`](../performance-engineering/README.md): checks the limits of a version before it goes out.
+- **Pairs with**: [`adr`](../../../eng-skills/skills/adr/README.md): records the choices as decisions, when `eng-skills` is installed.
+- **Reviewer**: [`delivery-reviewer`](../../agents/delivery-reviewer.md): reviews how releases reach users, the way back and the flags, read-only.

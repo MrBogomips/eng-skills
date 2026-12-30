@@ -1,0 +1,44 @@
+---
+title: "ddd-reviewer agent"
+description: "A read-only subagent that reviews the domain model of a codebase against domain-driven design rules, or describes how each pattern is implemented."
+sidebar:
+  label: ddd-reviewer
+---
+
+The agent reads the domain model of a codebase as an architect who has to change it. It works in its own context, independently of whoever wrote the code, and changes nothing.
+
+## <a id="when-to-use-it" />When to use it
+
+Ask in your own words, and the [ddd-architect](/eng-skills/skills/ddd-architect/) skill sends the agent in one of two modes:
+
+- **review**, the default: to find where the code breaks the rules;
+- **`audit`**: to describe how the code implements each pattern, as a reference for new code.
+
+```text
+review the Ordering module for DDD problems
+show me how this repository implements DDD, as the reference for new code
+```
+
+The [clean-architecture](/eng-skills/skills/clean-architecture/) skill also offers this review on code with a domain model, and runs it beside its own in a general architecture review.
+
+The agent receives the paths or modules, the path of the settings file (`.eng-skills/ddd-architect.md` by default) when there is one and the folder of the decision records; for an audit, also the current commit. If you call it by name, give it the same things, not your own assessment. With no paths, it takes all the source folders.
+
+## <a id="how-it-works" />How it works
+
+The agent reads the settings, every decision record, then aggregates, value objects, persistence mappings, repositories, handlers and the publishing of events. In a review it applies two groups of rules of the `ddd-architect` skill:
+
+- **Tactical** (`DDD-T1` to `DDD-T14`): for example, one aggregate for each transaction, effects on other aggregates through events, typed identifiers, a read side that loads no aggregates;
+- **Strategic** (`DDD-S1` to `DDD-S6`): the boundaries between modules, and any design document in the scope.
+
+It checks what a pattern guarantees, not its form: returning a result or throwing an exception is the project's choice. An accepted decision record that names a rule can waive it; a proposed one cannot.
+
+## <a id="what-it-produces" />What it produces
+
+- **Review**: a table of findings with severity (high, medium, low), rule, `path:line`, evidence and fix; a mentoring note for each; strengths; waived rules; decisions needed; coverage.
+- **Audit**: for each pattern, the local choice, its best example as `path:line`, the signature and the variants, plus the patterns that are not present. It proposes settings and pattern reference files, which the skill writes only on your yes. It holds no judgement.
+
+## <a id="limits" />Limits
+
+- It only reads and searches files: it builds and runs nothing, and applies no fix.
+- It does not design a model. Layers and SOLID belong to [clean-architecture-reviewer](/eng-skills/agents/clean-architecture-reviewer/).
+- On a large scope it samples part of the code, and the report says which.

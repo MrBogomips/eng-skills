@@ -4,9 +4,9 @@ summary: Designs, speeds up, describes and reviews CI/CD pipelines, GitHub Actio
 
 # delivery
 
-Designs, speeds up, describes and reviews CI/CD pipelines, GitHub Actions first. It also settles which branches live, what
-protects them and who approves, and finds the ways an outsider can attack the workflows. What was decided goes in a file,
-and checks compare the pipeline and the settings on GitHub with it.
+Designs, speeds up, describes and reviews CI/CD pipelines, GitHub Actions first. It also settles which branches live,
+what protects them and who approves, and finds the ways an outsider can attack the workflows. What was decided goes in a
+file, and checks compare the pipeline and the settings on GitHub with it.
 
 ## Why
 
@@ -50,11 +50,12 @@ Can someone from outside attack us through our workflows?
 How do we branch today, and what is protected?
 ```
 
-It creates its tailoring file on first use, then waits for your approval before changing anything else, except for a fix
-confined to one file. When it cannot ask you, it goes on and marks each open choice as an assumption.
+For a design or a decision on branches, the skill creates its settings file when there is none, then waits for your
+approval before changing anything else, except for a fix confined to one file. When it cannot ask you, it goes on and
+marks each open choice as an assumption. A review or a description does not create the file.
 
 The skill copies its checks into the project. Run them from the project's root, with `--tailoring <path>` if the
-tailoring file is not in the default place:
+settings file is not in the default place:
 
 ```sh
 python3 .github/scripts/delivery_gates.py map
@@ -62,37 +63,12 @@ python3 .github/scripts/delivery_gates.py guard --base origin/main
 python3 .github/scripts/delivery_gates.py protection --repo OWNER/NAME
 ```
 
-## Inputs and outputs
-
-- **Tailoring file**: `.ops-skills/delivery.md`, see [Configuration](#configuration).
-- **Workflows**: files under `.github/workflows/`, with a change detector when the repository needs one.
-- **[Checks](references/checks.md)**. Exit 0 passed, 1 failed, 2 not run.
-
-  | Check | Fails when |
-  |---|---|
-  | `map` (`delivery-map`) | the declared gates, paths and branches do not match the workflows |
-  | `guard` (`gate-guard`) | a change loosens a gate or a protection and touches more than the tailoring file and the workflows |
-  | `protection` (`branch-protection`) | GitHub enforces less than declared on a branch; run it on a schedule |
-
-- **Measures**: a report on the recent runs, to compare before and after.
-- **Review**: findings with [rules](references/rules.md) `OPS-D1` to `OPS-D23`, and a closing block a script can read. It
-  reads the whole pipeline, not only the last change, and writes nothing.
-- **Survey**: a report in a fixed shape, with no findings.
-
-## Requirements
-
-- A model of Sonnet class or above.
-- Python 3.9 or later, and PyYAML for the checks.
-- The GitHub CLI `gh`, signed in, to measure runs and compare protections. Without it the gains are
-  estimates and protections are not compared.
-- Optional: [`zizmor`](https://docs.zizmor.sh/), a public scanner of workflows. Without it attacks are looked for by
-  reading alone.
-
 ## Configuration
 
-The keys are in the YAML front matter of `.ops-skills/delivery.md`, or of the path the project's `AGENTS.md` / `CLAUDE.md`
-gives. The skill creates the file on first use, fills what the repository shows and asks once for the rest. A key with no
-known value is left out. [Every key in detail](references/configuration.md).
+The keys are in the YAML front matter of `.ops-skills/delivery.md`, or of the path the project's `AGENTS.md` /
+`CLAUDE.md` gives. A design or a decision on branches creates the file, fills what the repository shows and asks once
+for the rest. A review does not; a description may propose it, and writes it only if you agree. The project commits it.
+A key with no known value is left out. [Every key in detail](references/configuration.md).
 
 | Key | What it sets | When missing |
 |---|---|---|
@@ -109,6 +85,37 @@ known value is left out. [Every key in detail](references/configuration.md).
 With the environment variable `HARNESS_TRACE_DIR` set to the absolute path of a folder, each run of the skill and of its
 scripts adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 
+## Inputs and outputs
+
+- **Settings file**: `.ops-skills/delivery.md`, written by the skill, see [Configuration](#configuration).
+- **CI jobs of other skills**: `observability`, `environments`, `resilience` and `release-rollout` declare the jobs of
+  their checks among the `gates` of this settings file.
+- **Workflows**: files under `.github/workflows/`, with a change detector when the repository needs one.
+- **Check script**: `.github/scripts/delivery_gates.py`, copied by the skill when it declares the gates.
+- **Branch policy**: the contributing guide, or a page for contributors when there is none, and the steps to change the
+  settings on GitHub.
+- **[Checks](references/checks.md)**. Exit 0 passed, 1 failed, 2 not run.
+
+  | Check | Fails when |
+  |---|---|
+  | `map` (`delivery-map`) | the declared gates, paths and branches do not match the workflows |
+  | `guard` (`gate-guard`) | a change loosens a gate or a protection and touches more than the settings file and the workflows |
+  | `protection` (`branch-protection`) | GitHub enforces less than declared on a branch; run it on a schedule |
+
+- **Measures**: a report on the recent runs, to compare before and after.
+- **Review**: findings with [rules](references/rules.md) `OPS-D1` to `OPS-D23`, and a closing block a script can read.
+  It reads the whole pipeline, not only the last change, and writes nothing.
+- **Survey**: a report in a fixed shape, with no findings.
+
+## Requirements
+
+- A model of Sonnet class or above.
+- Python 3.9 or later, and PyYAML for the checks.
+- The GitHub CLI `gh`, signed in, to measure runs and compare protections. Without it the gains are
+  estimates and protections are not compared.
+- Optional: [`zizmor`](https://docs.zizmor.sh/), a public scanner of workflows. Without it attacks are looked for by
+  reading alone.
+
 ## Limitations
 
 - Measures and checks work on GitHub only. Elsewhere the rules apply by reading, and every gain is an estimate.
@@ -120,4 +127,10 @@ scripts adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 
 ## Related skills
 
-- **Alternative**: [`cicd-pipelines`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/cicd-pipelines/README.md) is the earlier form of this skill, still in `eng-skills`, whose changelog will announce the version that removes it. Use this one: on its first run it copies the settings from `.eng-skills/cicd-pipelines.md` and keeps that file.
+- **Pairs with**: [`release-rollout`](../release-rollout/README.md): decides who gets the version first, what stops it and how it is taken back.
+- **Pairs with**: [`environments`](../environments/README.md): decides where the system runs and what each environment gives it.
+- **Pairs with**: [`observability`](../observability/README.md): decides what the running services log and measure.
+- **Pairs with**: [`resilience`](../resilience/README.md): decides what happens when something fails, and how data is copied.
+- **Pairs with**: [`performance-engineering`](../performance-engineering/README.md): makes the system faster; a slow pipeline is handled here.
+- **Alternative**: [`cicd-pipelines`](../../../eng-skills/skills/cicd-pipelines/README.md): the same method in `eng-skills`. Use `delivery`: when it has no settings file, a design or a decision on branches copies the settings from `.eng-skills/cicd-pipelines.md` and keeps that file.
+- **Reviewer**: [`delivery-reviewer`](../../agents/delivery-reviewer.md): reviews the pipeline, the branches and the ways in for an outsider, read-only.

@@ -25,7 +25,7 @@ function repository(t, { manifest = { version: "1.2.3" }, readme = README } = {}
 test("a plugin comes with its version, its command, its skills and its agents", (t) => {
   assert.deepEqual(readCollection(repository(t)), {
     marketplace: "/plugin marketplace add a/b",
-    plugins: [{ name: "p", version: "1.2.3", install: "/plugin install p@m", skills: [{ name: "one", page: "p/skills/one" }], agents: [{ name: "reader", page: "p/agents/reader" }] }],
+    plugins: [{ name: "p", page: "p/", version: "1.2.3", install: "/plugin install p@m", skills: [{ name: "one", page: "p/skills/one" }], agents: [{ name: "reader", page: "p/agents/reader" }] }],
   });
 });
 

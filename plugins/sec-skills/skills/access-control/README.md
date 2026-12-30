@@ -16,6 +16,22 @@ problems, each time with other sections and other severities, so two reviews can
 call what, it starts proposing fixes. The skill fixes those choices, and hands reviews to an agent that has not seen
 the code being written.
 
+## Use cases
+
+### Stop endpoints that name no permission
+
+- **Context:** new endpoints reach the main branch and nobody notices that any signed-in user can call them.
+- **Action:** ask that every endpoint say who can call it, and that CI fail when one does not.
+- **Result:** a permission on each operation, a refusal test for each permission, the inventory, and one CI step proposed
+  per check.
+
+### Review access before a release
+
+- **Context:** the service is about to go out, and nobody has read its access control as a whole.
+- **Action:** ask for a review.
+- **Result:** the report of an independent agent, with fixed severities, the place and the correction. Nothing in the
+  project changes.
+
 ## Usage
 
 Ask in your own words; Claude Code picks the skill:
@@ -26,14 +42,52 @@ review the access control of this service before we release it
 which operations does this service expose, and who can call each one?
 ```
 
-A setup asks who may do what where the project's documents do not say: that is your choice, not the skill's.
+A setup asks who may do what where the project's documents do not say: that is your choice, not the skill's. It shows
+the new files and the CI change before writing them, unless you asked for them outright.
+
+After a setup, run a check from the project root, or write the inventory again after a change you want:
+
+```sh
+python3 .sec-skills/scripts/access_control.py check declared-permissions
+python3 .sec-skills/scripts/access_control.py inventory --write
+```
+
+## Configuration
+
+`.sec-skills/access-control.md`, proposed by a setup. A survey or a review does not create it; a review offers it at the
+end. A line in the project's `AGENTS.md` can move it: then pass `--tailoring <file>` to every command, in CI too. A
+choice nobody can make yet is `null`.
+
+| Key | In the template | Meaning |
+|---|---|---|
+| `protocol` | `oidc` | or `saml`, `own-credentials` |
+| `identity_provider` | `self-hosted` | or `cloud-managed`, `own-implementation` |
+| `permission_model` | `role-based` | or `attribute-based`, `relationship-based` |
+| `data_rules_layer` | `application` | the one layer that applies data rules; or `endpoint`, `persistence`, `database` |
+| `data_rules` | empty | which records a caller may reach, and the roles without that limit |
+| `service_calls` | `none` | how other services authenticate: `client-credentials`, `token-exchange` or `mutual-tls` |
+| `inventory` | `docs/security/access-inventory.md` | where the inventory is |
+| `decisions_dir` | `docs/adr` | where the project's decisions are |
+| `patterns_dir` | `docs/security/patterns` | the project's reference code for each pattern it adopted |
+| `refusal_tag` | `refuses` | the tag that, with a permission, marks its refusal test |
+| `refusal_assertions` | empty | the project's own assertions that mean "refused" |
+| `permission_markers` | empty | the project's own attributes, annotations or methods that name a permission |
+| `source_dirs` | empty | folders with production code; empty means everything but the tests |
+| `test_dirs` | empty | folders with tests; empty means folders named `test`, `tests` or `*Tests` |
+| `roles` | empty | who holds each permission, when the code does not say it |
+| `exceptions` | empty | accepted decisions that waive a rule for one subject |
 
 ## Inputs and outputs
 
-- **Settings**: `.sec-skills/access-control.md`: protocol, identity provider, permission model, data rules and the
-  layer that applies them, where the inventory and the decisions are, accepted exceptions.
-- **Inventory**: one line per operation with its permission and roles, generated from the code and committed.
-- **Checks**, run in CI from the project's own copy of the scripts: `declared-permissions`, `inventory-current`,
+- **Settings file**: `.sec-skills/access-control.md` (see [Configuration](#configuration)).
+- **Inventory**: `docs/security/access-inventory.md` in the template. One line per operation with its permission and
+  roles, generated from the code by `inventory --write` and committed.
+- **Refusal tests**: one per permission, written by the skill among the project's tests.
+- **Pattern references**: `docs/security/patterns/<pattern>.md` in the template, each pointing to code others should
+  follow. The skill proposes them.
+- **Decisions**: read in `docs/adr` unless the settings say otherwise. The skill can propose one there; a person accepts
+  it.
+- **Checks**, run in CI from the project's own copy of the scripts, `.sec-skills/scripts/`: `declared-permissions`, `inventory-current`,
   `refusal-tests` and `role-map`. Each exits with 0 (no findings), 1 (failed) or 2 (not run). Leave
   `role-map` out of CI when the permission model is not role-based: there it is always `not run`.
 - **Review report**: findings with severity, rule, `path:line` and correction, exceptions, decisions needed, coverage,
@@ -62,3 +116,7 @@ A setup asks who may do what where the project's documents do not say: that is y
 
 - **Pairs with**: [`data-protection`](../data-protection/README.md): which personal data the operations store and return, and how long it stays.
 - **Pairs with**: [`threat-modeling`](../threat-modeling/README.md): the model this review reads first, when the project has one.
+- **Pairs with**: [`clean-architecture`](../../../eng-skills/skills/clean-architecture/README.md): where in the application layer a
+  permission or a data rule is enforced, when the project uses it.
+- **Reviewer**: [`security-design-reviewer`](../../agents/security-design-reviewer.md): does the review, without the author's
+  assessment.
