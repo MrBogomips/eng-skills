@@ -27,6 +27,7 @@ and `approved_on` in that file: a yes in the chat is not enough. A change that a
 
 ## Inputs and outputs
 
+- **Approved mockup**: `mockup/states.md` of the work, when there is one: the matrix starts from it too.
 - **State matrix**: `ui/features/<screen>/states.md`: the states, the story of each, the API error codes it answers to, and
   whether the change only composes the kit, changes it, or opens a new flow.
 - **Screen and page stories**: in the folder of the features, with the part that fetches data apart from the part that
@@ -62,6 +63,7 @@ and `approved_on` in that file: a yes in the chat is not enough. A change that a
 ## Related skills
 
 - **Alternative**: [`ui-prototype`](../ui-prototype/README.md): when the steps of the flow are still undecided.
+- **Alternative**: [`ui-mockup`](../ui-mockup/README.md): when the look of the screen is to be approved before any code.
 - **Alternative**: [`ui-kit`](../ui-kit/README.md): when the change is only to a component of the kit.
 - **Pairs with**: [`ui-tokens`](../ui-tokens/README.md): when the screen needs a value no token gives.
 - **Pairs with**: [`ui-check`](../ui-check/README.md): runs the checks and reads their reports.

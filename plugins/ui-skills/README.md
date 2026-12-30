@@ -5,7 +5,7 @@ summary: Claude Code skills and checks that keep a React and TypeScript frontend
 # ui-skills
 
 A Claude Code plugin that keeps a React and TypeScript frontend consistent while coding agents and people change it:
-design tokens, a kit of components, screens with their states, throwaway prototypes, and the checks that hold them
+design tokens, a kit of components, screens with their states, mockups and throwaway prototypes, and the checks that hold them
 together, which run in CI without the plugin.
 
 ## Why
@@ -57,6 +57,7 @@ scripts may find more.
 | [`ui-tokens`](skills/ui-tokens/README.md) | Changes design tokens and keeps the compiled styles in step |
 | [`ui-kit`](skills/ui-kit/README.md) | Adds or changes a component of the kit |
 | [`ui-prototype`](skills/ui-prototype/README.md) | Settles an open question about a flow with a throwaway page |
+| [`ui-mockup`](skills/ui-mockup/README.md) | Draws a screen as it will look, with its states, to be approved before it is built |
 | [`ui-feature`](skills/ui-feature/README.md) | Builds a screen from the kit, with all its states |
 | [`ui-check`](skills/ui-check/README.md) | Runs the checks and reads their reports |
 
@@ -85,12 +86,13 @@ frontend up so that it stays consistent, first step only."
 
 ## Requirements
 
-- Node.js 22.12 or later. The setup needs a frontend in React and TypeScript; a prototype needs no setup.
+- Node.js 22.12 or later. The setup needs a frontend in React and TypeScript; a prototype or a mockup needs no setup,
+  and a mockup works with any technology.
 - Steps 2 and 3 of the setup use Vite and Storybook 11, proved from 11.0.2 to 11.1.0.
 
 ## Configuration
 
-Each skill keeps the project's choices in `.ui-skills/<skill>.md`, in the YAML front matter: commit these files and edit
+Each skill but `ui-mockup` keeps the project's choices in `.ui-skills/<skill>.md`, in the YAML front matter: commit these files and edit
 them by hand. The setup creates them. The skill's README lists its settings. Never set one
 key in two files: every check then reports "not run".
 

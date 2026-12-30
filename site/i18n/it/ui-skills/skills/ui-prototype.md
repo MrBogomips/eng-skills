@@ -2,7 +2,7 @@
 title: "Skill ui-prototype: prototipi di flusso"
 description: "Crea una pagina grigia cliccabile che risolve una domanda aperta su un nuovo flusso, registra chi decide e quando, e la tiene separata dall'applicazione."
 source: "plugins/ui-skills/skills/ui-prototype/README.md"
-sourceHash: "sha256:87944cc2e94784083f023093d46df2de3327ab1ea0c605cca131f9e05044c7ab"
+sourceHash: "sha256:be98b2ac50da23f12f8ff777b70305a0ce06dba8d6a16ca4e0d4592a720a6ee4"
 ---
 
 Permette di provare due o tre versioni di un flusso su una pagina grigia cliccabile prima che qualcuno lo costruisca, e
@@ -63,6 +63,7 @@ cartella dei prototipi. Non può essere vuota, né coincidere con la cartella de
 
 - Serve per flussi e percorsi, non per confrontare l'aspetto: colori, componenti e stili dell'applicazione sono esclusi
   di proposito.
+  [`ui-mockup`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-mockup/README.md) disegna l'aspetto vero.
 - UI-C5 vede gli import e i file citati negli elementi di pagina e nei file `.css`. Non vede il markup copiato,
   `require()`, `fetch`, altri siti né un percorso nella configurazione di build.
 - UI-C7 legge le pagine e i file `.css`. Non vede i colori impostati da uno script o forniti dal browser, né `lab`,
@@ -73,3 +74,4 @@ cartella dei prototipi. Non può essere vuota, né coincidere con la cartella de
 ## Skill correlate
 
 - **Alternativa**: [`ui-feature`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-feature/README.md): quando i passi sono decisi e va costruita la schermata vera.
+- **Alternativa**: [`ui-mockup`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-mockup/README.md): quando i passi sono decisi e va approvato l'aspetto delle schermate.
