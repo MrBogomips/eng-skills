@@ -132,5 +132,5 @@ scripts adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 - **Pairs with**: [`observability`](../observability/README.md): decides what the running services log and measure.
 - **Pairs with**: [`resilience`](../resilience/README.md): decides what happens when something fails, and how data is copied.
 - **Pairs with**: [`performance-engineering`](../performance-engineering/README.md): makes the system faster; a slow pipeline is handled here.
-- **Alternative**: [`cicd-pipelines`](../../../eng-skills/skills/cicd-pipelines/README.md): the same method in `eng-skills`. Use `delivery`: when it has no settings file, a design or a decision on branches copies the settings from `.eng-skills/cicd-pipelines.md` and keeps that file.
+- **Earlier form**: [`cicd-pipelines`](../../../eng-skills/skills/cicd-pipelines/README.md): the same method in `eng-skills`. Use `delivery`: when it has no settings file, a design or a decision on branches copies the settings from `.eng-skills/cicd-pipelines.md` and keeps that file.
 - **Reviewer**: [`delivery-reviewer`](../../agents/delivery-reviewer.md): reviews the pipeline, the branches and the ways in for an outsider, read-only.

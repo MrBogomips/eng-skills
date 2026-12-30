@@ -2,7 +2,7 @@
 title: "Skill ui-mockup: schermate da approvare"
 description: "Disegna il mockup fedele di una schermata o di un percorso, nell'aspetto del prodotto e con i suoi stati, da approvare prima di costruire."
 source: "plugins/ui-skills/skills/ui-mockup/README.md"
-sourceHash: "sha256:2d2330a0ca62a7e547462a62accaeeb5ff25144fa574692de6b4a1d33ce64333"
+sourceHash: "sha256:8680a4f696e994aaf6f86ea0d71f38b939c060c68ed8a7157a35838a3ef331e1"
 ---
 
 Mostra come apparirà una schermata o un intero percorso, con l'aspetto del prodotto, perché sia approvato prima che

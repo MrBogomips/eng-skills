@@ -2,7 +2,7 @@
 title: "Skill access-control: permessi"
 description: "Esplicita chi può chiamare ogni operazione: un permesso per operazione, un inventario generato e un test di rifiuto, verificati in CI."
 source: "plugins/sec-skills/skills/access-control/README.md"
-sourceHash: "sha256:4cd29bc28a8fee7126a5d5c95354642fc4395edae65a3f6b2402fbde64275443"
+sourceHash: "sha256:9be6455ff7bb8c221c2bdacf625300769ef8a939aadd08a811e00993d1e53ce4"
 ---
 
 Ogni operazione di un servizio dichiara quale permesso richiede, un inventario committato mostra chi può chiamare che
@@ -12,8 +12,8 @@ ricognizione di un servizio esistente senza giudicarlo.
 
 ## Perché
 
-Senza la skill, un modello capace dichiara bene i permessi e scrive un test che li verifica, ma non lascia un elenco di
-chi può chiamare che cosa da confrontare con la modifica successiva, e lascia passare un permesso che nessuno testa.
+Senza la skill, un modello capace dichiara bene i permessi e li testa, ma non lascia un elenco di chi può chiamare che
+cosa da confrontare con la modifica successiva, né qualcosa che fermi un permesso aggiunto dopo senza test.
 Le sue review trovano la maggior parte dei problemi, ogni volta con sezioni diverse e gravità diverse, così che due
 review non si possono confrontare. Se gli chiedi solo chi può chiamare che cosa, comincia a proporre correzioni. La
 skill fissa queste scelte e affida le review a un agente che non ha visto scrivere il codice.

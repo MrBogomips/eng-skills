@@ -2,7 +2,7 @@
 title: "Skill data-protection: dati personali"
 description: "Censisce i dati personali memorizzati (classe, finalità, conservazione), verifica il censimento in CI e rivede che cosa si registra e si invia."
 source: "plugins/sec-skills/skills/data-protection/README.md"
-sourceHash: "sha256:7435335d26a9b0049e20af27ac60cfde300b6af1709d8e0e5d23a11a88e0f39c"
+sourceHash: "sha256:db9a9048cd1c543b958b40054701c7f8f1273117ee7f8cb3f53418504b2ebc2a"
 ---
 
 Ogni campo del modello dei dati sta in un censimento committato: quelli personali con una classe, una finalità e un
@@ -120,5 +120,7 @@ creano; una review lo propone alla fine. Una riga nell'`AGENTS.md` del progetto 
 
 - **Si affianca a**: [`access-control`](/eng-skills/sec-skills/skills/access-control/): chi può chiamare ogni operazione, dati personali compresi.
 - **Si affianca a**: [`threat-modeling`](/eng-skills/sec-skills/skills/threat-modeling/): il modello che questa review legge per primo, quando il progetto ne ha uno.
+- **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/), di `ops-skills`: prende dal censimento i tempi di conservazione, e controlla che le copie li rispettino.
+- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/), di `ops-skills`: prende dal censimento quali dati sono personali, e li tiene fuori dai log.
 - **Revisore**: [`security-design-reviewer`](/eng-skills/sec-skills/agents/security-design-reviewer/): fa la review, senza la valutazione
   dell'autore.

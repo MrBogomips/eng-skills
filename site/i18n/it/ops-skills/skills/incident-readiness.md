@@ -2,7 +2,7 @@
 title: "Skill incident-readiness: reperibilità"
 description: "Prepara le persone che un allarme sveglia, e trasforma un incidente concluso in azioni di cui qualcuno è responsabile."
 source: "plugins/ops-skills/skills/incident-readiness/README.md"
-sourceHash: "sha256:b60e51ccf26dd58322048b33c61086387922feb5d1696d4cc7b9a2495e585367"
+sourceHash: "sha256:311b332e9a0803578d9b4f010611ca6e762255b139c228061d4539e1df39ea97"
 ---
 
 Prepara le persone che un allarme sveglia, e trasforma un incidente concluso in azioni di cui qualcuno è responsabile.
@@ -125,7 +125,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 
 ## Skill correlate
 
-- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): definisce gli obiettivi e gli alert di cui questa skill scrive i runbook.
+- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): definisce gli obiettivi e gli allarmi di cui questa skill scrive i runbook.
 - **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/): ripristina i dati, e decide che cosa succede quando una dipendenza si ferma.
 - **Si affianca a**: [`release-rollout`](/eng-skills/ops-skills/skills/release-rollout/): ritira una versione difettosa, che è spesso ciò che un runbook chiede di fare.
 - **Si affianca a**: [`technical-writing`](/eng-skills/skills/technical-writing/): la stesura di runbook e analisi, quando `eng-skills` è installato.

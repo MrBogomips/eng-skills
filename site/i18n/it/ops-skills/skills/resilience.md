@@ -2,7 +2,7 @@
 title: "Skill resilience: guasti e backup"
 description: "Ripara e previene i disservizi, definisce backup, ripristini e conservazione dei dati, e cambia i dati salvati per passi da cui si può tornare indietro."
 source: "plugins/ops-skills/skills/resilience/README.md"
-sourceHash: "sha256:9a83664c89438ff898fd425836b4d2c1e290beea5af54ca0deeb2de6e7bf64ed"
+sourceHash: "sha256:8f2b3fe3f565a2590ba5305025a2ee8e3f9519c41a1e396cb3d72ace36b0ac3c"
 ---
 
 Ripara e previene i disservizi, definisce backup, ripristini e per quanto tempo si conservano i dati, e cambia i dati
@@ -124,16 +124,17 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 - `data` non trova i dati che nessuna voce nomina.
 - Non tocca server né account cloud: installare gli script e fare il primo ripristino vero sono compito di una persona.
 - Non dice quali dati sono personali, né se un tempo rispetta una legge: questo viene dalla classificazione dei dati del
-  progetto, o dal plugin [`sec-skills`](/eng-skills/sec-skills/) quando è installato.
+  progetto, o dal censimento di [`data-protection`](/eng-skills/sec-skills/skills/data-protection/), quando c'è.
 
 ## Skill correlate
 
 - **Si affianca a**: [`release-rollout`](/eng-skills/ops-skills/skills/release-rollout/): porta una versione agli utenti per passi, e lascia le modifiche ai dati salvati alla regola di questa skill.
 - **Si affianca a**: [`incident-readiness`](/eng-skills/ops-skills/skills/incident-readiness/): scrive i runbook, che rimandano ai passi per ripristinare.
-- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): definisce i log, per quanto tempo si conservano, e gli alert.
+- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): definisce i log, per quanto tempo si conservano, e gli allarmi.
 - **Si affianca a**: [`environments`](/eng-skills/ops-skills/skills/environments/): decide dove gira il sistema.
 - **Si affianca a**: [`performance-engineering`](/eng-skills/ops-skills/skills/performance-engineering/): fissa quanto devono essere veloci le cose; i limiti di tempo sulle chiamate si fissano qui.
 - **Si affianca a**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): decide quali modifiche eseguono i controlli e quali job bloccano un merge.
 - **Alternativa**: [`safe-migration`](/eng-skills/skills/safe-migration/): quando altri usano ancora la colonna, la tabella o l'operazione che cambi. Pianifica le fasi, con un responsabile e una data per la rimozione. Qui una modifica ai dati salvati si fa in modo che ci si possa fermare a metà e tornare indietro.
 - **Si affianca a**: [`adr`](/eng-skills/skills/adr/): registra le scelte come decisioni, quando `eng-skills` è installato.
+- **Si affianca a**: [`data-protection`](/eng-skills/sec-skills/skills/data-protection/), di `sec-skills`: il suo censimento dice quali dati sono personali e per quanto tempo si possono tenere.
 - **Revisore**: [`delivery-reviewer`](/eng-skills/ops-skills/agents/delivery-reviewer/): rivede guasti, copie, ripristini e cancellazione, in sola lettura.

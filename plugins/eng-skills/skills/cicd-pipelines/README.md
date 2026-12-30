@@ -89,7 +89,7 @@ without it the design rests on reading the workflows, and the gains are marked a
 
 ## Related skills
 
-- **Alternative**: [`delivery`](../../../ops-skills/skills/delivery/README.md): the skill that takes over from this one. It
+- **Moving to**: [`delivery`](../../../ops-skills/skills/delivery/README.md): the skill that takes over from this one. It
   also covers branches, protections and approvals.
 - **Pairs with**: [`codebase-conventions`](../codebase-conventions/README.md): writes the conventions, and leaves the jobs of
   CI that check them to the pipeline.

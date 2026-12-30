@@ -78,10 +78,11 @@ The tailoring chooses variants; it never waives a rule. A waiver is an accepted 
 5. Write the steps to restore onto an empty machine, in the place the project uses for documents or beside the
    scripts, and name them in `restore_steps`: who can do them, where the keys of the copies are kept, where a restore
    is tried, and that the restored data is deleted afterwards, because it is production data.
-6. When you change stored data, follow OPS-R11: add first, remove in a later release.
+6. When you change stored data, follow OPS-R11: add first, remove in a later release. When others still use the old
+   form, who leaves it and when it goes are planned with `safe-migration`, of the `eng-skills` plugin, if installed.
 
 Which data is personal, and the time it may be kept, belong to the project's data classification, or to the
-`sec-skills` plugin when it is installed: copy its times into `keep_days`, and check that the copies respect them.
+census of `data-protection`, of the `sec-skills` plugin, when the project has one: copy its times into `keep_days`, and check that the copies respect them.
 
 ## 4. Checks in the project
 

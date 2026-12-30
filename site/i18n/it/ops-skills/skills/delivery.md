@@ -2,7 +2,7 @@
 title: "Skill delivery: pipeline CI/CD e branch"
 description: "Progetta, velocizza, descrive e rivede le pipeline CI/CD, a partire da GitHub Actions, e stabilisce quali branch esistono e chi approva."
 source: "plugins/ops-skills/skills/delivery/README.md"
-sourceHash: "sha256:ea0b35b7f79a6928180a6d2ee87c291dbab98ce46c399945f447c9b306c614b1"
+sourceHash: "sha256:4f223c3e89da2e089a751f328819b42245e702de5176646426a28425a4aa8b2a"
 ---
 
 Progetta, velocizza, descrive e rivede le pipeline CI/CD, a partire da GitHub Actions. Stabilisce anche quali branch
@@ -140,5 +140,5 @@ skill e dei suoi script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non v
 - **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): decide che cosa i servizi in funzione scrivono nei log e che cosa misurano.
 - **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/): decide che cosa succede quando qualcosa si guasta, e come si copiano i dati.
 - **Si affianca a**: [`performance-engineering`](/eng-skills/ops-skills/skills/performance-engineering/): rende più veloce il sistema; di una pipeline lenta ci si occupa qui.
-- **Alternativa**: [`cicd-pipelines`](/eng-skills/skills/cicd-pipelines/): lo stesso metodo in `eng-skills`. Usa `delivery`: quando non ha un file delle impostazioni, una progettazione o una decisione sui branch copia le impostazioni da `.eng-skills/cicd-pipelines.md` e lascia il file vecchio.
+- **Forma precedente**: [`cicd-pipelines`](/eng-skills/skills/cicd-pipelines/): lo stesso metodo in `eng-skills`. Usa `delivery`: quando non ha un file delle impostazioni, una progettazione o una decisione sui branch copia le impostazioni da `.eng-skills/cicd-pipelines.md` e lascia il file vecchio.
 - **Revisore**: [`delivery-reviewer`](/eng-skills/ops-skills/agents/delivery-reviewer/): rivede la pipeline, i branch e le vie d'accesso per un esterno, in sola lettura.

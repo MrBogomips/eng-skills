@@ -166,7 +166,7 @@
       "updates": [".eng-skills/safe-migration.md", ".eng-skills/safe-migration/change_plans.py"],
       "readsAlso": ["code", "documentation", "diff", "decision records", "issue or plan"],
       "writesAlso": ["issue or plan", "code", "tests", "pipelines"],
-      "worksWith": ["api-design", "integration-design", "legacy-modernization", "persistence-design", "project-reviewer"]
+      "worksWith": ["api-design", "integration-design", "legacy-modernization", "persistence-design", "project-reviewer", "resilience"]
     },
     "technical-writing": {
       "reads": [".eng-skills/technical-writing.md", "AGENTS.md"],
@@ -278,7 +278,7 @@
       "updates": [".sec-skills/data-protection.md", "docs/security/personal-data.md", ".sec-skills/scripts/", "docs/adr"],
       "readsAlso": ["code", "documentation", "diff"],
       "writesAlso": ["tests", "code", "pipelines"],
-      "worksWith": ["access-control", "security-design-reviewer", "threat-modeling"]
+      "worksWith": ["access-control", "observability", "resilience", "security-design-reviewer", "threat-modeling"]
     },
     "threat-modeling": {
       "reads": [".sec-skills/threat-modeling.md", "AGENTS.md", "docs/security/threat-model.md", ".sec-skills/threat-modeling.seen", "docs/adr"],
@@ -318,7 +318,7 @@
       "updates": [".ops-skills/observability.md", ".ops-skills/scripts/observability.py", "docs/slo.md", ".ops-skills/delivery.md"],
       "readsAlso": ["code"],
       "writesAlso": ["tests", "code", "pipelines"],
-      "worksWith": ["adr", "delivery", "delivery-reviewer", "environments", "incident-readiness", "performance-engineering", "release-rollout", "resilience"]
+      "worksWith": ["adr", "data-protection", "delivery", "delivery-reviewer", "environments", "incident-readiness", "performance-engineering", "release-rollout", "resilience"]
     },
     "environments": {
       "reads": [".ops-skills/environments.md"],
@@ -334,7 +334,7 @@
       "updates": [".ops-skills/resilience.md", ".ops-skills/scripts/resilience.py", ".ops-skills/delivery.md"],
       "readsAlso": ["code", "documentation"],
       "writesAlso": ["tests", "documentation", "code", "pipelines"],
-      "worksWith": ["adr", "delivery", "delivery-reviewer", "environments", "incident-readiness", "observability", "performance-engineering", "release-rollout"]
+      "worksWith": ["adr", "data-protection", "delivery", "delivery-reviewer", "environments", "incident-readiness", "observability", "performance-engineering", "release-rollout", "safe-migration"]
     },
     "release-rollout": {
       "reads": [".ops-skills/release-rollout.md"],

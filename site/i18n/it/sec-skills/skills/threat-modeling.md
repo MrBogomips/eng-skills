@@ -2,7 +2,7 @@
 title: "Skill threat-modeling: minacce"
 description: "Scrive e mantiene il modello delle minacce in un file committato (confini, minacce, invarianti, rischi) che la CI segnala a ogni nuovo ingresso."
 source: "plugins/sec-skills/skills/threat-modeling/README.md"
-sourceHash: "sha256:5979566869055929afed2eec26b2e62f17336666c81e18529760be0780b0c0eb"
+sourceHash: "sha256:cd254bc081d31231bd22acf7b3a3d872add358646314fcadbfd4a5994c71a176"
 ---
 
 La skill tiene il modello delle minacce di un prodotto in un unico file: dove entrano i dati esterni, compreso il testo
@@ -15,8 +15,8 @@ Fa anche la review del codice rispetto al modello, ed elenca ciò che entra senz
 ## Perché
 
 Un modello capace, se glielo chiedi, trova le minacce di un servizio. Ogni volta, però, il file ha un'altra forma e un
-altro verificatore, che fallisce a qualsiasi modifica del sorgente. Una review non si accorge che un rischio accettato
-non nomina nessuno e, se chiedi solo che cosa entra, comincia a proporre correzioni. La skill fissa la forma e fornisce
+altro verificatore, che fallisce a qualsiasi modifica del sorgente. Le sue review non si accorgono che un rischio
+accettato non nomina nessuno e, se chiedi solo che cosa entra, il modello comincia a proporre correzioni. La skill fissa la forma e fornisce
 un controllo che osserva solo i file da cui il modello dipende. Una minaccia è fermata da codice e da un test,
 accettata da una persona, oppure aperta e dichiarata tale.
 

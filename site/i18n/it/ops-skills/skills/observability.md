@@ -2,7 +2,7 @@
 title: "Skill observability: log, metriche e SLO"
 description: "Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li mantengono veri."
 source: "plugins/ops-skills/skills/observability/README.md"
-sourceHash: "sha256:77698a5c19cc2d4738514bb4b63c36c52038892f80002faf3d6f2394c96a10fe"
+sourceHash: "sha256:432b2c4d0db658a902d0aca4274c48cae9e2307144e80f0351d2da0278e6bf95"
 ---
 
 Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li
@@ -12,7 +12,7 @@ mantengono veri. Può anche rivedere ciò che c'è secondo regole fisse, o descr
 
 Il problema raramente è la prima configurazione. Un mese dopo un servizio scrive `traceId` e l'altro
 `Scopes[].TraceId`, un nuovo worker perde l'identificativo, un numero di telefono diventa l'etichetta di una metrica, e
-un alert tiene d'occhio una metrica che nessuno esporta. Questa skill scrive le scelte in un file e le controlla: i nomi
+un allarme tiene d'occhio una metrica che nessuno esporta. Questa skill scrive le scelte in un file e le controlla: i nomi
 dei campi e dove ciascun servizio li scrive, i flussi da seguire da un capo all'altro, i campi che non escono mai
 dall'applicazione e la riga di codice da cui viene ciascun indicatore attivo. Che la metrica sia davvero esportata lo
 verifica la review.
@@ -35,8 +35,8 @@ verifica la review.
 ### Definire gli obiettivi
 
 - **Contesto:** l'unico target è una frase, «disponibile al 99,9%».
-- **Azione:** chiedi obiettivi di servizio e alert.
-- **Risultato:** eventi buoni su eventi validi, una finestra, un error budget con la sua policy, e soglie di alert
+- **Azione:** chiedi obiettivi di servizio e allarmi.
+- **Risultato:** eventi buoni su eventi validi, una finestra, un error budget con la sua policy, e soglie di allarme
   calcolate da uno script.
 
 ## Uso
@@ -94,7 +94,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
   |---|---|---|
   | `log-source` | `source` | un campo sensibile arriva in un log, nell'etichetta di una metrica o in uno span; un valore viene composto dentro un messaggio |
   | `log-trail` | `trail` | un flusso perde il suo identificativo; una riga viola il contratto; un valore di test trapela |
-  | `objectives` | `objectives` | a un obiettivo manca una parte; un indicatore attivo non indica alcuna riga di codice; un alert non può mai scattare |
+  | `objectives` | `objectives` | a un obiettivo manca una parte; un indicatore attivo non indica alcuna riga di codice; un allarme non può mai scattare |
 
 - **File degli obiettivi**: quello indicato da `objectives_file`, `docs/slo.md` nel modello, scritto dalla skill.
 - **Review**: rilievi con le regole da `OPS-O1` a `OPS-O10`, gravità fisse e un blocco finale che uno script può
@@ -128,4 +128,5 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 - **Si affianca a**: [`environments`](/eng-skills/ops-skills/skills/environments/): decide dove girano i servizi e quali impostazioni ricevono.
 - **Si affianca a**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): decide quali modifiche eseguono i controlli e quali job bloccano un merge.
 - **Si affianca a**: [`adr`](/eng-skills/skills/adr/): registra le scelte come decisioni, quando `eng-skills` è installato.
+- **Si affianca a**: [`data-protection`](/eng-skills/sec-skills/skills/data-protection/), di `sec-skills`: il suo censimento dice quali dati sono personali, e devono restare fuori dai log.
 - **Revisore**: [`delivery-reviewer`](/eng-skills/ops-skills/agents/delivery-reviewer/): rivede log, metriche e obiettivi, in sola lettura.

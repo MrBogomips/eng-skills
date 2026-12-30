@@ -59,7 +59,8 @@ allows what the rule forbids.
    so. The date leaves the slowest user the time for a release.
 4. For each phase the plan says how to go back, and how that was tried or who tries it before the phase goes out; or
    `none`, and what is lost. Never write that something was tried when it was not. Dropping a column or a
-   table has no way back but a backup.
+   table has no way back but a backup: how it is made and restored is for `resilience`, of the `ops-skills` plugin, if
+   installed.
 5. In a phase the old and the new version work together, in both directions: what one writes, the other reads. Say which
    part keeps the two forms equal, and when the rows already there are copied. In `move` the order is: the other users
    leave; `condition` is seen; an old column that must have a value accepts an empty one; then the code stops reading

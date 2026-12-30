@@ -2,6 +2,15 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
+## 0.4.2
+
+- `resilience` names `safe-migration`, of `eng-skills`, for a change to data that others still use, and `data-protection`,
+  of `sec-skills`, for which data is personal and how long it may be kept.
+- `environments` and `observability` no longer say that `sec-skills` defines what a secret is: that comes from the
+  project's data classification.
+- The description of `observability` says that a review does not create its settings file.
+- The check scripts change only in the version they carry: an older copy in a project gives the same results.
+
 ## 0.4.1
 
 - `delivery`: its guide to the settings says that a design or a decision on branches creates the file; a review does not,

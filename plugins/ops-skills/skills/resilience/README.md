@@ -121,16 +121,17 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 - `data` does not find data that no entry names.
 - It does not touch servers or cloud accounts: installing the scripts and the first real restore are a person's work.
 - It does not say which data is personal, nor whether a time meets a law: that comes from the project's data
-  classification, or from the [`sec-skills`](../../../sec-skills/README.md) plugin when it is installed.
+  classification, or from the census of [`data-protection`](../../../sec-skills/skills/data-protection/README.md), when it has one.
 
 ## Related skills
 
 - **Pairs with**: [`release-rollout`](../release-rollout/README.md): takes a version to users in steps, and leaves changes to stored data to the rule of this skill.
 - **Pairs with**: [`incident-readiness`](../incident-readiness/README.md): writes the runbooks, which link the steps to restore.
-- **Pairs with**: [`observability`](../observability/README.md): defines logs, how long they are kept, and alerts.
+- **Pairs with**: [`observability`](../observability/README.md): defines logs, how long they are kept, and alarms.
 - **Pairs with**: [`environments`](../environments/README.md): decides where the system runs.
 - **Pairs with**: [`performance-engineering`](../performance-engineering/README.md): sets how fast things have to be; time limits on calls are set here.
 - **Pairs with**: [`delivery`](../delivery/README.md): decides which changes run the checks and which jobs block a merge.
 - **Alternative**: [`safe-migration`](../../../eng-skills/skills/safe-migration/README.md): when others still use the column, the table or the operation you change. It plans the phases, with an owner and a date for the removal. Here a change to stored data is made so that it can be stopped halfway and taken back.
 - **Pairs with**: [`adr`](../../../eng-skills/skills/adr/README.md): records the choices as decisions, when `eng-skills` is installed.
+- **Pairs with**: [`data-protection`](../../../sec-skills/skills/data-protection/README.md), of `sec-skills`: its census says which data is personal and how long it may be kept.
 - **Reviewer**: [`delivery-reviewer`](../../agents/delivery-reviewer.md): reviews failures, copies, restores and deletion, read-only.

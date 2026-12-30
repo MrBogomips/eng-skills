@@ -10,7 +10,7 @@ them true. It can also review what is there against fixed rules, or describe it 
 ## Why
 
 The first setup is rarely the problem. A month later one service writes `traceId` and the other `Scopes[].TraceId`, a
-new worker drops the identifier, a phone number becomes a metric label, and an alert watches a metric nobody exports.
+new worker drops the identifier, a phone number becomes a metric label, and an alarm watches a metric nobody exports.
 This skill writes the choices down in a file and checks them: the field names and where each service writes them, the
 flows that must be followed end to end, the fields that never leave the application, and the line of code each live
 indicator comes from. Whether the metric is really exported is left to the review.
@@ -32,8 +32,8 @@ indicator comes from. Whether the metric is really exported is left to the revie
 ### Define objectives
 
 - **Context:** the only target is a sentence, "99.9% available".
-- **Action:** ask for service objectives and alerts.
-- **Result:** good over valid events, a window, an error budget with its policy, and alert thresholds a script
+- **Action:** ask for service objectives and alarms.
+- **Result:** good over valid events, a window, an error budget with its policy, and alarm thresholds a script
   computes.
 
 ## Usage
@@ -89,7 +89,7 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
   |---|---|---|
   | `log-source` | `source` | a sensitive field reaches a log, a metric label or a span; a value is built into a message |
   | `log-trail` | `trail` | a flow loses its identifier; a line breaks the contract; a test value leaks |
-  | `objectives` | `objectives` | an objective lacks a part; a live indicator names no line of code; an alert can never fire |
+  | `objectives` | `objectives` | an objective lacks a part; a live indicator names no line of code; an alarm can never fire |
 
 - **Objectives file**: the one `objectives_file` names, `docs/slo.md` in the template, written by the skill.
 - **Review**: findings with rules `OPS-O1` to `OPS-O10`, fixed severities, and a closing block a script can read.
@@ -122,4 +122,5 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 - **Pairs with**: [`environments`](../environments/README.md): decides where the services run and which settings they get.
 - **Pairs with**: [`delivery`](../delivery/README.md): decides which changes run the checks and which jobs block a merge.
 - **Pairs with**: [`adr`](../../../eng-skills/skills/adr/README.md): records the choices as decisions, when `eng-skills` is installed.
+- **Pairs with**: [`data-protection`](../../../sec-skills/skills/data-protection/README.md), of `sec-skills`: its census says which data is personal, and must stay out of the logs.
 - **Reviewer**: [`delivery-reviewer`](../../agents/delivery-reviewer.md): reviews logs, metrics and objectives, read-only.

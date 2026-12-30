@@ -2,7 +2,7 @@
 title: "Skill release-rollout: rilasci e flag"
 description: "Decide chi riceve per primo una nuova versione, che cosa la ferma e come la si ritira, e tiene in ordine i feature flag."
 source: "plugins/ops-skills/skills/release-rollout/README.md"
-sourceHash: "sha256:b883172739c7441a3c08182de56223590e64ce7ab5a78d2b835a63fa07fa9b55"
+sourceHash: "sha256:c73c2458db4a088885df81b1bcc085137a49bef23b4787ee3010590b2c5871b8"
 ---
 
 Decide chi riceve per primo una nuova versione, che cosa la ferma e come la si ritira, e tiene in ordine i feature flag.
@@ -154,7 +154,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 ## Skill correlate
 
 - **Si affianca a**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): fa la build, approva e promuove la versione che questa skill porta davanti agli utenti.
-- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): definisce gli obiettivi e gli alert da cui si prende un numero di arresto.
+- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): definisce gli obiettivi e gli allarmi da cui si prende un numero di arresto.
 - **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/): cambia i dati salvati per passi, così che la versione precedente continui a funzionare.
 - **Si affianca a**: [`incident-readiness`](/eng-skills/ops-skills/skills/incident-readiness/): scrive i runbook, che rimandano ai passi di ritorno alla versione precedente preparati qui.
 - **Si affianca a**: [`performance-engineering`](/eng-skills/ops-skills/skills/performance-engineering/): controlla i limiti di una versione prima che esca.

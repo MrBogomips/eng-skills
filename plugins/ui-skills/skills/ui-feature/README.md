@@ -1,11 +1,11 @@
 ---
-summary: Builds or changes a screen from the UI kit's components, with a list of its states that a person approves and a tested story for each one.
+summary: Builds or changes a screen from the UI kit's components, with a matrix of its states that a person approves and a tested story for each one.
 ---
 
 # ui-feature
 
-Builds a page, a form or a list from the components of your kit. You get a list of the states users can see, for a person
-to approve, then the screen with a story that tests each state on simulated data.
+Builds a page, a form or a list from the components of your kit. You get a matrix of the states users can see, for a
+person to approve, then the screen with a story that tests each state on simulated data.
 
 ## Why
 
@@ -17,15 +17,15 @@ declares for the screen's calls, and a state with no test fails the check.
 
 ### Build a page with every state
 
-- **Context:** people must apply for a plot online, and the API can refuse a request for three reasons.
+- **Context:** people must apply for a garden plot online, and the API can refuse a request for three reasons.
 - **Action:** ask for the page.
-- **Result:** a list of states to approve, with one for each error; then the page, with a tested story for each state.
+- **Result:** a state matrix to approve, with a row for each error; then the page, with a tested story for each state.
 
 ### Build the flow that was tried
 
 - **Context:** a prototype settled which step comes first.
 - **Action:** say what was chosen and ask for the real screens.
-- **Result:** the choice goes into the list of states; once the list is approved, the first screen is built and the prototype's
+- **Result:** the choice goes into the state matrix; once the matrix is approved, the first screen is built and the prototype's
   folder is deleted with it.
 
 ## Usage
@@ -33,7 +33,7 @@ declares for the screen's calls, and a state with no test fails the check.
 Ask in your own words:
 
 ```text
-Build the page where people apply for a plot: name, email and phone, then Send.
+Build the page where people apply for a garden plot: name, email and phone, then Send.
 The list of requests needs a filter by status.
 ```
 

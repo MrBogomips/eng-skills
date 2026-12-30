@@ -1,5 +1,5 @@
 ---
-summary: Sets up a React and TypeScript frontend, step by step, so that a new hand-written color, an unapproved component or a screen with no list of states fails a check and existing screens stay as they are.
+summary: Sets up a React and TypeScript frontend, step by step, so that a new hand-written color, an unapproved component or a screen with no state matrix fails a check and existing screens stay as they are.
 ---
 
 # ui-setup
@@ -27,7 +27,7 @@ so nobody has to fix it first, and only a new violation fails.
 - **Context:** loading, empty and error states are seen only in production.
 - **Action:** ask for the next step.
 - **Result:** Storybook with accessibility violations as errors, types generated from the API contract, simulated data,
-  and a check that asks each new screen for the list of its states.
+  and a check that asks each new screen for its state matrix.
 
 ### Know what is there
 
@@ -43,7 +43,7 @@ so nobody has to fix it first, and only a new violation fails.
 | Step | What fails from then on |
 |---|---|
 | 1. Tokens and lint | a raw value or a primitive token in a style, a kit style overridden from a page, a native control where the kit has one, a view that imports the data layer, a new kit component nobody approved |
-| 2. Storybook and states | a new kit component with no contract, a contract entry with no story, a new or changed screen with no list of states, an accessibility violation in a story, API types behind their contract, an API error code with no state |
+| 2. Storybook and states | a new kit component with no contract, a contract entry with no story, a new or changed screen with no state matrix, an accessibility violation in a story, API types behind their contract, an API error code with no state |
 | 3. Visual references | a kit component or key page that looks different, a broken critical flow |
 
 Each step works without the next, and is a pull request of its own.

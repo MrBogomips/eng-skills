@@ -111,5 +111,7 @@ check, in CI too.
 
 - **Pairs with**: [`access-control`](../access-control/README.md): who may call each operation, personal data included.
 - **Pairs with**: [`threat-modeling`](../threat-modeling/README.md): the model this review reads first, when the project has one.
+- **Pairs with**: [`resilience`](../../../ops-skills/skills/resilience/README.md), of `ops-skills`: takes the retention times from the census, and checks that the copies respect them.
+- **Pairs with**: [`observability`](../../../ops-skills/skills/observability/README.md), of `ops-skills`: takes from the census which data is personal, and keeps it out of the logs.
 - **Reviewer**: [`security-design-reviewer`](../../agents/security-design-reviewer.md): does the review, without the author's
   assessment.

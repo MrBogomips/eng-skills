@@ -121,5 +121,7 @@ in the YAML front matter:
 - **Pairs with**: [`api-design`](../api-design/README.md): finds what breaks the clients of an API or of a message.
 - **Pairs with**: [`legacy-modernization`](../legacy-modernization/README.md): old and new code whose users are all released
   together with the change.
+- **Pairs with**: [`resilience`](../../../ops-skills/skills/resilience/README.md), of `ops-skills`: how the copy that lets you
+  go back is made and restored.
 - **Reviewer**: [`project-reviewer`](../../agents/project-reviewer.md): reviews against the rules of this skill in its own
   context, read-only.

@@ -2,6 +2,12 @@
 
 Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
 
+## 0.15.2 - 2026-12-30
+
+### Changed
+
+- `safe-migration` says that how a copy is made and restored is for `resilience`, of `ops-skills`, when it is installed.
+
 ## 0.15.1 - 2026-12-30
 
 ### Changed

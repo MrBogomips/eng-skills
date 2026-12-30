@@ -13,8 +13,8 @@ It also reviews code against the model, and lists what comes in without judging 
 ## Why
 
 A capable model finds the threats of a service when asked. Each time, though, the file has another shape and another
-checker, one that fails at any edit in the source. A review does not notice that an accepted risk names nobody, and asked
-only what comes in, it starts proposing fixes. The skill fixes the form and ships a check that watches only the files the
+checker, one that fails at any edit in the source. Its reviews do not notice that an accepted risk names nobody, and when
+it is asked only what comes in, the model starts proposing fixes. The skill fixes the form and ships a check that watches only the files the
 model depends on. A threat is stopped by code and a test, accepted by a person, or open and said so.
 
 The plugin's reviewer reads the model in every review, of permissions and personal data too.

@@ -2,7 +2,7 @@
 title: "Skill cicd-pipelines: pipeline CI/CD"
 description: "Progetta e ottimizza pipeline CI/CD, GitHub Actions per prima, per un feedback più rapido sulle pull request e meno minuti fatturati."
 source: "plugins/eng-skills/skills/cicd-pipelines/README.md"
-sourceHash: "sha256:0e8b279666fa604f4ad3091f737656de36d3800baf1c2b4e257188fa52b3bee0"
+sourceHash: "sha256:501cb0d8848bafb9bb36fe786ba7b4ceb93e84cb950a3fdacc492eca8c09546c"
 ---
 
 Progetta una nuova pipeline CI/CD od ottimizza una esistente, GitHub Actions per prima, puntando al tempo di feedback
@@ -92,7 +92,7 @@ misurare le esecuzioni; senza, il design si basa sulla lettura dei workflow, e i
 
 ## Skill correlate
 
-- **Alternativa**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): la skill che prende il posto di questa.
+- **Passa a**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): la skill che prende il posto di questa.
   Copre anche branch, protezioni e approvazioni.
 - **Si affianca a**: [`codebase-conventions`](/eng-skills/skills/codebase-conventions/): scrive le convenzioni, e lascia alla pipeline
   i job di CI che le controllano.

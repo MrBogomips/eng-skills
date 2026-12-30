@@ -2,7 +2,7 @@
 title: "Skill ui-setup: controlli sull'interfaccia"
 description: "Prepara un frontend React e TypeScript, passo dopo passo, perché colori a mano, componenti non approvati e stati mancanti facciano fallire un controllo."
 source: "plugins/ui-skills/skills/ui-setup/README.md"
-sourceHash: "sha256:6d1ce6411df7ac14fd36674bf839770f246d36c950b29c1496b776c48f31d4c8"
+sourceHash: "sha256:062f48dac148f165a38981eefa3cb485ad276578171e4443970cc212c4fea3eb"
 ---
 
 Installa i controlli che tengono coerente un'interfaccia, un passo alla volta, in un progetto nuovo o in uno che è già
@@ -29,7 +29,7 @@ una violazione nuova.
 - **Contesto:** gli stati di caricamento, vuoto e di errore si vedono solo in produzione.
 - **Azione:** chiedi il passo successivo.
 - **Risultato:** Storybook con le violazioni di accessibilità trattate come errori, tipi generati dal contratto
-  dell'API, dati simulati e un controllo che a ogni nuova schermata chiede l'elenco dei suoi stati.
+  dell'API, dati simulati e un controllo che a ogni nuova schermata chiede la matrice dei suoi stati.
 
 ### Sapere che cosa c'è
 
@@ -45,7 +45,7 @@ una violazione nuova.
 | Passo | Che cosa fallisce da quel momento |
 |---|---|
 | 1. Token e lint | un valore grezzo o un token primitivo in uno stile, uno stile del kit sovrascritto da una pagina, un controllo nativo dove il kit ne ha uno, una view che importa il livello dati, un nuovo componente del kit che nessuno ha approvato |
-| 2. Storybook e stati | un nuovo componente del kit senza contratto, una voce di contratto senza story, una schermata nuova o modificata senza elenco degli stati, una violazione di accessibilità in una story, tipi dell'API rimasti indietro rispetto al contratto, un codice di errore dell'API senza stato |
+| 2. Storybook e stati | un nuovo componente del kit senza contratto, una voce di contratto senza story, una schermata nuova o modificata senza matrice degli stati, una violazione di accessibilità in una story, tipi dell'API rimasti indietro rispetto al contratto, un codice di errore dell'API senza stato |
 | 3. Riferimenti visivi | un componente del kit o una pagina chiave con un aspetto diverso, un flusso critico che si rompe |
 
 Ogni passo funziona senza il successivo ed è una pull request a sé.
