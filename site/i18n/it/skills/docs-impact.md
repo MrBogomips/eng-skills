@@ -13,7 +13,7 @@ pubblici che nessuna pagina documenta, e un verdetto.
 ## Perché
 
 Un branch cambia il codice mentre la documentazione continua a descriverlo com'era, e nessuno se ne accorge
-finché un lettore non segue un flag che è stato rimosso. Questa skill cerca in tutta la documentazione ciò che il
+finché un lettore non prova a usare un flag che è stato rimosso. Questa skill cerca in tutta la documentazione ciò che il
 diff tocca, aggiunge gli impatti che nessun termine in comune rivela e lascia la correzione a un passo separato,
 così il report resta un controllo e non diventa una riscrittura.
 
@@ -30,7 +30,7 @@ così il report resta un controllo e non diventa una riscrittura.
 ### Prima di un rilascio
 
 - **Contesto:** dall'ultimo rilascio sono stati fatti molti merge di branch.
-- **Azione:** chiedi che cosa rende superato l'intervallo che parte dall'ultimo tag.
+- **Azione:** chiedi quale documentazione è superata dopo le modifiche fatte dall'ultimo tag in poi.
 - **Risultato:** lo stesso report su tutto l'intervallo, con i nuovi elementi pubblici che nessuna pagina documenta.
 
 ## Uso

@@ -10,10 +10,10 @@ access control against eight rules with fixed severities, and surveys an existin
 
 ## Why
 
-Without the skill, a capable model declares the permissions well and writes a test for them, but leaves no list of
-who can call what to compare with the next change, and lets a permission nobody tests pass. Its reviews find most of the
-problems, each time with other sections and other severities, so two reviews cannot be compared. Asked only who can
-call what, it starts proposing fixes. The skill fixes those choices, and hands reviews to an agent that has not seen
+Without the skill, a capable model declares the permissions well and tests them, but leaves no list of who can call what
+to compare with the next change, and nothing that stops a permission added later without a test. Its reviews find most
+of the problems, each time with other sections and other severities, so two reviews cannot be compared. Asked only who
+can call what, it starts proposing fixes. The skill fixes those choices, and hands reviews to an agent that has not seen
 the code being written.
 
 ## Use cases

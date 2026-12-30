@@ -2,12 +2,12 @@
 title: "Skill data-protection: dati personali"
 description: "Censisce i dati personali memorizzati (classe, finalità, conservazione), verifica il censimento in CI e rivede che cosa si registra e si invia."
 source: "plugins/sec-skills/skills/data-protection/README.md"
-sourceHash: "sha256:7435335d26a9b0049e20af27ac60cfde300b6af1709d8e0e5d23a11a88e0f39c"
+sourceHash: "sha256:99f5e0d60517a2ff12c0f26e44276645521edb6715176d9c36f4d1038173b61b"
 ---
 
 Ogni campo del modello dei dati sta in un censimento committato: quelli personali con una classe, una finalità e un
-tempo di conservazione, gli altri elencati come non personali. Un test del progetto fallisce quando un campo
-memorizzato vi manca. La skill fa anche la review del trattamento dei dati personali rispetto a sette regole con gravità
+tempo di conservazione, gli altri elencati come non personali. Un test del progetto fallisce quando nel censimento manca
+un campo memorizzato. La skill fa anche la review del trattamento dei dati personali rispetto a sette regole con gravità
 fisse, o ne fa la ricognizione senza giudicare.
 
 ## Perché
@@ -102,16 +102,16 @@ creano; una review lo propone alla fine. Una riga nell'`AGENTS.md` del progetto 
 - Python 3.9 o successivo.
 - Per il test del censimento: Entity Framework Core 8 o successivo con xUnit, oppure JPA con Hibernate 6, Spring Boot
   3 e JUnit 5; provato su .NET 10 e su Spring Boot 3.5 con Java 21. Per versioni precedenti il template va adattato.
-  Con un altro strato dati la skill scrive lo stesso test su ciò che dichiara lo schema; se non c'è, l'elenco non viene
+  Con un altro livello dati la skill scrive lo stesso test su ciò che dichiara lo schema; se non c'è, l'elenco non viene
   controllato.
 
 ## Limiti
 
 - Solo scelte tecniche: non dice se un progetto rispetta una legge, e non sceglie alcuna base giuridica.
-- Il test vede ciò che il modello dei dati dichiara. Tabelle SQL semplici, file e cache si elencano a mano; ciò che le
-  persone scrivono nei campi di testo libero non viene letto.
-- `retention-enforced` verifica che il codice e il suo test siano nominati ed esistano. Se facciano ciò che promettono
-  spetta alla review.
+- Il test vede ciò che il modello dei dati dichiara. Tabelle create direttamente in SQL, file e cache si elencano a
+  mano; ciò che le persone scrivono nei campi di testo libero non viene letto.
+- `retention-enforced` verifica che il codice e il suo test siano nominati ed esistano. Stabilire se fanno ciò che
+  promettono spetta alla review.
 - Un'eccezione vale quando la sua decisione dice che è accettata; i controlli non verificano chi l'ha accettata.
   Richiedi la review dei responsabili su `.sec-skills/`, sul censimento e sulle decisioni.
 - Non riguarda i segreti, le scansioni di vulnerabilità né i modelli delle minacce (`threat-modeling`).
@@ -120,5 +120,9 @@ creano; una review lo propone alla fine. Una riga nell'`AGENTS.md` del progetto 
 
 - **Si affianca a**: [`access-control`](/eng-skills/sec-skills/skills/access-control/): chi può chiamare ogni operazione, dati personali compresi.
 - **Si affianca a**: [`threat-modeling`](/eng-skills/sec-skills/skills/threat-modeling/): il modello che questa review legge per primo, quando il progetto ne ha uno.
+- **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/), di `ops-skills`: prende dal censimento i
+  tempi di conservazione, e controlla che le copie li rispettino.
+- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/), di `ops-skills`: prende dal
+  censimento quali dati sono personali, e li tiene fuori dai log.
 - **Revisore**: [`security-design-reviewer`](/eng-skills/sec-skills/agents/security-design-reviewer/): fa la review, senza la valutazione
   dell'autore.

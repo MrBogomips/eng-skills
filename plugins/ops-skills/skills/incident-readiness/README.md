@@ -119,7 +119,7 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 
 ## Related skills
 
-- **Pairs with**: [`observability`](../observability/README.md): defines the objectives and the alerts whose runbooks this skill writes.
+- **Pairs with**: [`observability`](../observability/README.md): defines the objectives and the alarms whose runbooks this skill writes.
 - **Pairs with**: [`resilience`](../resilience/README.md): restores data, and decides what happens when a dependency stops.
 - **Pairs with**: [`release-rollout`](../release-rollout/README.md): takes a bad version back, which is often what a runbook calls for.
 - **Pairs with**: [`technical-writing`](../../../eng-skills/skills/technical-writing/README.md): the wording of runbooks and analyses, when `eng-skills` is installed.

@@ -2,7 +2,7 @@
 title: "Skill ui-mockup: schermate da approvare"
 description: "Disegna il mockup fedele di una schermata o di un percorso, nell'aspetto del prodotto e con i suoi stati, da approvare prima di costruire."
 source: "plugins/ui-skills/skills/ui-mockup/README.md"
-sourceHash: "sha256:2d2330a0ca62a7e547462a62accaeeb5ff25144fa574692de6b4a1d33ce64333"
+sourceHash: "sha256:424d5efb9fc8e3736cb965e0c414d42ff96e9697430c3df61407a9bf30c041c8"
 ---
 
 Mostra come apparirà una schermata o un intero percorso, con l'aspetto del prodotto, perché sia approvato prima che
@@ -48,7 +48,7 @@ Change the confirmation: the new due date first. Then show me again.
 ## Ingressi e uscite
 
 - **Legge**: componenti, stili, testi e menu del progetto, e il design o il piano del lavoro quando c'è.
-- **Cartella del lavoro**: `<place>/changes/<name>/`, dove `<place>` è dove il tuo progetto tiene i documenti di lavoro,
+- **Cartella di lavoro**: `<place>/changes/<name>/`, dove `<place>` è dove il tuo progetto tiene i documenti di lavoro,
   o la sua radice se non dice nulla. Una cartella `work/<name>/` o `design-<name>/` che il lavoro ha già viene usata
   così com'è.
 - **Pagina**: `mockup/index.html` lì dentro, con ciò che le serve accanto: si apre con un doppio clic, dice se mostra il
@@ -58,7 +58,7 @@ Change the confirmation: the new due date first. Then show me again.
 - **Immagini**: `mockup/screens/`, una per schermata e stato.
 - **Direzioni**: `mockup/directions.html`, solo quando il prodotto non ha ancora uno stile: la schermata principale in
   tre aspetti.
-- **Stato**: `status.md` della cartella del lavoro, creato con `State: in design` quando non c'è.
+- **Stato**: `status.md` della cartella di lavoro, creato con `State: in design` quando non c'è.
 - **Elenco**: `mockup/states.md`: schermate e stati, ciò che non è stato disegnato e perché, testi nuovi, domande
   aperte, e chi ha approvato e quando.
 
@@ -81,5 +81,5 @@ Change the confirmation: the new due date first. Then show me again.
 
 - **Prima di questa**: [`ui-prototype`](/eng-skills/ui-skills/skills/ui-prototype/): pagine grigie, quando i passi del
   flusso sono ancora da decidere.
-- **Dopo questa**: [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/): costruisce la schermata; il suo elenco
+- **Dopo questa**: [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/): costruisce la schermata; la sua matrice
   degli stati parte dal mockup approvato.

@@ -44,7 +44,7 @@ Is docs/domain still true?
   `.eng-skills/domain-kb-write.md` (o nel file indicato dall'`AGENTS.md` / `CLAUDE.md` del progetto), il codice e i
   documenti più recenti del progetto. Questa skill non ha un file delle impostazioni suo, e non crea
   quello di `domain-kb-write`.
-- **Uscite**: una risposta o un report, nella risposta stessa. Nessun file del progetto cambia.
+- **Uscite**: una risposta o un report, direttamente nella conversazione. Nessun file del progetto cambia.
 
 ## Requisiti
 

@@ -55,7 +55,7 @@ The change to the CI workflow and one line for `AGENTS.md` come as diffs. Marta 
 
 ## <a id="ci" />3. CI says no
 
-A week later a colleague renames `dueDate` to `dueOn` and opens a pull request. The build regenerates the contract, and three checks read it:
+A week later a colleague renames `dueDate` to `dueOn` and opens a pull request. The build regenerates the contract, the colleague commits it with the change, and three checks read it:
 
 | Check | Question | Result |
 | --- | --- | --- |
@@ -102,6 +102,7 @@ From then on a review reports that list under *Waived by the project*, with the 
 | `.eng-skills/api-design/api_contract.py` | `api-design`, at the setup | the checks, run by CI without the plugin |
 | `contract/openapi.json` | the build | the contract the app and the desks rely on |
 | the CI workflow | `api-design`, at the setup | runs the checks on every change that can touch the contract |
+| `AGENTS.md` | `api-design`, when Marta says yes | one line that tells every agent about the contract |
 | `.eng-skills/adr.md` | `adr`, at its first record | where the decisions are and how they are written |
 | `docs/adr/` | `adr` | the decision, with its reason, and an index |
 
@@ -110,4 +111,4 @@ All of them are committed. The report of the review is in the conversation: it b
 ## <a id="next" />Where to go from here
 
 - [The method](/eng-skills/method/) explains the five steps this story went through, and the words used here.
-- [What each tool reads and writes](/eng-skills/tools/) has the same table for every skill and agent.
+- [What each tool reads and writes](/eng-skills/tools/) lists the files of every skill and agent.

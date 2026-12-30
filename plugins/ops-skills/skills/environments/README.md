@@ -82,8 +82,8 @@ scripts adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 
 - **Settings file**: `.ops-skills/environments.md`, written by the skill, see [Configuration](#configuration).
 - **Changes**: the code that reads settings, the files that give them, and infrastructure code when you ask for it.
-- **Check scripts**: `.ops-skills/scripts/environments.py` and `settings_sources.py` beside it, copied by the skill. In
-  CI, when the project has `.ops-skills/delivery.md`, the new jobs are declared there, among its `gates`.
+- **Check scripts**: `.ops-skills/scripts/environments.py` and `.ops-skills/scripts/settings_sources.py`, copied by the
+  skill. In CI, when the project has `.ops-skills/delivery.md`, the new jobs are declared there, among its `gates`.
 - **Checks**: exit 0 passed, 1 failed, 2 not run.
 
   | Check | Fails when |

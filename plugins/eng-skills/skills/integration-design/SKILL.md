@@ -60,9 +60,9 @@ and whose text allows what the rule forbids.
 5. An entry whose code does not do yet what it says has `state: planned`, and the reply lists the difference. Write code
    only when the user asked for it; then the entry becomes `built` in the same change.
 6. Hand over what belongs to others: the fields of a message and its examples, or of an API, to `api-design`, the time
-   limits and retries of a call, the alerts and the product that hosts the broker to whoever decides operations. Offer
-   the choices that are hard to take back to the project's decision register, through the `adr` skill when it is
-   installed.
+   limits and retries of a call to `resilience`, of `ops-skills`, when it is installed, the alerts and the product that
+   hosts the broker to whoever decides operations. Offer the choices that are hard to take back to the project's
+   decision register, through the `adr` skill when it is installed.
 7. Read the record again: valid YAML, no example left, every rule held, or named in the reply when it is not. A
    defect of the code you met is reported and, unless the user asked, not fixed; the reply opens with it.
 

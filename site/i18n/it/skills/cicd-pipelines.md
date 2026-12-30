@@ -2,7 +2,7 @@
 title: "Skill cicd-pipelines: pipeline CI/CD"
 description: "Progetta e ottimizza pipeline CI/CD, GitHub Actions per prima, per un feedback più rapido sulle pull request e meno minuti fatturati."
 source: "plugins/eng-skills/skills/cicd-pipelines/README.md"
-sourceHash: "sha256:0e8b279666fa604f4ad3091f737656de36d3800baf1c2b4e257188fa52b3bee0"
+sourceHash: "sha256:4160a2ed5e52215c7fcd19bdb1b24ddba3cacec5af78c9e45b7b7e14756b0430"
 ---
 
 Progetta una nuova pipeline CI/CD od ottimizza una esistente, GitHub Actions per prima, puntando al tempo di feedback
@@ -11,9 +11,9 @@ misura delle esecuzioni recenti quando il repository ha uno storico, e un audit 
 dal tuo progetto.
 
 **Questa skill si sposta** in [`delivery`](/eng-skills/ops-skills/skills/delivery/), nel plugin `ops-skills`. Il
-changelog annuncerà la versione che la toglie da qui. Installa quella nuova con
-`/plugin install ops-skills@mrbogomips`. Alla prima esecuzione `delivery` copia le impostazioni del progetto da
-`.eng-skills/cicd-pipelines.md` a `.ops-skills/delivery.md`, e lascia il file vecchio.
+changelog annuncerà la versione che la toglie da qui. Installa quella nuova con `/plugin install ops-skills@mrbogomips`.
+Quando `delivery` non ha un file delle impostazioni, un design o una decisione sui branch copia le impostazioni del
+progetto da `.eng-skills/cicd-pipelines.md` a `.ops-skills/delivery.md`, e lascia il file vecchio.
 
 ## Perché
 
@@ -54,7 +54,7 @@ Review our GitHub Actions workflows for efficiency.
 Al primo uso la skill registra le impostazioni del progetto e ti chiede una volta sola ciò che il repository non
 mostra. Propone il design (quali modifiche eseguono quali job, i compromessi, il guadagno atteso) e scrive i workflow
 una volta che approvi. Quando non può chiederti niente, la sua risposta contiene la proposta insieme ai workflow che ha
-scritto, e ogni scelta aperta è segnata come ipotesi.
+scritto, e ogni scelta aperta è segnata come assunzione.
 
 ## Configurazione
 
@@ -92,7 +92,7 @@ misurare le esecuzioni; senza, il design si basa sulla lettura dei workflow, e i
 
 ## Skill correlate
 
-- **Alternativa**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): la skill che prende il posto di questa.
+- **Passa a**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): la skill che prende il posto di questa.
   Copre anche branch, protezioni e approvazioni.
 - **Si affianca a**: [`codebase-conventions`](/eng-skills/skills/codebase-conventions/): scrive le convenzioni, e lascia alla pipeline
   i job di CI che le controllano.

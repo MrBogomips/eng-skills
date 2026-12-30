@@ -1,6 +1,6 @@
 ---
 title: "Agente documentation-writer"
-description: "Un subagent che svolge nel proprio contesto un lavoro di documentazione circoscritto: l'API pubblica di un modulo, una guida o i commenti dopo una modifica."
+description: "Un subagent che svolge nel proprio contesto un lavoro di documentazione circoscritto: API di un modulo, sezione di una guida, note di rilascio o commenti."
 sidebar:
   label: documentation-writer
 ---
@@ -20,7 +20,7 @@ Usalo per un compito di documentazione dal perimetro chiaro:
 - redigere messaggi di errore, runbook e note di rilascio a partire da un intervallo di commit;
 - riallineare i commenti di documentazione e di implementazione dopo una modifica.
 
-Claude Code può delegargli il lavoro quando serve, oppure puoi chiamarlo per nome. Indicagli i file o l'area, il
+Claude Code può delegargli il lavoro quando il compito è adatto, oppure puoi chiamarlo per nome. Indicagli i file o l'area, il
 materiale di partenza (specifiche, note di design, commit) e, se lo conosci, il pubblico:
 
 ```text
@@ -36,10 +36,10 @@ Resta entro il perimetro che gli assegni: se trova un testo adiacente errato o n
 correggerlo. Ricava ogni informazione dal materiale di partenza o dal codice e scrive nella lingua del documento che
 modifica. Legge il file `.eng-skills/technical-writing.md` del progetto o, se manca, la sezione `## Documentation` usata
 fino alla 0.14; stabilisce il pubblico di ogni testo e sposta i riferimenti di progetto dalla documentazione per gli
-utenti ai commenti di implementazione, alle specifiche o ai registri delle decisioni, senza mai eliminarli. Quando descrive flussi, cicli di vita, processi, architetture o modelli dei dati,
+utenti ai commenti di implementazione, alle specifiche o agli ADR, senza mai eliminarli. Quando descrive flussi, cicli di vita, processi, architetture o modelli dei dati,
 valuta se inserire un diagramma.
 
-Esegue la scansione delle fughe di informazioni per ogni file su cui interviene; in caso di riscrittura o traduzione,
+Finite le modifiche, esegue la scansione delle fughe di informazioni su ogni file che ha modificato; in caso di riscrittura o traduzione,
 svolge anche il controllo di fedeltà rispetto a una copia dell'originale. Non fa commit né push.
 
 ## <a id="what-it-produces" />Cosa produce
@@ -51,7 +51,7 @@ con il relativo output e, in caso di riscrittura, l'esito del controllo di fedel
 
 ## <a id="limits" />Limiti
 
-- Opera con gli strumenti a disposizione: lettura, scrittura e modifica dei file, ricerca e la shell per i due
+- Usa solo gli strumenti che gli sono stati dati: lettura, scrittura e modifica dei file, ricerca e la shell per i due
   controlli.
 - Disegna un diagramma solo tramite una skill o uno strumento che produce quel tipo di diagramma; altrimenti ne scrive
   il brief.

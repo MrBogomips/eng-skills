@@ -1,8 +1,8 @@
 ---
 title: "Skill threat-modeling: minacce"
-description: "Scrive e mantiene il modello delle minacce in un file committato (confini, minacce, invarianti, rischi) che la CI segnala a ogni nuovo ingresso."
+description: "Tiene il modello delle minacce in un file committato (confini, minacce, invarianti, rischi); la CI lo segnala quando cambia il codice di un punto di ingresso."
 source: "plugins/sec-skills/skills/threat-modeling/README.md"
-sourceHash: "sha256:5979566869055929afed2eec26b2e62f17336666c81e18529760be0780b0c0eb"
+sourceHash: "sha256:265095e35adf3bd229d1f2fbdfd8424172c0ede16cf075f79d7152eb1abc56db"
 ---
 
 La skill tiene il modello delle minacce di un prodotto in un unico file: dove entrano i dati esterni, compreso il testo
@@ -15,10 +15,10 @@ Fa anche la review del codice rispetto al modello, ed elenca ciò che entra senz
 ## Perché
 
 Un modello capace, se glielo chiedi, trova le minacce di un servizio. Ogni volta, però, il file ha un'altra forma e un
-altro verificatore, che fallisce a qualsiasi modifica del sorgente. Una review non si accorge che un rischio accettato
-non nomina nessuno e, se chiedi solo che cosa entra, comincia a proporre correzioni. La skill fissa la forma e fornisce
-un controllo che osserva solo i file da cui il modello dipende. Una minaccia è fermata da codice e da un test,
-accettata da una persona, oppure aperta e dichiarata tale.
+altro verificatore, che fallisce a qualsiasi modifica del sorgente. Le sue review non si accorgono che un rischio
+accettato non nomina nessuno e, se chiedi solo che cosa entra, il modello comincia a proporre correzioni. La skill fissa
+la forma e fornisce un controllo che osserva solo i file da cui il modello dipende. Una minaccia è fermata da codice e
+da un test, accettata da una persona, oppure aperta e dichiarata tale.
 
 Il revisore del plugin legge il modello a ogni review, anche in quelle sui permessi e sui dati personali.
 
@@ -36,7 +36,7 @@ Il revisore del plugin legge il modello a ogni review, anche in quelle sui perme
 
 - **Contesto:** il codice è cambiato dall'ultima volta che qualcuno ha letto il modello.
 - **Azione:** chiedi se il modello delle minacce è ancora giusto.
-- **Risultato:** un report indipendente sui punti di ingresso che gli mancano e sugli invarianti che il codice viola,
+- **Risultato:** un report indipendente sui punti di ingresso che gli mancano e sulle invarianti che il codice viola,
   poi la proposta di correggerlo.
 
 ## Come funziona
@@ -46,7 +46,7 @@ Ogni minaccia nel file ha uno fra tre stati, e passa dall'uno all'altro solo per
 ```mermaid
 stateDiagram-v2
   accTitle: La vita di una minaccia
-  accDescr: Una minaccia è scritta come aperta. Diventa controllata quando il codice fa rispettare il suo invariante e un test fallirebbe senza. Diventa accettata quando una persona ha accettato la decisione che la minaccia nomina. Si riapre quando il codice o la decisione non valgono più.
+  accDescr: Una minaccia è scritta come aperta. Diventa controllata quando il codice fa rispettare la sua invariante e un test fallirebbe senza. Diventa accettata quando una persona ha accettato la decisione che la minaccia nomina. Si riapre quando il codice o la decisione non valgono più.
   direction LR
   [*] --> open
   open --> controlled: codice e un test la fermano
@@ -59,8 +59,9 @@ stateDiagram-v2
 ```
 
 - **Accettare spetta alle persone.** La skill propone la decisione e lascia aperta la minaccia. Il controllo legge chi
-  l'ha accettata, non chi ha scritto il file: richiedi dei responsabili per il modello, le impostazioni, gli script e
-  le decisioni.
+  l'ha accettata, non chi ha scritto il file: fai in modo che il modello, le impostazioni, gli script e le decisioni
+  abbiano dei
+responsabili obbligatori.
 - **Una minaccia aperta non fa fallire un controllo, e una review la segnala con gravità alta.** Ogni report di un
   controllo la nomina per prima: farlo fallire per questo insegnerebbe a tralasciare le minacce. A fallire è una
   minaccia dichiarata fermata o accettata senza niente a sostegno, e una classe di rilievi tralasciata senza un motivo.
@@ -138,7 +139,7 @@ stesso modo dalla radice del repository.
 - Un punto di ingresso il cui codice non contiene alcun marcatore non è visto dal controllo; lo cerca una review.
 - Il controllo sa che un file è stato registrato come letto, non che qualcuno lo abbia letto.
 - `threats-handled` verifica che il codice, il test e la decisione siano nominati ed esistano, e che la decisione
-  nomini la minaccia e chi l'ha accettata. Se facciano ciò che promettono spetta alla review.
+  nomini la minaccia e chi l'ha accettata. Stabilire se fanno ciò che promettono spetta alla review.
 - Non va a caccia di vulnerabilità, non scansiona pacchetti e non attacca il sistema in esecuzione.
 
 ## Skill correlate

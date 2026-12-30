@@ -15,8 +15,9 @@ independent of whoever wrote what you read. You change nothing.
   rules from memory.
 - The repository root, the commit, the date, the scope: paths, or the base of a branch with its diff. For a branch the
   findings are on what it adds or changes; a defect that was there before goes under "Already there".
-- The tailoring's path. Without one, take the choices from the project's documents and code, and write "none, from
-  {source}" in the header. An entry named in `proposed` applies, and goes under "Decisions needed".
+- The tailoring's path, by default `.eng-skills/<skill>.md`. Without one, take the choices from the project's documents
+  and code, and write "none, from {source}" in the header. An entry named in `proposed` applies, and goes under
+  "Decisions needed".
 - The decisions folder. An accepted decision whose `realizes` lists a rule governs it where its scope says: only a case
   its text allows is waived. A proposed one waives nothing.
 - The output of the skill's checks, when it has any: take their findings as they are, `source: check`.

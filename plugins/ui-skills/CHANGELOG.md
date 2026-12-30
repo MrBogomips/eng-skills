@@ -3,7 +3,16 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.4.4
+
+### Changed
+
+- `ui-kit` and `ui-feature` send to `ui-tokens` when no token gives the value a style needs.
+- `ui-feature` names the default folder of the prototypes, `prototypes/`.
+- The check scripts only report version 0.4.4 in their traces: you need not copy them again.
+
 ## 0.4.3
+
 
 ### Changed
 

@@ -1,5 +1,5 @@
 ---
-title: "ui-reviewer agent for Claude Code"
+title: "ui-reviewer agent"
 description: "A read-only subagent that reviews a frontend pull request for what the checks cannot see: near-duplicate components, missing states, empty tests."
 sidebar:
   label: ui-reviewer
@@ -9,7 +9,7 @@ The agent reviews a frontend change in its own context, without editing anything
 
 ## <a id="when-to-use-it" />When to use it
 
-Use it on a pull request that adds or changes kit components, screens or their lists of states, or that changes the check levels or the CI workflow. The [ui-check](/eng-skills/ui-skills/skills/ui-check/) skill offers it on such a pull request, and you can ask for it by name.
+Use it on a pull request that adds or changes kit components, screens or their state matrices, or that changes the check levels or the CI workflow. The [ui-check](/eng-skills/ui-skills/skills/ui-check/) skill offers it on such a pull request, and you can ask for it by name.
 
 Give it the diff base, the changed paths and, if there is one, the design or the API contract. Leave out your own assessment.
 
@@ -19,7 +19,7 @@ use the ui-reviewer agent on the changes since origin/main in src/features/plots
 
 ## <a id="how-it-works" />How it works
 
-The agent reads the rules of [ui-tokens](/eng-skills/ui-skills/skills/ui-tokens/), [ui-kit](/eng-skills/ui-skills/skills/ui-kit/), [ui-feature](/eng-skills/ui-skills/skills/ui-feature/) and [ui-check](/eng-skills/ui-skills/skills/ui-check/). In the project it reads the settings files in `.ui-skills/`, the contracts of the kit, the lists of states the change touches and the decision records, if any. It then looks for:
+The agent reads the rules of [ui-tokens](/eng-skills/ui-skills/skills/ui-tokens/), [ui-kit](/eng-skills/ui-skills/skills/ui-kit/), [ui-feature](/eng-skills/ui-skills/skills/ui-feature/) and [ui-check](/eng-skills/ui-skills/skills/ui-check/). In the project it reads the settings files in `.ui-skills/`, the contracts of the kit, the state matrices the change touches and the decision records, if any. It then looks for:
 
 - **Similar components**: a new one that does nearly what an existing one does.
 - **Views that know about data**: a view that shapes, fetches or caches data, or receives a client instead of plain values.
@@ -38,4 +38,4 @@ Sections follow, only when not empty: project exceptions, similar components, de
 - It stops and asks when it has no diff base. Without a design, it says that the states were not compared with one.
 - It never edits files. In the shell it uses only read-only Git commands and some of the project's checks.
 - It stops when it cannot open the rules, and lists a check it could not run as "not run".
-- Its verdict does not fill the approval fields of a component or of a list of states: a person does.
+- Its verdict does not fill the approval fields of a component or of a state matrix: a person does.

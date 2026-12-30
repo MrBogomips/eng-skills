@@ -15,15 +15,14 @@ Usalo dopo che la documentazione è stata scritta, modificata o riscritta: comme
 API, file OpenAPI, messaggi di errore, pagine di concetti, guide rapide, guide pratiche, pagine di componente, manuali
 utente, note di rilascio, commenti di implementazione, oppure email e aggiornamenti di stato per lettori esterni.
 
-Passagli i file, oppure una base git per il confronto, senza aggiungere la valutazione di chi li ha scritti: la
-revisione dà risultati migliori quando parte dal solo testo.
+Passagli i file, oppure una base git per il confronto, senza aggiungere la valutazione di chi li ha scritti: la review dà risultati migliori quando parte dal solo testo.
 
 ```text
 usa l'agente documentation-reviewer sui file cambiati rispetto a main
 ```
 
 Una volta completato il report, la skill [docs-impact](/eng-skills/it/skills/docs-impact/) propone questo agente per
-una revisione rapida delle pagine coinvolte.
+una review rapida delle pagine coinvolte.
 
 ## <a id="what-it-checks" />Cosa controlla
 
@@ -31,7 +30,9 @@ Per prima cosa esegue la scansione delle fughe di informazioni sui file da rived
 
 - **fughe di informazioni che la scansione non rileva**: nomi interni di servizi, code o tabelle, comandi operativi,
   nomi in codice, nomi di persone, dati reali di clienti negli esempi, TODO o scuse nei testi per gli utenti;
-- **pubblico sbagliato**, e l'errore opposto: ID rimossi da registri delle decisioni, specifiche o commenti di
+- **identificativi e file pubblicati**: quali identificativi non devono uscire e quali file sono pubblici lo dice
+  `.eng-skills/technical-writing.md` del progetto;
+- **pubblico sbagliato**, e l'errore opposto: ID rimossi da ADR, specifiche o commenti di
   implementazione, dove invece servono a chi contribuisce;
 - **contratti incompleti**: se, nel confronto con il codice, il testo omette cosa fa un elemento, gli input, gli output,
   gli errori, le garanzie o ciò che è provvisorio;

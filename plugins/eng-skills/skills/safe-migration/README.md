@@ -85,8 +85,8 @@ in the YAML front matter:
 - **Input**: the code, the migrations and the documents and, when the project has them, `readers` in
   `.eng-skills/persistence-design.md` and `exchanges` in `.eng-skills/integration-design.md`.
 - **Settings file**: `.eng-skills/safe-migration.md`, see [Configuration](#configuration).
-- **Plans**: one Markdown file for each change, in the folder the settings file names. Finished ones stay, with `phase:
-  done`.
+- **Plans**: one Markdown file for each change, in the folder the settings file names, by default `docs/changes`.
+  Finished ones stay, with `phase: done`.
 - **Check**: [`planned-removals`](references/checks.md), a script copied to `.eng-skills/safe-migration/change_plans.py`.
   The step that runs it in CI is shown as a diff and added on your yes. It exits 0 passed, 1 failed or 2 not run.
 - **Review**: findings with [rules](references/rules.md) `MIG-P1` to `MIG-P7` and `MIG-K1`, and a closing block a script
@@ -121,5 +121,7 @@ in the YAML front matter:
 - **Pairs with**: [`api-design`](../api-design/README.md): finds what breaks the clients of an API or of a message.
 - **Pairs with**: [`legacy-modernization`](../legacy-modernization/README.md): old and new code whose users are all released
   together with the change.
+- **Pairs with**: [`resilience`](../../../ops-skills/skills/resilience/README.md), of `ops-skills`: how the copy that
+  lets you go back is made and restored.
 - **Reviewer**: [`project-reviewer`](../../agents/project-reviewer.md): reviews against the rules of this skill in its own
   context, read-only.

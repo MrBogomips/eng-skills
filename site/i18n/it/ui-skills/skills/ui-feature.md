@@ -1,13 +1,13 @@
 ---
 title: "Skill ui-feature: schermate e stati"
-description: "Costruisce o modifica una schermata con i componenti del kit UI, con un elenco degli stati approvato da una persona e una story testata per ciascuno."
+description: "Costruisce o modifica una schermata con i componenti del kit UI, con una matrice degli stati approvata da una persona e una story testata per ciascuno."
 source: "plugins/ui-skills/skills/ui-feature/README.md"
-sourceHash: "sha256:ed344911a453872d3962f402375b2fdcf03a0314e5ece270c88e1ee33a9e0036"
+sourceHash: "sha256:d9481a39e814cf90f77a97e486250106a24001620be59b7538e9105caddbe19b"
 ---
 
-Costruisce una pagina, un modulo o un elenco a partire dai componenti del tuo kit. Ottieni l'elenco degli stati che gli
-utenti possono vedere, da far approvare a una persona, poi la schermata con una story che verifica ogni stato su dati
-simulati.
+Costruisce una pagina, un modulo o un elenco a partire dai componenti del tuo kit. Ottieni una matrice degli stati che
+gli utenti possono vedere, da far approvare a una persona, poi la schermata con una story che verifica ogni stato su
+dati simulati.
 
 ## Perché
 
@@ -20,16 +20,17 @@ fallire il controllo.
 
 ### Costruire una pagina con tutti gli stati
 
-- **Contesto:** le persone devono poter chiedere un lotto online, e l'API può rifiutare una richiesta per tre motivi.
+- **Contesto:** le persone devono fare domanda online per un orto comunale, e l'API può rifiutare una richiesta per tre
+  motivi.
 - **Azione:** chiedi la pagina.
-- **Risultato:** un elenco di stati da approvare, con uno per ogni errore; poi la pagina, con una story testata per
-  ogni stato.
+- **Risultato:** una matrice degli stati da approvare, con una riga per ogni errore; poi la pagina, con una story
+  testata per ogni stato.
 
 ### Costruire il flusso che è stato provato
 
 - **Contesto:** un prototipo ha deciso quale passo viene prima.
 - **Azione:** di' che cosa è stato scelto e chiedi le schermate vere.
-- **Risultato:** la scelta entra nell'elenco degli stati; quando l'elenco è approvato, viene costruita la prima
+- **Risultato:** la scelta entra nella matrice degli stati; quando la matrice è approvata, viene costruita la prima
   schermata e con essa viene eliminata la cartella del prototipo.
 
 ## Uso
@@ -37,7 +38,7 @@ fallire il controllo.
 Chiedi con parole tue:
 
 ```text
-Build the page where people apply for a plot: name, email and phone, then Send.
+Build the page where people apply for a garden plot: name, email and phone, then Send.
 The list of requests needs a filter by status.
 ```
 
@@ -105,5 +106,5 @@ modifica a sé prima della schermata:
 - **Si affianca a**: [`ui-check`](/eng-skills/ui-skills/skills/ui-check/): esegue i controlli e ne legge i report.
 - **Si affianca a**: [`ui-setup`](/eng-skills/ui-skills/skills/ui-setup/): installa i controlli su cui questa skill si
   basa.
-- **Revisore**: [`ui-reviewer`](/eng-skills/ui-skills/agents/ui-reviewer/): cerca stati mancanti, view che sanno dei
-  dati e story che non dimostrano nulla.
+- **Revisore**: [`ui-reviewer`](/eng-skills/ui-skills/agents/ui-reviewer/): cerca stati mancanti, viste che si occupano
+  dei dati e story che non dimostrano nulla.

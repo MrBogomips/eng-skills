@@ -2,7 +2,7 @@
 title: "Skill legacy-modernization: codice senza test"
 description: "Modifica il codice esistente senza test in passi verificabili: prima fissa ciò che fa oggi, poi sposta la struttura, infine cambia il comportamento."
 source: "plugins/eng-skills/skills/legacy-modernization/README.md"
-sourceHash: "sha256:ee03c4b0686e0a577bfba10ea52872c0e32a9d207880c810dd05fc094208250f"
+sourceHash: "sha256:a0ad3e83a0613c83fd7aee10c99cf192c0c0a8986cb63a1f69114e24633a094c"
 ---
 
 Modifica in tre passi, ognuno con il suo commit, il codice che non ha test o confini chiari: i test di ciò che fa oggi,
@@ -14,7 +14,7 @@ dichiara di spostare soltanto codice.
 Un agente a cui chiedi di ripulire del vecchio codice e di cambiare una regola di solito fa bene entrambe le cose, in
 un'unica modifica. A quel punto nessuno può verificare che la pulizia non abbia cambiato altro, e il confronto con il
 vecchio codice, se c'è stato, è andato perso. Questa skill tiene separati i passi e lascia i test nel repository, così
-chi legge può controllare ogni passo da solo.
+chi legge può controllare ogni passo separatamente dagli altri.
 
 ## Casi d'uso
 
@@ -40,7 +40,22 @@ chi legge può controllare ogni passo da solo.
 - **Risultato:** un report di un agente separato, con regole, gravità fisse e `path:line`: quali risultati sono diversi
   e se ci sono i test del vecchio comportamento. Non viene modificato nulla.
 
+## Come funziona
+
+Ogni passo si controlla rispetto a quello precedente. Con `steps: commits` i tre passi sono commit su un solo branch; con
+`steps: pull-requests` ognuno ha un branch suo, sopra il precedente.
+
+```mermaid
+flowchart LR
+  accTitle: I tre passi di una modifica a codice senza test
+  accDescr: Prima dei test fissano ciò che il codice fa oggi, e devono valere sul codice vecchio. Poi si sposta la struttura, e gli stessi test devono valere ancora. Infine cambia il comportamento, con test nuovi.
+  t[1. test di oggi] -->|sul vecchio codice| m[2. struttura]
+  m -->|stessi risultati| b[3. comportamento]
+%% ink1: t
+```
+
 ## Uso
+
 
 Chiedi con parole tue; Claude Code sceglie la skill:
 

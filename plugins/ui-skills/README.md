@@ -30,7 +30,7 @@ is already there, and make the next violation fail. A person still approves the 
 
 **Action:** Ask for the page.
 
-**Result:** A list of its states for a person to approve, then the page with a tested story for each.
+**Result:** A matrix of its states for a person to approve, then the page with a tested story for each.
 
 ### Choose between two flows
 
@@ -50,7 +50,7 @@ alone starts at 3a.
 ```mermaid
 flowchart LR
   accTitle: From an open question to a checked screen
-  accDescr: A prototype settles the steps of a flow and a mockup settles the look, when either is open. The screen is built once its approver has approved the list of its states, with new components approved on their own. The checks run before the change is done and in CI.
+  accDescr: A prototype settles the steps of a flow and a mockup settles the look, when either is open. The screen is built once its approver has approved its state matrix, with new components approved on their own. The checks run before the change is done and in CI.
   p[1. prototype] --> m[2. mockup]
   m -->|your yes| s[3. screen]
   k[3a. component] -->|approved| s
@@ -64,13 +64,14 @@ flowchart LR
 |---|---|---|
 | 1. Prototype, with [`ui-prototype`](skills/ui-prototype/README.md) | the steps of a new flow are undecided | the person or role that the prototype's record names decides which version won |
 | 2. Mockup, with [`ui-mockup`](skills/ui-mockup/README.md) | the look of the screen is to be agreed before any code | you, with a yes in the conversation |
-| 3. Screen, with [`ui-feature`](skills/ui-feature/README.md) | a screen is built or changed | the approver of the screens, on the list of states, before the code |
+| 3. Screen, with [`ui-feature`](skills/ui-feature/README.md) | a screen is built or changed | the approver of the screens, on the state matrix (one row for each state users can see), before the code |
 | 3a. Component, with [`ui-kit`](skills/ui-kit/README.md) | the kit needs a new component or a change to one | the approver of the kit, on the proposal, before the code |
 | 4. Check, with [`ui-check`](skills/ui-check/README.md) | before a change is done, then in CI | nobody for the checks; a person reviews and merges new reference images |
 
-`ui-feature` writes the prototype's outcome in the list of states, whose rows start from the approved mockup too. Once the
-list is approved, it deletes the prototype's folder in the change that builds the first screen. A prototype and a mockup need no setup; the list
-of states comes with step 2 of the [setup](skills/ui-setup/README.md), and the reference images with its step 3.
+`ui-feature` writes the prototype's outcome in the state matrix, whose rows start from the approved mockup too. Once the
+matrix is approved, it deletes the prototype's folder in the change that builds the first screen. A prototype and a
+mockup need no setup; the matrix of states comes with step 2 of the [setup](skills/ui-setup/README.md), and the
+reference images with its step 3.
 
 ### What counts as an approval
 

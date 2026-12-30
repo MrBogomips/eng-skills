@@ -26,7 +26,7 @@ confrontata.
 
 ### Cambiare ciò che un componente fa
 
-- **Contesto:** al pulsante serve uno stato di occupato, e la sua proposta è stata approvata molto tempo fa.
+- **Contesto:** al pulsante serve uno stato «occupato», e la sua proposta è stata approvata molto tempo fa.
 - **Azione:** chiedi il nuovo stato.
 - **Risultato:** la modifica viene aggiunta alla proposta, che torna a chi approva; poi il contratto, il pulsante e una
   story per il nuovo stato.

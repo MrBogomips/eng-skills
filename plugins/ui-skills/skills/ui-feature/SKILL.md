@@ -27,7 +27,7 @@ stories come with step 2 of the setup.
    change (then follow ui-kit for that part, in the same change); `new-flow` for a flow that is new to users, also
    when the kit changes for it. The `diff` check fails a `composition` that touches the kit or a prototype. For a
    `new-flow`, look at the records in `prototype_dir` (set in `.ui-skills/ui-prototype.md`, or in `ui-feature.md` in an
-   older project):
+   older project; `prototypes/` by default):
    - the steps are undecided and nobody tried them: stop and use ui-prototype first;
    - a prototype is there, and neither its `README.md` nor the request says what was chosen: ask, and stop;
    - the choice was made: write it in the matrix under `Flow`. The approver may want to click through the prototype, so
@@ -49,7 +49,7 @@ stories come with step 2 of the setup.
    `git diff <commit> -- <file>` shows that the code changed since the reference's commit, say that too. Views take plain
    props; a container (`container_suffix`) calls the data layer in `data_dir` and passes the data down. Only kit
    components, no styles that target kit classes; styles use semantic tokens only
-   (`node .ui-skills/scripts/ui-check.mjs token-list` prints them).
+   (`node .ui-skills/scripts/ui-check.mjs token-list` prints them; when none gives the value, follow ui-tokens first).
 4. **Page stories**, one per matrix row, rendering the container with a fake client from the data layer,
    or with simulated responses when it calls the API itself and `api_simulation` in `.ui-skills/ui-setup.md` is `msw`; each
    `play` asserts what that state shows. Tag the main page story `key-page` to put it under visual regression.

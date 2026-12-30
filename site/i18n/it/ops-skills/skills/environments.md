@@ -2,7 +2,7 @@
 title: "Skill environments: ambienti e costi"
 description: "Definisce le scelte di piattaforma di un progetto e il loro costo mensile, e controlla che ogni ambiente dia ciò che il codice legge."
 source: "plugins/ops-skills/skills/environments/README.md"
-sourceHash: "sha256:1ddd08c38af989a82b81ed5f4540e8d7e892f65a88c055210e6facb996fd8f04"
+sourceHash: "sha256:11b7ba0a2a0d42bbfb75a07ba026e35443d4b3a5e392f76e6234409796b83984"
 ---
 
 Definisce le scelte di piattaforma di un progetto, con il loro costo mensile, e lascia dei controlli che confrontano ciò
@@ -88,8 +88,8 @@ skill e dei suoi script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non v
   [Configurazione](#configuration).
 - **Modifiche**: il codice che legge le impostazioni, i file che le forniscono, e codice di infrastruttura quando lo
   chiedi.
-- **Script dei controlli**: `.ops-skills/scripts/environments.py` e, accanto, `settings_sources.py`, copiati dalla
-  skill. In CI, quando il progetto ha `.ops-skills/delivery.md`, i nuovi job si dichiarano lì, tra i suoi `gates`.
+- **Script dei controlli**: `.ops-skills/scripts/environments.py` e `.ops-skills/scripts/settings_sources.py`, copiati
+  dalla skill. In CI, quando il progetto ha `.ops-skills/delivery.md`, i nuovi job si dichiarano lì, tra i suoi `gates`.
 - **Controlli**: exit 0 superato, 1 fallito, 2 non eseguito.
 
   | Controllo | Fallisce quando |
@@ -113,8 +113,8 @@ skill e dei suoi script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non v
 ## Limiti
 
 - `settings` legge le impostazioni dal codice C# e Java, e i valori da file `.env`, JSON, YAML, properties, Compose e
-  file Kubernetes semplici. Per un servizio su un altro stack, il progetto elenca le impostazioni che gli servono; senza
-  l'elenco il controllo non viene eseguito. Non vede un nome costruito dal codice, un template Helm, né che cosa
+  file Kubernetes senza template. Per un servizio su un altro stack, il progetto elenca le impostazioni che gli servono;
+  senza l'elenco il controllo non viene eseguito. Non vede un nome costruito dal codice, un template Helm, né che cosa
   contiene davvero uno store di segreti.
 - Cerca i segreti in quei file e nei valori delle variabili Terraform, non nel codice sorgente, nei Dockerfile o in
   altro codice di infrastruttura. Li riconosce dal nome, dai nomi elencati dal progetto, o dalle credenziali dentro un

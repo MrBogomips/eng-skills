@@ -2,7 +2,7 @@
 title: "Skill ui-setup: controlli sull'interfaccia"
 description: "Prepara un frontend React e TypeScript, passo dopo passo, perché colori a mano, componenti non approvati e stati mancanti facciano fallire un controllo."
 source: "plugins/ui-skills/skills/ui-setup/README.md"
-sourceHash: "sha256:6d1ce6411df7ac14fd36674bf839770f246d36c950b29c1496b776c48f31d4c8"
+sourceHash: "sha256:656923cfabb18419792b56bda7c29523a4743921c44a79f704f001c2db41d7bc"
 ---
 
 Installa i controlli che tengono coerente un'interfaccia, un passo alla volta, in un progetto nuovo o in uno che è già
@@ -29,14 +29,14 @@ una violazione nuova.
 - **Contesto:** gli stati di caricamento, vuoto e di errore si vedono solo in produzione.
 - **Azione:** chiedi il passo successivo.
 - **Risultato:** Storybook con le violazioni di accessibilità trattate come errori, tipi generati dal contratto
-  dell'API, dati simulati e un controllo che a ogni nuova schermata chiede l'elenco dei suoi stati.
+  dell'API, dati simulati e un controllo che a ogni nuova schermata chiede la matrice dei suoi stati.
 
 ### Sapere che cosa c'è
 
 - **Contesto:** si eredita un frontend.
 - **Azione:** chiedi di descriverlo.
-- **Risultato:** componenti, controlli nativi, variabili e valori scritti a mano, con i conteggi e `path:line` (i primi
-  otto punti di un valore ripetuto), e nessun giudizio.
+- **Risultato:** componenti, controlli HTML nativi, variabili e valori scritti a mano, con i conteggi e `path:line` (i
+  primi otto punti di un valore ripetuto), e nessun giudizio.
 
 ## Come funziona
 
@@ -44,8 +44,8 @@ una violazione nuova.
 
 | Passo | Che cosa fallisce da quel momento |
 |---|---|
-| 1. Token e lint | un valore grezzo o un token primitivo in uno stile, uno stile del kit sovrascritto da una pagina, un controllo nativo dove il kit ne ha uno, una view che importa il livello dati, un nuovo componente del kit che nessuno ha approvato |
-| 2. Storybook e stati | un nuovo componente del kit senza contratto, una voce di contratto senza story, una schermata nuova o modificata senza elenco degli stati, una violazione di accessibilità in una story, tipi dell'API rimasti indietro rispetto al contratto, un codice di errore dell'API senza stato |
+| 1. Token e lint | un valore grezzo o un token primitivo in uno stile, uno stile del kit sovrascritto da una pagina, un controllo HTML nativo dove il kit ne ha uno, una vista che importa il livello dati, un nuovo componente del kit che nessuno ha approvato |
+| 2. Storybook e stati | un nuovo componente del kit senza contratto, una voce di contratto senza story, una schermata nuova o modificata senza matrice degli stati, una violazione di accessibilità in una story, tipi dell'API rimasti indietro rispetto al contratto, un codice di errore dell'API senza stato |
 | 3. Riferimenti visivi | un componente del kit o una pagina chiave con un aspetto diverso, un flusso critico che si rompe |
 
 Ogni passo funziona senza il successivo ed è una pull request a sé.
@@ -85,12 +85,12 @@ The plugin has a new version: update the check scripts.
 - **Design token**: la fonte in `tokens/` e i file compilati in `src/tokens/`.
 - **Baseline**: `ui/violations/baseline.json`, le violazioni che c'erano, per file e regola.
 - **File del progetto**: dipendenze e script in `package.json`, la configurazione degli strumenti e un paragrafo in
-  `AGENTS.md`. Il passo 2 scarica nel progetto anche le skill ufficiali di Storybook. Il passo 3 aggiunge i test
-  end-to-end in `tests/e2e/`. Di ogni passo si fa il commit su un branch a sé.
-- **CI**: un workflow di GitHub Actions. Nel passo 3 un job può scrivere nel repository: invia le immagini candidate a
-  un branch e apre una pull request, oppure ne stampa il link quando GitHub Actions non può crearne una. La prima
-  volta i riferimenti non ci sono: il livello lento termina con «non eseguito», che la CI mostra come fallito, finché
-  una persona non rivede le immagini proposte e ne fa il merge.
+  `AGENTS.md`. Il passo 2 configura Storybook in `.storybook/` e scarica nel progetto le sue skill ufficiali. Il passo 3
+  aggiunge i test end-to-end in `tests/e2e/` e il confronto delle immagini in `tests/visual/`. Di ogni passo si fa il commit su un branch a sé.
+- **CI**: un workflow di GitHub Actions. Nel passo 3 un solo job può scrivere nel repository: invia le immagini
+  candidate a un branch e apre una pull request, oppure ne stampa il link quando GitHub Actions non può crearne una. La
+  prima volta i riferimenti non ci sono: il livello lento termina con «non eseguito», che la CI mostra come fallito,
+  finché una persona non rivede le immagini proposte e ne fa il merge.
 - **Decisioni**: proposte al registro del progetto; se non c'è, restano aperte nel file delle impostazioni.
 - **Ricognizione**: un report sul terminale; non viene scritto nulla.
 

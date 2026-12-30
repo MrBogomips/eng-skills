@@ -2,7 +2,7 @@
 title: "ui-skills: che cosa fa e come si installa"
 description: "Un plugin per Claude Code che tiene coerente un frontend React e TypeScript: design token, kit di componenti, schermate con i loro stati e controlli."
 source: "plugins/ui-skills/README.md"
-sourceHash: "sha256:14f84c2bc59b8df9872dfdd77bce892b71c44ab2ede178cce56ee98399c3f46e"
+sourceHash: "sha256:7b13c66fe97f262d1471c98b61906db81feb3135dd66bf658ab7c8397bbfb46c"
 ---
 
 Un plugin per Claude Code che tiene coerente un frontend in React e TypeScript mentre lo modificano agenti di
@@ -33,7 +33,7 @@ si vedono in produzione.
 
 **Azione:** Chiedi la pagina.
 
-**Risultato:** Un elenco dei suoi stati che una persona deve approvare, poi la pagina con una story testata per
+**Risultato:** Una matrice dei suoi stati che una persona deve approvare, poi la pagina con una story testata per
 ciascuno.
 
 ### Scegliere fra due flussi
@@ -54,7 +54,7 @@ al solo kit parte dal 3a.
 ```mermaid
 flowchart LR
   accTitle: Da una domanda aperta a una schermata controllata
-  accDescr: Un prototipo decide i passi di un flusso e un mockup decide l'aspetto, quando l'uno o l'altro è aperto. La schermata si costruisce quando chi la approva ha approvato l'elenco dei suoi stati, e i componenti nuovi sono approvati a parte. I controlli vengono eseguiti prima che la modifica sia chiusa e in CI.
+  accDescr: Un prototipo decide i passi di un flusso e un mockup decide l'aspetto, quando l'uno o l'altro è aperto. La schermata si costruisce quando chi la approva ha approvato la sua matrice degli stati, e i componenti nuovi sono approvati a parte. I controlli vengono eseguiti prima che la modifica sia chiusa e in CI.
   p[1. prototipo] --> m[2. mockup]
   m -->|il tuo sì| s[3. schermata]
   k[3a. componente] -->|approvato| s
@@ -68,14 +68,14 @@ flowchart LR
 |---|---|---|
 | 1. Prototipo, con [`ui-prototype`](/eng-skills/ui-skills/skills/ui-prototype/) | i passi di un flusso nuovo non sono decisi | quale versione ha vinto lo decide la persona o il ruolo indicato nella scheda del prototipo |
 | 2. Mockup, con [`ui-mockup`](/eng-skills/ui-skills/skills/ui-mockup/) | l'aspetto della schermata va concordato prima di scrivere codice | tu, con un sì nella conversazione |
-| 3. Schermata, con [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/) | si costruisce o si modifica una schermata | chi approva le schermate, sull'elenco degli stati, prima del codice |
+| 3. Schermata, con [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/) | si costruisce o si modifica una schermata | chi approva le schermate, sulla matrice degli stati (una riga per ogni stato che gli utenti possono vedere), prima del codice |
 | 3a. Componente, con [`ui-kit`](/eng-skills/ui-skills/skills/ui-kit/) | al kit serve un componente nuovo o una modifica a uno che c'è | chi approva il kit, sulla proposta, prima del codice |
 | 4. Controllo, con [`ui-check`](/eng-skills/ui-skills/skills/ui-check/) | prima che una modifica sia chiusa, poi in CI | nessuno per i controlli; una persona rivede le nuove immagini di riferimento e ne fa il merge |
 
-`ui-feature` scrive l'esito del prototipo nell'elenco degli stati, le cui righe partono anche dal mockup approvato.
-Quando l'elenco è approvato, elimina la cartella del prototipo nella stessa modifica che costruisce la prima
-schermata. A un prototipo e a un mockup non serve alcun setup; l'elenco degli stati arriva con il passo 2 del [setup](/eng-skills/ui-skills/skills/ui-setup/), e le
-immagini di riferimento con il suo passo 3.
+`ui-feature` scrive l'esito del prototipo nella matrice degli stati, le cui righe partono anche dal mockup approvato.
+Quando la matrice è approvata, elimina la cartella del prototipo nella stessa modifica che costruisce la prima
+schermata. A un prototipo e a un mockup non serve alcun setup; la matrice arriva con il passo 2 del
+[setup](/eng-skills/ui-skills/skills/ui-setup/), e le immagini di riferimento con il suo passo 3.
 
 ### Che cosa vale come approvazione
 
@@ -90,8 +90,8 @@ un mockup non approva gli stati.
 
 Chi approva è scritto nelle impostazioni `kit_approver` e `feature_approver`. I loro valori iniziali, `interface-owner`
 e `frontend-owner`, sono solo nomi di ruolo: chi risponde del kit e chi risponde delle schermate. Il setup chiede chi
-approva quando dal repository non si capisce, e lì puoi scrivere un nome. Nessuno script legge le due impostazioni: i
-controlli vedono che i campi sono compilati, non chi li ha compilati.
+approva quando dal repository non si capisce, e in quelle impostazioni puoi scrivere un nome. Nessuno script legge le
+due impostazioni: i controlli vedono che i campi sono compilati, non chi li ha compilati.
 
 ### Che cosa una modifica non può fare
 
@@ -165,5 +165,6 @@ cartella: solo nomi, tempi ed esiti.
 - I controlli leggono i valori nei file `.css`. Sass, Less, classi utility e CSS in JavaScript non vengono controllati.
 - I comandi e il workflow sono scritti per pnpm e GitHub Actions: con altri strumenti, adattali.
 
-Questa pagina viene dal
+Il plugin segue [il metodo comune ai quattro plugin](/eng-skills/method/); [un'API, dalla richiesta alla
+decisione](/eng-skills/story/) lo mostra al lavoro. Questa pagina viene dal
 [README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/README.md) del plugin.

@@ -37,7 +37,22 @@ keeps the steps apart and leaves the tests in the repository, so that a reader c
 - **Result:** a report by a separate agent, with rules, fixed severities and `path:line`: which results differ and
   whether tests of the old behavior are there. Nothing is changed.
 
+## How
+
+Each step is checked against the one before it. With `steps: commits` the three are commits on one branch; with
+`steps: pull-requests` each has its own branch, on top of the one before.
+
+```mermaid
+flowchart LR
+  accTitle: The three steps of a change to code without tests
+  accDescr: First tests fix what the code does today, and they must hold on the old code. Then the structure moves, and the same tests must still hold. Last, the behavior changes, with new tests.
+  t[1. tests of today] -->|hold on old code| m[2. new structure]
+  m -->|same results| b[3. new behavior]
+%% ink1: t
+```
+
 ## Usage
+
 
 Ask in your own words; Claude Code picks the skill:
 

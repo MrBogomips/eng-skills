@@ -2,7 +2,7 @@
 title: "Skill incident-readiness: reperibilità"
 description: "Prepara le persone che un allarme sveglia, e trasforma un incidente concluso in azioni di cui qualcuno è responsabile."
 source: "plugins/ops-skills/skills/incident-readiness/README.md"
-sourceHash: "sha256:b60e51ccf26dd58322048b33c61086387922feb5d1696d4cc7b9a2495e585367"
+sourceHash: "sha256:311b332e9a0803578d9b4f010611ca6e762255b139c228061d4539e1df39ea97"
 ---
 
 Prepara le persone che un allarme sveglia, e trasforma un incidente concluso in azioni di cui qualcuno è responsabile.
@@ -39,7 +39,7 @@ manca.
 ### Capire quanto sei pronto
 
 - **Contesto:** si avvicina un periodo intenso, o erediti un sistema.
-- **Azione:** chiedi che cosa sveglia chi e che cosa fa a quel punto, oppure chiedi una review.
+- **Azione:** chiedi che cosa sveglia chi, e che cosa fa a quel punto chi è stato svegliato, oppure chiedi una review.
 - **Risultato:** una descrizione che non giudica, o una review con gravità fisse, entrambe con `path:line`.
 
 ## Uso
@@ -53,7 +53,7 @@ Review our runbooks and how a page reaches us.
 What happens today when an alarm goes off at night?
 ```
 
-Quando cambia qualcosa, la skill copia il suo script nel progetto. Eseguilo dalla radice del progetto, con
+Quando la skill modifica qualcosa, copia il suo script nel progetto. Eseguilo dalla radice del progetto, con
 `--tailoring <path>` se il file delle impostazioni non è nella posizione predefinita:
 
 ```sh
@@ -75,7 +75,7 @@ un incidente, e scrive solo quella parte. Una review o una descrizione non lo cr
 
 | Chiave | Che cosa imposta |
 |---|---|
-| `alarms` | i file delle regole di alert, l'etichetta che sveglia una persona, dove è indicato il runbook, e gli allarmi tenuti in un altro prodotto |
+| `alarms` | i file delle regole di allarme, l'etichetta che sveglia una persona, dove è indicato il runbook, e gli allarmi tenuti in un altro prodotto |
 | `runbooks` | come un runbook scrive la data della sua ultima prova, e l'età oltre la quale una prova è troppo vecchia; 180 giorni se manca |
 | `paging` | come un allarme raggiunge una persona, quando lo si è provato l'ultima volta, e ogni quanto lo si prova; 31 giorni se manca |
 | `actions` | la cartella delle analisi, e le colonne della loro tabella delle azioni |
@@ -90,7 +90,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 
 - **File delle impostazioni**: `.ops-skills/incident-readiness.md`, scritto dalla skill, vedi
   [Configurazione](#configuration).
-- **Modifiche**: runbook, analisi degli incidenti nella cartella indicata da `actions`, CI, e regole di alert quando lo
+- **Modifiche**: runbook, analisi degli incidenti nella cartella indicata da `actions`, CI, e regole di allarme quando lo
   chiedi.
 - **Script dei controlli**: `.ops-skills/scripts/incidents.py`, copiato dalla skill.
 - **[Controlli](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/incident-readiness/references/checks.md)**. Exit 0 superato, 1 fallito, 2 non eseguito.
@@ -111,7 +111,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 - Un modello di classe Sonnet o superiore.
 - Python 3.9 o successivo e PyYAML per i controlli.
 - Facoltative, dal plugin `eng-skills`: `technical-writing` per la stesura, `adr` per registrare le scelte.
-- Regole di alert nel formato di Prometheus. Gli allarmi di un altro prodotto si elencano a mano nel file delle
+- Regole di allarme nel formato di Prometheus. Gli allarmi di un altro prodotto si elencano a mano nel file delle
   impostazioni, e nulla si accorge di uno nuovo.
 
 ## Limiti
@@ -125,7 +125,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 
 ## Skill correlate
 
-- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): definisce gli obiettivi e gli alert di cui questa skill scrive i runbook.
+- **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): definisce gli obiettivi e gli allarmi di cui questa skill scrive i runbook.
 - **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/): ripristina i dati, e decide che cosa succede quando una dipendenza si ferma.
 - **Si affianca a**: [`release-rollout`](/eng-skills/ops-skills/skills/release-rollout/): ritira una versione difettosa, che è spesso ciò che un runbook chiede di fare.
 - **Si affianca a**: [`technical-writing`](/eng-skills/skills/technical-writing/): la stesura di runbook e analisi, quando `eng-skills` è installato.

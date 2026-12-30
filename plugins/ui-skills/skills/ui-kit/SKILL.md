@@ -32,13 +32,13 @@ point 4 without stories, point 5 and point 6, and say that contract and stories 
 3. **Contract before markup.** Write `contracts_dir/<id>.md` from [assets/contract.md](assets/contract.md). When a
    card in [references/patterns/](references/patterns/README.md) matches, its states and keyboard entries are
    the minimum.
-4. **Component and stories** in `kit_dir/<Component>/`. When `patterns_dir/<pattern>.md` exists for the matching card, read
-   the code it names and build alike, so that components of one kind stay alike; where that code breaks a rule, the rule
-   wins: say so. Cite that code in your reply, and if `git diff <commit> -- <file>` shows that the code changed
-   since the reference's commit, say that too. Styles use semantic tokens only
-   (`node .ui-skills/scripts/ui-check.mjs token-list` prints them) and class names that start with `kit_class_prefix`, the
-   last one when it is a list. Write the stories with the official skill `write-stories`: one per contract entry, each
-   with a `play` that asserts what the user sees; keyboard entries drive the keyboard.
+4. **Component and stories** in `kit_dir/<Component>/`. When `patterns_dir/<pattern>.md` exists for the matching card,
+   read the code it names and build alike, so that components of one kind stay alike; where that code breaks a rule, the
+   rule wins: say so. Cite that code in your reply, and if `git diff <commit> -- <file>` shows that the code changed
+   since the reference's commit, say that too. Styles use semantic tokens only (`node .ui-skills/scripts/ui-check.mjs
+   token-list` prints them; when none gives the value, follow ui-tokens first) and class names that start with
+   `kit_class_prefix`, the last one when it is a list. Write the stories with the official skill `write-stories`: one
+   per contract entry, each with a `play` that asserts what the user sees; keyboard entries drive the keyboard.
 5. **Checks:** run the fast level on what the change reaches (`node .ui-skills/scripts/ui-check.mjs level fast
    --changed`, or the commands of [references/checks.md](references/checks.md)) until no part fails; CI runs it in full on the
    pull request. Exit 3 means that a part did not run, which no change to the code fixes: say which part and why, and do

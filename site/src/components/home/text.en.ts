@@ -94,10 +94,10 @@ export const en: HomeText = {
     title: "What holds in all four",
     text: "The method is written down too: every plugin carries the same principles. These five are the ones that show in daily work.",
     list: [
-      { name: "The person decides", says: "The plugin recommends, with reasons, pros and cons. It chooses only when the choice is explicitly delegated to it; when nobody can answer, what it chose stays marked as proposed, to be confirmed." },
+      { name: "The person decides", says: "The plugin recommends, with reasons, pros and cons. It chooses only when the choice is explicitly delegated to it; when nobody can answer, what it chose stays marked as not confirmed." },
       { name: "Describe before judging", says: "An existing project can be described as it is, with evidence, without turning every difference into a defect." },
       { name: "Every choice has one home", says: "It is recorded once, with its reason and the alternatives rejected. An exception is a decision too." },
-      { name: "The reviewer is someone else", says: "It works read-only, in a context of its own, and does not see the author’s judgement." },
+      { name: "The reviewer is someone else", says: "It changes nothing in the project, works in a context of its own, and does not see the author’s judgement." },
       { name: "Not run is not passed", says: "A check that could not run says so. It never counts as a success." },
     ],
     all: "Read all the principles",

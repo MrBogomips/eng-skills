@@ -76,7 +76,8 @@ values nobody confirmed yet are listed in `proposed`.
 - No automatic check: the review reads the code, it does not run it.
 - Tried on ASP.NET Core with RabbitMQ and on Spring Boot with Spring Modulith. The rules do not depend on the stack, but
   others have not been tried.
-- Time limits and retries of a call, and the choice of the product that hosts a broker, are not covered.
+- Time limits and retries of a call, and the choice of the product that hosts a broker, are not covered: the first
+  two belong to [`resilience`](../../../ops-skills/skills/resilience/README.md), of `ops-skills`.
 
 ## Related skills
 
@@ -86,8 +87,8 @@ values nobody confirmed yet are listed in `proposed`.
 - **Pairs with**: [`clean-architecture`](../clean-architecture/README.md): how to build an idempotent consumer or a process with
   compensation.
 - **Pairs with**: [`ddd-architect`](../ddd-architect/README.md): events between aggregates.
-- **Before this one**: [`design-simplifier`](../design-simplifier/README.md): asks what the design can do without; an exchange
-  that is too big for its load is decided here.
+- **Before this one**: [`design-simplifier`](../design-simplifier/README.md): decides what the design can do
+  without, a component too big for its load included; how an exchange works is decided here.
 - **Pairs with**: [`safe-migration`](../safe-migration/README.md): reads `exchanges` to find who uses what is about to go.
 - **Pairs with**: [`adr`](../adr/README.md): when it is installed, records the choices that are hard to take back.
 - **Reviewer**: [`project-reviewer`](../../agents/project-reviewer.md): reviews against the rules of this skill in its own

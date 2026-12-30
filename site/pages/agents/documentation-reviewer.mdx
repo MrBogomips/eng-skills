@@ -24,6 +24,7 @@ Once [docs-impact](/eng-skills/skills/docs-impact/) has written its report, it o
 The agent first runs the leak scan on the files under review, then checks for:
 
 - **Leaks the scan cannot catch**: internal service, queue or table names, operations commands, code names, people's names, real customer data in examples, and TODOs or apologies in user-facing text.
+- **IDs and published places**: which identifiers must not leak, and which files are public, come from the project's `.eng-skills/technical-writing.md`.
 - **The wrong audience**, as well as the opposite mistake: removing IDs from decision records, specs or implementation comments where contributors need them.
 - **Incomplete contracts**: gaps in documenting what an element does, its inputs, outputs, errors, guarantees and what is provisional, checked against the code.
 - **Invented or stale facts**, including documentation left behind by a behaviour change in the same diff.

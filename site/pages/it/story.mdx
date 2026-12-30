@@ -55,7 +55,7 @@ La modifica al workflow della CI e una riga per `AGENTS.md` arrivano come diff. 
 
 ## <a id="ci" />3. La CI dice di no
 
-Una settimana dopo un collega rinomina `dueDate` in `dueOn` e apre una pull request. La build rigenera il contratto, e tre controlli lo leggono:
+Una settimana dopo un collega rinomina `dueDate` in `dueOn` e apre una pull request. La build rigenera il contratto, il collega ne fa il commit insieme alla modifica, e tre controlli lo leggono:
 
 | Controllo | Domanda | Risultato |
 | --- | --- | --- |
@@ -102,6 +102,7 @@ Da quel momento una review riporta quella lista sotto *Ammesso dal progetto*, co
 | `.eng-skills/api-design/api_contract.py` | `api-design`, alla configurazione | i controlli, eseguiti dalla CI senza il plugin |
 | `contract/openapi.json` | la build | il contratto su cui contano l'app e gli sportelli |
 | il workflow della CI | `api-design`, alla configurazione | esegue i controlli a ogni modifica che può toccare il contratto |
+| `AGENTS.md` | `api-design`, dopo il sì di Marta | una riga che indica il contratto a ogni agente |
 | `.eng-skills/adr.md` | `adr`, al suo primo ADR | dove stanno le decisioni e come sono scritte |
 | `docs/adr/` | `adr` | la decisione, con il suo motivo, e un indice |
 
@@ -110,4 +111,4 @@ Di tutti viene fatto il commit. Il report della review è nella conversazione: d
 ## <a id="next" />Come proseguire
 
 - [Il metodo](/eng-skills/it/method/) spiega i cinque passi che questa storia ha attraversato, e le parole usate qui.
-- [Che cosa legge e scrive ogni strumento](/eng-skills/it/tools/) ha la stessa tabella per ogni skill e ogni agente.
+- [Che cosa legge e scrive ogni strumento](/eng-skills/it/tools/) elenca i file di ogni skill e di ogni agente.

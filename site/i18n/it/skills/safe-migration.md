@@ -2,7 +2,7 @@
 title: "Skill safe-migration: modifiche senza fermi"
 description: "Pianifica come cambiare o rimuovere ciò che altri usano, a sistema acceso, con responsabile e scadenza, e blocca in CI rimozioni non previste."
 source: "plugins/eng-skills/skills/safe-migration/README.md"
-sourceHash: "sha256:4765bfb0146a8cbacbf16cfa5a0f60b6b0f7ee63ef33a6dc7e8565ef74c9a465"
+sourceHash: "sha256:4a3b258560a354ce575cfb0a1712c0a44e104f9a53223f15391ab15085065eb5"
 ---
 
 Modifica ciò che altri usano senza fermarli: un piano per ogni modifica dice chi usa la vecchia forma, che cosa porta
@@ -82,15 +82,16 @@ con il progetto. Le sue chiavi stanno nel front matter YAML:
 - `plans`: la cartella dei piani;
 - `migrations`: la cartella o le cartelle delle migrazioni, oppure `none`;
 - `base_ref`: con che cosa si confronta un branch;
-- `read_by_hand`: le migrazioni che il controllo non sa leggere, e in cui qualcuno ha visto che nulla viene rimosso.
+- `read_by_hand`: le migrazioni che il controllo non sa leggere, e che qualcuno ha letto, constatando che non rimuovono
+  nulla.
 
 ## Ingressi e uscite
 
-- **Ingresso**: il codice, le migrazioni e i documenti e, quando il progetto li ha, `readers` in
+- **Ingressi**: il codice, le migrazioni e i documenti e, quando il progetto li ha, `readers` in
   `.eng-skills/persistence-design.md` ed `exchanges` in `.eng-skills/integration-design.md`.
 - **File delle impostazioni**: `.eng-skills/safe-migration.md`, vedi [Configurazione](#configuration).
-- **Piani**: un file Markdown per ogni modifica, nella cartella che il file delle impostazioni indica. Quelli conclusi
-  restano, con `phase: done`.
+- **Piani**: un file Markdown per ogni modifica, nella cartella che il file delle impostazioni indica, di solito
+  `docs/changes`. Quelli conclusi restano, con `phase: done`.
 - **Controllo**: [`planned-removals`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/safe-migration/references/checks.md), uno script copiato in `.eng-skills/safe-migration/change_plans.py`.
   Il passo che lo esegue in CI ti viene mostrato come diff e aggiunto quando dici di sì. Esce con 0 se è superato, 1
   se è fallito o 2 se non è stato eseguito.
@@ -128,5 +129,7 @@ con il progetto. Le sue chiavi stanno nel front matter YAML:
   messaggio.
 - **Si affianca a**: [`legacy-modernization`](/eng-skills/skills/legacy-modernization/): codice vecchio e nuovo i cui
   utilizzatori vengono rilasciati tutti insieme alla modifica.
+- **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/), di `ops-skills`: come si fa e si
+  ripristina la copia che permette di tornare indietro.
 - **Revisore**: [`project-reviewer`](/eng-skills/agents/project-reviewer/): rivede rispetto alle regole di questa skill
   in un contesto suo, in sola lettura.

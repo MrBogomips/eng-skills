@@ -80,7 +80,7 @@ Senza il file, le regole integrate dello scanner colgono comunque le forme comun
 
 ## Ingressi e uscite
 
-- **Ingresso**: il testo o il codice da documentare, e le sue fonti: specifiche, note di design, commit.
+- **Ingressi**: il testo o il codice da documentare, e le sue fonti: specifiche, note di design, commit.
 - **Testi**: scritti o modificati dove il progetto li tiene. Una review non ne modifica nessuno.
 - **File delle impostazioni**: `.eng-skills/technical-writing.md`, vedi [Configurazione](#configuration).
 - **Diagramma**: disegnato quando è disponibile una skill o uno strumento che produce il suo tipo; altrimenti il suo

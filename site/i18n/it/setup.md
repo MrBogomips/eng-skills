@@ -2,7 +2,7 @@
 title: "eng-skills: che cosa fa e come si installa"
 description: "Il plugin eng-skills per Claude Code: skill e agenti per il lavoro di ingegneria, e come si installa e si configura in un progetto."
 source: "plugins/eng-skills/README.md"
-sourceHash: "sha256:d30ac1bed8d700c079b90d66af50a9453209872e8ab73bdfdf0b8e13436d6f45"
+sourceHash: "sha256:d8f3693bb99530270effbed8eee9998f55530032f4818f405bed864e8fa5208d"
 ---
 
 Un plugin per Claude Code con skill e agenti per il lavoro di ingegneria: scrittura tecnica, controllo dell'impatto
@@ -13,12 +13,12 @@ così lo stesso plugin va bene per progetti con convenzioni diverse.
 
 ## Perché
 
-I modelli scrivono volentieri documentazione, note di design e pipeline, ma non secondo le convenzioni di un progetto:
-nel testo pubblicato finiscono ID interni, la documentazione invecchia dopo una modifica al codice, negli ADR non si
-capisce più che cosa è ancora in vigore, le pipeline diventano più lente e più costose senza che nessuno misuri dove va
-il tempo, i modelli di dominio si discostano da un design all'altro. Queste skill aggiungono il metodo e i controlli che
-una semplice richiesta non porta, e gli agenti revisori controllano la documentazione scritta, i registri degli ADR e i
-modelli di dominio in un contesto separato, indipendente da chi li ha scritti.
+I modelli scrivono senza difficoltà documentazione, note di design e pipeline, ma non secondo le convenzioni di un
+progetto: nel testo pubblicato finiscono ID interni, la documentazione invecchia dopo una modifica al codice, negli ADR
+non si capisce più che cosa è ancora in vigore, le pipeline diventano più lente e più costose senza che nessuno misuri
+dove va il tempo, i modelli di dominio si discostano da un design all'altro. Queste skill aggiungono il metodo e i
+controlli che una semplice richiesta non porta, e gli agenti revisori controllano la documentazione scritta, i registri
+degli ADR e i modelli di dominio in un contesto separato, indipendente da chi li ha scritti.
 
 ## Casi d'uso
 
@@ -33,11 +33,11 @@ dici chi lo ha accettato e quando.
 
 ### Fermare una modifica che rompe i client
 
-**Contesto:** Altri sistemi chiamano un servizio, e di un breaking change nessuno si accorge prima di loro.
+**Contesto:** Altri sistemi chiamano un servizio, e di una breaking change nessuno si accorge prima di loro.
 
 **Azione:** Chiedi di impostare il contratto dell'API e i suoi controlli.
 
-**Risultato:** Un contratto generato dal codice, e un controllo in CI che fallisce quando c'è un breaking change senza
+**Risultato:** Un contratto generato dal codice, e un controllo in CI che fallisce quando c'è una breaking change senza
 una nuova versione.
 
 ### Mantenere vera la documentazione
@@ -93,7 +93,7 @@ plugin. Una decisione resta proposta finché una persona non la accetta.
 - [`ddd-architect`](/eng-skills/skills/ddd-architect/): domain-driven design, dai bounded context agli aggregati, e
   review rispetto a un catalogo di regole DDD.
 - [`clean-architecture`](/eng-skills/skills/clean-architecture/): review dell'architettura applicativa (regola delle
-  dipendenze, livello applicativo, SOLID) e nuovo codice tenuto lontano dagli anti-pattern di casa.
+  dipendenze, livello applicativo, SOLID) e nuovo codice tenuto lontano dagli anti-pattern del codice vicino.
 
 ## Agenti
 
@@ -155,7 +155,7 @@ solo per la [registrazione delle esecuzioni](#configuration), che è facoltativa
 | `docs-impact` | qualsiasi | 3.9 o successivo | git 2.28 o successivo |
 | `adr` | classe Opus o superiore | 3.9 o successivo | nessuno |
 | `cicd-pipelines` | qualsiasi | 3.9 o successivo | la CLI di GitHub `gh`, con l'accesso effettuato, per misurare le esecuzioni |
-| `api-design` | classe Sonnet o superiore | 3.10 o successivo, nel progetto e nella sua CI | git; `oasdiff`, per il controllo sui breaking change |
+| `api-design` | classe Sonnet o superiore | 3.10 o successivo, nel progetto e nella sua CI | git; `oasdiff`, per il controllo sulle breaking change |
 | `integration-design` | classe Sonnet o superiore | 3.9 o successivo, per registrare le esecuzioni | git, per rivedere un branch |
 | `persistence-design` | classe Sonnet o superiore | 3.9 o successivo, per registrare le esecuzioni | git, per rivedere un branch |
 | `safe-migration` | classe Sonnet o superiore | 3.9 o successivo | git |
@@ -178,7 +178,7 @@ dipende dalla skill:
 
 | Skill | Il file delle impostazioni viene creato |
 |---|---|
-| `adr`, `api-design`, `integration-design`, `persistence-design`, `safe-migration`, `codebase-conventions`, `legacy-modernization`, `test-strategy` | quando la skill imposta, progetta o scrive; mai da una review |
+| `adr`, `api-design`, `integration-design`, `persistence-design`, `safe-migration`, `codebase-conventions`, `legacy-modernization`, `test-strategy` | quando la skill configura il progetto, progetta o scrive; mai da una review |
 | `clean-architecture`, `ddd-architect` | quando la skill progetta o scrive; prima di una review viene solo proposto |
 | `cicd-pipelines` | ogni volta che manca, anche in una review |
 | `domain-kb-write` | al primo uso; `domain-kb-read` legge lo stesso file e non lo crea mai |
@@ -207,10 +207,11 @@ variabile non viene scritto nulla.
 - I revisori giudicano leggendo e non eseguono il progetto. Solo `test-reviewer` ne esegue i test, su una copia.
 - `api-design` copre REST con OpenAPI in JSON, e i messaggi in JSON. `cicd-pipelines` misura le esecuzioni solo su
   GitHub.
-- Le forme di codice di `api-design`, `clean-architecture` e `ddd-architect` sono per .NET; sugli altri stack le skill
+- Gli schemi di codice di `api-design`, `clean-architecture` e `ddd-architect` sono per .NET; sugli altri stack le skill
   seguono il contratto di ciascun pattern.
 
 Il README di ogni skill elenca i propri limiti.
 
-Questa pagina viene dal [README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/README.md) del
-plugin.
+Il plugin segue [il metodo comune ai quattro plugin](/eng-skills/method/); [un'API, dalla richiesta alla
+decisione](/eng-skills/story/) lo mostra al lavoro. Questa pagina viene dal
+[README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/README.md) del plugin.

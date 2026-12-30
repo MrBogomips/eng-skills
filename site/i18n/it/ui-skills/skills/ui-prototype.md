@@ -1,6 +1,6 @@
 ---
 title: "Skill ui-prototype: prototipi di flusso"
-description: "Crea una pagina grigia cliccabile che risolve una domanda aperta su un nuovo flusso, registra chi decide e quando, e la tiene separata dall'applicazione."
+description: "Crea una pagina grigia cliccabile per una domanda aperta su un nuovo flusso, e registra chi decide e quando termina la prova. La pagina si butta."
 source: "plugins/ui-skills/skills/ui-prototype/README.md"
 sourceHash: "sha256:ab077012b402ddf1f2a18d9ff24a1e8c251b64ca38d33b4fb382e980893ac7ee"
 ---

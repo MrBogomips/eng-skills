@@ -121,6 +121,6 @@ superiore.
   [`performance-engineering`](/eng-skills/ops-skills/skills/performance-engineering/) e
   [`incident-readiness`](/eng-skills/ops-skills/skills/incident-readiness/): da
   `ops-skills`, propongono le loro scelte quando questa skill è installata.
-- **Prima di questa**: [`ui-setup`](/eng-skills/ui-skills/skills/ui-setup/): da `ui-skills`, propone le scelte su cui
-  è difficile tornare indietro quando questa skill è installata.
+- **Prima di questa**: [`ui-setup`](/eng-skills/ui-skills/skills/ui-setup/): da `ui-skills`, quando questa skill è
+  installata propone le scelte da cui è difficile tornare indietro.
 - **Revisore**: [`adr-reviewer`](/eng-skills/agents/adr-reviewer/): rivede l'intero registro, in sola lettura.

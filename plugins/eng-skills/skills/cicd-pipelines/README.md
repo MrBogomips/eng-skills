@@ -11,8 +11,9 @@ chose.
 
 **This skill is moving** to [`delivery`](../../../ops-skills/skills/delivery/README.md), in the `ops-skills` plugin. The
 changelog will announce the version that removes it from here. Install the new one with
-`/plugin install ops-skills@mrbogomips`. On its first run `delivery` copies the project's settings from
-`.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`, and keeps the old file.
+`/plugin install ops-skills@mrbogomips`. When it has no settings file, a design or a decision on branches
+with `delivery` copies the project's settings from `.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`, and
+keeps the old file.
 
 ## Why
 
@@ -89,7 +90,7 @@ without it the design rests on reading the workflows, and the gains are marked a
 
 ## Related skills
 
-- **Alternative**: [`delivery`](../../../ops-skills/skills/delivery/README.md): the skill that takes over from this one. It
+- **Moving to**: [`delivery`](../../../ops-skills/skills/delivery/README.md): the skill that takes over from this one. It
   also covers branches, protections and approvals.
 - **Pairs with**: [`codebase-conventions`](../codebase-conventions/README.md): writes the conventions, and leaves the jobs of
   CI that check them to the pipeline.

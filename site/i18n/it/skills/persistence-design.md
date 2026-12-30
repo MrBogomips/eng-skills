@@ -6,8 +6,8 @@ sourceHash: "sha256:e5c0237c445fe75e7e75ff673f4aa7af2ca04b4123e3b15c7a5b32f0bab3
 ---
 
 Stabilisce come un sistema salva i suoi dati e tiene la risposta in un unico file: quale database e chi approva una
-modifica del suo schema, come ci arriva il codice, che cosa mantiene vera ogni promessa, come restano separati i dati
-di più clienti e dove leggono i report.
+modifica del suo schema, come ci arriva il codice, che cosa garantisce che ogni promessa sia mantenuta, come restano
+separati i dati di più clienti e dove leggono i report.
 
 ## Perché
 

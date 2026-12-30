@@ -147,7 +147,7 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 ## Related skills
 
 - **Pairs with**: [`delivery`](../delivery/README.md): builds, approves and promotes the version that this skill puts in front of users.
-- **Pairs with**: [`observability`](../observability/README.md): defines the objectives and alerts from which a stop number is taken.
+- **Pairs with**: [`observability`](../observability/README.md): defines the objectives and alarms from which a stop number is taken.
 - **Pairs with**: [`resilience`](../resilience/README.md): changes stored data in steps, so that the previous version still works.
 - **Pairs with**: [`incident-readiness`](../incident-readiness/README.md): writes the runbooks, which link the rollback steps prepared here.
 - **Pairs with**: [`performance-engineering`](../performance-engineering/README.md): checks the limits of a version before it goes out.

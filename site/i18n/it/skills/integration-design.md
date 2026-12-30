@@ -2,7 +2,7 @@
 title: "Skill integration-design: scambi di dati"
 description: "Decide come le parti di un sistema e i sistemi esterni si scambiano dati, registra ogni scambio e job e li rivede con regole fisse."
 source: "plugins/eng-skills/skills/integration-design/README.md"
-sourceHash: "sha256:c5482ada3bfccd2e46f341b9986ad006004813af3a940af2337594c8058f9263"
+sourceHash: "sha256:63e3808343db968a12ad584d38e1f6d6b6ca7606550b2338c03187e013628496"
 ---
 
 Stabilisce come i dati si muovono fra le parti di un sistema e verso i sistemi che lo circondano, e tiene la risposta
@@ -80,7 +80,7 @@ che non è ancora realizzato è segnato come `planned`; i valori che nessuno ha 
 - Provata su ASP.NET Core con RabbitMQ e su Spring Boot con Spring Modulith. Le regole non dipendono dallo stack, ma
   altri non sono stati provati.
 - I limiti di tempo e i nuovi tentativi di una chiamata, e la scelta del prodotto che ospita un broker, non sono
-  trattati.
+  trattati: dei primi due si occupa [`resilience`](/eng-skills/ops-skills/skills/resilience/), di `ops-skills`.
 
 ## Skill correlate
 
@@ -90,8 +90,8 @@ che non è ancora realizzato è segnato come `planned`; i valori che nessuno ha 
 - **Si affianca a**: [`clean-architecture`](/eng-skills/skills/clean-architecture/): come costruire un consumer
   idempotente o un processo con compensazione.
 - **Si affianca a**: [`ddd-architect`](/eng-skills/skills/ddd-architect/): gli eventi fra aggregati.
-- **Prima di questa**: [`design-simplifier`](/eng-skills/skills/design-simplifier/): chiede di che cosa il design può
-  fare a meno; uno scambio troppo grande per il suo carico si decide qui.
+- **Prima di questa**: [`design-simplifier`](/eng-skills/skills/design-simplifier/): decide di che cosa il design può
+  fare a meno, compreso un componente troppo grande per il suo carico; come funziona uno scambio si decide qui.
 - **Si affianca a**: [`safe-migration`](/eng-skills/skills/safe-migration/): legge `exchanges` per trovare chi usa ciò
   che sta per sparire.
 - **Si affianca a**: [`adr`](/eng-skills/skills/adr/): quando è installata, registra le scelte da cui è difficile

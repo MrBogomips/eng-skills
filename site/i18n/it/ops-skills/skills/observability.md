@@ -2,7 +2,7 @@
 title: "Skill observability: log, metriche e SLO"
 description: "Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li mantengono veri."
 source: "plugins/ops-skills/skills/observability/README.md"
-sourceHash: "sha256:77698a5c19cc2d4738514bb4b63c36c52038892f80002faf3d6f2394c96a10fe"
+sourceHash: "sha256:dac431f6fb2ca918fd217189836c93c5d75b5ad5c1440a5ad6d8f400cfa5eaac"
 ---
 
 Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li
@@ -10,12 +10,11 @@ mantengono veri. Può anche rivedere ciò che c'è secondo regole fisse, o descr
 
 ## Perché
 
-Il problema raramente è la prima configurazione. Un mese dopo un servizio scrive `traceId` e l'altro
-`Scopes[].TraceId`, un nuovo worker perde l'identificativo, un numero di telefono diventa l'etichetta di una metrica, e
-un alert tiene d'occhio una metrica che nessuno esporta. Questa skill scrive le scelte in un file e le controlla: i nomi
-dei campi e dove ciascun servizio li scrive, i flussi da seguire da un capo all'altro, i campi che non escono mai
-dall'applicazione e la riga di codice da cui viene ciascun indicatore attivo. Che la metrica sia davvero esportata lo
-verifica la review.
+Il problema raramente è la prima configurazione. Un mese dopo un servizio scrive `traceId` e l'altro `Scopes[].TraceId`,
+un nuovo worker perde l'identificativo, un numero di telefono diventa l'etichetta di una metrica, e un allarme tiene
+d'occhio una metrica che nessuno esporta. Questa skill scrive le scelte in un file e le controlla: i nomi dei campi e
+dove ciascun servizio li scrive, i flussi da seguire da un capo all'altro, i campi che non escono mai dall'applicazione
+e la riga di codice da cui viene ciascun indicatore attivo. Che la metrica sia davvero esportata lo verifica la review.
 
 ## Casi d'uso
 
@@ -35,8 +34,8 @@ verifica la review.
 ### Definire gli obiettivi
 
 - **Contesto:** l'unico target è una frase, «disponibile al 99,9%».
-- **Azione:** chiedi obiettivi di servizio e alert.
-- **Risultato:** eventi buoni su eventi validi, una finestra, un error budget con la sua policy, e soglie di alert
+- **Azione:** chiedi obiettivi di servizio e allarmi.
+- **Risultato:** eventi buoni su eventi validi, una finestra, un error budget con la sua policy, e soglie di allarme
   calcolate da uno script.
 
 ## Uso
@@ -67,14 +66,14 @@ progetto ne fa il commit.
 
 | Chiave | Che cosa imposta |
 |---|---|
-| `log_format`, `telemetry`, `telemetry_stack`, `telemetry_products` | come i servizi scrivono i log e che cosa riceve la telemetria; le regole di alert si scrivono solo per un prodotto nominato qui |
+| `log_format`, `telemetry`, `telemetry_stack`, `telemetry_products` | come i servizi scrivono i log e che cosa riceve la telemetria; le regole di allarme si scrivono solo per un prodotto nominato qui |
 | `correlation` | come viaggia l'identificativo: header W3C o un header tuo |
 | `fields`, `levels`, `production_level` | il contratto dei log: i nomi che ogni riga porta, i livelli ammessi e il più basso in produzione |
 | `services` | ogni servizio, la sua cartella e il suo stack, e dove scrive ciascun campo |
 | `flows` | che cosa si deve poter seguire da un capo all'altro, passo per passo |
 | `sensitive`, `redactors`, `canaries` | i campi che non arrivano mai alla telemetria, le funzioni che li mascherano, e i valori inventati che il test cerca. Senza `sensitive`, `log-source` non viene eseguito |
 | `trace_sampling_percent`, `log_retention_days` | la quota di tracce e i giorni di log che si conservano |
-| `objectives_file`, `pattern_refs` | dove stanno gli obiettivi e i riferimenti al codice |
+| `objectives_file`, `pattern_refs` | dove stanno gli obiettivi e i riferimenti al codice, di solito in `docs/slo.md` e `docs/patterns` |
 
 Con la variabile d'ambiente `HARNESS_TRACE_DIR` impostata sul percorso assoluto di una cartella, ogni esecuzione della
 skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non viene scritto nulla.
@@ -94,9 +93,9 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
   |---|---|---|
   | `log-source` | `source` | un campo sensibile arriva in un log, nell'etichetta di una metrica o in uno span; un valore viene composto dentro un messaggio |
   | `log-trail` | `trail` | un flusso perde il suo identificativo; una riga viola il contratto; un valore di test trapela |
-  | `objectives` | `objectives` | a un obiettivo manca una parte; un indicatore attivo non indica alcuna riga di codice; un alert non può mai scattare |
+  | `objectives` | `objectives` | a un obiettivo manca una parte; un indicatore attivo non indica alcuna riga di codice; un allarme non può mai scattare |
 
-- **File degli obiettivi**: quello indicato da `objectives_file`, `docs/slo.md` nel modello, scritto dalla skill.
+- **File degli obiettivi**: quello indicato da `objectives_file`, `docs/slo.md` nel template, scritto dalla skill.
 - **Review**: rilievi con le regole da `OPS-O1` a `OPS-O10`, gravità fisse e un blocco finale che uno script può
   leggere.
 - **Ricognizione**: un report in forma fissa, con `path:line`.
@@ -115,7 +114,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 - `log-source` riconosce i campi sensibili dal nome. Non vede un valore sotto un altro nome, un oggetto intero passato
   al log, né ciò che scrive nei log un framework. `log-trail` li intercetta solo quando nei log raccolti compare un
   valore di test dichiarato o il nome di un campo sensibile.
-- Scrive regole di alert solo per un prodotto che il progetto ha nominato e solo per gli indicatori attivi; per gli
+- Scrive regole di allarme solo per un prodotto che il progetto ha nominato e solo per gli indicatori attivi; per gli
   altri, le soglie che `objectives` stampa sono la specifica. Non dice mai che un target proposto è stato misurato.
 - Non scrive runbook, non esegue test di carico e non cerca la causa di un singolo incidente.
 
@@ -128,4 +127,5 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 - **Si affianca a**: [`environments`](/eng-skills/ops-skills/skills/environments/): decide dove girano i servizi e quali impostazioni ricevono.
 - **Si affianca a**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): decide quali modifiche eseguono i controlli e quali job bloccano un merge.
 - **Si affianca a**: [`adr`](/eng-skills/skills/adr/): registra le scelte come decisioni, quando `eng-skills` è installato.
+- **Si affianca a**: [`data-protection`](/eng-skills/sec-skills/skills/data-protection/), di `sec-skills`: il suo censimento dice quali dati sono personali, e devono restare fuori dai log.
 - **Revisore**: [`delivery-reviewer`](/eng-skills/ops-skills/agents/delivery-reviewer/): rivede log, metriche e obiettivi, in sola lettura.

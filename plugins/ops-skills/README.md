@@ -51,7 +51,7 @@ Every skill works in the same way. You ask for a change, a review or a descripti
 
 - **A change** records the choices in the skill's settings file, does the work and copies a check script into the
   project, where it runs without the plugin. `performance-engineering` copies its script only when the project has no
-  measuring tool.
+  measuring tool, and `environments` only when a setting, a secret or an environment changes.
 - **A review** goes to a separate agent, which applies fixed rules with fixed severities and writes nothing in the
   project.
 - **A description** says how things are, with `path:line`, and does not judge.

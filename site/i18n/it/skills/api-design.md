@@ -68,7 +68,7 @@ sostituita con quella nuova. Una review o una ricognizione si limitano a proporl
   committato.
 - **Controlli**, eseguiti nella CI del progetto dalla sua copia dello script, per impostazione predefinita
   `.eng-skills/api-design/api_contract.py`: `contract-drift`, `contract-compat`, `error-format` e `message-contract`.
-  Ognuno esce con 0 (passato), 1 (fallito) o 2 (non eseguito). Sono eseguiti su ogni pull request le cui modifiche
+  Ognuno esce con 0 (superato), 1 (fallito) o 2 (non eseguito). Sono eseguiti su ogni pull request le cui modifiche
   possono arrivare al contratto, e a ogni push sul branch di integrazione.
 - **Report di review**: rilievi con gravità, ID della regola, `path:line` e correzione, esiti dei controlli,
   mentoring, punti di forza, eccezioni, decisioni da prendere, copertura e un blocco YAML dei rilievi.
@@ -99,10 +99,10 @@ sostituita con quella nuova. Una review o una ricognizione si limitano a proporl
   codice li produca e li legga lo dimostrano i test del progetto.
 - Stabilire quali parti si scambiano messaggi, e con quali garanzie, spetta a
   [`integration-design`](/eng-skills/skills/integration-design/).
-- Non è per i gateway e i prodotti API, per la progettazione dello strato applicativo o per la prosa di un riferimento
+- Non è per i gateway e i prodotti API, per la progettazione del livello applicativo o per la prosa di un riferimento
   delle API.
-- Review e ricognizioni non cambiano niente nel progetto; il controllo di drift ricostruisce il contratto e lo rimette
-  a posto.
+- Review e ricognizioni non cambiano niente nel progetto; il controllo di drift ricostruisce il contratto e poi
+  ripristina il file com'era.
 - Il controllo di drift presuppone che la build scriva gli stessi byte per lo stesso codice; la skill lo verifica al
   setup.
 
@@ -113,6 +113,7 @@ sostituita con quella nuova. Una review o una ricognizione si limitano a proporl
 - **Si affianca a**: [`safe-migration`](/eng-skills/skills/safe-migration/): pianifica quando una forma vecchia se ne va; i controlli
   di questa skill dicono se una modifica rompe i client.
 - **Si affianca a**: [`adr`](/eng-skills/skills/adr/): registra le decisioni e le eccezioni.
-- **Alternativa**: [`clean-architecture`](/eng-skills/skills/clean-architecture/): per lo strato applicativo dietro l'API.
+- **Alternativa**: [`clean-architecture`](/eng-skills/skills/clean-architecture/): per il livello applicativo dietro
+  l'API.
 - **Alternativa**: [`technical-writing`](/eng-skills/skills/technical-writing/): per la prosa di un riferimento delle API.
 - **Revisore**: [`api-reviewer`](/eng-skills/agents/api-reviewer/): fa la review o la ricognizione dell'API, in sola lettura.

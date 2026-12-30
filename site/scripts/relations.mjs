@@ -35,9 +35,12 @@ const PAGE = {
     title: "What each tool reads and writes",
     description: "Every skill and agent of the four plugins in one table: the files it reads, those it creates or updates in the project, and which others it works with.",
     intro: [
-      "A skill or an agent works on the files of your project. These tables say which ones, and which other skills and agents it works with. *Creates* means that it writes the file when it is missing, *updates* that it changes the file once it exists. A skill also reads the files it writes. Paths are the default ones: a project can move most of them.",
-      "Agents that review only read, and return a report. The code and the documents a tool works on are named without a path.",
+      "A skill or an agent works on the files of your project. These tables say which ones, and which other skills and agents it works with. *Creates* means that it writes the file when it is missing, *updates* that it changes the file once it exists. A skill also reads the files it writes. `ui-feature` ends by deleting the folder of a prototype, and `ui-mockup` writes in the folder of the piece of work. Paths are the default ones: a project can move most of them.",
+      "Agents that review change nothing in the project, and return a report. The code and the documents a tool works on are named without a path.",
     ],
+    which: "Which one to use",
+    independent: "The four plugins are independent: install the ones you need. The marketplace is added once, for all of them.",
+    asks: ["Your question", "Skill", "Plugin"],
     columns: ["Skill or agent", "Files", "Works with"],
     uses: { reads: "Reads", both: "Creates and updates", creates: "Creates", updates: "Updates" },
     none: "—",
@@ -46,17 +49,20 @@ const PAGE = {
     title: "Che cosa legge e scrive ogni strumento",
     description: "Tutte le skill e gli agenti dei quattro plugin in una tabella: i file che leggono, quelli che creano o aggiornano nel progetto e con chi lavorano.",
     intro: [
-      "Una skill o un agente lavora sui file del tuo progetto. Queste tabelle dicono quali, e con quali altre skill e agenti lavora. *Crea* vuol dire che scrive il file quando manca, *aggiorna* che lo modifica quando c'è già. Una skill legge anche i file che scrive. I percorsi sono quelli predefiniti: un progetto può spostarne la maggior parte.",
-      "Gli agenti che fanno revisioni leggono soltanto, e restituiscono un rapporto. Il codice e i documenti su cui uno strumento lavora sono indicati senza percorso.",
+      "Una skill o un agente lavora sui file del tuo progetto. Queste tabelle dicono quali, e con quali altre skill e agenti lavora. *Crea* vuol dire che scrive il file quando manca, *aggiorna* che lo modifica quando c'è già. Una skill legge anche i file che scrive. `ui-feature` alla fine elimina la cartella di un prototipo, e `ui-mockup` scrive nella cartella di lavoro. I percorsi sono quelli predefiniti: un progetto può spostarne la maggior parte.",
+      "Gli agenti che fanno review non cambiano niente nel progetto, e restituiscono un report. Il codice e i documenti su cui uno strumento lavora sono indicati senza percorso.",
     ],
+    which: "Quale usare",
+    independent: "I quattro plugin sono indipendenti: installa quelli che ti servono. Il marketplace si aggiunge una volta sola, per tutti.",
+    asks: ["La tua domanda", "Skill", "Plugin"],
     columns: ["Skill o agente", "File", "Lavora con"],
     uses: { reads: "Legge", both: "Crea e aggiorna", creates: "Crea", updates: "Aggiorna" },
     none: "—",
   },
 };
 
-/** The page of the relations, one table for each plugin. Names are linked, all of them: it is the way to their pages. */
-export function relationsPage({ tools, components, plugins, lang, history }) {
+/** The page of the relations: the question each skill answers (`questions`, by name), then one table for each plugin. Names are linked, all of them: it is the way to their pages. */
+export function relationsPage({ tools, components, plugins, questions = {}, lang, history }) {
   const t = PAGE[lang];
   const pages = new Map(components.map((c) => [c.name, c.page]));
   const name = (n) => (pages.has(n) ? `[\`${n}\`](${siteUrl(pages.get(n), lang)})` : `\`${n}\``);
@@ -73,12 +79,15 @@ export function relationsPage({ tools, components, plugins, lang, history }) {
       .join("<br />");
   const row = ({ name: n }) => {
     const e = tools[n] ?? {};
-    return `| ${[name(n), uses(e) || t.none, (e.worksWith ?? []).map(name).join(", ") || t.none].join(" | ")} |`;
+    return `| ${[`<a id="${n}"></a>${name(n)}`, uses(e) || t.none, (e.worksWith ?? []).map(name).join(", ") || t.none].join(" | ")} |`;
   };
   const table = (plugin) => {
     const own = components.filter((c) => c.plugin === plugin).toSorted((a, b) => b.kind.localeCompare(a.kind) || a.name.localeCompare(b.name));
     return [`## <a id="${plugin}" />${plugin}`, "", `| ${t.columns.join(" | ")} |`, `|${" --- |".repeat(t.columns.length)}`, ...own.map(row)].join("\n");
   };
+  const cells = (list) => `| ${list.join(" | ")} |`;
+  const asked = plugins.flatMap((plugin) => components.filter((c) => c.plugin === plugin && questions[c.name]).map((c) => cells([questions[c.name], name(c.name), `\`${plugin}\``])));
+  const which = asked.length > 0 ? [`## <a id="which" />${t.which}`, t.independent, [cells(t.asks), cells(t.asks.map(() => "---")), ...asked].join("\n")] : [];
   const head = frontmatter({
     title: t.title,
     description: t.description,
@@ -86,10 +95,10 @@ export function relationsPage({ tools, components, plugins, lang, history }) {
     published: history.published,
     lastUpdated: history.updated ?? history.published,
   });
-  return `${head}\n${[...t.intro, ...plugins.map(table)].join("\n\n")}\n`;
+  return `${head}\n${[...t.intro, ...which, ...plugins.map(table)].join("\n\n")}\n`;
 }
 
-/** The text of a skill's folder, or of an agent's file, without the skill's README: what the product itself says. */
+/** The text of a skill's folder, or of an agent's file: what the product itself says, without the skill's README. */
 function productText(root, c) {
   const read = (path) => readFileSync(path, "utf8");
   if (c.kind === "agent") return read(join(root, c.source));
