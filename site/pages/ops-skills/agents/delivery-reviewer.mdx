@@ -1,0 +1,45 @@
+---
+title: "delivery-reviewer agent"
+description: "A read-only subagent that reviews one operations subject of a repository, from pipelines to performance, against fixed rules with fixed severities."
+sidebar:
+  label: delivery-reviewer
+---
+
+The agent reviews one part of how your system is built, run and released, as the person who will be paged when it fails. It judges the files, not anyone's account of them. All seven skills of `ops-skills` hand their reviews to it.
+
+## <a id="when-to-use-it" />When to use it
+
+Use it before a merge or a release. The skill you ask for a review calls it for you: [delivery](/eng-skills/ops-skills/skills/delivery/), [observability](/eng-skills/ops-skills/skills/observability/), [environments](/eng-skills/ops-skills/skills/environments/), [resilience](/eng-skills/ops-skills/skills/resilience/), [release-rollout](/eng-skills/ops-skills/skills/release-rollout/), [incident-readiness](/eng-skills/ops-skills/skills/incident-readiness/) or [performance-engineering](/eng-skills/ops-skills/skills/performance-engineering/). You can also ask for it by name:
+
+```text
+use the delivery-reviewer agent on this repository, scope resilience, base origin/main
+```
+
+Name one scope, which is the name of a skill, and the repository root. Add, when you have them, the skill's settings file, the folder of the decisions, the base of the change and the output of checks already run. Leave out your own assessment. For `delivery` you can ask for the security rules alone.
+
+## <a id="how-it-works" />How it works
+
+The agent reads the rules of the scope, its settings file and the files it covers, such as workflows for `delivery` or alert rules and runbooks for `incident-readiness`. The settings file is one of `.ops-skills/delivery.md`, `.ops-skills/observability.md`, `.ops-skills/environments.md`, `.ops-skills/resilience.md`, `.ops-skills/release-rollout.md`, `.ops-skills/incident-readiness.md` and `.ops-skills/performance-engineering.md`. Without it, the agent applies the default rules and says so.
+
+It runs the checks of the scope with the plugin's own scripts, never the project's copy, which the change under review can alter. It then applies every rule that holds. A base does not narrow the review: findings the change touches are marked.
+
+A rule that an accepted decision of the project waives is listed apart and not counted. A decision that is only proposed waives nothing.
+
+## <a id="what-it-produces" />What it produces
+
+The report always has the same shape:
+
+- a header with the date, the scope, the commit and the verdict;
+- the findings, each with severity, rule, `path:line` and correction;
+- the rules the project waived, and the decisions only the owner can make;
+- the coverage: what was read, sampled or left out, and the rules that do not apply;
+- a closing block a script can read, which also names the checks that did not run.
+
+Severities are high, medium and low, and `delivery` adds critical. Each rule has its own, and the agent never changes it.
+
+## <a id="limits" />Limits
+
+- It writes nothing, fixes nothing and calls no API that changes something.
+- It does not design, and does not find out why one run failed.
+- It installs nothing: a check that cannot run is reported as not run, never as passed.
+- It gives the place of a secret or of personal data, never the value.

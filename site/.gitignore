@@ -4,10 +4,14 @@ dist/
 # Written by scripts/prepare.mjs before every build, from the plugins' own files (README.md, the skills'
 # READMEs and frontmatter, the hand-written pages in pages/ and the translations in i18n/): the site keeps no second copy of them.
 src/content/docs/setup.md
+src/content/docs/principles.md
+src/content/docs/tools.md
 src/content/docs/skills/
 src/content/docs/agents/
 src/content/docs/*-skills/
 src/content/docs/it/setup.md
+src/content/docs/it/principles.md
+src/content/docs/it/tools.md
 src/content/docs/it/skills/
 src/content/docs/it/agents/
 src/content/docs/it/*-skills/

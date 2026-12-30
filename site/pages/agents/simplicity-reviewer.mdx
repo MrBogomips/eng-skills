@@ -1,0 +1,48 @@
+---
+title: "simplicity-reviewer agent"
+description: "A read-only subagent that looks for what a design can do without, and shows requirement by requirement what still meets it after the cuts."
+sidebar:
+  label: simplicity-reviewer
+---
+
+The agent challenges a design before it is built, on the side of whoever will build it, run it and read it. It looks for what can go, and drops any cut that would leave a requirement unmet. It works in its own context and changes nothing.
+
+## <a id="when-to-use-it" />When to use it
+
+Use it on a design, a specification, a plan or a file layout, not on code. Ask in your own words, and the [design-simplifier](/eng-skills/skills/design-simplifier/) skill sends the agent:
+
+```text
+Is docs/design.md more complicated than it needs to be?
+```
+
+The skill collects what the agent needs: the design, what it must do, the folder of the accepted decisions, the settings file (`.eng-skills/design-simplifier.md` by default) when there is one, the commit and the date, and the size of the files the design is about. When no requirements are written, the skill lists the ones it understood, and the report marks them so. If you call the agent by name, give it the same things and do not defend the design.
+
+## <a id="how-it-works" />How it works
+
+The agent lists the requirements with their numbers, such as a time or a size, and finds the part that meets each one. Then it asks what stops working without each part, setup step and file. It also lists what a person or an agent opens for each step of the work, and how big it is.
+
+The rules are those of the `design-simplifier` skill:
+
+- **`SIM-F1`**: a requirement that no part meets;
+- **`SIM-P1` to `SIM-P3`**: parts nobody needs, parts bigger than their load, facts kept twice;
+- **`SIM-S1`**: setup steps that no requirement needs, or that one command could do;
+- **`SIM-A1` to `SIM-A3`**: files too big for one step, names that say nothing, files with no reader.
+
+A part that the settings mark as given is never cut. A cut that takes away a protection or a function, such as a backup, becomes a question for a person.
+
+## <a id="what-it-produces" />What it produces
+
+A report in a fixed shape:
+
+- **Findings**: severity (high, medium, low), rule, `path:line` and correction.
+- **Requirements after the cuts**: one row for each requirement, with what still meets it.
+- **Waived by the project**, **Decisions needed** and **Coverage**.
+- A closing YAML block that a script can read.
+
+A design that is already simple gets a clean report.
+
+## <a id="limits" />Limits
+
+- It judges by reading: it measures and runs nothing.
+- It edits no file. The skill applies the corrections when you ask it to simplify the design.
+- It proposes no part that the requirements do not ask for, and says nothing on wording.

@@ -1,0 +1,81 @@
+---
+title: "The method: describe, decide, record, check"
+description: "The five steps every skill of the four plugins follows, who does what in each, what counts as an approval, and the words you meet in the pages of the tools."
+---
+
+The four plugins cover different responsibilities with one way of working. Whoever knows one of them can read the others. This page says what happens in each step, where the person comes in, and what the words mean.
+
+```mermaid
+flowchart LR
+  accTitle: The five steps of the method
+  accDescr: The skill describes what is there; the person decides; the skill records the choice in a file; checks in CI compare each change with it; a reviewer who did not do the work reads the rest. What the review leaves open goes back to the person.
+  d[Describe] --> p[Decide]
+  p --> r[Record]
+  r --> c[Check]
+  c --> v[Review]
+  v -->|decision open| p
+%% ink1: p
+%% hot: v>p
+```
+
+## <a id="steps" />The five steps
+
+| Step | Who | What happens | What it leaves |
+| --- | --- | --- | --- |
+| Describe | the skill, or a reviewer agent | It says what the project has today, with files and lines, and judges nothing | A table in the conversation; no file changes |
+| Decide | **you** | You choose among options that come with reasons, pros and cons | Your answers |
+| Record | the skill | It writes the choice once, with its reason | A settings file, and the documents of the skill |
+| Check | a script, in your CI | It compares every change with what was recorded | Passed, failed or not run |
+| Review | an agent that did not do the work | It reads what a script cannot judge, with fixed rules | A report, with the decisions left to you |
+
+You can enter at any step: ask only for a description, or only for a review. [An API, from the request to the decision](/eng-skills/story/) follows all five on one case.
+
+## <a id="you-decide" />What is yours to decide
+
+A skill recommends and says why. It chooses in your place only when you tell it to. When nobody can answer a question and the work has to go on, some skills choose, name the choice under `proposed` in their file and say so: it stays there until somebody confirms it.
+
+Sentences that start work do not approve it. What counts as a yes depends on what is approved:
+
+| What is approved | What counts |
+| --- | --- |
+| A mockup (`ui-mockup`) | Your yes in the conversation, after you saw it |
+| A new component (`ui-kit`), or the states of a screen (`ui-feature`) | The approver's name and a date, written in the file of the proposal or of the states |
+| A decision (`adr`) | Who accepted it and when; until then it is *proposed*, and it changes no rule |
+
+## <a id="files" />The files it leaves
+
+Every plugin keeps its settings in a folder of its own at the root of your project: `.eng-skills/`, `.ui-skills/`, `.sec-skills/`, `.ops-skills/`. Each skill has one file there, with the choices of the project as keys at the top. You can read it, correct it by hand and commit it. The skill creates it when it sets something up or designs; what a review or a description does without one is on the page of each skill.
+
+The checks are copied into the project too, so that CI runs them without the plugin. A copy does not follow the updates of the plugin: ask the skill to bring the new one.
+
+[What each tool reads and writes](/eng-skills/tools/) lists the files of every skill and agent.
+
+## <a id="outcomes" />How a check ends
+
+A check has three outcomes, and each has its exit code:
+
+| Outcome | Exit code | What it means |
+| --- | --- | --- |
+| Passed | `0` | It ran and found nothing |
+| Failed | `1` | It ran and found something: it says what and where |
+| Not run | `2`, or `3` in `ui-check` | It could not start or finish, and says why: a missing tool, a missing file |
+
+*Not run* never counts as passed.
+
+## <a id="words" />The words
+
+- **Skill**: instructions Claude Code follows when your request matches them. You ask in your own words, and it picks the skill.
+- **Agent**: a second worker with a context of its own. The reviewers are agents: they read, and do not see what the author thinks of the work.
+- **Settings file**: the file with the project's choices for one skill, such as `.eng-skills/adr.md`.
+- **Survey**: a description of what the project has, with no judgement.
+- **Finding**: something a check or a review reports, with a rule, a severity and a place.
+- **Severity**: how serious a finding is. The rule fixes it, and a reviewer cannot change it: this is what makes two reviews comparable.
+- **Exception**, or waiver: a case where the project accepts not to follow a rule. It is a decision, so a person accepts it, and reviews list it apart from the findings.
+- **Frozen violations**: the violations a project had when a check was added. They are recorded, so that only new ones fail.
+- **Contract**: a file that says how a part behaves for those who use it: the operations of an API, or the variants, states and keyboard use of a component.
+- **Integration branch**: the branch the work is merged into, often `main`.
+- **Work folder**: the folder that holds the material of one piece of work, such as a mockup, while it is open.
+
+## <a id="principles" />The principles behind it
+
+Every plugin carries the same text. [The principles](/eng-skills/principles/) has all of it.

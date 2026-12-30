@@ -1,0 +1,372 @@
+{
+  "tools": {
+    "adr": {
+      "reads": [".eng-skills/adr.md", "docs/adr/", "AGENTS.md"],
+      "creates": [".eng-skills/adr.md", "docs/adr/", "docs/adr/archive"],
+      "updates": [".eng-skills/adr.md", "docs/adr/", "docs/adr/archive", "AGENTS.md"],
+      "readsAlso": [],
+      "writesAlso": ["documentation"],
+      "worksWith": ["adr-reviewer", "api-design", "clean-architecture", "codebase-conventions", "ddd-architect", "domain-kb-write", "environments", "incident-readiness", "integration-design", "observability", "performance-engineering", "persistence-design", "release-rollout", "resilience", "test-strategy", "ui-setup"]
+    },
+    "api-design": {
+      "reads": [".eng-skills/api-design.md", "docs/patterns"],
+      "creates": [".eng-skills/api-design.md", "contract/openapi.json", "contract/messages", ".eng-skills/api-design/api_contract.py", "docs/patterns"],
+      "updates": [".eng-skills/api-design.md", "contract/openapi.json", ".eng-skills/api-design/api_contract.py", "AGENTS.md"],
+      "readsAlso": ["code", "API contract", "decision records"],
+      "writesAlso": ["tests", "code", "pipelines"],
+      "worksWith": ["adr", "api-reviewer", "clean-architecture", "integration-design", "safe-migration", "technical-writing"]
+    },
+    "cicd-pipelines": {
+      "reads": [".eng-skills/cicd-pipelines.md", ".github/workflows/"],
+      "creates": [".eng-skills/cicd-pipelines.md", ".github/workflows/"],
+      "updates": [".eng-skills/cicd-pipelines.md", ".github/workflows/"],
+      "readsAlso": ["CI runs"],
+      "writesAlso": [],
+      "worksWith": ["codebase-conventions", "delivery"]
+    },
+    "clean-architecture": {
+      "reads": [".eng-skills/clean-architecture.md", "docs/patterns"],
+      "creates": [".eng-skills/clean-architecture.md", "docs/patterns"],
+      "updates": [".eng-skills/clean-architecture.md", "docs/patterns", "AGENTS.md"],
+      "readsAlso": ["code", "decision records"],
+      "writesAlso": ["code"],
+      "worksWith": ["access-control", "adr", "api-design", "clean-architecture-reviewer", "codebase-conventions", "ddd-architect", "ddd-reviewer", "integration-design", "legacy-modernization", "test-strategy"]
+    },
+    "codebase-conventions": {
+      "reads": [".eng-skills/codebase-conventions.md"],
+      "creates": [".eng-skills/codebase-conventions.md", "CONTRIBUTING.md"],
+      "updates": [".eng-skills/codebase-conventions.md", "CONTRIBUTING.md", "AGENTS.md", "CLAUDE.md"],
+      "readsAlso": ["code", "configuration", "documentation", "diff"],
+      "writesAlso": ["configuration"],
+      "worksWith": ["adr", "cicd-pipelines", "clean-architecture", "ddd-architect", "project-reviewer", "technical-writing", "test-strategy"]
+    },
+    "ddd-architect": {
+      "reads": [".eng-skills/ddd-architect.md", "docs/patterns"],
+      "creates": [".eng-skills/ddd-architect.md", "docs/patterns"],
+      "updates": [".eng-skills/ddd-architect.md", "docs/patterns", "AGENTS.md"],
+      "readsAlso": ["code", "documentation", "decision records"],
+      "writesAlso": ["design", "code"],
+      "worksWith": ["adr", "clean-architecture", "codebase-conventions", "ddd-reviewer", "domain-kb-read", "domain-kb-write", "integration-design", "legacy-modernization", "persistence-design", "test-strategy"]
+    },
+    "design-simplifier": {
+      "reads": [".eng-skills/design-simplifier.md"],
+      "creates": [".eng-skills/design-simplifier.md"],
+      "updates": [],
+      "readsAlso": ["design", "documentation", "decision records", "issue or plan"],
+      "writesAlso": ["design"],
+      "worksWith": ["integration-design", "simplicity-reviewer"]
+    },
+    "docs-impact": {
+      "reads": [".eng-skills/docs-impact.md"],
+      "creates": [".eng-skills/docs-impact.md"],
+      "updates": [],
+      "readsAlso": ["diff", "documentation", "code"],
+      "writesAlso": [],
+      "worksWith": ["documentation-reviewer", "documentation-writer", "technical-writing"]
+    },
+    "adr-reviewer": {
+      "reads": [".eng-skills/adr.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["decision records", "code", "configuration", "documentation"],
+      "writesAlso": [],
+      "worksWith": ["adr"]
+    },
+    "api-reviewer": {
+      "reads": [".eng-skills/api-design.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["API contract", "code", "tests", "diff", "decision records"],
+      "writesAlso": [],
+      "worksWith": ["api-design", "clean-architecture-reviewer"]
+    },
+    "clean-architecture-reviewer": {
+      "reads": [".eng-skills/clean-architecture.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["code", "decision records"],
+      "writesAlso": [],
+      "worksWith": ["api-reviewer", "clean-architecture", "ddd-reviewer"]
+    },
+    "ddd-reviewer": {
+      "reads": [".eng-skills/ddd-architect.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["code", "design", "decision records"],
+      "writesAlso": [],
+      "worksWith": ["clean-architecture", "clean-architecture-reviewer", "ddd-architect"]
+    },
+    "simplicity-reviewer": {
+      "reads": [".eng-skills/design-simplifier.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["design", "documentation", "decision records", "issue or plan"],
+      "writesAlso": [],
+      "worksWith": ["design-simplifier"]
+    },
+    "documentation-writer": {
+      "reads": [".eng-skills/technical-writing.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["code", "documentation", "design", "git history"],
+      "writesAlso": ["documentation", "code"],
+      "worksWith": ["docs-impact", "technical-writing"]
+    },
+    "documentation-reviewer": {
+      "reads": [],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["documentation", "code", "diff"],
+      "writesAlso": [],
+      "worksWith": ["docs-impact", "technical-writing"]
+    },
+    "domain-kb-read": {
+      "reads": [".eng-skills/domain-kb-write.md", "docs/domain/", "AGENTS.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["code", "documentation"],
+      "writesAlso": [],
+      "worksWith": ["ddd-architect", "domain-kb-write"]
+    },
+    "domain-kb-write": {
+      "reads": [".eng-skills/domain-kb-write.md", "docs/domain/", "AGENTS.md"],
+      "creates": [".eng-skills/domain-kb-write.md", "docs/domain/"],
+      "updates": ["docs/domain/", "AGENTS.md"],
+      "readsAlso": ["code", "documentation"],
+      "writesAlso": [],
+      "worksWith": ["adr", "ddd-architect", "domain-kb-read"]
+    },
+    "integration-design": {
+      "reads": [".eng-skills/integration-design.md", "AGENTS.md"],
+      "creates": [".eng-skills/integration-design.md"],
+      "updates": [".eng-skills/integration-design.md"],
+      "readsAlso": ["code", "documentation", "decision records", "diff"],
+      "writesAlso": ["documentation", "code"],
+      "worksWith": ["adr", "api-design", "clean-architecture", "ddd-architect", "design-simplifier", "persistence-design", "project-reviewer", "safe-migration"]
+    },
+    "legacy-modernization": {
+      "reads": [".eng-skills/legacy-modernization.md", "AGENTS.md"],
+      "creates": [".eng-skills/legacy-modernization.md"],
+      "updates": [".eng-skills/legacy-modernization.md"],
+      "readsAlso": ["code", "tests", "git history", "decision records", "diff"],
+      "writesAlso": ["tests", "issue or plan", "code"],
+      "worksWith": ["clean-architecture", "ddd-architect", "project-reviewer", "safe-migration", "test-strategy"]
+    },
+    "persistence-design": {
+      "reads": [".eng-skills/persistence-design.md", "AGENTS.md"],
+      "creates": [".eng-skills/persistence-design.md"],
+      "updates": [".eng-skills/persistence-design.md"],
+      "readsAlso": ["code", "documentation", "decision records", "diff"],
+      "writesAlso": ["documentation", "code"],
+      "worksWith": ["adr", "ddd-architect", "integration-design", "project-reviewer", "safe-migration"]
+    },
+    "safe-migration": {
+      "reads": [".eng-skills/safe-migration.md", ".eng-skills/persistence-design.md", ".eng-skills/integration-design.md", "AGENTS.md"],
+      "creates": [".eng-skills/safe-migration.md", ".eng-skills/safe-migration/change_plans.py"],
+      "updates": [".eng-skills/safe-migration.md", ".eng-skills/safe-migration/change_plans.py"],
+      "readsAlso": ["code", "documentation", "diff", "decision records", "issue or plan"],
+      "writesAlso": ["issue or plan", "code", "tests", "pipelines"],
+      "worksWith": ["api-design", "integration-design", "legacy-modernization", "persistence-design", "project-reviewer"]
+    },
+    "technical-writing": {
+      "reads": [".eng-skills/technical-writing.md", "AGENTS.md"],
+      "creates": [".eng-skills/technical-writing.md"],
+      "updates": [],
+      "readsAlso": ["code", "documentation", "git history"],
+      "writesAlso": ["documentation", "code"],
+      "worksWith": ["api-design", "codebase-conventions", "docs-impact", "documentation-reviewer", "documentation-writer", "incident-readiness"]
+    },
+    "test-strategy": {
+      "reads": [".eng-skills/test-strategy.md", ".eng-skills/legacy-modernization.md", "AGENTS.md"],
+      "creates": [".eng-skills/test-strategy.md", ".eng-skills/test-strategy/skipped_tests.py"],
+      "updates": [".eng-skills/test-strategy.md", "AGENTS.md"],
+      "readsAlso": ["tests", "code", "documentation", "decision records", "diff"],
+      "writesAlso": ["documentation", "tests", "pipelines"],
+      "worksWith": ["adr", "clean-architecture", "codebase-conventions", "ddd-architect", "legacy-modernization", "test-reviewer"]
+    },
+    "project-reviewer": {
+      "reads": [],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["configuration", "code", "diff", "documentation", "tests", "decision records", "issue or plan"],
+      "writesAlso": [],
+      "worksWith": ["codebase-conventions", "integration-design", "legacy-modernization", "persistence-design", "safe-migration"]
+    },
+    "test-reviewer": {
+      "reads": [".eng-skills/test-strategy.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["tests", "code", "diff", "documentation", "decision records"],
+      "writesAlso": [],
+      "worksWith": ["test-strategy"]
+    },
+    "ui-setup": {
+      "reads": [".ui-skills/ui-check.md"],
+      "creates": [".ui-skills/", ".ui-skills/ui-check.md", ".ui-skills/scripts/", "tokens/", "src/tokens/", "ui/violations/", "tests/e2e/"],
+      "updates": [".ui-skills/", ".ui-skills/ui-check.md", ".ui-skills/scripts/", "ui/violations/", "package.json", "AGENTS.md"],
+      "readsAlso": ["code", "styles", "components", "API contract"],
+      "writesAlso": ["configuration", "pipelines"],
+      "worksWith": ["adr", "ui-check", "ui-feature", "ui-kit", "ui-prototype", "ui-tokens"]
+    },
+    "ui-tokens": {
+      "reads": [".ui-skills/ui-tokens.md", "tokens/"],
+      "creates": [".ui-skills/ui-tokens.md"],
+      "updates": ["tokens/", "src/tokens"],
+      "readsAlso": [],
+      "writesAlso": ["configuration"],
+      "worksWith": ["ui-check", "ui-setup"]
+    },
+    "ui-kit": {
+      "reads": [".ui-skills/ui-kit.md", ".ui-skills/ui-check.md", "ui/patterns"],
+      "creates": [".ui-skills/ui-kit.md", "ui/proposals", "ui/contracts", "ui/patterns"],
+      "updates": ["ui/proposals", "ui/contracts", "ui/patterns"],
+      "readsAlso": ["components"],
+      "writesAlso": ["components", "tests"],
+      "worksWith": ["ui-check", "ui-feature", "ui-reviewer", "ui-setup"]
+    },
+    "ui-prototype": {
+      "reads": [".ui-skills/ui-prototype.md"],
+      "creates": [".ui-skills/ui-prototype.md", "prototypes"],
+      "updates": ["prototypes", ".ui-skills/ui-prototype.md", ".ui-skills/ui-feature.md"],
+      "readsAlso": [],
+      "writesAlso": [],
+      "worksWith": ["ui-feature", "ui-mockup", "ui-setup"]
+    },
+    "ui-mockup": {
+      "reads": [],
+      "creates": ["mockup/index.html", "mockup/screens/", "mockup/directions.html", "mockup/states.md", "status.md"],
+      "updates": ["mockup/index.html", "mockup/screens/", "mockup/states.md", "status.md"],
+      "readsAlso": ["components", "styles", "design", "issue or plan"],
+      "writesAlso": [],
+      "worksWith": ["ui-feature", "ui-prototype"]
+    },
+    "ui-feature": {
+      "reads": [".ui-skills/ui-feature.md", ".ui-skills/ui-check.md", ".ui-skills/ui-setup.md", ".ui-skills/ui-prototype.md", "mockup/states.md", "ui/patterns"],
+      "creates": [".ui-skills/ui-feature.md", "ui/features", "ui/patterns"],
+      "updates": ["ui/features", "ui/patterns"],
+      "readsAlso": ["API contract", "issue or plan"],
+      "writesAlso": ["code", "tests"],
+      "worksWith": ["ui-check", "ui-kit", "ui-mockup", "ui-prototype", "ui-reviewer", "ui-setup"]
+    },
+    "ui-check": {
+      "reads": [".ui-skills/ui-check.md", "ui/violations/baseline.json", "ui/visual/"],
+      "creates": [],
+      "updates": [".ui-skills/ui-check.md", "ui/violations/baseline.json"],
+      "readsAlso": ["code", "styles", "tests", "diff"],
+      "writesAlso": [],
+      "worksWith": ["ui-feature", "ui-kit", "ui-reviewer", "ui-setup", "ui-tokens"]
+    },
+    "ui-reviewer": {
+      "reads": [".ui-skills/"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["diff", "components", "tests", "design", "API contract", "decision records"],
+      "writesAlso": [],
+      "worksWith": ["ui-check", "ui-feature", "ui-kit"]
+    },
+    "access-control": {
+      "reads": [".sec-skills/access-control.md", "AGENTS.md", "docs/security/access-inventory.md", "docs/adr", "docs/security/patterns"],
+      "creates": [".sec-skills/access-control.md", "docs/security/access-inventory.md", ".sec-skills/scripts/", "docs/security/patterns", "docs/adr"],
+      "updates": [".sec-skills/access-control.md", "docs/security/access-inventory.md", ".sec-skills/scripts/", "docs/adr"],
+      "readsAlso": ["code", "tests", "documentation", "diff"],
+      "writesAlso": ["tests", "code", "pipelines"],
+      "worksWith": ["clean-architecture", "data-protection", "security-design-reviewer", "threat-modeling"]
+    },
+    "data-protection": {
+      "reads": [".sec-skills/data-protection.md", "AGENTS.md", "docs/security/personal-data.md", "docs/adr"],
+      "creates": [".sec-skills/data-protection.md", "docs/security/personal-data.md", ".sec-skills/scripts/", "docs/adr"],
+      "updates": [".sec-skills/data-protection.md", "docs/security/personal-data.md", ".sec-skills/scripts/", "docs/adr"],
+      "readsAlso": ["code", "documentation", "diff"],
+      "writesAlso": ["tests", "code", "pipelines"],
+      "worksWith": ["access-control", "security-design-reviewer", "threat-modeling"]
+    },
+    "threat-modeling": {
+      "reads": [".sec-skills/threat-modeling.md", "AGENTS.md", "docs/security/threat-model.md", ".sec-skills/threat-modeling.seen", "docs/adr"],
+      "creates": [".sec-skills/threat-modeling.md", "docs/security/threat-model.md", ".sec-skills/threat-modeling.seen", ".sec-skills/scripts/", "docs/adr"],
+      "updates": [".sec-skills/threat-modeling.md", "docs/security/threat-model.md", ".sec-skills/threat-modeling.seen", ".sec-skills/scripts/", "docs/adr", "AGENTS.md"],
+      "readsAlso": ["code", "tests", "diff"],
+      "writesAlso": ["pipelines"],
+      "worksWith": ["access-control", "data-protection", "security-design-reviewer", "supply-chain"]
+    },
+    "supply-chain": {
+      "reads": [".sec-skills/supply-chain.md", "AGENTS.md"],
+      "creates": [".sec-skills/supply-chain.md", ".sec-skills/scripts/"],
+      "updates": [".sec-skills/supply-chain.md", ".sec-skills/scripts/"],
+      "readsAlso": ["configuration", "decision records", "diff"],
+      "writesAlso": ["decision records", "pipelines", "configuration"],
+      "worksWith": ["threat-modeling"]
+    },
+    "security-design-reviewer": {
+      "reads": [".sec-skills/<skill>.md", ".sec-skills/threat-modeling.md", "AGENTS.md", "CLAUDE.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["code", "tests", "configuration", "documentation", "decision records", "diff"],
+      "writesAlso": [],
+      "worksWith": ["access-control", "data-protection", "threat-modeling"]
+    },
+    "delivery": {
+      "reads": [".ops-skills/delivery.md", ".eng-skills/cicd-pipelines.md"],
+      "creates": [".ops-skills/delivery.md", ".github/scripts/delivery_gates.py"],
+      "updates": [".ops-skills/delivery.md", ".github/scripts/delivery_gates.py"],
+      "readsAlso": ["pipelines", "CI runs"],
+      "writesAlso": ["pipelines", "documentation"],
+      "worksWith": ["cicd-pipelines", "delivery-reviewer", "environments", "observability", "performance-engineering", "release-rollout", "resilience"]
+    },
+    "observability": {
+      "reads": [".ops-skills/observability.md"],
+      "creates": [".ops-skills/observability.md", ".ops-skills/scripts/observability.py", "docs/slo.md"],
+      "updates": [".ops-skills/observability.md", ".ops-skills/scripts/observability.py", "docs/slo.md", ".ops-skills/delivery.md"],
+      "readsAlso": ["code"],
+      "writesAlso": ["tests", "code", "pipelines"],
+      "worksWith": ["adr", "delivery", "delivery-reviewer", "environments", "incident-readiness", "performance-engineering", "release-rollout", "resilience"]
+    },
+    "environments": {
+      "reads": [".ops-skills/environments.md"],
+      "creates": [".ops-skills/environments.md", ".ops-skills/scripts/environments.py", ".ops-skills/environments-plan.md"],
+      "updates": [".ops-skills/environments.md", ".ops-skills/scripts/environments.py", ".ops-skills/delivery.md"],
+      "readsAlso": ["code", "configuration"],
+      "writesAlso": ["configuration", "code", "pipelines"],
+      "worksWith": ["adr", "delivery", "delivery-reviewer", "observability", "resilience"]
+    },
+    "resilience": {
+      "reads": [".ops-skills/resilience.md"],
+      "creates": [".ops-skills/resilience.md", ".ops-skills/scripts/resilience.py"],
+      "updates": [".ops-skills/resilience.md", ".ops-skills/scripts/resilience.py", ".ops-skills/delivery.md"],
+      "readsAlso": ["code", "documentation"],
+      "writesAlso": ["tests", "documentation", "code", "pipelines"],
+      "worksWith": ["adr", "delivery", "delivery-reviewer", "environments", "incident-readiness", "observability", "performance-engineering", "release-rollout"]
+    },
+    "release-rollout": {
+      "reads": [".ops-skills/release-rollout.md"],
+      "creates": [".ops-skills/release-rollout.md", ".ops-skills/scripts/rollout.py"],
+      "updates": [".ops-skills/release-rollout.md", ".ops-skills/scripts/rollout.py", ".ops-skills/delivery.md"],
+      "readsAlso": ["code", "configuration"],
+      "writesAlso": ["documentation", "code", "configuration", "pipelines"],
+      "worksWith": ["adr", "delivery", "delivery-reviewer", "incident-readiness", "observability", "performance-engineering", "resilience"]
+    },
+    "incident-readiness": {
+      "reads": [".ops-skills/incident-readiness.md"],
+      "creates": [".ops-skills/incident-readiness.md", ".ops-skills/scripts/incidents.py"],
+      "updates": [".ops-skills/incident-readiness.md", ".ops-skills/scripts/incidents.py"],
+      "readsAlso": ["configuration", "documentation"],
+      "writesAlso": ["documentation", "configuration", "pipelines"],
+      "worksWith": ["adr", "delivery-reviewer", "observability", "release-rollout", "resilience", "technical-writing"]
+    },
+    "performance-engineering": {
+      "reads": [".ops-skills/performance-engineering.md"],
+      "creates": [".ops-skills/performance-engineering.md", ".ops-skills/scripts/performance.py"],
+      "updates": [".ops-skills/performance-engineering.md", ".ops-skills/scripts/performance.py"],
+      "readsAlso": ["code"],
+      "writesAlso": ["code", "documentation"],
+      "worksWith": ["adr", "delivery", "delivery-reviewer", "observability", "release-rollout", "resilience"]
+    },
+    "delivery-reviewer": {
+      "reads": [".ops-skills/delivery.md", ".ops-skills/observability.md", ".ops-skills/environments.md", ".ops-skills/resilience.md", ".ops-skills/release-rollout.md", ".ops-skills/incident-readiness.md", ".ops-skills/performance-engineering.md"],
+      "creates": [],
+      "updates": [],
+      "readsAlso": ["pipelines", "code", "configuration", "documentation", "decision records", "diff"],
+      "writesAlso": [],
+      "worksWith": ["delivery", "environments", "incident-readiness", "observability", "performance-engineering", "release-rollout", "resilience"]
+    }
+  }
+}

@@ -1,0 +1,48 @@
+---
+title: "clean-architecture-reviewer agent"
+description: "A read-only subagent that reviews the layers, application code and SOLID design of a codebase, and returns a fixed report with a mentoring note per finding."
+sidebar:
+  label: clean-architecture-reviewer
+---
+
+The agent reviews the application architecture of a codebase as a senior colleague who will help the team improve it. It works in its own context, independently of whoever wrote the code, and changes nothing.
+
+## <a id="when-to-use-it" />When to use it
+
+Ask for an architecture review of a repository, a service or a module, and the [clean-architecture](/eng-skills/skills/clean-architecture/) skill sends the agent:
+
+```text
+check the Lending module for layering and SOLID problems
+```
+
+The skill gives it the paths or modules, the path of the settings file (`.eng-skills/clean-architecture.md` by default) when there is one, the folder of the decision records, and the skill's own folder. If you call the agent by name, give it the first three, not your own assessment. With no paths, it takes all the source folders.
+
+When the code has a domain model, a general architecture review also runs [ddd-reviewer](/eng-skills/agents/ddd-reviewer/), and you get two reports.
+
+## <a id="how-it-works" />How it works
+
+The agent reads the settings, every decision record, then handlers, services, consumers, endpoints, domain classes and adapters. It applies the rules of the `clean-architecture` skill across all of them:
+
+- **Dependency rule** (`CA-D`): what the domain and the application may depend on, and ports for external systems;
+- **Application layer** (`CA-A`): transactions, cross-cutting concerns, commands and queries, consumers that can run twice;
+- **SOLID** (`CA-P`) and **hygiene** (`CA-X`).
+
+A defect that repeats is one finding that lists its places. The forms the project chose are not findings, unless a module applies them inconsistently. An accepted decision record that names a rule can waive it; a proposed one cannot.
+
+On code with no domain model, the agent gives no advice on aggregates, value objects or an outbox.
+
+## <a id="what-it-produces" />What it produces
+
+A report in a fixed shape:
+
+- **Findings**: a table with severity (high, medium, low), rule, `path:line`, the quoted code and the fix. Each rule fixes its severity.
+- **Mentoring**: for each finding, why it matters in this code, the next step, and the pattern when there is one.
+- **Strengths**, **Waived by the project** and **Decisions needed**.
+- **Coverage**: what was read in full, sampled or not read.
+- **Out of scope**: serious defects of the domain model, one line each, for `ddd-reviewer`.
+
+## <a id="limits" />Limits
+
+- It only reads and searches files: it builds and runs nothing, and applies no fix.
+- It does not review the domain model, look for bugs or judge style.
+- On a large scope it samples part of the code, and the report says which.

@@ -3,12 +3,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readmeInstall } from "../../scripts/pages.mjs";
-import { components, plugins } from "../../scripts/prepare.mjs";
+import { components, pluginPageId, plugins } from "../../scripts/prepare.mjs";
 
 const MARKETPLACE = /^\/plugin marketplace add \S+$/m;
 const INSTALL = /^\/plugin install \S+$/m;
 
-/** { marketplace, plugins: [{ name, version, install, skills: [{ name, page }], agents: [{ name, page }] }] } */
+/** { marketplace, plugins: [{ name, page, version, install, skills: [{ name, page }], agents: [{ name, page }] }] } */
 export function readCollection(root) {
   const shipped = components(root);
   const all = plugins(root).map((name) => {
@@ -19,7 +19,7 @@ export function readCollection(root) {
     const install = commands.match(INSTALL)?.[0];
     if (!install) throw new Error(`plugins/${name}/README.md: no /plugin install command in its Installation section`);
     const of = (kind) => shipped.filter((c) => c.plugin === name && c.kind === kind).map((c) => ({ name: c.name, page: c.page }));
-    return { name, version, install, marketplace: commands.match(MARKETPLACE)?.[0], skills: of("skill"), agents: of("agent") };
+    return { name, page: `${pluginPageId(name).replace(/\/index$/, "")}/`, version, install, marketplace: commands.match(MARKETPLACE)?.[0], skills: of("skill"), agents: of("agent") };
   });
   const marketplace = all.find((p) => p.marketplace)?.marketplace;
   if (!marketplace) throw new Error("no plugin's README says how to add the marketplace");

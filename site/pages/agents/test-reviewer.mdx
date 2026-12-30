@@ -1,0 +1,44 @@
+---
+title: "test-reviewer agent"
+description: "A subagent that reviews the tests of a change or a project against its declared strategy, and breaks a copy of the code to see whether a test fails."
+sidebar:
+  label: test-reviewer
+---
+
+The agent reviews tests in its own context, independently of whoever wrote them. It judges them against the strategy the project declares and the rules of the [test-strategy](/eng-skills/skills/test-strategy/) skill, and changes nothing in the project.
+
+## <a id="when-to-use-it" />When to use it
+
+Use it when the tests pass and you want to know whether they prove anything: before a merge, or on a whole project. Ask for a review in your own words, and `test-strategy` runs its check on skipped tests and sends the agent:
+
+```text
+Review the tests of this branch before we merge.
+```
+
+The request holds the repository root, the commit and the date, the scope (paths, or the base of a branch), the path of the settings file, the testing guide, the decisions folder, the output of the check and the skill's folder. If you do not trust the code of the branch, ask for a review by reading only.
+
+## <a id="how-it-works" />How it works
+
+The agent reads the rules, the settings file `.eng-skills/test-strategy.md`, the project's decisions, the code under test and what the documents promise about it. Without a settings file, it takes the choices from the documents and the tests.
+
+It reads every test in scope. Then it copies the project to a temporary folder, runs the tests there and breaks the code one behavior at a time, to see whether a test fails. At the end it removes the copy and its containers.
+
+## <a id="what-it-produces" />What it produces
+
+A report in a fixed shape. The header gives the commit, the scope and the verdict: clean, or the number of high, medium and low findings. The sections follow in this order:
+
+- **Findings**: severity, rule, `path:line`, the defect and its correction. A defect of the code that the tests let through is a finding with no rule;
+- **Checks**: the outcome of the check on skipped tests, of the tests and of each break, or why they did not run;
+- **Waived by the project**: the rule, and the decision that waives it;
+- **Decisions needed**: questions only a person can answer;
+- **Already there**: defects from before the branch, which do not count in the verdict;
+- **Coverage**: what was read in full, sampled or not read.
+
+It closes with a block that a script can read.
+
+## <a id="limits" />Limits
+
+- It builds and runs the code of the branch on your machine, unless told not to.
+- Without the project's toolchain it judges by reading, and says so under "Checks".
+- It does not run tests that connect to a shared environment.
+- It does not write or correct tests: `test-strategy` does.

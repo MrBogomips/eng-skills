@@ -27,9 +27,9 @@ export const it: HomeText = {
       } },
       { name: "Controllare", by: {
         "eng-skills": { says: "Una modifica che rompe i client senza una nuova versione non passa.", code: "contract-compat" },
-        "ui-skills": { says: "Un nuovo colore scritto a mano non passa. Quelli già presenti sono congelati.", code: "ui-check" },
+        "ui-skills": { says: "Un nuovo colore scritto a mano non passa. Quelli già presenti sono congelati.", code: "ui-lint" },
         "sec-skills": { says: "Un permesso che nessun test vede negato non passa.", code: "refusal-tests" },
-        "ops-skills": { says: "Una nuova chiamata a una dipendenza non registrata non passa.", code: "dependencies" },
+        "ops-skills": { says: "Un nuovo file che chiama una dipendenza non registrata non passa.", code: "dependencies" },
       } },
       { name: "Rivedere", by: {
         "eng-skills": { says: "Un revisore che non ha scritto il codice, ogni volta con le stesse regole.", code: "api-reviewer" },
@@ -44,9 +44,9 @@ export const it: HomeText = {
     title: "Una domanda per ogni responsabilità",
     text: "Ogni skill parte da una domanda a cui chi ricopre quel ruolo dovrebbe saper rispondere. I quattro plugin sono indipendenti: si installano solo quelli che corrispondono alle proprie responsabilità.",
     by: {
-      "eng-skills": { name: "Ingegneria", example: "Un’API su cui altri contano", says: "Architettura, dati, contratti, test e documentazione.", limits: "Python 3 per gli script inclusi." },
+      "eng-skills": { name: "Ingegneria", example: "Un’API su cui altri contano", says: "Architettura, dati, contratti, test e documentazione.", limits: "Python 3 per gli script inclusi; alcune skill chiedono di più, e la pagina del plugin lo elenca." },
       "ui-skills": { name: "Interfaccia", example: "Un’interfaccia coerente", says: "Token, componenti, schermate e prototipi.", limits: "La configurazione è per React e TypeScript; ogni altro frontend si può descrivere." },
-      "sec-skills": { name: "Sicurezza", example: "Chi può fare che cosa", says: "Accessi, dati personali, minacce e dipendenze.", limits: "Il controllo degli accessi legge ASP.NET Core e Spring; la supply chain NuGet, Maven e Gradle." },
+      "sec-skills": { name: "Sicurezza", example: "Chi può fare che cosa", says: "Accessi, dati personali, minacce e dipendenze.", limits: "Il controllo degli accessi legge ASP.NET Core e Spring; la supply chain NuGet, Maven e Gradle.", note: "per ogni skill tranne supply-chain" },
       "ops-skills": { name: "Operations", example: "Una dipendenza che si ferma", says: "Dalla pipeline a chi viene svegliato da un allarme.", limits: "Per le pipeline, prima di tutto GitHub Actions. Python 3.9 e PyYAML per i controlli; quello sulle dipendenze legge C# e Java." },
     },
     questions: {
@@ -56,7 +56,7 @@ export const it: HomeText = {
       "clean-architecture": "Il codice rispetta l’architettura che dichiara?",
       "codebase-conventions": "Come si lavora qui, e che cosa lo garantisce?",
       "ddd-architect": "Dove finisce un dominio e dove comincia l’altro?",
-      "design-simplifier": "Di che cosa può fare a meno il progetto?",
+      "design-simplifier": "Di che cosa può fare a meno il design?",
       "docs-impact": "Quali pagine diventano sbagliate con questo branch?",
       "domain-kb-read": "Che cosa significa questo termine per il business, e il codice concorda?",
       "domain-kb-write": "Dov’è scritto che cosa intende il business?",
@@ -85,6 +85,7 @@ export const it: HomeText = {
       "release-rollout": "Chi riceve per primo la nuova versione, e come si torna indietro?",
       resilience: "Un backup è mai stato ripristinato?",
     },
+    moving: { "cicd-pipelines": "sta passando a delivery" },
     reviewer: ["Revisore indipendente", "Agenti"],
     english: "in inglese",
   },
@@ -92,7 +93,7 @@ export const it: HomeText = {
     title: "Che cosa vale in tutti e quattro",
     text: "Anche il metodo è scritto: ogni plugin porta con sé gli stessi principi. Questi cinque sono quelli che si vedono nel lavoro di ogni giorno.",
     list: [
-      { name: "Decide la persona", says: "Il plugin raccomanda, con motivi, pro e contro. Sceglie solo quando la scelta gli viene delegata in modo esplicito." },
+      { name: "Decide la persona", says: "Il plugin raccomanda, con motivi, pro e contro. Sceglie solo quando la scelta gli viene delegata in modo esplicito; se nessuno può rispondere, ciò che ha scelto resta segnato come proposto, da confermare." },
       { name: "Prima descrivere, poi giudicare", says: "Un progetto esistente si può descrivere com’è, con le prove, senza fare di ogni differenza un difetto." },
       { name: "Ogni scelta ha un solo posto", says: "È registrata una volta, con il motivo e le alternative scartate. Anche un’eccezione è una decisione." },
       { name: "Chi rivede è qualcun altro", says: "Lavora in sola lettura, in un contesto suo, e non vede il giudizio dell’autore." },
@@ -102,10 +103,10 @@ export const it: HomeText = {
   },
   start: {
     title: "Si comincia da una responsabilità",
-    text: "Il metodo arriva dal plugin, le scelte dal progetto: ogni skill le conserva in un file del repository, da leggere, correggere e versionare come il resto.",
+    text: "Il metodo arriva dal plugin, le scelte dal progetto: restano in file del repository, da leggere, correggere e versionare come il resto.",
     first: "Aggiungere il marketplace, una volta sola",
     then: "Installare il plugin del proprio ambito",
-    guide: "Installa e configura eng-skills",
+    guide: "Come funziona il metodo",
     source: "Sorgenti su GitHub",
   },
 };

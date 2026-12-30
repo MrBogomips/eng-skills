@@ -30,9 +30,11 @@ export interface HomeText {
   readonly areas: {
     readonly title: string;
     readonly text: string;
-    readonly by: Readonly<Record<AreaId, { readonly name: string; readonly example: string; readonly says: string; readonly limits: string }>>;
+    readonly by: Readonly<Record<AreaId, { readonly name: string; readonly example: string; readonly says: string; readonly limits: string; readonly note?: string }>>;
     /** One question for each skill, by the skill's name. */
     readonly questions: Readonly<Record<string, string>>;
+    /** Where a skill is going, for the few that are leaving their plugin. */
+    readonly moving: Readonly<Record<string, string>>;
     readonly reviewer: readonly [one: string, many: string];
     readonly english: string;
   };

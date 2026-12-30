@@ -1,0 +1,49 @@
+---
+title: "project-reviewer agent"
+description: "A read-only subagent that reviews a project, a design or a branch against the rule catalog of the skill that sends it, and returns a fixed report."
+sidebar:
+  label: project-reviewer
+---
+
+The agent reviews one subject, the one of the skill that sends it, in its own context and independently of whoever wrote the work. It applies the rule catalog of that skill, and changes nothing.
+
+## <a id="when-to-use-it" />When to use it
+
+You do not call it yourself. Ask for a review in your own words, and the skill that owns the subject sends it:
+
+- [integration-design](/eng-skills/skills/integration-design/): how the parts of a system exchange data;
+- [persistence-design](/eng-skills/skills/persistence-design/): how the data is stored;
+- [safe-migration](/eng-skills/skills/safe-migration/): a branch or a plan that changes or removes what others use;
+- [codebase-conventions](/eng-skills/skills/codebase-conventions/): the conventions of a codebase;
+- [legacy-modernization](/eng-skills/skills/legacy-modernization/): a branch that moves or replaces old code, or the plan for it.
+
+```text
+Review how the parts of this system exchange data.
+```
+
+The skill gives it the skill's folder, the repository root, the commit and the date, the scope, the path of the settings file, the decisions folder and the output of the skill's checks, when there are any. It leaves out its own assessment.
+
+## <a id="how-it-works" />How it works
+
+The agent reads the catalog, the skill's settings file, the project's decisions and what its documents promise. Then it applies every rule to the scope. Without a settings file, it takes the choices from the project's documents and code, and says so in the report.
+
+Each defect is one finding, with the severity the catalog gives to its rule. An accepted decision can waive a rule, only for the cases its text allows. On a branch, the findings are on what the branch adds or changes.
+
+## <a id="what-it-produces" />What it produces
+
+A report in a fixed shape. The header gives the commit, the scope and the verdict: clean, or the number of high, medium and low findings. The sections follow in this order:
+
+- **Findings**: severity, rule, `path:line`, the defect and its correction;
+- **Already there**: defects from before the branch;
+- **Waived by the project**: the rule, and the decision that waives it;
+- **Decisions needed**: questions only a person can answer;
+- **Outside this review**: defects of another subject, one line each;
+- **Coverage**: what was read in full, sampled or not read.
+
+It closes with a block that a script can read. The skill shows the report as it is.
+
+## <a id="limits" />Limits
+
+- It only reads and searches files. It has no shell, so it runs neither the code nor the checks.
+- If the catalog does not open, it stops: it never applies rules from memory.
+- What depends on a setting or a system outside the repository becomes a question, not a finding.

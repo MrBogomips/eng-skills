@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { absoluteLinks, componentTitle, describe, githubSlug, parseFrontmatter, readmeInstall, setupPage, splitSections, stubPage, writtenPage } from "./pages.mjs";
+import { absoluteLinks, componentTitle, describe, githubSlug, parseFrontmatter, readmeInstall, linkNames, pluginPage, principlesPage, siteUrl, splitSections, stubPage, writtenPage } from "./pages.mjs";
 import { components, plugins, prepare } from "./prepare.mjs";
 
 const HISTORY = { published: "2026-11-18", updated: "2026-11-24" };
@@ -53,7 +53,7 @@ test("a fence closes only on a bare fence, and a top-level heading ends the sect
   const { sections } = splitSections(md);
   assert.deepEqual(sections.map((s) => s.heading), ["Usage", "Configuration", null]);
   assert.doesNotMatch(sections[1].text, /Maintainers/);
-  assert.doesNotMatch(setupPage(md, HISTORY), /Maintainers|People/);
+  assert.doesNotMatch(pluginPage({ plugin: "x", readme: md.replace("Usage", "Installation"), history: HISTORY }), /Maintainers|People/);
 });
 
 test("the README's install commands: the first code block of its Installation section", () => {
@@ -73,20 +73,50 @@ test("a stub page keeps a description in range even when the skill's own is shor
   assert.ok(data.description.length >= 70 && data.description.length <= 160, data.description);
 });
 
-test("the setup page keeps the install and configuration sections and points other anchors to the README", () => {
-  const page = setupPage(README, HISTORY);
-  assert.match(page, /^---\ntitle: "Install and configure eng-skills"\n/);
+test("a plugin's page is its README without the sections for the repository, whose anchors point to GitHub", () => {
+  const page = pluginPage({ plugin: "eng-skills", readme: `---\nsummary: Not for the page.\n---\n\n${README}`, history: HISTORY });
+  assert.match(page, /^---\ntitle: "eng-skills: what it does and how to install it"\n/);
+  assert.doesNotMatch(page, /Not for the page/);
   assert.match(page, /published: 2026-11-18\nlastUpdated: 2026-11-24\n---/);
-  assert.match(page, /## Installation[\s\S]*## Configuration/);
-  assert.doesNotMatch(page, /## Contents|## Development/);
+  assert.match(page, /A plugin\.[\s\S]*## Contents[\s\S]*## Installation[\s\S]*## Configuration/);
+  assert.doesNotMatch(page, /## Development/);
   assert.match(page, /\[Development\]\(https:\/\/github\.com\/MrBogomips\/eng-skills\/blob\/main\/plugins\/eng-skills\/README\.md#development\)/);
   assert.match(page, /\[Configuration\]\(#configuration\)/);
   const { data } = parseFrontmatter(page);
   assert.ok(data.description.length >= 70 && data.description.length <= 160, data.description);
 });
 
-test("the setup page refuses a README with no install, usage or configuration section", () => {
-  assert.throws(() => setupPage("# x\n\n## Contents\n\nThings.\n", HISTORY), /no Installation, Usage or Configuration section/);
+test("a plugin's page refuses a README with no installation section", () => {
+  assert.throws(() => pluginPage({ plugin: "x", readme: "# x\n\n## Contents\n\nThings.\n", history: HISTORY }), /plugins\/x\/README\.md: no Installation section/);
+});
+
+test("the page of the principles drops the comment, the version line and the title", () => {
+  const page = principlesPage({ text: "<!-- Generated. -->\nPrinciples version: 0.5\n\n# Plugin principles\n\nText.\n\n## Quality\n\n1. One.\n", source: "plugins/a/PRINCIPLES.md", history: HISTORY });
+  assert.match(page, /editUrl: false\n/);
+  assert.match(page, /---\n\nText\.\n\n## Quality/);
+  assert.doesNotMatch(page, /Generated|version: 0\.5|# Plugin principles/);
+});
+
+test("a relative link to a file with a page of its own leads to that page", () => {
+  const pages = new Map([["plugins/a/skills/x/README.md", "a/skills/x"], ["plugins/b/README.md", "b/index"]]);
+  const md = "[x](../x/README.md#limits) [b](../../../b/README.md) [y](../y/README.md)";
+  assert.equal(
+    absoluteLinks(md, "plugins/a/skills/z", undefined, pages),
+    "[x](/eng-skills/a/skills/x/#limits) [b](/eng-skills/b/) [y](https://github.com/MrBogomips/eng-skills/blob/main/plugins/a/skills/y/README.md)",
+  );
+  assert.equal(siteUrl("index", "it"), "/eng-skills/it/");
+});
+
+test("the first citation of a name in each section is linked, and only that one", () => {
+  const names = new Map([["one", "skills/one"], ["two", "b/skills/two"], ["me", "skills/me"]]);
+  const page = [
+    "---\ntitle: \"`one`\"\n---", "", "`one` then `one`, `me` and `other`.", "", "## About `two`", "", "[`two`](/x/) then `two` and `one`.",
+    "", "```sh", "`one`", "```", "", "### Deeper", "", "- `two`: text ``one``", "",
+  ].join("\n");
+  assert.equal(linkNames(page, names, { self: "skills/me", lang: "it" }), [
+    "---\ntitle: \"`one`\"\n---", "", "[`one`](/eng-skills/it/skills/one/) then `one`, `me` and `other`.", "", "## About `two`", "", "[`two`](/x/) then `two` and [`one`](/eng-skills/it/skills/one/).",
+    "", "```sh", "`one`", "```", "", "### Deeper", "", "- [`two`](/eng-skills/it/b/skills/two/): text ``one``", "",
+  ].join("\n"));
 });
 
 test("descriptions are 70 to 160 characters, whole sentences when they fit", () => {
@@ -172,7 +202,7 @@ test("prepare prefers a skill's README, then a hand-written page, then the front
     assert.ok(existsSync(join(docs, "setup.md")));
 
     writeFileSync(join(root, "plugins/eng-skills/README.md"), "# demo\n\nNo sections.\n");
-    assert.throws(() => prepare(join(root, "site")), /no Installation, Usage or Configuration section/);
+    assert.throws(() => prepare(join(root, "site")), /no Installation section/);
     assert.ok(existsSync(join(docs, "skills/bare.md")), "a failed run leaves the last pages in place");
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -192,7 +222,7 @@ test("the other plugins get pages of their own, under the plugin's name", () => 
   const root = repo({
     "plugins/eng-skills/skills/a/SKILL.md": SKILL("a"),
     "plugins/ops-skills/.claude-plugin/plugin.json": "{}",
-    "plugins/ops-skills/README.md": "# ops-skills\n",
+    "plugins/ops-skills/README.md": README,
     "plugins/ops-skills/skills/b/SKILL.md": SKILL("b"),
     "plugins/ops-skills/agents/c.md": "---\nname: c\ndescription: Use to review.\n---\n",
     "plugins/notes/skills/x/SKILL.md": SKILL("x"),
@@ -204,6 +234,7 @@ test("the other plugins get pages of their own, under the plugin's name", () => 
     const { made } = prepare(join(root, "site"));
     assert.deepEqual(made, ["skill a: front matter", "ops-skills agent c: front matter", "ops-skills skill b: front matter"]);
     const docs = join(root, "site/src/content/docs");
+    assert.match(readFileSync(join(docs, "ops-skills/index.md"), "utf8"), /title: "ops-skills: what it does/);
     assert.match(readFileSync(join(docs, "ops-skills/skills/b.md"), "utf8"), /blob\/main\/plugins\/ops-skills\/skills\/b\/SKILL\.md/);
     assert.match(readFileSync(join(docs, "ops-skills/agents/c.md"), "utf8"), /The c agent of ops-skills/);
     assert.ok(!existsSync(join(docs, "ops-skills/skills/removed.md")), "a page of a removed skill is deleted");
@@ -224,6 +255,7 @@ test("a component of an imported plugin keeps the dates it had in its own reposi
   try {
     git("2026-01-10", "init", "-q", "-b", "ops");
     put(".claude-plugin/plugin.json", "{}");
+    put("README.md", README);
     put("skills/b/SKILL.md", SKILL("b"));
     git("2026-01-10", "add", "-A");
     git("2026-01-10", "commit", "-qm", "ops");

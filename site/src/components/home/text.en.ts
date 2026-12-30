@@ -27,9 +27,9 @@ export const en: HomeText = {
       } },
       { name: "Check", by: {
         "eng-skills": { says: "A change that breaks clients without a new version fails.", code: "contract-compat" },
-        "ui-skills": { says: "A new colour written by hand fails. Those already there are frozen.", code: "ui-check" },
+        "ui-skills": { says: "A new colour written by hand fails. Those already there are frozen.", code: "ui-lint" },
         "sec-skills": { says: "A permission that no test sees refused fails.", code: "refusal-tests" },
-        "ops-skills": { says: "A new call to a dependency that is not on record fails.", code: "dependencies" },
+        "ops-skills": { says: "A new file that calls a dependency not on record fails.", code: "dependencies" },
       } },
       { name: "Review", by: {
         "eng-skills": { says: "A reviewer who did not write the code, with the same rules every time.", code: "api-reviewer" },
@@ -44,9 +44,9 @@ export const en: HomeText = {
     title: "One question for each responsibility",
     text: "Each skill starts from a question that whoever holds the role should be able to answer. The four plugins are independent: it is enough to install the ones a role needs.",
     by: {
-      "eng-skills": { name: "Engineering", example: "An API others rely on", says: "Architecture, data, contracts, tests and documentation.", limits: "Python 3 for the bundled scripts." },
+      "eng-skills": { name: "Engineering", example: "An API others rely on", says: "Architecture, data, contracts, tests and documentation.", limits: "Python 3 for the bundled scripts; some skills ask for more, and the plugin’s page lists it." },
       "ui-skills": { name: "Interface", example: "A consistent interface", says: "Tokens, components, screens and prototypes.", limits: "The setup is for React and TypeScript; any other frontend can be described." },
-      "sec-skills": { name: "Security", example: "Who may do what", says: "Access, personal data, threats and dependencies.", limits: "Access control reads ASP.NET Core and Spring; the supply chain, NuGet, Maven and Gradle." },
+      "sec-skills": { name: "Security", example: "Who may do what", says: "Access, personal data, threats and dependencies.", limits: "Access control reads ASP.NET Core and Spring; the supply chain, NuGet, Maven and Gradle.", note: "for every skill but supply-chain" },
       "ops-skills": { name: "Operations", example: "A dependency that stops", says: "From the pipeline to whoever is woken by an alarm.", limits: "Pipelines on GitHub Actions first. Python 3.9 and PyYAML for the checks; the one on dependencies reads C# and Java." },
     },
     questions: {
@@ -85,6 +85,7 @@ export const en: HomeText = {
       "release-rollout": "Who gets the new version first, and how is it taken back?",
       resilience: "Has a backup ever been restored?",
     },
+    moving: { "cicd-pipelines": "moving to delivery" },
     reviewer: ["Independent reviewer", "Agents"],
     english: "in English",
   },
@@ -92,7 +93,7 @@ export const en: HomeText = {
     title: "What holds in all four",
     text: "The method is written down too: every plugin carries the same principles. These five are the ones that show in daily work.",
     list: [
-      { name: "The person decides", says: "The plugin recommends, with reasons, pros and cons. It chooses only when the choice is explicitly delegated to it." },
+      { name: "The person decides", says: "The plugin recommends, with reasons, pros and cons. It chooses only when the choice is explicitly delegated to it; when nobody can answer, what it chose stays marked as proposed, to be confirmed." },
       { name: "Describe before judging", says: "An existing project can be described as it is, with evidence, without turning every difference into a defect." },
       { name: "Every choice has one home", says: "It is recorded once, with its reason and the alternatives rejected. An exception is a decision too." },
       { name: "The reviewer is someone else", says: "It works read-only, in a context of its own, and does not see the author’s judgement." },
@@ -102,10 +103,10 @@ export const en: HomeText = {
   },
   start: {
     title: "Start from one responsibility",
-    text: "The method comes from the plugin, the choices from the project: each skill keeps them in a file of the repository, to be read, corrected and committed like the rest.",
+    text: "The method comes from the plugin, the choices from the project: they stay in files of the repository, to be read, corrected and committed like the rest.",
     first: "Add the marketplace, once",
     then: "Install the plugin for the area",
-    guide: "Install and configure eng-skills",
+    guide: "How the method works",
     source: "Source on GitHub",
   },
 };

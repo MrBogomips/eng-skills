@@ -1,0 +1,49 @@
+---
+title: "adr-reviewer agent"
+description: "A read-only subagent that reviews a whole register of architecture decision records and returns a fixed report, ranked by severity, with a fix for each finding."
+sidebar:
+  label: adr-reviewer
+---
+
+The agent reads a register of architecture decision records as an architect who has to rely on it. It works in its own context, judges the files rather than anyone's account of them, and changes nothing.
+
+## <a id="when-to-use-it" />When to use it
+
+Ask for a review of the register, and the [adr](/eng-skills/skills/adr/) skill sends the agent:
+
+```text
+review the ADR register in docs/adr
+```
+
+The skill first runs its index check, then gives the agent the register path, the path of the settings file, `.eng-skills/adr.md` by default, when there is one, and the output of the check. If you call the agent by name, give it the same things and leave out your own assessment. Without the check's output, the agent compares the index with the files itself.
+
+To write or improve a single record, use the skill.
+
+## <a id="how-it-works" />How it works
+
+The agent reads every active record in full, the index, the archive index and the project's own template. It applies the criteria of the `adr` skill in two passes:
+
+- **Each record** (`ADR-Q1` to `ADR-Q9`): for example, whether it holds one decision, names the negative consequences it accepts, and claims only checks that exist.
+- **The register** (`ADR-R1` to `ADR-R7`): contradictions between accepted records, declared lineage, superseded records left among the active ones, the index, broken links.
+
+It looks at the code, the configuration and the README only for two things: decisions in force that no record holds, and checks that a record claims.
+
+Without a settings file, it infers the folders and the field names, and says so.
+
+## <a id="what-it-produces" />What it produces
+
+A report in a fixed shape, in the language of the register:
+
+- **Index check**: what the check printed.
+- **Findings**: a table with severity (high, medium, low), criterion, `path:line`, the quoted evidence and the fix. Each criterion fixes its severity.
+- **Mentoring**: for each finding, what it costs this register and the next step.
+- **Strengths**, **Decisions needed**, and **Template gaps** when the project has its own template.
+- **Coverage**: what was read in full, sampled or not read.
+
+The skill gives you the report as it is, so that two reviews of the same register can be compared.
+
+## <a id="limits" />Limits
+
+- It only reads and searches files. It runs no command, so it cannot run the index check.
+- It applies no fix. A fix that depends on a person's choice is listed under Decisions needed.
+- When the register is too large to read in full, it starts from the records in force and names the ones it did not read.
