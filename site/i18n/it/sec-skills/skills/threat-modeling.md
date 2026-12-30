@@ -2,7 +2,7 @@
 title: "Skill threat-modeling: minacce"
 description: "Tiene il modello delle minacce in un file committato (confini, minacce, invarianti, rischi); la CI lo segnala quando cambia il codice di un punto di ingresso."
 source: "plugins/sec-skills/skills/threat-modeling/README.md"
-sourceHash: "sha256:cd254bc081d31231bd22acf7b3a3d872add358646314fcadbfd4a5994c71a176"
+sourceHash: "sha256:265095e35adf3bd229d1f2fbdfd8424172c0ede16cf075f79d7152eb1abc56db"
 ---
 
 La skill tiene il modello delle minacce di un prodotto in un unico file: dove entrano i dati esterni, compreso il testo
@@ -16,9 +16,9 @@ Fa anche la review del codice rispetto al modello, ed elenca ciò che entra senz
 
 Un modello capace, se glielo chiedi, trova le minacce di un servizio. Ogni volta, però, il file ha un'altra forma e un
 altro verificatore, che fallisce a qualsiasi modifica del sorgente. Le sue review non si accorgono che un rischio
-accettato non nomina nessuno e, se chiedi solo che cosa entra, il modello comincia a proporre correzioni. La skill fissa la forma e fornisce
-un controllo che osserva solo i file da cui il modello dipende. Una minaccia è fermata da codice e da un test,
-accettata da una persona, oppure aperta e dichiarata tale.
+accettato non nomina nessuno e, se chiedi solo che cosa entra, il modello comincia a proporre correzioni. La skill fissa
+la forma e fornisce un controllo che osserva solo i file da cui il modello dipende. Una minaccia è fermata da codice e
+da un test, accettata da una persona, oppure aperta e dichiarata tale.
 
 Il revisore del plugin legge il modello a ogni review, anche in quelle sui permessi e sui dati personali.
 
@@ -59,7 +59,8 @@ stateDiagram-v2
 ```
 
 - **Accettare spetta alle persone.** La skill propone la decisione e lascia aperta la minaccia. Il controllo legge chi
-  l'ha accettata, non chi ha scritto il file: fai in modo che il modello, le impostazioni, gli script e le decisioni abbiano dei
+  l'ha accettata, non chi ha scritto il file: fai in modo che il modello, le impostazioni, gli script e le decisioni
+  abbiano dei
 responsabili obbligatori.
 - **Una minaccia aperta non fa fallire un controllo, e una review la segnala con gravità alta.** Ogni report di un
   controllo la nomina per prima: farlo fallire per questo insegnerebbe a tralasciare le minacce. A fallire è una

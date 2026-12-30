@@ -2,7 +2,7 @@
 title: "ops-skills: che cosa fa e come si installa"
 description: "Il plugin ops-skills per Claude Code: sette skill per piattaforma e operations, con le decisioni in un file e controlli che le confrontano con il repository."
 source: "plugins/ops-skills/README.md"
-sourceHash: "sha256:98c167e0cc7af353cb8b541d9fb9383254864c5fe9154f1877a06572141c9fca"
+sourceHash: "sha256:1f6dd9a3bdb2f938bda8034c665a464d3c3a76fed50137390c6cb37efb311054"
 ---
 
 Un plugin per Claude Code per il lavoro di piattaforma e di operations: come le modifiche vengono costruite, approvate e
@@ -54,7 +54,7 @@ Tutte le skill lavorano allo stesso modo. Chiedi una modifica, una review o una 
 
 - **Una modifica** registra le scelte nel file delle impostazioni della skill, fa il lavoro e copia nel progetto uno
   script di controllo, che lì gira senza il plugin. `performance-engineering` copia il suo script solo quando il
-  progetto non ha uno strumento di misura.
+  progetto non ha uno strumento di misura, e `environments` solo quando cambia un'impostazione, un segreto o un ambiente.
 - **Una review** va a un agente separato, che applica regole fisse con gravità fisse e non scrive nulla nel progetto.
 - **Una descrizione** dice come stanno le cose, con `path:line`, e non giudica.
 
@@ -130,5 +130,6 @@ durata ed esito, e nulla del progetto. Ogni skill aggiunge un evento per la prop
 esempio `review`, al posto dello script. Se la variabile non è impostata, o contiene un percorso relativo, non viene
 scritto nulla.
 
-Questa pagina viene dal [README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/README.md) del
-plugin.
+Il plugin segue [il metodo comune ai quattro plugin](/eng-skills/method/); [un'API, dalla richiesta alla
+decisione](/eng-skills/story/) lo mostra al lavoro. Questa pagina viene dal
+[README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/README.md) del plugin.

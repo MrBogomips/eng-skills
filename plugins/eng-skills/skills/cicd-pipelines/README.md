@@ -11,8 +11,9 @@ chose.
 
 **This skill is moving** to [`delivery`](../../../ops-skills/skills/delivery/README.md), in the `ops-skills` plugin. The
 changelog will announce the version that removes it from here. Install the new one with
-`/plugin install ops-skills@mrbogomips`. On its first run `delivery` copies the project's settings from
-`.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`, and keeps the old file.
+`/plugin install ops-skills@mrbogomips`. When it has no settings file, a design or a decision on branches
+with `delivery` copies the project's settings from `.eng-skills/cicd-pipelines.md` to `.ops-skills/delivery.md`, and
+keeps the old file.
 
 ## Why
 

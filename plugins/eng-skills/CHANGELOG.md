@@ -7,6 +7,8 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
 ### Changed
 
 - `safe-migration` says that how a copy is made and restored is for `resilience`, of `ops-skills`, when it is installed.
+- `integration-design` leaves the time limits and retries of a call to `resilience`, when it is installed.
+- `project-reviewer` names the default path of the settings file it reads, `.eng-skills/<skill>.md`.
 
 ## 0.15.1 - 2026-12-30
 

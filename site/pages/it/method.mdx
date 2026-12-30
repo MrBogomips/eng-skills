@@ -1,6 +1,6 @@
 ---
 title: "Metodo: descrivi, decidi, registra, controlla"
-description: "I cinque passi di ogni skill dei quattro plugin, chi fa che cosa in ciascuno, cosa vale come approvazione e le parole che trovi nelle pagine degli strumenti."
+description: "I cinque passi comuni ai quattro plugin, chi fa che cosa in ciascuno, che cosa vale come approvazione e le parole che trovi nelle pagine degli strumenti."
 ---
 
 I quattro plugin coprono responsabilità diverse con un solo modo di lavorare. Chi ne conosce uno sa leggere gli altri. Questa pagina dice che cosa succede in ogni passo, dove entra la persona e che cosa significano le parole.
@@ -23,10 +23,10 @@ flowchart LR
 | Descrivere | la skill, o un agente revisore | Dice che cosa ha oggi il progetto, con file e righe, e non giudica niente | Una tabella nella conversazione; nessun file cambia |
 | Decidere | **tu** | Scegli tra opzioni accompagnate da motivi, pro e contro | Le tue risposte |
 | Registrare | la skill | Scrive la scelta una volta sola, con il suo motivo | Un file delle impostazioni, e i documenti della skill |
-| Controllare | uno script, nella tua CI | Confronta ogni modifica con ciò che è stato registrato | Superato, fallito o non eseguito |
+| Controllare | uno script, nella tua CI quando la skill ne porta uno | Confronta ogni modifica con ciò che è stato registrato | Superato, fallito o non eseguito |
 | Rivedere | un agente che non ha fatto il lavoro | Legge ciò che uno script non sa giudicare, con regole fisse | Un report, con le decisioni lasciate a te |
 
-Ciò che una review lascia aperto torna al secondo passo, cioè a te. Puoi entrare da qualsiasi passo: chiedere solo una descrizione, o solo una review. [Un'API, dalla richiesta alla decisione](/eng-skills/it/story/) li segue tutti e cinque su un solo caso.
+Non tutte le skill li hanno tutti e cinque: alcune non hanno un controllo per la CI, e `supply-chain` non ha un revisore. Ciò che una review lascia aperto torna al secondo passo, cioè a te. Puoi entrare da qualsiasi passo: chiedere solo una descrizione, o solo una review. [Un'API, dalla richiesta alla decisione](/eng-skills/it/story/) li segue tutti e cinque su un solo caso.
 
 ## <a id="you-decide" />Che cosa spetta a te decidere
 
@@ -42,11 +42,11 @@ Le frasi che avviano un lavoro non lo approvano. Che cosa vale come un sì dipen
 
 ## <a id="files" />I file che lascia
 
-Ogni plugin tiene le sue impostazioni in una cartella sua, nella radice del tuo progetto: `.eng-skills/`, `.ui-skills/`, `.sec-skills/`, `.ops-skills/`. Lì ogni skill ha un file, con le scelte del progetto come chiavi in testa. Puoi leggerlo, correggerlo a mano e farne il commit. La skill lo crea quando configura qualcosa o progetta; che cosa fanno senza quel file una review o una descrizione è scritto nella pagina di ogni skill.
+Ogni plugin tiene le sue impostazioni in una cartella sua, nella radice del tuo progetto: `.eng-skills/`, `.ui-skills/`, `.sec-skills/`, `.ops-skills/`. Lì quasi ogni skill ha un file, con le scelte del progetto come chiavi in testa. Puoi leggerlo, correggerlo a mano e farne il commit. La maggior parte delle skill lo crea quando configura, progetta o scrive; la pagina di ogni skill dice quando, e che cosa fanno senza quel file una review o una descrizione.
 
-Anche i controlli vengono copiati nel progetto, così la CI li esegue senza il plugin. Una copia non segue gli aggiornamenti del plugin: chiedi alla skill di portare quella nuova.
+Una skill che ha controlli per la CI copia nel progetto anche quelli, così la CI li esegue senza il plugin. Una copia non segue gli aggiornamenti del plugin: chiedi alla skill di portare quella nuova.
 
-[Che cosa legge e scrive ogni strumento](/eng-skills/it/tools/) elenca i file di ogni skill e di ogni agente.
+[Che cosa legge e scrive ogni strumento](/eng-skills/it/tools/) parte dalla domanda a cui risponde ogni skill, poi elenca i file di ogni skill e di ogni agente.
 
 ## <a id="outcomes" />Come finisce un controllo
 
@@ -63,7 +63,7 @@ Un controllo ha tre esiti, e ognuno ha il suo codice di uscita:
 ## <a id="words" />Le parole
 
 - **Skill**: istruzioni che Claude Code segue quando la tua richiesta vi corrisponde. Tu chiedi con parole tue, ed è lui a scegliere la skill.
-- **Agente**: un secondo lavoratore con un contesto suo. I revisori sono agenti: leggono, e non vedono che cosa pensa del lavoro chi l'ha fatto.
+- **Agente**: un secondo lavoratore con un contesto suo. I revisori sono agenti: non cambiano niente nei tuoi file, e non vedono che cosa pensa del lavoro chi l'ha fatto. La maggior parte legge soltanto; `test-reviewer` esegue i test su una copia del progetto, e `ui-reviewer` e `delivery-reviewer` possono eseguire i controlli.
 - **File delle impostazioni**: il file con le scelte del progetto per una skill, per esempio `.eng-skills/adr.md`.
 - **Ricognizione**: una descrizione di ciò che il progetto ha, senza giudizio.
 - **Rilievo**: qualcosa che un controllo o una review segnala, con una regola, una gravità e un punto preciso.

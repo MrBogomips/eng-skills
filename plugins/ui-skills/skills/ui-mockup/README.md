@@ -75,4 +75,5 @@ Change the confirmation: the new due date first. Then show me again.
 ## Related skills
 
 - **Before this one**: [`ui-prototype`](../ui-prototype/README.md): grey pages, when the steps of the flow are still undecided.
-- **After this one**: [`ui-feature`](../ui-feature/README.md): builds the screen; its state matrix starts from the approved mockup.
+- **After this one**: [`ui-feature`](../ui-feature/README.md): builds the screen; its state matrix starts from the
+  approved mockup.

@@ -2,7 +2,7 @@
 title: "Skill design-simplifier: semplificare i design"
 description: "Cerca ciò di cui un design può fare a meno prima che venga realizzato e mostra, requisito per requisito, che cosa continua a soddisfarlo."
 source: "plugins/eng-skills/skills/design-simplifier/README.md"
-sourceHash: "sha256:d061df1cb008efe8917f002d7fb6ce9a1c3a950e86ea0569adb61b203d5de528"
+sourceHash: "sha256:ed9426c900e248be7f35e71dce38b6a74b15ee6d5a7429c790dde81eb79820c7"
 ---
 
 Un revisore separato cerca ciò di cui un design può fare a meno: parti che nessun requisito richiede, parti più
@@ -83,7 +83,7 @@ solo quando chiedi di conservare queste risposte.
 
 ## Skill correlate
 
-- **Si affianca a**: [`integration-design`](/eng-skills/skills/integration-design/): lascia a questa skill un
-  componente troppo grande per il suo carico.
+- **Si affianca a**: [`integration-design`](/eng-skills/skills/integration-design/): stabilisce come funziona uno
+  scambio; se un componente è troppo grande per il suo carico lo decide questa skill.
 - **Revisore**: [`simplicity-reviewer`](/eng-skills/agents/simplicity-reviewer/): rivede il design in sola lettura,
   in un contesto suo, senza la valutazione dell'autore.

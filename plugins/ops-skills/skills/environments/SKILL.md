@@ -94,8 +94,8 @@ when the tailoring has them.
 ## 4. Checks in the project
 
 Copy [scripts/environments.py](scripts/environments.py) and [scripts/settings_sources.py](scripts/settings_sources.py)
-to `.ops-skills/scripts/`, again when the project's copy has another `VERSION`, and add the checks to CI as
-[references/checks.md](references/checks.md) says.
+to `.ops-skills/scripts/environments.py` and `.ops-skills/scripts/settings_sources.py`, again when the project's copy
+has another `VERSION`, and add the checks to CI as [references/checks.md](references/checks.md) says.
 
 Findings that were there before the change are reported, not fixed on the way, unless the user asks. List them in
 `known`: the check still prints them and fails only on new ones. Never add there a finding of your own change. One that

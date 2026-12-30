@@ -121,7 +121,8 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 - `data` does not find data that no entry names.
 - It does not touch servers or cloud accounts: installing the scripts and the first real restore are a person's work.
 - It does not say which data is personal, nor whether a time meets a law: that comes from the project's data
-  classification, or from the census of [`data-protection`](../../../sec-skills/skills/data-protection/README.md), when it has one.
+  classification, or from the census of [`data-protection`](../../../sec-skills/skills/data-protection/README.md), when
+  it has one.
 
 ## Related skills
 
@@ -134,4 +135,5 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
 - **Alternative**: [`safe-migration`](../../../eng-skills/skills/safe-migration/README.md): when others still use the column, the table or the operation you change. It plans the phases, with an owner and a date for the removal. Here a change to stored data is made so that it can be stopped halfway and taken back.
 - **Pairs with**: [`adr`](../../../eng-skills/skills/adr/README.md): records the choices as decisions, when `eng-skills` is installed.
 - **Pairs with**: [`data-protection`](../../../sec-skills/skills/data-protection/README.md), of `sec-skills`: its census says which data is personal and how long it may be kept.
+- **Pairs with**: [`integration-design`](../../../eng-skills/skills/integration-design/README.md), of `eng-skills`: decides how data moves between the parts; the time limits and retries of a call are set here.
 - **Reviewer**: [`delivery-reviewer`](../../agents/delivery-reviewer.md): reviews failures, copies, restores and deletion, read-only.

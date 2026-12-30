@@ -82,7 +82,8 @@ The tailoring chooses variants; it never waives a rule. A waiver is an accepted 
    form, who leaves it and when it goes are planned with `safe-migration`, of the `eng-skills` plugin, if installed.
 
 Which data is personal, and the time it may be kept, belong to the project's data classification, or to the
-census of `data-protection`, of the `sec-skills` plugin, when the project has one: copy its times into `keep_days`, and check that the copies respect them.
+census of `data-protection`, of the `sec-skills` plugin, when the project has one: copy its times into `keep_days`, and
+check that the copies respect them.
 
 ## 4. Checks in the project
 

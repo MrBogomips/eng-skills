@@ -2,7 +2,7 @@
 title: "eng-skills: che cosa fa e come si installa"
 description: "Il plugin eng-skills per Claude Code: skill e agenti per il lavoro di ingegneria, e come si installa e si configura in un progetto."
 source: "plugins/eng-skills/README.md"
-sourceHash: "sha256:d30ac1bed8d700c079b90d66af50a9453209872e8ab73bdfdf0b8e13436d6f45"
+sourceHash: "sha256:d8f3693bb99530270effbed8eee9998f55530032f4818f405bed864e8fa5208d"
 ---
 
 Un plugin per Claude Code con skill e agenti per il lavoro di ingegneria: scrittura tecnica, controllo dell'impatto
@@ -13,12 +13,12 @@ così lo stesso plugin va bene per progetti con convenzioni diverse.
 
 ## Perché
 
-I modelli scrivono senza difficoltà documentazione, note di design e pipeline, ma non secondo le convenzioni di un progetto:
-nel testo pubblicato finiscono ID interni, la documentazione invecchia dopo una modifica al codice, negli ADR non si
-capisce più che cosa è ancora in vigore, le pipeline diventano più lente e più costose senza che nessuno misuri dove va
-il tempo, i modelli di dominio si discostano da un design all'altro. Queste skill aggiungono il metodo e i controlli che
-una semplice richiesta non porta, e gli agenti revisori controllano la documentazione scritta, i registri degli ADR e i
-modelli di dominio in un contesto separato, indipendente da chi li ha scritti.
+I modelli scrivono senza difficoltà documentazione, note di design e pipeline, ma non secondo le convenzioni di un
+progetto: nel testo pubblicato finiscono ID interni, la documentazione invecchia dopo una modifica al codice, negli ADR
+non si capisce più che cosa è ancora in vigore, le pipeline diventano più lente e più costose senza che nessuno misuri
+dove va il tempo, i modelli di dominio si discostano da un design all'altro. Queste skill aggiungono il metodo e i
+controlli che una semplice richiesta non porta, e gli agenti revisori controllano la documentazione scritta, i registri
+degli ADR e i modelli di dominio in un contesto separato, indipendente da chi li ha scritti.
 
 ## Casi d'uso
 
@@ -212,5 +212,6 @@ variabile non viene scritto nulla.
 
 Il README di ogni skill elenca i propri limiti.
 
-Questa pagina viene dal [README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/README.md) del
-plugin.
+Il plugin segue [il metodo comune ai quattro plugin](/eng-skills/method/); [un'API, dalla richiesta alla
+decisione](/eng-skills/story/) lo mostra al lavoro. Questa pagina viene dal
+[README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/README.md) del plugin.

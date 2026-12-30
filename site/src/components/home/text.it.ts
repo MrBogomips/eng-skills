@@ -94,10 +94,10 @@ export const it: HomeText = {
     title: "Che cosa vale in tutti e quattro",
     text: "Anche il metodo è scritto: ogni plugin porta con sé gli stessi principi. Questi cinque sono quelli che si vedono nel lavoro di ogni giorno.",
     list: [
-      { name: "Decide la persona", says: "Il plugin raccomanda, con motivi, pro e contro. Sceglie solo quando la scelta gli viene delegata in modo esplicito; se nessuno può rispondere, ciò che ha scelto resta segnato come proposto, da confermare." },
+      { name: "Decide la persona", says: "Il plugin raccomanda, con motivi, pro e contro. Sceglie solo quando la scelta gli viene delegata in modo esplicito; se nessuno può rispondere, ciò che ha scelto resta segnato come non confermato." },
       { name: "Prima descrivere, poi giudicare", says: "Un progetto esistente si può descrivere com’è, con le prove, senza fare di ogni differenza un difetto." },
       { name: "Ogni scelta ha un solo posto", says: "È registrata una volta, con il motivo e le alternative scartate. Anche un’eccezione è una decisione." },
-      { name: "Chi rivede è qualcun altro", says: "Lavora in sola lettura, in un contesto suo, e non vede il giudizio dell’autore." },
+      { name: "Chi rivede è qualcun altro", says: "Non cambia niente nel progetto, lavora in un contesto suo, e non vede il giudizio dell’autore." },
       { name: "Non eseguito non è superato", says: "Un controllo che non è potuto partire lo dichiara. Non vale mai come un successo." },
     ],
     all: "Leggi tutti i principi",

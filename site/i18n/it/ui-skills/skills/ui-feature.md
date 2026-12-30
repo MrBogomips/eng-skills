@@ -2,12 +2,12 @@
 title: "Skill ui-feature: schermate e stati"
 description: "Costruisce o modifica una schermata con i componenti del kit UI, con una matrice degli stati approvata da una persona e una story testata per ciascuno."
 source: "plugins/ui-skills/skills/ui-feature/README.md"
-sourceHash: "sha256:6550b0fef52b699ad4f667cbe518489f46177d90f9b14d4cb5f4bfe0c4525d15"
+sourceHash: "sha256:d9481a39e814cf90f77a97e486250106a24001620be59b7538e9105caddbe19b"
 ---
 
-Costruisce una pagina, un modulo o un elenco a partire dai componenti del tuo kit. Ottieni una matrice degli stati che gli
-utenti possono vedere, da far approvare a una persona, poi la schermata con una story che verifica ogni stato su dati
-simulati.
+Costruisce una pagina, un modulo o un elenco a partire dai componenti del tuo kit. Ottieni una matrice degli stati che
+gli utenti possono vedere, da far approvare a una persona, poi la schermata con una story che verifica ogni stato su
+dati simulati.
 
 ## Perché
 
@@ -20,10 +20,11 @@ fallire il controllo.
 
 ### Costruire una pagina con tutti gli stati
 
-- **Contesto:** le persone devono fare domanda online per un orto comunale, e l'API può rifiutare una richiesta per tre motivi.
+- **Contesto:** le persone devono fare domanda online per un orto comunale, e l'API può rifiutare una richiesta per tre
+  motivi.
 - **Azione:** chiedi la pagina.
-- **Risultato:** una matrice degli stati da approvare, con una riga per ogni errore; poi la pagina, con una story testata per
-  ogni stato.
+- **Risultato:** una matrice degli stati da approvare, con una riga per ogni errore; poi la pagina, con una story
+  testata per ogni stato.
 
 ### Costruire il flusso che è stato provato
 
@@ -105,4 +106,5 @@ modifica a sé prima della schermata:
 - **Si affianca a**: [`ui-check`](/eng-skills/ui-skills/skills/ui-check/): esegue i controlli e ne legge i report.
 - **Si affianca a**: [`ui-setup`](/eng-skills/ui-skills/skills/ui-setup/): installa i controlli su cui questa skill si
   basa.
-- **Revisore**: [`ui-reviewer`](/eng-skills/ui-skills/agents/ui-reviewer/): cerca stati mancanti, viste che si occupano dei dati e story che non dimostrano nulla.
+- **Revisore**: [`ui-reviewer`](/eng-skills/ui-skills/agents/ui-reviewer/): cerca stati mancanti, viste che si occupano
+  dei dati e story che non dimostrano nulla.

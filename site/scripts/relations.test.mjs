@@ -55,5 +55,12 @@ test("a relation is said by both sides", (t) => {
 test("the page has a row for each tool, with names that lead to their pages in the page's language", (t) => {
   const root = repository(t, TOOLS);
   const page = relationsPage({ tools: TOOLS, components: components(root), plugins: ["p"], lang: "it", history: { published: "2026-12-30" } });
-  assert.match(page, /\| \[`one`\]\(\/eng-skills\/it\/p\/skills\/one\/\) \| \*\*Legge\*\*: `AGENTS\.md`, codice<br \/>\*\*Crea\*\*: `\.p\/one\.md` \| \[`reader`\]\(\/eng-skills\/it\/p\/agents\/reader\/\) \|/);
+  assert.match(page, /\| <a id="one"><\/a>\[`one`\]\(\/eng-skills\/it\/p\/skills\/one\/\) \| \*\*Legge\*\*: `AGENTS\.md`, codice<br \/>\*\*Crea\*\*: `\.p\/one\.md` \| \[`reader`\]\(\/eng-skills\/it\/p\/agents\/reader\/\) \|/);
+});
+
+test("the page opens with the question each skill answers, when there are questions", (t) => {
+  const root = repository(t, TOOLS);
+  const made = (questions) => relationsPage({ tools: TOOLS, components: components(root), plugins: ["p"], questions, lang: "en", history: { published: "2026-12-30" } });
+  assert.match(made({ one: "Who reads it?" }), /\| Who reads it\? \| \[`one`\]\(\/eng-skills\/p\/skills\/one\/\) \| `p` \|/);
+  assert.doesNotMatch(made({}), /id="which"/);
 });

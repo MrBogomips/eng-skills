@@ -317,7 +317,7 @@ export function pluginPage({ plugin, readme, history, pages, dir = `plugins/${pl
       description,
       editUrl: `${REPO_URL}/edit/main/${urlPath(dir)}/README.md`,
       ...dates(history),
-    }) + `\n${absoluteLinks(body, dir, anchors, pages)}\n\nThis page comes from the plugin's [README](${url}).\n`
+    }) + `\n${absoluteLinks(body, dir, anchors, pages)}\n\nThe plugin follows [the method the four plugins share](${siteUrl("method")}); [one API, start to finish](${siteUrl("story")}) shows it at work. This page comes from the plugin's [README](${url}).\n`
   );
 }
 

@@ -2,7 +2,7 @@
 title: "Skill ui-mockup: schermate da approvare"
 description: "Disegna il mockup fedele di una schermata o di un percorso, nell'aspetto del prodotto e con i suoi stati, da approvare prima di costruire."
 source: "plugins/ui-skills/skills/ui-mockup/README.md"
-sourceHash: "sha256:8680a4f696e994aaf6f86ea0d71f38b939c060c68ed8a7157a35838a3ef331e1"
+sourceHash: "sha256:424d5efb9fc8e3736cb965e0c414d42ff96e9697430c3df61407a9bf30c041c8"
 ---
 
 Mostra come apparirà una schermata o un intero percorso, con l'aspetto del prodotto, perché sia approvato prima che
@@ -81,4 +81,5 @@ Change the confirmation: the new due date first. Then show me again.
 
 - **Prima di questa**: [`ui-prototype`](/eng-skills/ui-skills/skills/ui-prototype/): pagine grigie, quando i passi del
   flusso sono ancora da decidere.
-- **Dopo questa**: [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/): costruisce la schermata; la sua matrice degli stati parte dal mockup approvato.
+- **Dopo questa**: [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/): costruisce la schermata; la sua matrice
+  degli stati parte dal mockup approvato.

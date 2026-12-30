@@ -77,7 +77,7 @@ step, the language of the report. It is optional: the skill writes it only when 
 
 ## Related skills
 
-- **Pairs with**: [`integration-design`](../integration-design/README.md): leaves a component too big for its load to this
-  skill.
+- **Pairs with**: [`integration-design`](../integration-design/README.md): settles how an exchange works; whether
+  a component is too big for its load is decided by this skill.
 - **Reviewer**: [`simplicity-reviewer`](../../agents/simplicity-reviewer.md): reviews the design read-only, in its own
   context, without the author's assessment.

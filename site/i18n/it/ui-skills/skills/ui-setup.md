@@ -2,7 +2,7 @@
 title: "Skill ui-setup: controlli sull'interfaccia"
 description: "Prepara un frontend React e TypeScript, passo dopo passo, perché colori a mano, componenti non approvati e stati mancanti facciano fallire un controllo."
 source: "plugins/ui-skills/skills/ui-setup/README.md"
-sourceHash: "sha256:062f48dac148f165a38981eefa3cb485ad276578171e4443970cc212c4fea3eb"
+sourceHash: "sha256:656923cfabb18419792b56bda7c29523a4743921c44a79f704f001c2db41d7bc"
 ---
 
 Installa i controlli che tengono coerente un'interfaccia, un passo alla volta, in un progetto nuovo o in uno che è già
@@ -35,8 +35,8 @@ una violazione nuova.
 
 - **Contesto:** si eredita un frontend.
 - **Azione:** chiedi di descriverlo.
-- **Risultato:** componenti, controlli HTML nativi, variabili e valori scritti a mano, con i conteggi e `path:line` (i primi
-  otto punti di un valore ripetuto), e nessun giudizio.
+- **Risultato:** componenti, controlli HTML nativi, variabili e valori scritti a mano, con i conteggi e `path:line` (i
+  primi otto punti di un valore ripetuto), e nessun giudizio.
 
 ## Come funziona
 
@@ -85,12 +85,12 @@ The plugin has a new version: update the check scripts.
 - **Design token**: la fonte in `tokens/` e i file compilati in `src/tokens/`.
 - **Baseline**: `ui/violations/baseline.json`, le violazioni che c'erano, per file e regola.
 - **File del progetto**: dipendenze e script in `package.json`, la configurazione degli strumenti e un paragrafo in
-  `AGENTS.md`. Il passo 2 scarica nel progetto anche le skill ufficiali di Storybook. Il passo 3 aggiunge i test
-  end-to-end in `tests/e2e/`. Di ogni passo si fa il commit su un branch a sé.
-- **CI**: un workflow di GitHub Actions. Nel passo 3 un solo job può scrivere nel repository: invia le immagini candidate a
-  un branch e apre una pull request, oppure ne stampa il link quando GitHub Actions non può crearne una. La prima
-  volta i riferimenti non ci sono: il livello lento termina con «non eseguito», che la CI mostra come fallito, finché
-  una persona non rivede le immagini proposte e ne fa il merge.
+  `AGENTS.md`. Il passo 2 configura Storybook in `.storybook/` e scarica nel progetto le sue skill ufficiali. Il passo 3
+  aggiunge i test end-to-end in `tests/e2e/` e il confronto delle immagini in `tests/visual/`. Di ogni passo si fa il commit su un branch a sé.
+- **CI**: un workflow di GitHub Actions. Nel passo 3 un solo job può scrivere nel repository: invia le immagini
+  candidate a un branch e apre una pull request, oppure ne stampa il link quando GitHub Actions non può crearne una. La
+  prima volta i riferimenti non ci sono: il livello lento termina con «non eseguito», che la CI mostra come fallito,
+  finché una persona non rivede le immagini proposte e ne fa il merge.
 - **Decisioni**: proposte al registro del progetto; se non c'è, restano aperte nel file delle impostazioni.
 - **Ricognizione**: un report sul terminale; non viene scritto nulla.
 

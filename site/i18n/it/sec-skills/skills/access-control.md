@@ -2,7 +2,7 @@
 title: "Skill access-control: permessi"
 description: "Esplicita chi può chiamare ogni operazione: un permesso per operazione, un inventario generato e un test di rifiuto, verificati in CI."
 source: "plugins/sec-skills/skills/access-control/README.md"
-sourceHash: "sha256:9be6455ff7bb8c221c2bdacf625300769ef8a939aadd08a811e00993d1e53ce4"
+sourceHash: "sha256:8f4b04179ea78c6d46f1b7ddbf17cdb7f3a3a6279b141728aab5a0d5021b57dd"
 ---
 
 Ogni operazione di un servizio dichiara quale permesso richiede, un inventario committato mostra chi può chiamare che
@@ -122,6 +122,7 @@ comando, anche in CI. Una scelta che nessuno può ancora fare è `null`.
 
 - **Si affianca a**: [`data-protection`](/eng-skills/sec-skills/skills/data-protection/): quali dati personali le operazioni memorizzano e restituiscono, e per quanto tempo restano.
 - **Si affianca a**: [`threat-modeling`](/eng-skills/sec-skills/skills/threat-modeling/): il modello che questa review legge per primo, quando il progetto ne ha uno.
-- **Si affianca a**: [`clean-architecture`](/eng-skills/skills/clean-architecture/): in quale punto del livello applicativo si fa rispettare un permesso o una regola sui dati, quando il progetto usa quella skill.
+- **Si affianca a**: [`clean-architecture`](/eng-skills/skills/clean-architecture/): in quale punto del livello
+  applicativo si fa rispettare un permesso o una regola sui dati, quando il progetto usa quella skill.
 - **Revisore**: [`security-design-reviewer`](/eng-skills/sec-skills/agents/security-design-reviewer/): fa la review, senza la valutazione
   dell'autore.

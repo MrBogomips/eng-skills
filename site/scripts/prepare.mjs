@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 import { TRANSLATED_LANGS, translate, translationPath } from "./i18n.mjs";
 import { linkNames, MAIN_PLUGIN, MAIN_PLUGIN_DIR, parseFrontmatter, pluginPage, principlesPage, readmePage, stubPage, writtenPage } from "./pages.mjs";
 import { RELATIONS, relationsPage } from "./relations.mjs";
+import { en } from "../src/components/home/text.en.ts";
+import { it } from "../src/components/home/text.it.ts";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const LANGS = ["en", "it"];
@@ -151,7 +153,7 @@ export function plan(site = SITE) {
   if (existsSync(relations)) {
     const { tools } = JSON.parse(readFileSync(relations, "utf8"));
     const history = dated(`${relative(repo, site)}/${RELATIONS}`);
-    for (const lang of LANGS) pages.set(join(docs, lang === "en" ? "" : lang, "tools.md"), relationsPage({ tools, components: all, plugins: plugins(repo), lang, history }));
+    for (const lang of LANGS) pages.set(join(docs, lang === "en" ? "" : lang, "tools.md"), relationsPage({ tools, components: all, plugins: plugins(repo), questions: { en, it }[lang].areas.questions, lang, history }));
   }
   for (const id of GUIDES) {
     for (const lang of LANGS) {

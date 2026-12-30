@@ -82,8 +82,8 @@ The plugin has a new version: update the check scripts.
 - **Design tokens**: the source in `tokens/` and the compiled files in `src/tokens/`.
 - **Baseline**: `ui/violations/baseline.json`, the violations that were there, by file and rule.
 - **Project files**: dependencies and scripts in `package.json`, the tools' configuration, and a paragraph in `AGENTS.md`.
-  Step 2 also downloads the official Storybook skills into the project. Step 3 adds end-to-end tests in `tests/e2e/`.
-  Each step is committed on a branch of its own.
+  Step 2 sets up Storybook in `.storybook/` and downloads its official skills into the project. Step 3 adds
+  end-to-end tests in `tests/e2e/` and the comparison of images in `tests/visual/`. Each step is committed on a branch of its own.
 - **CI**: a GitHub Actions workflow. In step 3 one job may write to the repository: it pushes candidate images to a
   branch and opens a pull request, or prints its link when GitHub Actions may not create one. The first
   time, there are no references: the slow level ends "not run", which CI shows as failed, until a person reviews and

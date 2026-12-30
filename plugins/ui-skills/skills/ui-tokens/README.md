@@ -79,3 +79,4 @@ node .ui-skills/scripts/ui-check.mjs token-list
 - **Pairs with**: [`ui-feature`](../ui-feature/README.md): when a screen needs a value no token gives.
 - **Pairs with**: [`ui-check`](../ui-check/README.md): runs the checks and reads their reports.
 - **Pairs with**: [`ui-setup`](../ui-setup/README.md): brings the tokens into an existing project.
+- **Reviewer**: [`ui-reviewer`](../../agents/ui-reviewer.md): applies the rules of this skill to a change.

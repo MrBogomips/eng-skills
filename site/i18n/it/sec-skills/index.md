@@ -2,7 +2,7 @@
 title: "sec-skills: che cosa fa e come si installa"
 description: "Il plugin sec-skills per Claude Code: controllo degli accessi, protezione dei dati, modello delle minacce e supply chain, con controlli in CI."
 source: "plugins/sec-skills/README.md"
-sourceHash: "sha256:aeaf2b61170b6d939a37174944614f31645d9e03e5aa143b796cf7198213fef1"
+sourceHash: "sha256:8151f2a13bbc1e9a673d92c00587618954af0e1727b7f6b215626b74e2a657ca"
 ---
 
 Un plugin per Claude Code per le scelte tecniche di sicurezza di un prodotto software: controllo degli accessi,
@@ -126,8 +126,11 @@ variabile non scrivono alcuna traccia.
 ## Limiti
 
 Il plugin aiuta a decidere e a verificare scelte tecniche. Non esegue penetration test e non ha dati propri sulle
-vulnerabilità: si affida allo strumento che il progetto sceglie oppure, se glielo chiedi per una singola verifica, a un database pubblico. Non gestisce incidenti, non guida negli obblighi di legge e non garantisce la conformità ad alcuna normativa.
-Nessun report dice che un progetto è sicuro: dice quali regole sono state verificate e che cosa è stato trovato.
+vulnerabilità: si affida allo strumento che il progetto sceglie oppure, se glielo chiedi per una singola verifica, a un
+database pubblico. Non gestisce incidenti, non guida negli obblighi di legge e non garantisce la conformità ad alcuna
+normativa. Nessun report dice che un progetto è sicuro: dice quali regole sono state verificate e che cosa è stato
+trovato.
 
-Questa pagina viene dal [README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/sec-skills/README.md) del
-plugin.
+Il plugin segue [il metodo comune ai quattro plugin](/eng-skills/method/); [un'API, dalla richiesta alla
+decisione](/eng-skills/story/) lo mostra al lavoro. Questa pagina viene dal
+[README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/sec-skills/README.md) del plugin.

@@ -1,6 +1,6 @@
 ---
 title: "The method: describe, decide, record, check"
-description: "The five steps every skill of the four plugins follows, who does what in each, what counts as an approval, and the words you meet in the pages of the tools."
+description: "The five steps the four plugins share, who does what in each, what counts as an approval, and the words you meet in the pages of the tools."
 ---
 
 The four plugins cover different responsibilities with one way of working. Whoever knows one of them can read the others. This page says what happens in each step, where the person comes in, and what the words mean.
@@ -23,10 +23,10 @@ flowchart LR
 | Describe | the skill, or a reviewer agent | It says what the project has today, with files and lines, and judges nothing | A table in the conversation; no file changes |
 | Decide | **you** | You choose among options that come with reasons, pros and cons | Your answers |
 | Record | the skill | It writes the choice once, with its reason | A settings file, and the documents of the skill |
-| Check | a script, in your CI | It compares every change with what was recorded | Passed, failed or not run |
+| Check | a script, in your CI when the skill brings one | It compares every change with what was recorded | Passed, failed or not run |
 | Review | an agent that did not do the work | It reads what a script cannot judge, with fixed rules | A report, with the decisions left to you |
 
-What a review leaves open goes back to the second step, to you. You can enter at any step: ask only for a description, or only for a review. [An API, from the request to the decision](/eng-skills/story/) follows all five on one case.
+Not every skill has all five: some have no check for CI, and `supply-chain` has no reviewer. What a review leaves open goes back to the second step, to you. You can enter at any step: ask only for a description, or only for a review. [An API, from the request to the decision](/eng-skills/story/) follows all five on one case.
 
 ## <a id="you-decide" />What is yours to decide
 
@@ -42,11 +42,11 @@ Sentences that start work do not approve it. What counts as a yes depends on wha
 
 ## <a id="files" />The files it leaves
 
-Every plugin keeps its settings in a folder of its own at the root of your project: `.eng-skills/`, `.ui-skills/`, `.sec-skills/`, `.ops-skills/`. Each skill has one file there, with the choices of the project as keys at the top. You can read it, correct it by hand and commit it. The skill creates it when it sets something up or designs; what a review or a description does without one is on the page of each skill.
+Every plugin keeps its settings in a folder of its own at the root of your project: `.eng-skills/`, `.ui-skills/`, `.sec-skills/`, `.ops-skills/`. Almost every skill has one file there, with the choices of the project as keys at the top. You can read it, correct it by hand and commit it. Most skills create it when they set something up, design or write; the page of each skill says when, and what a review or a description does without one.
 
-The checks are copied into the project too, so that CI runs them without the plugin. A copy does not follow the updates of the plugin: ask the skill to bring the new one.
+A skill that has checks for CI copies them into the project too, so that CI runs them without the plugin. A copy does not follow the updates of the plugin: ask the skill to bring the new one.
 
-[What each tool reads and writes](/eng-skills/tools/) lists the files of every skill and agent.
+[What each tool reads and writes](/eng-skills/tools/) starts from the question each skill answers, then lists the files of every skill and agent.
 
 ## <a id="outcomes" />How a check ends
 
@@ -63,7 +63,7 @@ A check has three outcomes, and each has its exit code:
 ## <a id="words" />The words
 
 - **Skill**: instructions Claude Code follows when your request matches them. You ask in your own words, and it picks the skill.
-- **Agent**: a second worker with a context of its own. The reviewers are agents: they read, and do not see what the author thinks of the work.
+- **Agent**: a second worker with a context of its own. The reviewers are agents: they change nothing in your files, and do not see what the author thinks of the work. Most only read; `test-reviewer` runs the tests on a copy of the project, and `ui-reviewer` and `delivery-reviewer` can run the checks.
 - **Settings file**: the file with the project's choices for one skill, such as `.eng-skills/adr.md`.
 - **Survey**: a description of what the project has, with no judgement.
 - **Finding**: something a check or a review reports, with a rule, a severity and a place.

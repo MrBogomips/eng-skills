@@ -2,7 +2,7 @@
 title: "Skill resilience: guasti e backup"
 description: "Ripara e previene i disservizi, definisce backup, ripristini e conservazione dei dati, e cambia i dati salvati per passi da cui si può tornare indietro."
 source: "plugins/ops-skills/skills/resilience/README.md"
-sourceHash: "sha256:8f2b3fe3f565a2590ba5305025a2ee8e3f9519c41a1e396cb3d72ace36b0ac3c"
+sourceHash: "sha256:45de732778990ecf3f16a61790a6f5d4b73e97c92e202d9cb7982dd9db9a5fcd"
 ---
 
 Ripara e previene i disservizi, definisce backup, ripristini e per quanto tempo si conservano i dati, e cambia i dati
@@ -104,7 +104,9 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
   | Controllo | Fallisce quando |
   |---|---|
   | `dependencies` | un file chiama verso l'esterno e nessuna voce lo copre; a una voce manca il limite di tempo, ciò che rende innocuo un nuovo tentativo, l'effetto sugli utenti o un test; una voce aperta ha superato la sua data |
-  | `data` | le copie sono meno frequenti di quanto richiede la perdita accettata, o restano accanto all'originale; nessuno viene a saperlo quando una fallisce; nessuna copia vera è stata ripristinata di recente ed entro il tempo accettato; nulla cancella i dati al loro termine, o restano più a lungo nelle copie |
+  | `data` | le copie sono meno frequenti di quanto richiede la perdita accettata, o restano accanto all'originale;
+  nessuno viene a saperlo quando una fallisce; nessuna copia vera è stata ripristinata di recente ed entro il tempo
+  accettato; nulla cancella i dati al loro termine, o restano più a lungo nelle copie |
 
 - **Decisioni**: proposte al registro del progetto; se non c'è, restano nel file delle impostazioni.
 - **Review**: rilievi con le [regole](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/resilience/references/rules.md) da `OPS-R1` a `OPS-R12`, gravità fisse e
@@ -137,4 +139,5 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 - **Alternativa**: [`safe-migration`](/eng-skills/skills/safe-migration/): quando altri usano ancora la colonna, la tabella o l'operazione che cambi. Pianifica le fasi, con un responsabile e una data per la rimozione. Qui una modifica ai dati salvati si fa in modo che ci si possa fermare a metà e tornare indietro.
 - **Si affianca a**: [`adr`](/eng-skills/skills/adr/): registra le scelte come decisioni, quando `eng-skills` è installato.
 - **Si affianca a**: [`data-protection`](/eng-skills/sec-skills/skills/data-protection/), di `sec-skills`: il suo censimento dice quali dati sono personali e per quanto tempo si possono tenere.
+- **Si affianca a**: [`integration-design`](/eng-skills/skills/integration-design/), di `eng-skills`: decide come si spostano i dati fra le parti; i limiti di tempo e i nuovi tentativi di una chiamata si fissano qui.
 - **Revisore**: [`delivery-reviewer`](/eng-skills/ops-skills/agents/delivery-reviewer/): rivede guasti, copie, ripristini e cancellazione, in sola lettura.

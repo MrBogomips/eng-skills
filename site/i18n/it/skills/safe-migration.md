@@ -2,7 +2,7 @@
 title: "Skill safe-migration: modifiche senza fermi"
 description: "Pianifica come cambiare o rimuovere ciò che altri usano, a sistema acceso, con responsabile e scadenza, e blocca in CI rimozioni non previste."
 source: "plugins/eng-skills/skills/safe-migration/README.md"
-sourceHash: "sha256:d19a5fe61afd8847ab106385e64e220a7c0eac95681f0db94b773757a22fed86"
+sourceHash: "sha256:4a3b258560a354ce575cfb0a1712c0a44e104f9a53223f15391ab15085065eb5"
 ---
 
 Modifica ciò che altri usano senza fermarli: un piano per ogni modifica dice chi usa la vecchia forma, che cosa porta
@@ -82,15 +82,16 @@ con il progetto. Le sue chiavi stanno nel front matter YAML:
 - `plans`: la cartella dei piani;
 - `migrations`: la cartella o le cartelle delle migrazioni, oppure `none`;
 - `base_ref`: con che cosa si confronta un branch;
-- `read_by_hand`: le migrazioni che il controllo non sa leggere, e che qualcuno ha letto, constatando che non rimuovono nulla.
+- `read_by_hand`: le migrazioni che il controllo non sa leggere, e che qualcuno ha letto, constatando che non rimuovono
+  nulla.
 
 ## Ingressi e uscite
 
 - **Ingressi**: il codice, le migrazioni e i documenti e, quando il progetto li ha, `readers` in
   `.eng-skills/persistence-design.md` ed `exchanges` in `.eng-skills/integration-design.md`.
 - **File delle impostazioni**: `.eng-skills/safe-migration.md`, vedi [Configurazione](#configuration).
-- **Piani**: un file Markdown per ogni modifica, nella cartella che il file delle impostazioni indica. Quelli conclusi
-  restano, con `phase: done`.
+- **Piani**: un file Markdown per ogni modifica, nella cartella che il file delle impostazioni indica, di solito
+  `docs/changes`. Quelli conclusi restano, con `phase: done`.
 - **Controllo**: [`planned-removals`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/safe-migration/references/checks.md), uno script copiato in `.eng-skills/safe-migration/change_plans.py`.
   Il passo che lo esegue in CI ti viene mostrato come diff e aggiunto quando dici di sì. Esce con 0 se è superato, 1
   se è fallito o 2 se non è stato eseguito.

@@ -2,7 +2,7 @@
 title: "Skill cicd-pipelines: pipeline CI/CD"
 description: "Progetta e ottimizza pipeline CI/CD, GitHub Actions per prima, per un feedback più rapido sulle pull request e meno minuti fatturati."
 source: "plugins/eng-skills/skills/cicd-pipelines/README.md"
-sourceHash: "sha256:501cb0d8848bafb9bb36fe786ba7b4ceb93e84cb950a3fdacc492eca8c09546c"
+sourceHash: "sha256:4160a2ed5e52215c7fcd19bdb1b24ddba3cacec5af78c9e45b7b7e14756b0430"
 ---
 
 Progetta una nuova pipeline CI/CD od ottimizza una esistente, GitHub Actions per prima, puntando al tempo di feedback
@@ -11,9 +11,9 @@ misura delle esecuzioni recenti quando il repository ha uno storico, e un audit 
 dal tuo progetto.
 
 **Questa skill si sposta** in [`delivery`](/eng-skills/ops-skills/skills/delivery/), nel plugin `ops-skills`. Il
-changelog annuncerà la versione che la toglie da qui. Installa quella nuova con
-`/plugin install ops-skills@mrbogomips`. Alla prima esecuzione `delivery` copia le impostazioni del progetto da
-`.eng-skills/cicd-pipelines.md` a `.ops-skills/delivery.md`, e lascia il file vecchio.
+changelog annuncerà la versione che la toglie da qui. Installa quella nuova con `/plugin install ops-skills@mrbogomips`.
+Quando `delivery` non ha un file delle impostazioni, un design o una decisione sui branch copia le impostazioni del
+progetto da `.eng-skills/cicd-pipelines.md` a `.ops-skills/delivery.md`, e lascia il file vecchio.
 
 ## Perché
 

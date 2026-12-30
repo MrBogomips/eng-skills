@@ -71,7 +71,7 @@ commits it.
 | `flows` | what must be followed end to end, step by step |
 | `sensitive`, `redactors`, `canaries` | the fields that never reach telemetry, the functions that mask them, and the made-up values the test looks for. Without `sensitive`, `log-source` does not run |
 | `trace_sampling_percent`, `log_retention_days` | share of traces and days of logs kept |
-| `objectives_file`, `pattern_refs` | where the objectives and the code references are |
+| `objectives_file`, `pattern_refs` | where the objectives and the code references are, by default `docs/slo.md` and `docs/patterns` |
 
 With the environment variable `HARNESS_TRACE_DIR` set to the absolute path of a folder, each run of the skill and of its
 script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
@@ -89,7 +89,8 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
   |---|---|---|
   | `log-source` | `source` | a sensitive field reaches a log, a metric label or a span; a value is built into a message |
   | `log-trail` | `trail` | a flow loses its identifier; a line breaks the contract; a test value leaks |
-  | `objectives` | `objectives` | an objective lacks a part; a live indicator names no line of code; an alarm can never fire |
+  | `objectives` | `objectives` | an objective lacks a part; a live indicator names no line of code; an alarm can never
+  fire |
 
 - **Objectives file**: the one `objectives_file` names, `docs/slo.md` in the template, written by the skill.
 - **Review**: findings with rules `OPS-O1` to `OPS-O10`, fixed severities, and a closing block a script can read.

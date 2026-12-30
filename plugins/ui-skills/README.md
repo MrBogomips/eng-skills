@@ -69,8 +69,9 @@ flowchart LR
 | 4. Check, with [`ui-check`](skills/ui-check/README.md) | before a change is done, then in CI | nobody for the checks; a person reviews and merges new reference images |
 
 `ui-feature` writes the prototype's outcome in the state matrix, whose rows start from the approved mockup too. Once the
-matrix is approved, it deletes the prototype's folder in the change that builds the first screen. A prototype and a mockup need no setup; the matrix
-of states comes with step 2 of the [setup](skills/ui-setup/README.md), and the reference images with its step 3.
+matrix is approved, it deletes the prototype's folder in the change that builds the first screen. A prototype and a
+mockup need no setup; the matrix of states comes with step 2 of the [setup](skills/ui-setup/README.md), and the
+reference images with its step 3.
 
 ### What counts as an approval
 

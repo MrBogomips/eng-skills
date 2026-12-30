@@ -2,7 +2,7 @@
 title: "ui-skills: che cosa fa e come si installa"
 description: "Un plugin per Claude Code che tiene coerente un frontend React e TypeScript: design token, kit di componenti, schermate con i loro stati e controlli."
 source: "plugins/ui-skills/README.md"
-sourceHash: "sha256:f4820e048620059ccb1798dbf4db8da59337af10fb65babdf4e43b823dd6f083"
+sourceHash: "sha256:7b13c66fe97f262d1471c98b61906db81feb3135dd66bf658ab7c8397bbfb46c"
 ---
 
 Un plugin per Claude Code che tiene coerente un frontend in React e TypeScript mentre lo modificano agenti di
@@ -74,8 +74,8 @@ flowchart LR
 
 `ui-feature` scrive l'esito del prototipo nella matrice degli stati, le cui righe partono anche dal mockup approvato.
 Quando la matrice è approvata, elimina la cartella del prototipo nella stessa modifica che costruisce la prima
-schermata. A un prototipo e a un mockup non serve alcun setup; la matrice arriva con il passo 2 del [setup](/eng-skills/ui-skills/skills/ui-setup/), e le
-immagini di riferimento con il suo passo 3.
+schermata. A un prototipo e a un mockup non serve alcun setup; la matrice arriva con il passo 2 del
+[setup](/eng-skills/ui-skills/skills/ui-setup/), e le immagini di riferimento con il suo passo 3.
 
 ### Che cosa vale come approvazione
 
@@ -90,8 +90,8 @@ un mockup non approva gli stati.
 
 Chi approva è scritto nelle impostazioni `kit_approver` e `feature_approver`. I loro valori iniziali, `interface-owner`
 e `frontend-owner`, sono solo nomi di ruolo: chi risponde del kit e chi risponde delle schermate. Il setup chiede chi
-approva quando dal repository non si capisce, e in quelle impostazioni puoi scrivere un nome. Nessuno script legge le due impostazioni: i
-controlli vedono che i campi sono compilati, non chi li ha compilati.
+approva quando dal repository non si capisce, e in quelle impostazioni puoi scrivere un nome. Nessuno script legge le
+due impostazioni: i controlli vedono che i campi sono compilati, non chi li ha compilati.
 
 ### Che cosa una modifica non può fare
 
@@ -165,5 +165,6 @@ cartella: solo nomi, tempi ed esiti.
 - I controlli leggono i valori nei file `.css`. Sass, Less, classi utility e CSS in JavaScript non vengono controllati.
 - I comandi e il workflow sono scritti per pnpm e GitHub Actions: con altri strumenti, adattali.
 
-Questa pagina viene dal
+Il plugin segue [il metodo comune ai quattro plugin](/eng-skills/method/); [un'API, dalla richiesta alla
+decisione](/eng-skills/story/) lo mostra al lavoro. Questa pagina viene dal
 [README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/README.md) del plugin.

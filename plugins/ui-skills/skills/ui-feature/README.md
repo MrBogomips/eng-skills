@@ -25,8 +25,8 @@ declares for the screen's calls, and a state with no test fails the check.
 
 - **Context:** a prototype settled which step comes first.
 - **Action:** say what was chosen and ask for the real screens.
-- **Result:** the choice goes into the state matrix; once the matrix is approved, the first screen is built and the prototype's
-  folder is deleted with it.
+- **Result:** the choice goes into the state matrix; once the matrix is approved, the first screen is built and the
+  prototype's folder is deleted with it.
 
 ## Usage
 
