@@ -25,12 +25,14 @@ project gives, or its root; a `work/<name>/` or `design-<name>/` folder the work
 Added by the maintainer on 2026-12-30: with a product in more than one language, draw in the user's and check the
 longest where a text may not fit.
 
-Decided doubt: the pages are shown with `askstage` when the session has it, otherwise as files.
+Decided doubt, as the maintainer settled it on 2026-12-30: the skill depends on no tool that shows pages. It always gives
+the paths of the page and the images and asks its questions in the chat; the person decides whether to review with
+another tool.
 
 ## Test cases and failure criteria
 
 Written before any run. Invented projects, not the sources of the sheet. Eval cases of the plugin, run in an isolated
-home, so neither `askstage` nor any other installed plugin is present: the files fallback is what is exercised.
+home, so no other installed plugin is present.
 
 | Case | Request | Fails when |
 |---|---|---|
@@ -63,4 +65,7 @@ format of `states.md` kept, the states not drawn declared, no source file touche
 recommendation, the yes awaited. Three faults, corrected in 0.4.1: a `status.md` with a `State:` word that is not
 allowed; two screens that contradicted each other on the same choice; a folder of 10 MB.
 
-**Not yet tried:** `askstage`, and a product with no style or in more than one language outside the eval sandbox.
+2026-12-30, with 0.4.2, `m1-with-style` once outside the sandbox, as before: the paths of the page and the images and the
+numbered questions in the reply, ten images, `State: in design`, no source file changed, the yes awaited.
+
+**Not yet tried:** a product with no style or in more than one language outside the eval sandbox.

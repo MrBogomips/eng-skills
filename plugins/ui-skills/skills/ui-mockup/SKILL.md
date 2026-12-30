@@ -45,11 +45,11 @@ A new one says `in design`, and the yes to a mockup does not change it.
    the others: along the path the data tells one story, so what is chosen on one screen is chosen on the next. Fix and
    capture again. Compress the images and put in `mockup/` only the files the page uses; say the folder's size when it
    is over 5 MB. With nothing that can capture a page, deliver the page and say that the images are missing.
-5. **Ask little.** Show the mockup with `askstage`, which shows a page and collects the answers, when the session has
-   it; otherwise give the paths of the page and the images. Ask only what the project cannot answer, as
-   numbered questions, each with what you recommend.
+5. **Ask little.** Give the paths of the page and of the images in your reply, and there ask only what the project cannot
+   answer, as numbered questions, each with what you recommend. How to review the mockup is the user's choice.
 6. **Approval.** Stop. Only a yes from the user approves: then write who and when after `Approved:`. What they change,
-   redraw and show again. Before changing an approved mockup, set `Approved:` back to `no`. Silence, or a request that already says to build, is not a yes to screens nobody has seen.
+   redraw and show again. Before changing an approved mockup, set `Approved:` back to `no`. Silence, or a request that
+   already says to build, is not a yes to screens nobody has seen.
 7. **Hand over** the approved images and `states.md`: ui-feature, or the plan of the work, starts from them. Where the
    plan and the mockup disagree, the plan wins. With ui-feature, the approval of the mockup does not fill the approval
    fields of the state matrix: those stay the approver's.

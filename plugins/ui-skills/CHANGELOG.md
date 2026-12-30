@@ -3,6 +3,14 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.4.2
+
+### Changed
+
+- `ui-mockup` always gives the paths of the page and the images and asks its questions in the chat: it no longer looks
+  for a tool that shows pages. Whether to review with one is your choice.
+- The check scripts only report version 0.4.2 in their traces: you need not copy them again.
+
 ## 0.4.1
 
 Corrections to `ui-mockup` from its first real use. The check scripts only report version 0.4.1 in their traces: you need
