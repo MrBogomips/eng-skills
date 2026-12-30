@@ -51,10 +51,10 @@ alone starts at 3a.
 flowchart LR
   accTitle: From an open question to a checked screen
   accDescr: A prototype settles the steps of a flow and a mockup settles the look, when either is open. The screen is built once its approver has approved the list of its states, with new components approved on their own. The checks run before the change is done and in CI.
-  p[1. prototype] -->|a version won| m[2. mockup]
+  p[1. prototype] --> m[2. mockup]
   m -->|your yes| s[3. screen]
-  k[3a. component] -->|proposal approved| s
-  s -->|states approved, then built| c[4. check]
+  k[3a. component] -->|approved| s
+  s --> c[4. check]
 %% ink1: s
 %% ink2: k
 %% ink3: p m

@@ -40,24 +40,28 @@ notices a flag the code reads and nobody declared, one that is past its date, an
 
 ## How
 
-A release goes out in the way the project chose, and each way has its own steps. In all of them a number stops the release,
-except in `direct`, and somebody has tried the way back.
+A release goes out in the way the project chose, and each way has its own steps. In all of them somebody has tried the
+way back; in all but `direct` a signal that passes its number stops the release, and the previous version returns.
+
+- **`direct`**: everyone at once.
+- **`gradual`**: server by server, or group by group.
+- **`canary`**: a small part, compared with the rest before going on.
+- **`blue-green`**: a second set of servers, then a switch.
 
 ```mermaid
 flowchart LR
   accTitle: How a version goes out, and how it comes back
-  accDescr: A new version reaches users in one of four ways. Direct gives it to everyone at once. Gradual goes server by server or group by group. Canary gives it to a small part and compares. Blue-green prepares a second set of servers and switches. When a signal passes the number that stops the release, the previous version comes back.
-  v[new version] --> d[direct: everyone at once]
-  v --> g[gradual: server by server, or group by group]
-  v --> c[canary: a small part, compared with the rest]
-  v --> b[blue-green: a second set of servers, then the switch]
+  accDescr: A new version reaches users in one of four ways. Direct gives it to every user at once. Gradual, canary and blue-green go on only while the signals hold; when one passes its number, the previous version comes back.
+  v[new version] --> d[direct]
+  v --> g[gradual]
+  v --> c[canary]
+  v --> b[blue-green]
   d --> all[every user]
-  g --> all
-  c --> all
-  b --> all
-  g -->|a signal passes its number| back[previous version]
-  c -->|a signal passes its number| back
-  b -->|a signal passes its number| back
+  g --> q{signals hold?}
+  c --> q
+  b --> q
+  q -->|yes| all
+  q -->|no| back[previous version]
 %% ink1: all
 %% ink3: back
 ```

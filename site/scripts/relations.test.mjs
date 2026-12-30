@@ -55,5 +55,5 @@ test("a relation is said by both sides", (t) => {
 test("the page has a row for each tool, with names that lead to their pages in the page's language", (t) => {
   const root = repository(t, TOOLS);
   const page = relationsPage({ tools: TOOLS, components: components(root), plugins: ["p"], lang: "it", history: { published: "2026-12-30" } });
-  assert.match(page, /\| \[`one`\]\(\/eng-skills\/it\/p\/skills\/one\/\) \| `AGENTS\.md`, codice \| `\.p\/one\.md` \| — \| \[`reader`\]\(\/eng-skills\/it\/p\/agents\/reader\/\) \|/);
+  assert.match(page, /\| \[`one`\]\(\/eng-skills\/it\/p\/skills\/one\/\) \| \*\*Legge\*\*: `AGENTS\.md`, codice<br \/>\*\*Crea\*\*: `\.p\/one\.md` \| \[`reader`\]\(\/eng-skills\/it\/p\/agents\/reader\/\) \|/);
 });

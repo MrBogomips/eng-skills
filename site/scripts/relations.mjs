@@ -35,20 +35,22 @@ const PAGE = {
     title: "What each tool reads and writes",
     description: "Every skill and agent of the four plugins in one table: the files it reads, those it creates or updates in the project, and which others it works with.",
     intro: [
-      "A skill or an agent works on the files of your project. These tables say which ones: what it reads, which files it creates when they are missing, which it changes once they exist, and the other skills and agents it works with. Paths are the default ones: a project can move most of them.",
-      "Agents that review have no file under *Creates* and *Updates*: they read, and return a report. The code and the documents a skill works on are named without a path.",
+      "A skill or an agent works on the files of your project. These tables say which ones, and which other skills and agents it works with. *Creates* means that it writes the file when it is missing, *updates* that it changes the file once it exists. A skill also reads the files it writes. Paths are the default ones: a project can move most of them.",
+      "Agents that review only read, and return a report. The code and the documents a tool works on are named without a path.",
     ],
-    columns: ["Skill or agent", "Reads", "Creates", "Updates", "Works with"],
+    columns: ["Skill or agent", "Files", "Works with"],
+    uses: { reads: "Reads", both: "Creates and updates", creates: "Creates", updates: "Updates" },
     none: "—",
   },
   it: {
     title: "Che cosa legge e scrive ogni strumento",
     description: "Tutte le skill e gli agenti dei quattro plugin in una tabella: i file che leggono, quelli che creano o aggiornano nel progetto e con chi lavorano.",
     intro: [
-      "Una skill o un agente lavora sui file del tuo progetto. Queste tabelle dicono quali: che cosa legge, quali file crea quando mancano, quali modifica quando ci sono già, e con quali altre skill e agenti lavora. I percorsi sono quelli predefiniti: un progetto può spostarne la maggior parte.",
-      "Gli agenti che fanno revisioni non hanno file sotto *Crea* e *Aggiorna*: leggono, e restituiscono un rapporto. Il codice e i documenti su cui una skill lavora sono indicati senza percorso.",
+      "Una skill o un agente lavora sui file del tuo progetto. Queste tabelle dicono quali, e con quali altre skill e agenti lavora. *Crea* vuol dire che scrive il file quando manca, *aggiorna* che lo modifica quando c'è già. Una skill legge anche i file che scrive. I percorsi sono quelli predefiniti: un progetto può spostarne la maggior parte.",
+      "Gli agenti che fanno revisioni leggono soltanto, e restituiscono un rapporto. Il codice e i documenti su cui uno strumento lavora sono indicati senza percorso.",
     ],
-    columns: ["Skill o agente", "Legge", "Crea", "Aggiorna", "Lavora con"],
+    columns: ["Skill o agente", "File", "Lavora con"],
+    uses: { reads: "Legge", both: "Crea e aggiorna", creates: "Crea", updates: "Aggiorna" },
     none: "—",
   },
 };
@@ -58,10 +60,20 @@ export function relationsPage({ tools, components, plugins, lang, history }) {
   const t = PAGE[lang];
   const pages = new Map(components.map((c) => [c.name, c.page]));
   const name = (n) => (pages.has(n) ? `[\`${n}\`](${siteUrl(pages.get(n), lang)})` : `\`${n}\``);
-  const cell = (files = [], words = []) => [...files.map((f) => `\`${f}\``), ...words.map((w) => (lang === "en" ? w : WORDS[w]))].join(", ") || t.none;
+  const list = (files, words = []) => [...files.map((f) => `\`${f}\``), ...words.map((w) => (lang === "en" ? w : WORDS[w]))].join(", ");
+  const uses = ({ reads = [], creates = [], updates = [], readsAlso, writesAlso }) =>
+    Object.entries({
+      reads: list(reads.filter((f) => !creates.includes(f) && !updates.includes(f)), readsAlso),
+      both: list(creates.filter((f) => updates.includes(f))),
+      creates: list(creates.filter((f) => !updates.includes(f))),
+      updates: list(updates.filter((f) => !creates.includes(f)), writesAlso),
+    })
+      .filter(([, what]) => what)
+      .map(([use, what]) => `**${t.uses[use]}**: ${what}`)
+      .join("<br />");
   const row = ({ name: n }) => {
     const e = tools[n] ?? {};
-    return `| ${[name(n), cell(e.reads, e.readsAlso), cell(e.creates), cell(e.updates, e.writesAlso), (e.worksWith ?? []).map(name).join(", ") || t.none].join(" | ")} |`;
+    return `| ${[name(n), uses(e) || t.none, (e.worksWith ?? []).map(name).join(", ") || t.none].join(" | ")} |`;
   };
   const table = (plugin) => {
     const own = components.filter((c) => c.plugin === plugin).toSorted((a, b) => b.kind.localeCompare(a.kind) || a.name.localeCompare(b.name));

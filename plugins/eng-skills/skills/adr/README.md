@@ -35,21 +35,19 @@ lacks.
 
 ## How
 
-A status is a decision of people: the skill writes it only when you say who took it and when.
+A status is a decision of people: the skill writes it only when you say who took it and when. A record that is rejected,
+superseded or deprecated moves to the archive.
 
 ```mermaid
 stateDiagram-v2
   accTitle: The life of a decision record
-  accDescr: A record is written as proposed. People accept it or reject it. An accepted record leaves the register when a newer accepted record supersedes it, or when it is deprecated with nothing in its place. Records out of force move to the archive.
+  accDescr: A record is written as proposed. People accept it or reject it. An accepted record leaves the register when a newer accepted record supersedes it, or when it is deprecated with nothing in its place.
   direction LR
   [*] --> proposed
-  proposed --> accepted: who and when
-  proposed --> rejected: who and when
-  accepted --> superseded: a newer record is accepted
+  proposed --> accepted
+  proposed --> rejected
+  accepted --> superseded: a newer one
   accepted --> deprecated: nothing replaces it
-  rejected --> archive
-  superseded --> archive
-  deprecated --> archive
 %% ink1: accepted
 %% ink2: proposed
 %% ink3: rejected superseded deprecated

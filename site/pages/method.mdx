@@ -8,14 +8,12 @@ The four plugins cover different responsibilities with one way of working. Whoev
 ```mermaid
 flowchart LR
   accTitle: The five steps of the method
-  accDescr: The skill describes what is there; the person decides; the skill records the choice in a file; checks in CI compare each change with it; a reviewer who did not do the work reads the rest. What the review leaves open goes back to the person.
+  accDescr: The skill describes what is there; the person decides; the skill records the choice in a file; checks in CI compare each change with it; a reviewer who did not do the work reads the rest.
   d[Describe] --> p[Decide]
   p --> r[Record]
   r --> c[Check]
   c --> v[Review]
-  v -->|decision open| p
 %% ink1: p
-%% hot: v>p
 ```
 
 ## <a id="steps" />The five steps
@@ -28,7 +26,7 @@ flowchart LR
 | Check | a script, in your CI | It compares every change with what was recorded | Passed, failed or not run |
 | Review | an agent that did not do the work | It reads what a script cannot judge, with fixed rules | A report, with the decisions left to you |
 
-You can enter at any step: ask only for a description, or only for a review. [An API, from the request to the decision](/eng-skills/story/) follows all five on one case.
+What a review leaves open goes back to the second step, to you. You can enter at any step: ask only for a description, or only for a review. [An API, from the request to the decision](/eng-skills/story/) follows all five on one case.
 
 ## <a id="you-decide" />What is yours to decide
 

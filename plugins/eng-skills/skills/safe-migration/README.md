@@ -42,20 +42,21 @@ A change goes out in phases, and each one waits for something a person can look 
 one step is enough, and the plan says how you know.
 
 ```mermaid
-flowchart LR
+stateDiagram-v2
   accTitle: The phases of a safe migration
-  accDescr: The new form is added beside the old one. The other users move to it. When the condition in the plan is seen, the code stops using the old form. When no older copy runs, the old form is removed, by the date and the person the plan names.
-  add[add: both forms live] -->|the new form works| users[move: users leave the old form]
-  users -->|condition seen| code[move: the code leaves it]
-  code -->|no older copy runs| remove[remove: the old form goes]
-  remove --> done[done]
-  add -.->|way back| before[the version before]
+  accDescr: In the phase add, the new form lives beside the old one. In the phase move, the other users leave the old form, then the code does, once the condition of the plan is seen. In the phase remove, the old form goes, once no older copy runs. Then the plan is done.
+  direction LR
+  [*] --> add
+  add --> move: it works
+  move --> remove: nobody uses it
+  remove --> done
 %% ink1: remove
-%% ink3: before
-%% hot: code>remove
+%% ink2: move
+%% hot: move>remove
 ```
 
-Every phase says how to go back, or that it cannot and what is lost. The removal is a branch of its own.
+In `add` both forms live. In `move` the other users leave the old form first; when the condition of the plan is seen, the
+code stops using it too. `remove` holds only the removal. Every phase says how to go back, or that it cannot and what is lost. The removal is a branch of its own.
 
 ## Usage
 
