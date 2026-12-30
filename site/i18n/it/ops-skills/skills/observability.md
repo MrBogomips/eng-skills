@@ -2,7 +2,7 @@
 title: "Skill observability: log, metriche e SLO"
 description: "Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li mantengono veri."
 source: "plugins/ops-skills/skills/observability/README.md"
-sourceHash: "sha256:5396673f7c4b0543bf0bb619c9a8e657d2406400309e2d50b4a54750eeac9da7"
+sourceHash: "sha256:dac431f6fb2ca918fd217189836c93c5d75b5ad5c1440a5ad6d8f400cfa5eaac"
 ---
 
 Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li
@@ -93,8 +93,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
   |---|---|---|
   | `log-source` | `source` | un campo sensibile arriva in un log, nell'etichetta di una metrica o in uno span; un valore viene composto dentro un messaggio |
   | `log-trail` | `trail` | un flusso perde il suo identificativo; una riga viola il contratto; un valore di test trapela |
-  | `objectives` | `objectives` | a un obiettivo manca una parte; un indicatore attivo non indica alcuna riga di codice;
-  un allarme non può mai scattare |
+  | `objectives` | `objectives` | a un obiettivo manca una parte; un indicatore attivo non indica alcuna riga di codice; un allarme non può mai scattare |
 
 - **File degli obiettivi**: quello indicato da `objectives_file`, `docs/slo.md` nel template, scritto dalla skill.
 - **Review**: rilievi con le regole da `OPS-O1` a `OPS-O10`, gravità fisse e un blocco finale che uno script può

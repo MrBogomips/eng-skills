@@ -104,9 +104,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
   | Controllo | Fallisce quando |
   |---|---|
   | `dependencies` | un file chiama verso l'esterno e nessuna voce lo copre; a una voce manca il limite di tempo, ciò che rende innocuo un nuovo tentativo, l'effetto sugli utenti o un test; una voce aperta ha superato la sua data |
-  | `data` | le copie sono meno frequenti di quanto richiede la perdita accettata, o restano accanto all'originale;
-  nessuno viene a saperlo quando una fallisce; nessuna copia vera è stata ripristinata di recente ed entro il tempo
-  accettato; nulla cancella i dati al loro termine, o restano più a lungo nelle copie |
+  | `data` | le copie sono meno frequenti di quanto richiede la perdita accettata, o restano accanto all'originale; nessuno viene a saperlo quando una fallisce; nessuna copia vera è stata ripristinata di recente ed entro il tempo accettato; nulla cancella i dati al loro termine, o restano più a lungo nelle copie |
 
 - **Decisioni**: proposte al registro del progetto; se non c'è, restano nel file delle impostazioni.
 - **Review**: rilievi con le [regole](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/resilience/references/rules.md) da `OPS-R1` a `OPS-R12`, gravità fisse e

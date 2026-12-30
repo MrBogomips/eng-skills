@@ -89,8 +89,7 @@ script adds a line to `ops-skills.jsonl` there. Without it, nothing is written.
   |---|---|---|
   | `log-source` | `source` | a sensitive field reaches a log, a metric label or a span; a value is built into a message |
   | `log-trail` | `trail` | a flow loses its identifier; a line breaks the contract; a test value leaks |
-  | `objectives` | `objectives` | an objective lacks a part; a live indicator names no line of code; an alarm can never
-  fire |
+  | `objectives` | `objectives` | an objective lacks a part; a live indicator names no line of code; an alarm can never fire |
 
 - **Objectives file**: the one `objectives_file` names, `docs/slo.md` in the template, written by the skill.
 - **Review**: findings with rules `OPS-O1` to `OPS-O10`, fixed severities, and a closing block a script can read.

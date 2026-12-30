@@ -101,8 +101,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
   | `objectives` | legge gli obiettivi | a uno manca il percentile, il limite, il carico o l'ambiente, oppure non ce n'è nessuno |
   | `measure` | invia le richieste e scrive i tempi in un file | mai: esce con 2 per un errore, un redirect o una risposta troppo piccola |
   | `limits` | confronta i campioni con i limiti | la mediana dei run supera il limite |
-  | `compare` | confronta i campioni di due versioni | la seconda è più lenta, con uno scarto maggiore della variazione
-  dei suoi run e del 5% o più |
+  | `compare` | confronta i campioni di due versioni | la seconda è più lenta, con uno scarto maggiore della variazione dei suoi run e del 5% o più |
 
 - **Modifiche**: il codice lento, un passo alla volta, e i passi di rilascio del progetto, con i comandi da eseguire.
 - **Decisioni**: proposte al registro del progetto; se non c'è, restano nel file delle impostazioni.
