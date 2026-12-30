@@ -86,7 +86,7 @@ Un modello di classe Sonnet o superiore.
 
 - Non scrive ADR da sé (lo fa la skill `adr`) e non serve a disegnare soltanto diagrammi.
 - Non è per la review generica del codice che non riguarda il modello di dominio.
-- I modelli dei pattern sono riferimenti, non implementazioni vincolanti; le indicazioni specifiche per lo
+- I template dei pattern sono riferimenti, non implementazioni vincolanti; le indicazioni specifiche per lo
   stack coprono solo .NET ed EF Core.
 - Non serve a impostare livelli o cartelle per codice CRUD senza regole di dominio.
 

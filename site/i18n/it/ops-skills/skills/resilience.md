@@ -77,7 +77,7 @@ Una review o una descrizione non lo creano. Il progetto ne fa il commit.
 |---|---|
 | `services` | ogni servizio, la sua cartella e il suo stack |
 | `mechanism` | dove si applicano i limiti di tempo e i nuovi tentativi: librerie, un service mesh o da nessuna parte |
-| `dependencies` | per ogni cosa che un servizio aspetta: il codice che la chiama, il limite di tempo, i nuovi tentativi, che cosa ricevono gli utenti senza, il test |
+| `dependencies` | per ogni cosa che un servizio aspetta: il codice che la chiama, il limite di tempo, i nuovi tentativi, che cosa ricevono gli utenti quando manca, il test |
 | `data` | per ogni tipo di dato: la perdita e il tempo accettati, che cosa lo copia, per quanto tempo si conserva, che cosa lo cancella e da quando |
 | `restore_steps`, `restores` | i passi scritti, e i ripristini di una copia vera con ciò che è stato misurato |
 | `restore_every_days` | l'età oltre la quale un ripristino è troppo vecchio; 90 se manca |
@@ -104,7 +104,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
   | Controllo | Fallisce quando |
   |---|---|
   | `dependencies` | un file chiama verso l'esterno e nessuna voce lo copre; a una voce manca il limite di tempo, ciò che rende innocuo un nuovo tentativo, l'effetto sugli utenti o un test; una voce aperta ha superato la sua data |
-  | `data` | le copie sono più rade della perdita accettata, o restano accanto all'originale; nessuno viene a saperlo quando una fallisce; nessuna copia vera è stata ripristinata di recente, nei tempi; nulla cancella i dati al loro termine, o restano più a lungo nelle copie |
+  | `data` | le copie sono meno frequenti di quanto richiede la perdita accettata, o restano accanto all'originale; nessuno viene a saperlo quando una fallisce; nessuna copia vera è stata ripristinata di recente ed entro il tempo accettato; nulla cancella i dati al loro termine, o restano più a lungo nelle copie |
 
 - **Decisioni**: proposte al registro del progetto; se non c'è, restano nel file delle impostazioni.
 - **Review**: rilievi con le [regole](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/resilience/references/rules.md) da `OPS-R1` a `OPS-R12`, gravità fisse e

@@ -90,7 +90,7 @@ un mockup non approva gli stati.
 
 Chi approva è scritto nelle impostazioni `kit_approver` e `feature_approver`. I loro valori iniziali, `interface-owner`
 e `frontend-owner`, sono solo nomi di ruolo: chi risponde del kit e chi risponde delle schermate. Il setup chiede chi
-approva quando dal repository non si capisce, e lì puoi scrivere un nome. Nessuno script legge le due impostazioni: i
+approva quando dal repository non si capisce, e in quelle impostazioni puoi scrivere un nome. Nessuno script legge le due impostazioni: i
 controlli vedono che i campi sono compilati, non chi li ha compilati.
 
 ### Che cosa una modifica non può fare

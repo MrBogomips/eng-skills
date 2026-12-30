@@ -1,6 +1,6 @@
 ---
 title: "Skill threat-modeling: minacce"
-description: "Scrive e mantiene il modello delle minacce in un file committato (confini, minacce, invarianti, rischi) che la CI segnala a ogni nuovo ingresso."
+description: "Tiene il modello delle minacce in un file committato (confini, minacce, invarianti, rischi); la CI lo segnala quando cambia il codice di un punto di ingresso."
 source: "plugins/sec-skills/skills/threat-modeling/README.md"
 sourceHash: "sha256:cd254bc081d31231bd22acf7b3a3d872add358646314fcadbfd4a5994c71a176"
 ---
@@ -36,7 +36,7 @@ Il revisore del plugin legge il modello a ogni review, anche in quelle sui perme
 
 - **Contesto:** il codice è cambiato dall'ultima volta che qualcuno ha letto il modello.
 - **Azione:** chiedi se il modello delle minacce è ancora giusto.
-- **Risultato:** un report indipendente sui punti di ingresso che gli mancano e sugli invarianti che il codice viola,
+- **Risultato:** un report indipendente sui punti di ingresso che gli mancano e sulle invarianti che il codice viola,
   poi la proposta di correggerlo.
 
 ## Come funziona
@@ -46,7 +46,7 @@ Ogni minaccia nel file ha uno fra tre stati, e passa dall'uno all'altro solo per
 ```mermaid
 stateDiagram-v2
   accTitle: La vita di una minaccia
-  accDescr: Una minaccia è scritta come aperta. Diventa controllata quando il codice fa rispettare il suo invariante e un test fallirebbe senza. Diventa accettata quando una persona ha accettato la decisione che la minaccia nomina. Si riapre quando il codice o la decisione non valgono più.
+  accDescr: Una minaccia è scritta come aperta. Diventa controllata quando il codice fa rispettare la sua invariante e un test fallirebbe senza. Diventa accettata quando una persona ha accettato la decisione che la minaccia nomina. Si riapre quando il codice o la decisione non valgono più.
   direction LR
   [*] --> open
   open --> controlled: codice e un test la fermano
@@ -59,8 +59,8 @@ stateDiagram-v2
 ```
 
 - **Accettare spetta alle persone.** La skill propone la decisione e lascia aperta la minaccia. Il controllo legge chi
-  l'ha accettata, non chi ha scritto il file: richiedi dei responsabili per il modello, le impostazioni, gli script e
-  le decisioni.
+  l'ha accettata, non chi ha scritto il file: fai in modo che il modello, le impostazioni, gli script e le decisioni abbiano dei
+responsabili obbligatori.
 - **Una minaccia aperta non fa fallire un controllo, e una review la segnala con gravità alta.** Ogni report di un
   controllo la nomina per prima: farlo fallire per questo insegnerebbe a tralasciare le minacce. A fallire è una
   minaccia dichiarata fermata o accettata senza niente a sostegno, e una classe di rilievi tralasciata senza un motivo.
@@ -138,7 +138,7 @@ stesso modo dalla radice del repository.
 - Un punto di ingresso il cui codice non contiene alcun marcatore non è visto dal controllo; lo cerca una review.
 - Il controllo sa che un file è stato registrato come letto, non che qualcuno lo abbia letto.
 - `threats-handled` verifica che il codice, il test e la decisione siano nominati ed esistano, e che la decisione
-  nomini la minaccia e chi l'ha accettata. Se facciano ciò che promettono spetta alla review.
+  nomini la minaccia e chi l'ha accettata. Stabilire se fanno ciò che promettono spetta alla review.
 - Non va a caccia di vulnerabilità, non scansiona pacchetti e non attacca il sistema in esecuzione.
 
 ## Skill correlate

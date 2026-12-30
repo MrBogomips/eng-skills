@@ -20,7 +20,7 @@ fallire il controllo.
 
 ### Costruire una pagina con tutti gli stati
 
-- **Contesto:** le persone devono poter chiedere un orto comunale online, e l'API può rifiutare una richiesta per tre motivi.
+- **Contesto:** le persone devono fare domanda online per un orto comunale, e l'API può rifiutare una richiesta per tre motivi.
 - **Azione:** chiedi la pagina.
 - **Risultato:** una matrice degli stati da approvare, con una riga per ogni errore; poi la pagina, con una story testata per
   ogni stato.
@@ -105,5 +105,4 @@ modifica a sé prima della schermata:
 - **Si affianca a**: [`ui-check`](/eng-skills/ui-skills/skills/ui-check/): esegue i controlli e ne legge i report.
 - **Si affianca a**: [`ui-setup`](/eng-skills/ui-skills/skills/ui-setup/): installa i controlli su cui questa skill si
   basa.
-- **Revisore**: [`ui-reviewer`](/eng-skills/ui-skills/agents/ui-reviewer/): cerca stati mancanti, view che sanno dei
-  dati e story che non dimostrano nulla.
+- **Revisore**: [`ui-reviewer`](/eng-skills/ui-skills/agents/ui-reviewer/): cerca stati mancanti, viste che si occupano dei dati e story che non dimostrano nulla.

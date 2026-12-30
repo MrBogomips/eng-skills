@@ -46,7 +46,7 @@ succede quando si ferma ciascuna delle altre.
 **Azione:** Chiedi di decidere come farla uscire.
 
 **Risultato:** Script che procedono a passi e si fermano al primo errore, un piano, e un controllo che fallisce finché
-una persona non ha provato la via del ritorno.
+una persona non ha provato il ritorno alla versione precedente.
 
 ## Come funziona
 

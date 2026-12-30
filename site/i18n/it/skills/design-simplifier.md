@@ -11,7 +11,7 @@ mostra, requisito per requisito, che cosa continua a soddisfarlo.
 
 ## Perché
 
-Se gli chiedi di semplificare un design, un modello capace trova già quasi tutte le parti inutili. Dice che
+Se gli chiedi di semplificare un design, un modello capace trova già la maggior parte delle parti superflue. Dice che
 non si perde nulla ma non lo mostra, sorvola sui nomi di file che non dicono niente, e ogni risposta ha una forma
 diversa. Questa skill aggiunge ciò che manca: una riga per ogni requisito con ciò che lo soddisfa dopo i tagli,
 uno sguardo ai file così come li apre una persona o un agente, e un report fisso con regole e gravità.
@@ -67,7 +67,7 @@ solo quando chiedi di conservare queste risposte.
   tagli, chiedi una review.
 - **Decisioni accettate**, quando il progetto le registra: una parte che una di esse richiede non viene segnalata
   come inutile. Una decisione che elenca una regola sotto `realizes` può farle eccezione nei casi che il suo testo
-  ammette. Una decisione proposta non ammette nessuna eccezione.
+  ammette. Una decisione soltanto proposta non fa eccezione a nessuna regola.
 - **File delle impostazioni**: `.eng-skills/design-simplifier.md`, facoltativo, vedi
   [Configurazione](#configuration).
 

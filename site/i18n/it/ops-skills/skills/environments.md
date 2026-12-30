@@ -112,8 +112,7 @@ skill e dei suoi script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non v
 
 ## Limiti
 
-- `settings` legge le impostazioni dal codice C# e Java, e i valori da file `.env`, JSON, YAML, properties, Compose e
-  file Kubernetes semplici. Per un servizio su un altro stack, il progetto elenca le impostazioni che gli servono; senza
+- `settings` legge le impostazioni dal codice C# e Java, e i valori da file `.env`, JSON, YAML, properties, Compose e file Kubernetes senza template. Per un servizio su un altro stack, il progetto elenca le impostazioni che gli servono; senza
   l'elenco il controllo non viene eseguito. Non vede un nome costruito dal codice, un template Helm, né che cosa
   contiene davvero uno store di segreti.
 - Cerca i segreti in quei file e nei valori delle variabili Terraform, non nel codice sorgente, nei Dockerfile o in

@@ -47,7 +47,7 @@ const PAGE = {
     description: "Tutte le skill e gli agenti dei quattro plugin in una tabella: i file che leggono, quelli che creano o aggiornano nel progetto e con chi lavorano.",
     intro: [
       "Una skill o un agente lavora sui file del tuo progetto. Queste tabelle dicono quali, e con quali altre skill e agenti lavora. *Crea* vuol dire che scrive il file quando manca, *aggiorna* che lo modifica quando c'è già. Una skill legge anche i file che scrive. I percorsi sono quelli predefiniti: un progetto può spostarne la maggior parte.",
-      "Gli agenti che fanno revisioni leggono soltanto, e restituiscono un rapporto. Il codice e i documenti su cui uno strumento lavora sono indicati senza percorso.",
+      "Gli agenti che fanno review leggono soltanto, e restituiscono un report. Il codice e i documenti su cui uno strumento lavora sono indicati senza percorso.",
     ],
     columns: ["Skill o agente", "File", "Lavora con"],
     uses: { reads: "Legge", both: "Crea e aggiorna", creates: "Crea", updates: "Aggiorna" },

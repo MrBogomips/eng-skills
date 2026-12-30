@@ -54,7 +54,7 @@ Review our GitHub Actions workflows for efficiency.
 Al primo uso la skill registra le impostazioni del progetto e ti chiede una volta sola ciò che il repository non
 mostra. Propone il design (quali modifiche eseguono quali job, i compromessi, il guadagno atteso) e scrive i workflow
 una volta che approvi. Quando non può chiederti niente, la sua risposta contiene la proposta insieme ai workflow che ha
-scritto, e ogni scelta aperta è segnata come ipotesi.
+scritto, e ogni scelta aperta è segnata come assunzione.
 
 ## Configurazione
 

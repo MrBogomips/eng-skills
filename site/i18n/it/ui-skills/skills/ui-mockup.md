@@ -48,7 +48,7 @@ Change the confirmation: the new due date first. Then show me again.
 ## Ingressi e uscite
 
 - **Legge**: componenti, stili, testi e menu del progetto, e il design o il piano del lavoro quando c'è.
-- **Cartella del lavoro**: `<place>/changes/<name>/`, dove `<place>` è dove il tuo progetto tiene i documenti di lavoro,
+- **Cartella di lavoro**: `<place>/changes/<name>/`, dove `<place>` è dove il tuo progetto tiene i documenti di lavoro,
   o la sua radice se non dice nulla. Una cartella `work/<name>/` o `design-<name>/` che il lavoro ha già viene usata
   così com'è.
 - **Pagina**: `mockup/index.html` lì dentro, con ciò che le serve accanto: si apre con un doppio clic, dice se mostra il
@@ -58,7 +58,7 @@ Change the confirmation: the new due date first. Then show me again.
 - **Immagini**: `mockup/screens/`, una per schermata e stato.
 - **Direzioni**: `mockup/directions.html`, solo quando il prodotto non ha ancora uno stile: la schermata principale in
   tre aspetti.
-- **Stato**: `status.md` della cartella del lavoro, creato con `State: in design` quando non c'è.
+- **Stato**: `status.md` della cartella di lavoro, creato con `State: in design` quando non c'è.
 - **Elenco**: `mockup/states.md`: schermate e stati, ciò che non è stato disegnato e perché, testi nuovi, domande
   aperte, e chi ha approvato e quando.
 
@@ -81,5 +81,4 @@ Change the confirmation: the new due date first. Then show me again.
 
 - **Prima di questa**: [`ui-prototype`](/eng-skills/ui-skills/skills/ui-prototype/): pagine grigie, quando i passi del
   flusso sono ancora da decidere.
-- **Dopo questa**: [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/): costruisce la schermata; il suo elenco
-  degli stati parte dal mockup approvato.
+- **Dopo questa**: [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/): costruisce la schermata; la sua matrice degli stati parte dal mockup approvato.

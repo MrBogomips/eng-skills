@@ -14,7 +14,7 @@ dichiara di spostare soltanto codice.
 Un agente a cui chiedi di ripulire del vecchio codice e di cambiare una regola di solito fa bene entrambe le cose, in
 un'unica modifica. A quel punto nessuno può verificare che la pulizia non abbia cambiato altro, e il confronto con il
 vecchio codice, se c'è stato, è andato perso. Questa skill tiene separati i passi e lascia i test nel repository, così
-chi legge può controllare ogni passo da solo.
+chi legge può controllare ogni passo separatamente dagli altri.
 
 ## Casi d'uso
 

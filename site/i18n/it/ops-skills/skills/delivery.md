@@ -55,7 +55,7 @@ Can someone from outside attack us through our workflows?
 How do we branch today, and what is protected?
 ```
 
-Per una progettazione o una decisione sui branch, la skill crea il suo file delle impostazioni se non c'è, poi aspetta
+Per un design o una decisione sui branch, la skill crea il suo file delle impostazioni se non c'è, poi aspetta
 la tua approvazione prima di cambiare qualsiasi altra cosa, salvo una correzione limitata a un solo file. Quando non
 può chiedertelo, prosegue e segna come assunzione ogni scelta ancora aperta. Una review o una descrizione non creano il
 file.
@@ -72,14 +72,14 @@ python3 .github/scripts/delivery_gates.py protection --repo OWNER/NAME
 ## Configurazione
 
 Le chiavi stanno nel front matter YAML di `.ops-skills/delivery.md`, o del percorso indicato dall'`AGENTS.md` /
-`CLAUDE.md` del progetto. Una progettazione o una decisione sui branch creano il file, lo compilano con ciò che il
+`CLAUDE.md` del progetto. Un design o una decisione sui branch creano il file, lo compilano con ciò che il
 repository mostra e chiedono il resto una volta sola. Una review no; una descrizione può proporlo, e lo scrive solo se
 sei d'accordo. Il progetto ne fa il commit.
 Una chiave senza un valore noto viene omessa. [Tutte le chiavi nel dettaglio](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ops-skills/skills/delivery/references/configuration.md).
 
 | Chiave | Che cosa imposta | Se manca |
 |---|---|---|
-| `security_policy` | che cosa fa una progettazione con un rilievo di sicurezza: `enforce` lo corregge, `report` lo elenca, `ignore` non lo cerca; una review li riporta con qualsiasi valore | `report` |
+| `security_policy` | che cosa fa un design con un rilievo di sicurezza: `enforce` lo corregge, `report` lo elenca, `ignore` non lo cerca; una review li riporta con qualsiasi valore | `report` |
 | `cost_context`, `visibility` | quanto pesano i minuti fatturati | letto dal repository, oppure un'assunzione dichiarata |
 | `required_checks` | i controlli necessari per un merge | letti da GitHub |
 | `platforms`, `integration_branch` | dove gira la pipeline, e verso quale branch puntano le pull request | letti dal repository |
@@ -140,5 +140,5 @@ skill e dei suoi script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non v
 - **Si affianca a**: [`observability`](/eng-skills/ops-skills/skills/observability/): decide che cosa i servizi in funzione scrivono nei log e che cosa misurano.
 - **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/): decide che cosa succede quando qualcosa si guasta, e come si copiano i dati.
 - **Si affianca a**: [`performance-engineering`](/eng-skills/ops-skills/skills/performance-engineering/): rende più veloce il sistema; di una pipeline lenta ci si occupa qui.
-- **Forma precedente**: [`cicd-pipelines`](/eng-skills/skills/cicd-pipelines/): lo stesso metodo in `eng-skills`. Usa `delivery`: quando non ha un file delle impostazioni, una progettazione o una decisione sui branch copia le impostazioni da `.eng-skills/cicd-pipelines.md` e lascia il file vecchio.
+- **Forma precedente**: [`cicd-pipelines`](/eng-skills/skills/cicd-pipelines/): lo stesso metodo in `eng-skills`. Usa `delivery`: quando non ha un file delle impostazioni, un design o una decisione sui branch copia le impostazioni da `.eng-skills/cicd-pipelines.md` e lascia il file vecchio.
 - **Revisore**: [`delivery-reviewer`](/eng-skills/ops-skills/agents/delivery-reviewer/): rivede la pipeline, i branch e le vie d'accesso per un esterno, in sola lettura.

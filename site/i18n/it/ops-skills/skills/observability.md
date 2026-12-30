@@ -67,7 +67,7 @@ progetto ne fa il commit.
 
 | Chiave | Che cosa imposta |
 |---|---|
-| `log_format`, `telemetry`, `telemetry_stack`, `telemetry_products` | come i servizi scrivono i log e che cosa riceve la telemetria; le regole di alert si scrivono solo per un prodotto nominato qui |
+| `log_format`, `telemetry`, `telemetry_stack`, `telemetry_products` | come i servizi scrivono i log e che cosa riceve la telemetria; le regole di allarme si scrivono solo per un prodotto nominato qui |
 | `correlation` | come viaggia l'identificativo: header W3C o un header tuo |
 | `fields`, `levels`, `production_level` | il contratto dei log: i nomi che ogni riga porta, i livelli ammessi e il più basso in produzione |
 | `services` | ogni servizio, la sua cartella e il suo stack, e dove scrive ciascun campo |
@@ -96,7 +96,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
   | `log-trail` | `trail` | un flusso perde il suo identificativo; una riga viola il contratto; un valore di test trapela |
   | `objectives` | `objectives` | a un obiettivo manca una parte; un indicatore attivo non indica alcuna riga di codice; un allarme non può mai scattare |
 
-- **File degli obiettivi**: quello indicato da `objectives_file`, `docs/slo.md` nel modello, scritto dalla skill.
+- **File degli obiettivi**: quello indicato da `objectives_file`, `docs/slo.md` nel template, scritto dalla skill.
 - **Review**: rilievi con le regole da `OPS-O1` a `OPS-O10`, gravità fisse e un blocco finale che uno script può
   leggere.
 - **Ricognizione**: un report in forma fissa, con `path:line`.
@@ -115,7 +115,7 @@ skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non vi
 - `log-source` riconosce i campi sensibili dal nome. Non vede un valore sotto un altro nome, un oggetto intero passato
   al log, né ciò che scrive nei log un framework. `log-trail` li intercetta solo quando nei log raccolti compare un
   valore di test dichiarato o il nome di un campo sensibile.
-- Scrive regole di alert solo per un prodotto che il progetto ha nominato e solo per gli indicatori attivi; per gli
+- Scrive regole di allarme solo per un prodotto che il progetto ha nominato e solo per gli indicatori attivi; per gli
   altri, le soglie che `objectives` stampa sono la specifica. Non dice mai che un target proposto è stato misurato.
 - Non scrive runbook, non esegue test di carico e non cerca la causa di un singolo incidente.
 

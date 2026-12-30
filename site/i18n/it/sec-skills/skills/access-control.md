@@ -67,7 +67,7 @@ comando, anche in CI. Una scelta che nessuno può ancora fare è `null`.
 | `protocol` | `oidc` | oppure `saml`, `own-credentials` |
 | `identity_provider` | `self-hosted` | oppure `cloud-managed`, `own-implementation` |
 | `permission_model` | `role-based` | oppure `attribute-based`, `relationship-based` |
-| `data_rules_layer` | `application` | l'unico strato che applica le regole sui dati; oppure `endpoint`, `persistence`, `database` |
+| `data_rules_layer` | `application` | l'unico livello che applica le regole sui dati; oppure `endpoint`, `persistence`, `database` |
 | `data_rules` | vuoto | quali record un chiamante può raggiungere, e i ruoli che non hanno questo limite |
 | `service_calls` | `none` | come si autenticano gli altri servizi: `client-credentials`, `token-exchange` o `mutual-tls` |
 | `inventory` | `docs/security/access-inventory.md` | dove sta l'inventario |
@@ -122,7 +122,6 @@ comando, anche in CI. Una scelta che nessuno può ancora fare è `null`.
 
 - **Si affianca a**: [`data-protection`](/eng-skills/sec-skills/skills/data-protection/): quali dati personali le operazioni memorizzano e restituiscono, e per quanto tempo restano.
 - **Si affianca a**: [`threat-modeling`](/eng-skills/sec-skills/skills/threat-modeling/): il modello che questa review legge per primo, quando il progetto ne ha uno.
-- **Si affianca a**: [`clean-architecture`](/eng-skills/skills/clean-architecture/): in quale punto dello strato
-  applicativo si fa rispettare un permesso o una regola sui dati, quando il progetto la usa.
+- **Si affianca a**: [`clean-architecture`](/eng-skills/skills/clean-architecture/): in quale punto del livello applicativo si fa rispettare un permesso o una regola sui dati, quando il progetto usa quella skill.
 - **Revisore**: [`security-design-reviewer`](/eng-skills/sec-skills/agents/security-design-reviewer/): fa la review, senza la valutazione
   dell'autore.

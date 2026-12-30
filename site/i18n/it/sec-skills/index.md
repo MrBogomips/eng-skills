@@ -6,7 +6,7 @@ sourceHash: "sha256:aeaf2b61170b6d939a37174944614f31645d9e03e5aa143b796cf7198213
 ---
 
 Un plugin per Claude Code per le scelte tecniche di sicurezza di un prodotto software: controllo degli accessi,
-protezione dei dati, modellazione delle minacce e supply chain, con controlli che girano nella CI del progetto e un
+protezione dei dati, modello delle minacce e supply chain, con controlli che girano nella CI del progetto e un
 agente revisore indipendente.
 
 ## Perché
@@ -126,8 +126,7 @@ variabile non scrivono alcuna traccia.
 ## Limiti
 
 Il plugin aiuta a decidere e a verificare scelte tecniche. Non esegue penetration test e non ha dati propri sulle
-vulnerabilità: si affida allo strumento che il progetto sceglie oppure, dopo averlo chiesto una volta, a un database
-pubblico. Non gestisce incidenti, non guida negli obblighi di legge e non garantisce la conformità ad alcuna normativa.
+vulnerabilità: si affida allo strumento che il progetto sceglie oppure, se glielo chiedi per una singola verifica, a un database pubblico. Non gestisce incidenti, non guida negli obblighi di legge e non garantisce la conformità ad alcuna normativa.
 Nessun report dice che un progetto è sicuro: dice quali regole sono state verificate e che cosa è stato trovato.
 
 Questa pagina viene dal [README](https://github.com/MrBogomips/eng-skills/blob/main/plugins/sec-skills/README.md) del

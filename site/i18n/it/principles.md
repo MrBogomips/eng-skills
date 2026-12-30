@@ -21,7 +21,7 @@ altri strumenti e agenti possono usare senza chiedere spiegazioni.
 
 ## Scelte tracciabili
 
-6. **Ogni scelta ha una sola casa e una fonte.** Una decisione di prodotto viene registrata una volta sola, con il suo
+6. **Ogni scelta ha un solo posto e una fonte.** Una decisione di prodotto viene registrata una volta sola, con il suo
    motivo, le alternative scartate e le fonti da cui deriva.
 7. **Ogni artefatto dice quale scelta realizza.** Regole, esempi e controlli rimandano alla decisione che li giustifica.
 8. **Riferimenti al codice verificabili.** Un riferimento è un percorso con una riga e un commit, così si può
@@ -38,7 +38,7 @@ altri strumenti e agenti possono usare senza chiedere spiegazioni.
     li conserva e li ignora.
 13. **Ogni regola dice come viene verificata.** Dove è possibile, con un controllo eseguibile dall'esito netto; dove non
     lo è, con il criterio che un revisore deve applicare.
-14. **Una sola casa per ogni informazione.** Il plugin non copia ciò che un altro strumento tiene già: vi rimanda.
+14. **Un solo posto per ogni informazione.** Il plugin non copia ciò che un altro strumento tiene già: vi rimanda.
 15. **Funziona da solo.** Il plugin non dipende da chi usa i suoi output e non ne conosce il nome.
 
 ## Sulle spalle del modello

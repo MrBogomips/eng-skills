@@ -35,7 +35,7 @@ una violazione nuova.
 
 - **Contesto:** si eredita un frontend.
 - **Azione:** chiedi di descriverlo.
-- **Risultato:** componenti, controlli nativi, variabili e valori scritti a mano, con i conteggi e `path:line` (i primi
+- **Risultato:** componenti, controlli HTML nativi, variabili e valori scritti a mano, con i conteggi e `path:line` (i primi
   otto punti di un valore ripetuto), e nessun giudizio.
 
 ## Come funziona
@@ -44,7 +44,7 @@ una violazione nuova.
 
 | Passo | Che cosa fallisce da quel momento |
 |---|---|
-| 1. Token e lint | un valore grezzo o un token primitivo in uno stile, uno stile del kit sovrascritto da una pagina, un controllo nativo dove il kit ne ha uno, una view che importa il livello dati, un nuovo componente del kit che nessuno ha approvato |
+| 1. Token e lint | un valore grezzo o un token primitivo in uno stile, uno stile del kit sovrascritto da una pagina, un controllo HTML nativo dove il kit ne ha uno, una vista che importa il livello dati, un nuovo componente del kit che nessuno ha approvato |
 | 2. Storybook e stati | un nuovo componente del kit senza contratto, una voce di contratto senza story, una schermata nuova o modificata senza matrice degli stati, una violazione di accessibilità in una story, tipi dell'API rimasti indietro rispetto al contratto, un codice di errore dell'API senza stato |
 | 3. Riferimenti visivi | un componente del kit o una pagina chiave con un aspetto diverso, un flusso critico che si rompe |
 
@@ -87,7 +87,7 @@ The plugin has a new version: update the check scripts.
 - **File del progetto**: dipendenze e script in `package.json`, la configurazione degli strumenti e un paragrafo in
   `AGENTS.md`. Il passo 2 scarica nel progetto anche le skill ufficiali di Storybook. Il passo 3 aggiunge i test
   end-to-end in `tests/e2e/`. Di ogni passo si fa il commit su un branch a sé.
-- **CI**: un workflow di GitHub Actions. Nel passo 3 un job può scrivere nel repository: invia le immagini candidate a
+- **CI**: un workflow di GitHub Actions. Nel passo 3 un solo job può scrivere nel repository: invia le immagini candidate a
   un branch e apre una pull request, oppure ne stampa il link quando GitHub Actions non può crearne una. La prima
   volta i riferimenti non ci sono: il livello lento termina con «non eseguito», che la CI mostra come fallito, finché
   una persona non rivede le immagini proposte e ne fa il merge.

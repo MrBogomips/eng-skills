@@ -11,8 +11,7 @@ o con una data passata.
 
 ## Perché
 
-Chiedi due volte dei test e ottieni due risposte alle stesse domande: il database è reale, la coda è sostituita, chi
-costruisce i dati. Ogni risposta è ragionevole, e nessuna è scritta dove la sessione successiva la trova. Questa skill
+Chiedi due volte dei test e ottieni due risposte alle stesse domande: se il database è reale, se la coda è sostituita, chi costruisce i dati. Ogni risposta è ragionevole, e nessuna è scritta dove la sessione successiva la trova. Questa skill
 le scrive una volta sola. Dà anche alle review dei test un'unica forma, con regole e gravità che restano le stesse, così
 due review si possono confrontare.
 

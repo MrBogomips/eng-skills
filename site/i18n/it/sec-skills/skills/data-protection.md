@@ -6,8 +6,7 @@ sourceHash: "sha256:db9a9048cd1c543b958b40054701c7f8f1273117ee7f8cb3f53418504b2e
 ---
 
 Ogni campo del modello dei dati sta in un censimento committato: quelli personali con una classe, una finalità e un
-tempo di conservazione, gli altri elencati come non personali. Un test del progetto fallisce quando un campo
-memorizzato vi manca. La skill fa anche la review del trattamento dei dati personali rispetto a sette regole con gravità
+tempo di conservazione, gli altri elencati come non personali. Un test del progetto fallisce quando nel censimento manca un campo memorizzato. La skill fa anche la review del trattamento dei dati personali rispetto a sette regole con gravità
 fisse, o ne fa la ricognizione senza giudicare.
 
 ## Perché
@@ -102,16 +101,15 @@ creano; una review lo propone alla fine. Una riga nell'`AGENTS.md` del progetto 
 - Python 3.9 o successivo.
 - Per il test del censimento: Entity Framework Core 8 o successivo con xUnit, oppure JPA con Hibernate 6, Spring Boot
   3 e JUnit 5; provato su .NET 10 e su Spring Boot 3.5 con Java 21. Per versioni precedenti il template va adattato.
-  Con un altro strato dati la skill scrive lo stesso test su ciò che dichiara lo schema; se non c'è, l'elenco non viene
+  Con un altro livello dati la skill scrive lo stesso test su ciò che dichiara lo schema; se non c'è, l'elenco non viene
   controllato.
 
 ## Limiti
 
 - Solo scelte tecniche: non dice se un progetto rispetta una legge, e non sceglie alcuna base giuridica.
-- Il test vede ciò che il modello dei dati dichiara. Tabelle SQL semplici, file e cache si elencano a mano; ciò che le
+- Il test vede ciò che il modello dei dati dichiara. Tabelle create direttamente in SQL, file e cache si elencano a mano; ciò che le
   persone scrivono nei campi di testo libero non viene letto.
-- `retention-enforced` verifica che il codice e il suo test siano nominati ed esistano. Se facciano ciò che promettono
-  spetta alla review.
+- `retention-enforced` verifica che il codice e il suo test siano nominati ed esistano. Stabilire se fanno ciò che promettono spetta alla review.
 - Un'eccezione vale quando la sua decisione dice che è accettata; i controlli non verificano chi l'ha accettata.
   Richiedi la review dei responsabili su `.sec-skills/`, sul censimento e sulle decisioni.
 - Non riguarda i segreti, le scansioni di vulnerabilità né i modelli delle minacce (`threat-modeling`).

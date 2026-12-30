@@ -1,6 +1,6 @@
 ---
 title: "Skill ui-tokens: i design token"
-description: "Modifica i design token di un frontend (colori, spaziature, temi, contrasto) nella loro unica fonte e ricompila gli stili con i controlli superati."
+description: "Modifica i design token di un frontend (colori, spaziature, temi) nella loro unica fonte, ricompila gli stili e controlla il contrasto in ogni tema."
 source: "plugins/ui-skills/skills/ui-tokens/README.md"
 sourceHash: "sha256:37a704868e9382a3183c41015094b291a3356b3f3c2bce8f978f1e4d37a7289a"
 ---

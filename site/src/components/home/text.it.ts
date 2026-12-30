@@ -11,7 +11,7 @@ export const it: HomeText = {
         "eng-skills": { says: "Ogni operazione esposta dall’API, con il file e la riga. Ancora nessun giudizio." },
         "ui-skills": { says: "Componenti, variabili del tema e valori scritti a mano: contati, non giudicati." },
         "sec-skills": { says: "Ogni operazione, il permesso che richiede e i ruoli che lo possiedono." },
-        "ops-skills": { says: "Che cosa succede quando una dipendenza smette di rispondere, con il file e la riga." },
+        "ops-skills": { says: "Che cosa succede quando ciascuna dipendenza smette di rispondere, con il file e la riga." },
       } },
       { name: "Decidere", by: {
         "eng-skills": { says: "Come cambiano le versioni, che forma ha un errore, come si dividono gli elenchi lunghi." },
@@ -34,8 +34,8 @@ export const it: HomeText = {
       { name: "Rivedere", by: {
         "eng-skills": { says: "Un revisore che non ha scritto il codice, ogni volta con le stesse regole.", code: "api-reviewer" },
         "ui-skills": { says: "Ciò che uno script non vede, come due componenti che fanno quasi lo stesso lavoro.", code: "ui-reviewer" },
-        "sec-skills": { says: "Regole e gravità fisse, così due revisioni si possono confrontare.", code: "security-design-reviewer" },
-        "ops-skills": { says: "Regole e gravità fisse, così due revisioni si possono confrontare.", code: "delivery-reviewer" },
+        "sec-skills": { says: "Regole e gravità fisse, così due review si possono confrontare.", code: "security-design-reviewer" },
+        "ops-skills": { says: "Regole e gravità fisse, così due review si possono confrontare.", code: "delivery-reviewer" },
       } },
     ],
     note: "Il punto giallo segna il passo che non è mai delegato in partenza: la decisione.",
@@ -45,8 +45,8 @@ export const it: HomeText = {
     text: "Ogni skill parte da una domanda a cui chi ricopre quel ruolo dovrebbe saper rispondere. I quattro plugin sono indipendenti: si installano solo quelli che corrispondono alle proprie responsabilità.",
     by: {
       "eng-skills": { name: "Ingegneria", example: "Un’API su cui altri contano", says: "Architettura, dati, contratti, test e documentazione.", limits: "Python 3 per gli script inclusi; alcune skill chiedono di più, e la pagina del plugin lo elenca." },
-      "ui-skills": { name: "Interfaccia", example: "Un’interfaccia coerente", says: "Token, componenti, schermate e prototipi.", limits: "La configurazione è per React e TypeScript; ogni altro frontend si può descrivere." },
-      "sec-skills": { name: "Sicurezza", example: "Chi può fare che cosa", says: "Accessi, dati personali, minacce e dipendenze.", limits: "Il controllo degli accessi legge ASP.NET Core e Spring; la supply chain NuGet, Maven e Gradle.", unreviewed: "supply-chain" },
+      "ui-skills": { name: "Interfaccia", example: "Un’interfaccia coerente", says: "Token, componenti, schermate e prototipi.", limits: "Il setup è per React e TypeScript; ogni altro frontend si può descrivere." },
+      "sec-skills": { name: "Sicurezza", example: "Chi può fare che cosa", says: "Accessi, dati personali, minacce e dipendenze.", limits: "Il controllo degli accessi legge ASP.NET Core e Spring; la supply chain, NuGet, Maven e Gradle.", unreviewed: "supply-chain" },
       "ops-skills": { name: "Operations", example: "Una dipendenza che si ferma", says: "Dalla pipeline a chi viene svegliato da un allarme.", limits: "Per le pipeline, prima di tutto GitHub Actions. Python 3.9 e PyYAML per i controlli; quello sulle dipendenze legge C# e Java." },
     },
     questions: {

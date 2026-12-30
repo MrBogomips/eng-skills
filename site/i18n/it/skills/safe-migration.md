@@ -82,11 +82,11 @@ con il progetto. Le sue chiavi stanno nel front matter YAML:
 - `plans`: la cartella dei piani;
 - `migrations`: la cartella o le cartelle delle migrazioni, oppure `none`;
 - `base_ref`: con che cosa si confronta un branch;
-- `read_by_hand`: le migrazioni che il controllo non sa leggere, e in cui qualcuno ha visto che nulla viene rimosso.
+- `read_by_hand`: le migrazioni che il controllo non sa leggere, e che qualcuno ha letto, constatando che non rimuovono nulla.
 
 ## Ingressi e uscite
 
-- **Ingresso**: il codice, le migrazioni e i documenti e, quando il progetto li ha, `readers` in
+- **Ingressi**: il codice, le migrazioni e i documenti e, quando il progetto li ha, `readers` in
   `.eng-skills/persistence-design.md` ed `exchanges` in `.eng-skills/integration-design.md`.
 - **File delle impostazioni**: `.eng-skills/safe-migration.md`, vedi [Configurazione](#configuration).
 - **Piani**: un file Markdown per ogni modifica, nella cartella che il file delle impostazioni indica. Quelli conclusi
