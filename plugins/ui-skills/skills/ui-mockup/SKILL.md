@@ -29,9 +29,10 @@ work stands, keep what it says about the step under way true.
    look), first draw the main screen in three directions that differ at a glance: `mockup/directions.html`, which
    switches between them, and `mockup/screens/direction-A.png` to `direction-C.png`. Ask which, with the one you
    recommend, and stop; then go on with points 2 to 4 in the chosen one only.
-2. **The path.** Before drawing, list in `mockup/states.md`, from [assets/states.md](assets/states.md), one row per
-   screen and state: where the user comes in from, the menu included, then empty, full, waiting, error, notices and a
-   small window. A state you do not draw goes under `Not drawn`, with why: a gap nobody named passes for a choice.
+2. **The path.** Before drawing, read [assets/states.md](assets/states.md) and write `mockup/states.md` with its headings
+   and columns, the questions included: ui-feature and the plan read it. One row per screen and state: where the user comes in from, the menu included, then empty, full, waiting, error, notices and a
+   small window. A state you do not draw goes under `Not drawn`, with why: a gap nobody named passes for a choice. When the
+   product has more than one language, draw in the user's, and check the longest one where a text may not fit.
 3. **The page.** `mockup/index.html`, with what it needs inside `mockup/`: it opens with a double click, with no server,
    build or network. It clicks through the path from where the user comes in, and every row can be reached; a control
    that only switches states is marked as not part of the product. Take markup, styles and texts from the project's own

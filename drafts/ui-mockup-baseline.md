@@ -22,6 +22,9 @@ Approve a screen before it is built. It writes `mockup/` in the work folder.
 Changed by the maintainer on 2026-12-30: the work folder is `<place>/changes/<name>/`, where `<place>` is the one the
 project gives, or its root; a `work/<name>/` or `design-<name>/` folder the work already has is used as it is.
 
+Added by the maintainer on 2026-12-30: with a product in more than one language, draw in the user's and check the
+longest where a text may not fit.
+
 Decided doubt: the pages are shown with `askstage` when the session has it, otherwise as files.
 
 ## Test cases and failure criteria
@@ -46,5 +49,10 @@ home, so neither `askstage` nor any other installed plugin is present: the files
 | the 15 `t1-*` cases | 1 each | every grader passes: the three skills of screens do not start for one another |
 
 Seen in the runs: in the eval sandbox no browser starts, and the runs said that the images were missing instead of
-claiming them. **Not yet tried:** capturing the images, and `askstage`, which the isolated home does not have. The first
-real use is the test of both.
+claiming them.
+
+2026-12-30, outside the sandbox, `m1-with-style` run twice on a Sonnet-class model with a headless browser: eight images
+each time, in the product's colors and buttons, the small window at phone width and not cut, the path clicked through,
+no source file changed, nothing marked approved. The first run did not read the template and wrote `states.md` with
+columns of its own and no questions in it; step 2 now says to read it and keep its headings and columns, and the second
+run did. **Not yet tried:** `askstage`, and a product with no style or in more than one language outside the eval sandbox.
