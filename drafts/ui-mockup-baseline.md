@@ -55,4 +55,12 @@ claiming them.
 each time, in the product's colors and buttons, the small window at phone width and not cut, the path clicked through,
 no source file changed, nothing marked approved. The first run did not read the template and wrote `states.md` with
 columns of its own and no questions in it; step 2 now says to read it and keep its headings and columns, and the second
-run did. **Not yet tried:** `askstage`, and a product with no style or in more than one language outside the eval sandbox.
+run did.
+
+2026-12-30, first real use, by the maintainer, on an Opus-class model at medium effort, before the last correction: the
+screens of one path of a desktop application, 14 minutes, 23 states with their images, the product's real style, the
+format of `states.md` kept, the states not drawn declared, no source file touched, numbered questions with a
+recommendation, the yes awaited. Three faults, corrected in 0.4.1: a `status.md` with a `State:` word that is not
+allowed; two screens that contradicted each other on the same choice; a folder of 10 MB.
+
+**Not yet tried:** `askstage`, and a product with no style or in more than one language outside the eval sandbox.

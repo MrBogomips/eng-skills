@@ -21,8 +21,10 @@ nothing is installed: you write in the work folder's `mockup/`, and besides it o
 **The work folder** is `<place>/changes/<name>/`: `<place>` is where the project's instruction files keep working
 documents, or the project's root when they give none, and `<name>` is a short name for this piece of work, lowercase with
 hyphens. When the work already has a `work/<name>/` or `design-<name>/` folder, write there; in a project with a
-specification framework, in the folder of the change. When the folder has a `status.md`, the file that says where the
-work stands, keep what it says about the step under way true.
+specification framework, in the folder of the change. Its `status.md` says where the work stands: with none, create it
+from [assets/status.md](assets/status.md), whose first four lines keep that form; otherwise keep what it says about the
+step under way true. `State:` is one of `in design`, `approved`, `in progress`, `closed`, `abandoned`, and nothing else.
+A new one says `in design`, and the yes to a mockup does not change it.
 
 1. **The product.** Read the design document and the plan when the folder has them, then the components, styles, texts
    and menu the product already has. With a style, draw in it. With none (no style sheet, theme or components that set a
@@ -39,8 +41,10 @@ work stands, keep what it says about the step under way true.
    files; list the texts you had to write under `New texts`. Data is invented and believable, never a real person's.
    Walk it in a browser from where the user comes in to every row, or say that you did not.
 4. **The images.** One per row in `mockup/screens/`, `NN-<state>.png`, readable on a phone: no wider than the layout
-   needs, and the small window at a phone's width. Open every image and compare it with its row and with the product;
-   fix and capture again. With nothing that can capture a page, deliver the page and say that the images are missing.
+   needs, and the small window at a phone's width. Open every image and compare it with its row, with the product and with
+   the others: along the path the data tells one story, so what is chosen on one screen is chosen on the next. Fix and
+   capture again. Compress the images and put in `mockup/` only the files the page uses; say the folder's size when it
+   is over 5 MB. With nothing that can capture a page, deliver the page and say that the images are missing.
 5. **Ask little.** Show the mockup with `askstage`, which shows a page and collects the answers, when the session has
    it; otherwise give the paths of the page and the images. Ask only what the project cannot answer, as
    numbered questions, each with what you recommend.

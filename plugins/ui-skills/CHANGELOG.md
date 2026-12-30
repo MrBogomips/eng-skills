@@ -3,6 +3,17 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.4.1
+
+Corrections to `ui-mockup` from its first real use. The check scripts only report version 0.4.1 in their traces: you need
+not copy them again.
+
+### Fixed
+
+- A `status.md` it creates says `State: in design`, one of the words a work folder allows.
+- The images are checked against each other too, so that the data is the same along the path.
+- The images are compressed, `mockup/` holds only the files its page uses, and a folder over 5 MB is said.
+
 ## 0.4.0
 
 ### Added
