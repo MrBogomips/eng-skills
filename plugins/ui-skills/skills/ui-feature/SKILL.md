@@ -1,6 +1,6 @@
 ---
 name: ui-feature
-description: "Builds or changes a screen of a frontend project - a page, a form, a list - from the kit's components, with its state matrix and page stories. Use for any change to what users see that is not a change to the kit itself: it decides the path (composition, component or new-flow) and writes the matrix before the code. On first use it creates `.ui-skills/ui-feature.md`. Not for designing a new component of the kit (ui-kit), nor for trying out a flow whose steps are undecided (ui-prototype)."
+description: "Builds or changes a screen of a frontend project - a page, a form, a list - from the kit's components, with its state matrix and page stories. Use for any change to what users see that is not a change to the kit itself: it decides the path (composition, component or new-flow) and writes the matrix before the code. On first use it creates `.ui-skills/ui-feature.md`. Not for approving how a screen will look before any code (ui-mockup), for designing a new component of the kit (ui-kit), nor for trying out a flow whose steps are undecided (ui-prototype)."
 ---
 
 # ui-feature
@@ -35,7 +35,9 @@ stories come with step 2 of the setup.
      then. At step 1 there is no matrix yet: keep the folder until there is one.
 2. **State matrix.** Write `matrices_dir/<feature>/states.md` from [assets/states.md](assets/states.md): one row
    per state the user can see, starting from the matching card in
-   [references/patterns/](references/patterns/README.md), one row per error code the API declares for its calls, with the
+   [references/patterns/](references/patterns/README.md). When an approved `mockup/states.md` exists for this work, in `<place>/changes/<name>/`
+   (`<place>` is where the project keeps working documents, else its root; an older work may use `work/<name>/` or
+   `design-<name>/`), start the rows from it too; where the plan of the work and the mockup disagree, the plan wins. One row per error code the API declares for its calls, with the
    code in `errors`. A code that no screen can meet gets no invented row: propose it to the user for
    `api_errors_without_state` in `.ui-skills/ui-setup.md`, in a change of its own. Leave
    `approved_by` and `approved_on` empty: show path and matrix to `feature_approver` and stop until they fill both. A yes in

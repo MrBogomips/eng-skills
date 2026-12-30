@@ -59,6 +59,7 @@ prototypes. It cannot be empty, nor the source folder or one that holds it.
 ## Limitations
 
 - For flows and paths, not for comparing looks: the application's colors, components and styles are left out on purpose.
+  [`ui-mockup`](../ui-mockup/README.md) draws the real look.
 - UI-C5 sees imports, and files named in page elements and `.css` files. It does not see copied markup, `require()`,
   `fetch`, other sites or a path in the build configuration.
 - UI-C7 reads pages and `.css` files. It does not see colors set by a script or given by the browser, nor `lab`, `oklab`
@@ -69,3 +70,4 @@ prototypes. It cannot be empty, nor the source folder or one that holds it.
 ## Related skills
 
 - **Alternative**: [`ui-feature`](../ui-feature/README.md): when the steps are decided and the real screen is to be built.
+- **Alternative**: [`ui-mockup`](../ui-mockup/README.md): when the steps are decided and the look of the screens is to be approved.

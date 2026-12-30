@@ -2,7 +2,7 @@
 title: "Skill ui-feature: schermate e stati"
 description: "Costruisce o modifica una schermata con i componenti del kit UI, con un elenco degli stati approvato da una persona e una story testata per ciascuno."
 source: "plugins/ui-skills/skills/ui-feature/README.md"
-sourceHash: "sha256:3b7a1523c7310c83e9cf80683b1128e0c945e997edc9ab4d599ff342c7714a25"
+sourceHash: "sha256:f46f3487b054f7d94912f7a553ba03f3c8c836932047219388ebf26ce414a150"
 ---
 
 Costruisce una pagina, un modulo o un elenco a partire dai componenti del tuo kit. Ottieni l'elenco degli stati che gli
@@ -31,6 +31,7 @@ richiede una nuova approvazione.
 
 ## Ingressi e uscite
 
+- **Mockup approvato**: `mockup/states.md` del lavoro, quando c'è: la matrice parte anche da quello.
 - **Matrice degli stati**: `ui/features/<screen>/states.md`: gli stati, la story di ciascuno, i codici di errore
   dell'API a cui risponde, e se la modifica si limita a comporre il kit, lo modifica o apre un flusso nuovo.
 - **Schermata e story di pagina**: nella cartella delle funzionalità, con la parte che recupera i dati
@@ -66,6 +67,7 @@ richiede una nuova approvazione.
 ## Skill correlate
 
 - **Alternativa**: [`ui-prototype`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-prototype/README.md): quando i passi del flusso sono ancora da decidere.
+- **Alternativa**: [`ui-mockup`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-mockup/README.md): quando l'aspetto della schermata va approvato prima di scrivere codice.
 - **Alternativa**: [`ui-kit`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-kit/README.md): quando la modifica riguarda solo un componente del kit.
 - **Si abbina a**: [`ui-tokens`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-tokens/README.md): quando la schermata richiede un valore che nessun token fornisce.
 - **Si abbina a**: [`ui-check`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-check/README.md): esegue i controlli e ne legge i report.

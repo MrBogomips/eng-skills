@@ -69,6 +69,7 @@ export const it: HomeText = {
       "ui-check": "Il controllo è passato, o non è mai partito?",
       "ui-feature": "Quali stati ha questa schermata, e chi li ha approvati?",
       "ui-kit": "Serve un componente nuovo, o ce n’è già uno?",
+      "ui-mockup": "È questa la schermata che vogliamo?",
       "ui-prototype": "Quale dei due flussi funziona meglio?",
       "ui-setup": "Come si evita che l’interfaccia perda coerenza?",
       "ui-tokens": "Dove si decide questo colore?",

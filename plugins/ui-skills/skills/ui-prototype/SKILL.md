@@ -1,6 +1,6 @@
 ---
 name: ui-prototype
-description: "Makes a throwaway prototype, clickable and grey, that settles one open question about a user flow before it is built: which order of steps, which way through, what to ask for. Use when the steps of a flow are undecided, when somebody wants to try, sketch, wireframe or click through a flow first, and when the outcome of such a trial comes back and has to be recorded. On first use it creates `.ui-skills/ui-prototype.md`. Not for a new flow whose steps are known or the real screens after the trial (ui-feature), nor for a component of the kit (ui-kit)."
+description: "Makes a throwaway prototype, clickable and grey, that settles one open question about a user flow before it is built: which order of steps, which way through, what to ask for. Use when the steps of a flow are undecided, when somebody wants to try, sketch or click through them first, and when the outcome of such a trial comes back to be recorded. On first use it creates `.ui-skills/ui-prototype.md`. Not for seeing how screens with known steps will look (ui-mockup), for building them (ui-feature), or for a kit component (ui-kit)."
 ---
 
 # ui-prototype
@@ -19,7 +19,7 @@ form, move the line with its value: the checks stop on a key set twice. Install 
 
 1. **Question.** Find in the request what is undecided and the two or three options worth trying; propose the options
    when it names only the doubt, and say that they are yours. When nothing is undecided there is nothing to prototype:
-   say so, and go on with ui-feature if the request asks for the screens.
+   say so, and go on with ui-mockup if the request asks to see the screens first, or with ui-feature if it asks for them built.
 2. **Record.** One folder per question, `prototype_dir/<flow>/`. When one exists with the question still open, work on
    it; when its outcome is written, leave it and start another. Copy [assets/record.md](assets/record.md) there as
    `README.md` and fill it before the page. Who decides and when it ends come from the request or the project's files;
@@ -29,7 +29,7 @@ form, move the line with its value: the checks stop on a key set twice. Install 
    - Black, white and greys only, in borders, buttons and errors too, and in what the browser colors by itself, such as
      links and checkboxes. An error is told by its words.
    - Nothing of the application: no colors, tokens, components, style sheets or copied markup. This holds also when the
-     request asks for the application's look: make it grey, and say why in your reply.
+     request asks for the application's look: make it grey, and say why in your reply: ui-mockup draws the real look once the steps are decided.
    - Screens for the options and for the states that could change the answer, not for every state. At the top, the
      question and the word "prototype".
 4. **Check.** Go through every option to the end in a browser, or say that you did not. When

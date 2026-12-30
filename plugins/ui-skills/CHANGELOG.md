@@ -3,6 +3,20 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.4.0
+
+### Added
+
+- `ui-mockup`: draws a screen or a whole path as it will look, with the project's own components, styles and texts and
+  every state, as a page that clicks through and one image per screen and state, in the work folder's `mockup/`; nothing is built
+  until it is approved. Three directions when the product has no style yet. Any technology, no setup.
+
+### Changed
+
+- `ui-feature` starts its state matrix from an approved mockup too, and `ui-prototype` sends the question of the look to
+  `ui-mockup`.
+- The check scripts report version 0.4.0 in their traces and check nothing new: you need not copy them again.
+
 ## 0.3.1
 
 The instructions of `ui-setup` for updating the check scripts were wrong in 0.3.0. The checks themselves are the same:
