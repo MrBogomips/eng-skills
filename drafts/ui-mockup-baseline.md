@@ -68,4 +68,10 @@ allowed; two screens that contradicted each other on the same choice; a folder o
 2026-12-30, with 0.4.2, `m1-with-style` once outside the sandbox, as before: the paths of the page and the images and the
 numbered questions in the reply, ten images, `State: in design`, no source file changed, the yes awaited.
 
+2026-12-30, 0.4.2 and 0.4.3 side by side, `m1-with-style` once each outside the sandbox, on a Sonnet-class model. 0.4.2 listed the
+images with what each shows, not what to judge. With 0.4.3 the page opens on two numbered items (the menu, changed; the form,
+new) with what to look at and the request each answers, says that it is proposed, and holds no link to a published address;
+the reply repeats the list without the request. The grader `list-to-judge` was added with this version and has not run in the
+eval sandbox.
+
 **Not yet tried:** a product with no style or in more than one language outside the eval sandbox.

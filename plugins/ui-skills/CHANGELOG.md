@@ -3,6 +3,15 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.4.3
+
+### Changed
+
+- `ui-mockup`: with more than one screen to judge, the page and the reply give a numbered list of them, with what to look
+  at, the request each answers and whether it is new or changed. The page says whether it shows the product as it is or as
+  proposed, and links to nothing published.
+- The check scripts only report version 0.4.3 in their traces: you need not copy them again.
+
 ## 0.4.2
 
 ### Changed

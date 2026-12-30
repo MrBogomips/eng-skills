@@ -38,14 +38,16 @@ A new one says `in design`, and the yes to a mockup does not change it.
 3. **The page.** `mockup/index.html`, with what it needs inside `mockup/`: it opens with a double click, with no server,
    build or network. It clicks through the path from where the user comes in, and every row can be reached; a control
    that only switches states is marked as not part of the product. Take markup, styles and texts from the project's own
-   files; list the texts you had to write under `New texts`. Data is invented and believable, never a real person's.
+   files; list the texts you had to write under `New texts`. It says whether it shows the product as it is today or as
+   proposed, and no link leads to the published product. With more than one screen to judge, it opens on a numbered list
+   of them, and the path starts there: file or address, what to look at, which request it answers, new or changed. Data is invented and believable, never a real person's.
    Walk it in a browser from where the user comes in to every row, or say that you did not.
 4. **The images.** One per row in `mockup/screens/`, `NN-<state>.png`, readable on a phone: no wider than the layout
    needs, and the small window at a phone's width. Open every image and compare it with its row, with the product and with
    the others: along the path the data tells one story, so what is chosen on one screen is chosen on the next. Fix and
    capture again. Compress the images and put in `mockup/` only the files the page uses; say the folder's size when it
    is over 5 MB. With nothing that can capture a page, deliver the page and say that the images are missing.
-5. **Ask little.** Give the paths of the page and of the images in your reply, and there ask only what the project cannot
+5. **Ask little.** Give the paths of the page and of the images in your reply, with the same numbered list, and there ask only what the project cannot
    answer, as numbered questions, each with what you recommend. How to review the mockup is the user's choice.
 6. **Approval.** Stop. Only a yes from the user approves: then write who and when after `Approved:`. What they change,
    redraw and show again. Before changing an approved mockup, set `Approved:` back to `no`. Silence, or a request that
