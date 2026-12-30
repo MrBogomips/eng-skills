@@ -8,6 +8,7 @@ Notable changes of the eng-skills plugin. Versions follow the `version` in `.cla
 
 - `cicd-pipelines` says what really happens to its settings when you move to `delivery`, of `ops-skills`: they are copied,
   and the old file stays. The version that removes the skill will be announced here.
+- `codebase-conventions` sends the jobs of CI to `delivery` too, not only to `cicd-pipelines`.
 - The READMEs share one order of sections, with use cases, settings, related skills and the agent that reviews. The
   plugin's README has a table of what each skill requires, and says when each settings file is created.
 

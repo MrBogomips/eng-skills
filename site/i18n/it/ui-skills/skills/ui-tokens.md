@@ -2,7 +2,7 @@
 title: "Skill ui-tokens: i design token"
 description: "Modifica i design token di un frontend (colori, spaziature, temi, contrasto) nella loro unica fonte e ricompila gli stili con i controlli superati."
 source: "plugins/ui-skills/skills/ui-tokens/README.md"
-sourceHash: "sha256:d2228f0a952e1e6ac74f0939e63a0dc49a05921e442f98820e949ffe77c614d7"
+sourceHash: "sha256:37a704868e9382a3183c41015094b291a3356b3f3c2bce8f978f1e4d37a7289a"
 ---
 
 Modifica un colore, una spaziatura, un raggio o un tema nei file di token che li definiscono, e ricompila i fogli di
@@ -10,9 +10,26 @@ stile che li usano. Ottieni il nuovo valore in ogni tema, con il contrasto fra t
 
 ## Perché
 
-«Rendi il verde più scuro» finisce per diventare una modifica in cinque fogli di stile, e un tema scuro con testo illeggibile.
-Con i design token il valore vive in un solo posto, ma solo finché nessuno modifica i file generati, e finché ogni
-componente usa il token che dice a che cosa serve il colore. Questa skill mantiene vere entrambe le condizioni.
+«Rendi il verde più scuro» finisce per diventare una modifica in cinque fogli di stile, e un tema scuro con testo
+illeggibile. Con i design token il valore vive in un solo posto, ma solo finché nessuno modifica i file generati, e
+finché ogni componente usa il token che dice a che cosa serve il colore. Questa skill mantiene vere entrambe le
+condizioni.
+
+## Casi d'uso
+
+### Cambiare un colore ovunque
+
+- **Contesto:** il verde del marchio è troppo chiaro, e lo usano molte schermate.
+- **Azione:** chiedine uno più scuro.
+- **Risultato:** il valore cambia nella fonte dei token, i fogli di stile vengono ricompilati e il contrasto delle
+  coppie dichiarate viene controllato in ogni tema.
+
+### Aggiungere un valore che nessun token dà
+
+- **Contesto:** a una schermata serve un colore di sfondo per un avviso, e nessun token dice «warning».
+- **Azione:** chiedi il token.
+- **Risultato:** un token che prende il nome dal suo ruolo, con un valore in ogni tema, in una modifica a sé prima
+  della schermata che lo usa.
 
 ## Uso
 
@@ -31,25 +48,28 @@ i token che uno stile può usare, esegui:
 node .ui-skills/scripts/ui-check.mjs token-list
 ```
 
-## Ingressi e uscite
-
-- **Fonte**: i file di token, nel formato del Design Tokens Community Group (DTCG), in `tokens/`.
-- **Uscite**: `src/tokens/`, compilati da Terrazzo. Non modificarli mai a mano: il controllo li confronta con la fonte.
-
-## Requisiti
-
-- I controlli e lo strumento per i token installati da [`ui-setup`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-setup/README.md), passo 1.
-
 ## Configurazione
 
-`.ui-skills/ui-tokens.md`, nel suo front matter:
+`.ui-skills/ui-tokens.md`, nel suo front matter. `ui-setup` crea il file; se manca, lo crea questa skill:
 
-| Impostazione | Valore predefinito | Che cosa cambia |
+| Impostazione | Nel template | Che cosa cambia |
 |---|---|---|
 | `tokens_tool` | `terrazzo` | il nome del compilatore, per persone e agenti: nessuno script lo legge |
 | `tokens_resolver` | `tokens/tokens.resolver.json` | dove i controlli trovano la fonte; tienilo uguale a `tokens` in `terrazzo.config.ts` |
 | `tokens_out` | `src/tokens` | dove i controlli trovano i file compilati; tienilo uguale a `outDir` in `terrazzo.config.ts` |
 | `primitive_token_prefixes` | `[color-palette-, space-scale-]` | i token che solo altri token possono usare |
+
+## Ingressi e uscite
+
+- **File delle impostazioni**: `.ui-skills/ui-tokens.md`.
+- **Fonte**: i file di token, nel formato del Design Tokens Community Group (DTCG), in `tokens/`.
+- **Uscite**: `src/tokens/`, compilati da Terrazzo e inclusi nei commit. Non modificarli mai a mano: il controllo li
+  confronta con la fonte.
+- **Coppie di contrasto**: in `terrazzo.config.ts`, dove la skill aggiunge ogni nuova coppia di testo e sfondo.
+
+## Requisiti
+
+- I controlli e lo strumento per i token installati da [`ui-setup`](/eng-skills/ui-skills/skills/ui-setup/), passo 1.
 
 ## Limiti
 
@@ -60,7 +80,9 @@ node .ui-skills/scripts/ui-check.mjs token-list
 
 ## Skill correlate
 
-- **Si abbina a**: [`ui-kit`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-kit/README.md): quando un componente richiede un valore che nessun token fornisce.
-- **Si abbina a**: [`ui-feature`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-feature/README.md): quando una schermata richiede un valore che nessun token fornisce.
-- **Si abbina a**: [`ui-check`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-check/README.md): esegue i controlli e ne legge i report.
-- **Si abbina a**: [`ui-setup`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/ui-skills/skills/ui-setup/README.md): porta i token in un progetto esistente.
+- **Si affianca a**: [`ui-kit`](/eng-skills/ui-skills/skills/ui-kit/): quando a un componente serve un valore che
+  nessun token dà.
+- **Si affianca a**: [`ui-feature`](/eng-skills/ui-skills/skills/ui-feature/): quando a una schermata serve un valore
+  che nessun token dà.
+- **Si affianca a**: [`ui-check`](/eng-skills/ui-skills/skills/ui-check/): esegue i controlli e ne legge i report.
+- **Si affianca a**: [`ui-setup`](/eng-skills/ui-skills/skills/ui-setup/): porta i token in un progetto esistente.

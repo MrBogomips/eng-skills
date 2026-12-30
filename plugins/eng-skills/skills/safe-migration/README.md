@@ -78,7 +78,7 @@ in the YAML front matter:
 - `plans`: the folder of the plans;
 - `migrations`: the folder or folders of the migrations, or `none`;
 - `base_ref`: what a branch is compared with;
-- `read_by_hand`: migrations the check cannot read, and that somebody saw remove nothing.
+- `read_by_hand`: migrations the check cannot read, and that somebody has read and found to remove nothing.
 
 ## Inputs and outputs
 

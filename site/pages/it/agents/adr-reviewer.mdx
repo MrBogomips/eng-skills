@@ -1,0 +1,49 @@
+---
+title: "Agente adr-reviewer"
+description: "Un subagent in sola lettura che rivede un intero registro delle decisioni di architettura e dà un report fisso, per gravità, con una correzione per rilievo."
+sidebar:
+  label: adr-reviewer
+---
+
+L'agente legge un registro delle decisioni di architettura come un architetto che deve poterci contare. Lavora in un contesto suo, giudica i file e non il racconto che qualcuno ne fa, e non modifica niente.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Chiedi una review del registro, e la skill [adr](/eng-skills/it/skills/adr/) manda l'agente:
+
+```text
+rivedi il registro degli ADR in docs/adr
+```
+
+Quando il progetto ha un file delle impostazioni, la skill esegue prima il suo controllo dell'indice. Poi passa all'agente il percorso del registro, il percorso del file delle impostazioni quando c'è, `.eng-skills/adr.md` per impostazione predefinita, e l'output del controllo quando è stato eseguito. Se chiami l'agente per nome, dagli le stesse cose e lascia fuori la tua valutazione. Senza l'output del controllo, l'agente confronta da sé l'indice con i file.
+
+Per scrivere o migliorare un singolo ADR, usa la skill.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge per intero ogni ADR attivo, l'indice, l'indice dell'archivio e il modello che il progetto si è dato. Applica i criteri della skill `adr` in due passate:
+
+- **Ogni ADR** (da `ADR-Q1` a `ADR-Q9`): per esempio, se contiene una sola decisione, se nomina le conseguenze negative che accetta e se dichiara solo controlli che esistono.
+- **Il registro** (da `ADR-R1` a `ADR-R7`): contraddizioni tra ADR accettati, discendenza dichiarata, ADR superati lasciati tra quelli attivi, l'indice, link rotti.
+
+Guarda il codice, la configurazione e il README solo per due cose: le decisioni in vigore che nessun ADR contiene, e i controlli che un ADR dichiara.
+
+Senza un file delle impostazioni, deduce le cartelle e i nomi dei campi, e lo dice.
+
+## <a id="what-it-produces" />Che cosa produce
+
+Un report dalla forma fissa, nella lingua del registro:
+
+- **Controllo dell'indice**: ciò che il controllo ha stampato.
+- **Rilievi**: una tabella con gravità (alta, media, bassa), criterio, `path:line`, l'evidenza citata e la correzione. Ogni criterio fissa la propria gravità.
+- **Mentoring**: per ogni rilievo, quanto costa a questo registro e il passo successivo.
+- **Punti di forza**, **Decisioni da prendere** e, quando il progetto ha un modello suo, **Lacune del modello**.
+- **Copertura**: che cosa è stato letto per intero, letto a campione o non letto.
+
+La skill ti consegna il report così com'è, in modo che due review dello stesso registro si possano confrontare.
+
+## <a id="limits" />Limiti
+
+- Legge i file e vi fa ricerche, nient'altro. Non esegue comandi, quindi non può eseguire il controllo dell'indice.
+- Non applica correzioni. Una correzione che dipende dalla scelta di una persona finisce sotto Decisioni da prendere.
+- Quando il registro è troppo grande per leggerlo tutto, parte dagli ADR in vigore e nomina quelli che non ha letto.

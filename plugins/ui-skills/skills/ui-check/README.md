@@ -71,7 +71,7 @@ linter, the type checker and the story tests print their own output. The exit st
 | `changed_levels` | `[slow]` | levels that, on a pull request, run only what the change reaches |
 | `integration_branch` | `main` | the branch where every level runs in full |
 | `promotion_branches` | none | branches that a change enters only after a full run |
-| `base_ref` | `origin/main` | what a change is compared with. The option `--base` wins, then the variable `UI_CHECK_BASE`, then this; pattern references ignore the variable |
+| `base_ref` | `origin/main` | what a change is compared with. The option `--base` wins, then the variable `UI_CHECK_BASE`, then this; code references ignore the variable |
 | `protected_in_feature_changes` | checks, configuration, references | what a change to a screen may not touch |
 | `level_budget_seconds` | `{fast: 120}` | above it, the level warns |
 | `unchecked_paths` | documents and agent files | paths no check needs |

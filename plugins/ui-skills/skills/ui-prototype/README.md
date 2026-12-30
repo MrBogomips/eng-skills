@@ -26,7 +26,7 @@ decides and of when the trial ends.
 - **Context:** the trial is over and somebody chose.
 - **Action:** say what was chosen and why.
 - **Result:** the outcome in the record; from step 2 of the setup, `ui-feature` copies it into the screen's state
-  matrix and, once the matrix is approved, deletes the folder with the first screen.
+  matrix and, once the matrix is approved, deletes the folder in the change that builds the first screen.
 
 ## Usage
 
@@ -64,7 +64,7 @@ prototypes. It cannot be empty, nor the source folder or one that holds it.
   `fetch`, other sites or a path in the build configuration.
 - UI-C7 reads pages and `.css` files. It does not see colors set by a script or given by the browser, nor `lab`, `oklab`
   and `color()`; a tint that is almost grey passes.
-- `ui-feature` deletes a prototype with the first real screen, once the state matrix that holds the outcome is
+- `ui-feature` deletes a prototype in the change that builds the first real screen, once the state matrix that holds the outcome is
   approved. When nothing will be built, the skill proposes to delete it.
 
 ## Related skills

@@ -1,30 +1,30 @@
 ---
 title: "Skill observability: log, metriche e SLO"
-description: "Imposta, controlla e rivede log e misure dei servizi: un contratto di log, richieste tracciabili, nessun dato personale, obiettivi con error budget."
+description: "Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li mantengono veri."
 source: "plugins/ops-skills/skills/observability/README.md"
-sourceHash: "sha256:174118c4187f49f1b6bc66217cc62461a48c2a4f7f074b84c4c045b55b9922c5"
+sourceHash: "sha256:77698a5c19cc2d4738514bb4b63c36c52038892f80002faf3d6f2394c96a10fe"
 ---
 
-Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei check che li mantengono
-veri. Può anche fare la review di ciò che esiste secondo regole fisse, o descriverlo senza giudicare.
+Imposta log, correlazione, metriche e obiettivi di servizio per uno o più servizi, e lascia dei controlli che li
+mantengono veri. Può anche rivedere ciò che c'è secondo regole fisse, o descriverlo senza giudicare.
 
 ## Perché
 
 Il problema raramente è la prima configurazione. Un mese dopo un servizio scrive `traceId` e l'altro
-`Scopes[].TraceId`, un nuovo worker perde l'identificativo, un numero di telefono diventa l'etichetta di una metrica, e un
-alert osserva una metrica che nessuno esporta. Questa skill scrive le scelte in un file e le controlla: i nomi dei campi e
-dove ciascun servizio li scrive, i flussi da seguire da un capo all'altro, i campi che non devono mai uscire
-dall'applicazione e la riga di codice da cui proviene ciascun indicatore attivo. Se la metrica venga davvero esportata lo
+`Scopes[].TraceId`, un nuovo worker perde l'identificativo, un numero di telefono diventa l'etichetta di una metrica, e
+un alert tiene d'occhio una metrica che nessuno esporta. Questa skill scrive le scelte in un file e le controlla: i nomi
+dei campi e dove ciascun servizio li scrive, i flussi da seguire da un capo all'altro, i campi che non escono mai
+dall'applicazione e la riga di codice da cui viene ciascun indicatore attivo. Che la metrica sia davvero esportata lo
 verifica la review.
 
 ## Casi d'uso
 
 ### Seguire una richiesta
 
-- **Contesto:** un ordine arriva al servizio di magazzino con un altro identificativo, e il supporto non riesce a collegare
-  i due.
-- **Azione:** chiedi di rendere un ordine tracciabile attraverso i servizi.
-- **Risultato:** un unico identificativo nei log di entrambi, e un test che fallisce quando una modifica lo perde.
+- **Contesto:** un ordine arriva al servizio di magazzino con un altro identificativo, e il supporto non riesce a
+  collegare i due.
+- **Azione:** chiedi di rendere un ordine tracciabile da un servizio all'altro.
+- **Risultato:** un solo identificativo nei log di entrambi, e un test che fallisce quando una modifica lo perde.
 
 ### Preparare un rilascio
 
@@ -34,10 +34,10 @@ verifica la review.
 
 ### Definire gli obiettivi
 
-- **Contesto:** l'unico target è una frase, "99.9% available".
+- **Contesto:** l'unico target è una frase, «disponibile al 99,9%».
 - **Azione:** chiedi obiettivi di servizio e alert.
-- **Risultato:** eventi buoni su eventi validi, una finestra, un error budget con la sua policy, e soglie di alert calcolate
-  da uno script.
+- **Risultato:** eventi buoni su eventi validi, una finestra, un error budget con la sua policy, e soglie di alert
+  calcolate da uno script.
 
 ## Uso
 
@@ -50,7 +50,7 @@ We need SLOs and sensible alerts for this API.
 What do these services log, and what do we measure today?
 ```
 
-I check che lascia nel progetto si eseguono dalla sua radice:
+I controlli che lascia nel progetto si eseguono dalla sua radice:
 
 ```sh
 python3 .ops-skills/scripts/observability.py source
@@ -58,37 +58,74 @@ python3 .ops-skills/scripts/observability.py trail --logs artifacts/logs
 python3 .ops-skills/scripts/observability.py objectives
 ```
 
+## Configurazione
+
+Le chiavi stanno nel front matter YAML di `.ops-skills/observability.md`, o del percorso indicato dall'`AGENTS.md` /
+`CLAUDE.md` del progetto. La skill crea il file quando imposta o cambia log, tracing o metriche, o quando definisce gli
+obiettivi. Ci scrive ciò che il repository mostra, chiede il resto una volta sola, e lascia fuori ciò che nessuno sa. Il
+progetto ne fa il commit.
+
+| Chiave | Che cosa imposta |
+|---|---|
+| `log_format`, `telemetry`, `telemetry_stack`, `telemetry_products` | come i servizi scrivono i log e che cosa riceve la telemetria; le regole di alert si scrivono solo per un prodotto nominato qui |
+| `correlation` | come viaggia l'identificativo: header W3C o un header tuo |
+| `fields`, `levels`, `production_level` | il contratto dei log: i nomi che ogni riga porta, i livelli ammessi e il più basso in produzione |
+| `services` | ogni servizio, la sua cartella e il suo stack, e dove scrive ciascun campo |
+| `flows` | che cosa si deve poter seguire da un capo all'altro, passo per passo |
+| `sensitive`, `redactors`, `canaries` | i campi che non arrivano mai alla telemetria, le funzioni che li mascherano, e i valori inventati che il test cerca. Senza `sensitive`, `log-source` non viene eseguito |
+| `trace_sampling_percent`, `log_retention_days` | la quota di tracce e i giorni di log che si conservano |
+| `objectives_file`, `pattern_refs` | dove stanno gli obiettivi e i riferimenti al codice |
+
+Con la variabile d'ambiente `HARNESS_TRACE_DIR` impostata sul percorso assoluto di una cartella, ogni esecuzione della
+skill e del suo script aggiunge lì una riga a `ops-skills.jsonl`. Senza, non viene scritto nulla.
+
 ## Ingressi e uscite
 
-- **File di tailoring**: `.ops-skills/observability.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md` del
-  progetto, creato la prima volta che imposti il logging o definisci gli obiettivi. Una review non scrive nulla nel
-  progetto; una ricognizione può proporre il file, e lo scrive solo se sei d'accordo.
-- **Check**: exit 0 superato, 1 fallito, 2 non eseguito.
+- **File delle impostazioni**: `.ops-skills/observability.md`, scritto dalla skill, vedi
+  [Configurazione](#configuration). Una review non scrive nulla nel progetto; una ricognizione può proporre il file, e
+  lo scrive solo se sei d'accordo.
+- **Modifiche**: il codice che scrive i log e misura, e un test che esegue un flusso e salva i log.
+- **Script dei controlli**: `.ops-skills/scripts/observability.py`, copiato dalla skill. Alla CI vanno solo i controlli
+  che hanno già qualcosa da leggere; quando il progetto ha `.ops-skills/delivery.md`, i nuovi job si dichiarano lì, tra
+  i suoi `gates`.
+- **Controlli**: exit 0 superato, 1 fallito, 2 non eseguito.
 
-  | Check | Comando | Fallisce quando |
+  | Controllo | Comando | Fallisce quando |
   |---|---|---|
-  | `log-source` | `source` | un campo sensibile arriva in un log, in un'etichetta di metrica o in uno span; un valore viene inserito dentro un messaggio |
+  | `log-source` | `source` | un campo sensibile arriva in un log, nell'etichetta di una metrica o in uno span; un valore viene composto dentro un messaggio |
   | `log-trail` | `trail` | un flusso perde il suo identificativo; una riga viola il contratto; un valore di test trapela |
   | `objectives` | `objectives` | a un obiettivo manca una parte; un indicatore attivo non indica alcuna riga di codice; un alert non può mai scattare |
 
-- **File degli obiettivi**: `docs/slo.md`, o quello che il progetto ha già.
-- **Review**: rilievi secondo le regole da `OPS-O1` a `OPS-O10`, gravità fisse e un blocco finale leggibile da uno script.
-- **Ricognizione**: un report a forma fissa, con `path:line`.
+- **File degli obiettivi**: quello indicato da `objectives_file`, `docs/slo.md` nel modello, scritto dalla skill.
+- **Review**: rilievi con le regole da `OPS-O1` a `OPS-O10`, gravità fisse e un blocco finale che uno script può
+  leggere.
+- **Ricognizione**: un report in forma fissa, con `path:line`.
 
 ## Requisiti
 
 - Un modello di classe Sonnet o superiore.
-- Python 3.9 o successivo e PyYAML per i check.
-- Per `log-trail`, log strutturati, un oggetto JSON per riga, e un test del progetto che esegue il flusso e salva l'output
-  di ciascun servizio come `<service>.log`.
+- Python 3.9 o successivo e PyYAML per i controlli.
+- Per `log-trail`, log strutturati, un oggetto JSON per riga, e un test del progetto che esegue il flusso e salva
+  l'output di ciascun servizio come `<service>.log`.
 
 ## Limiti
 
 - `log-source` legge C# e Java. Un servizio in un altro linguaggio viene indicato come non letto; `log-trail` e
   `objectives` funzionano con qualsiasi linguaggio.
-- `log-source` riconosce i campi sensibili dal nome. Non vede un valore sotto un altro nome, un oggetto intero passato al
-  log, né ciò che scrive un framework. `log-trail` li intercetta solo quando nei log raccolti compare un valore di test
-  dichiarato o il nome di un campo sensibile.
-- Scrive regole di alerting solo per un prodotto che il progetto ha indicato e solo per gli indicatori attivi; per gli
+- `log-source` riconosce i campi sensibili dal nome. Non vede un valore sotto un altro nome, un oggetto intero passato
+  al log, né ciò che scrive nei log un framework. `log-trail` li intercetta solo quando nei log raccolti compare un
+  valore di test dichiarato o il nome di un campo sensibile.
+- Scrive regole di alert solo per un prodotto che il progetto ha nominato e solo per gli indicatori attivi; per gli
   altri, le soglie che `objectives` stampa sono la specifica. Non dice mai che un target proposto è stato misurato.
 - Non scrive runbook, non esegue test di carico e non cerca la causa di un singolo incidente.
+
+## Skill correlate
+
+- **Si affianca a**: [`incident-readiness`](/eng-skills/ops-skills/skills/incident-readiness/): scrive i runbook degli allarmi definiti qui.
+- **Si affianca a**: [`performance-engineering`](/eng-skills/ops-skills/skills/performance-engineering/): fissa i limiti che si controllano prima di un rilascio, da cui un obiettivo di latenza può prendere la sua soglia.
+- **Si affianca a**: [`release-rollout`](/eng-skills/ops-skills/skills/release-rollout/): prende dagli obiettivi il numero che ferma un rilascio.
+- **Si affianca a**: [`resilience`](/eng-skills/ops-skills/skills/resilience/): decide che cosa succede quando una dipendenza si ferma; per quanto tempo si conservano i log si decide qui.
+- **Si affianca a**: [`environments`](/eng-skills/ops-skills/skills/environments/): decide dove girano i servizi e quali impostazioni ricevono.
+- **Si affianca a**: [`delivery`](/eng-skills/ops-skills/skills/delivery/): decide quali modifiche eseguono i controlli e quali job bloccano un merge.
+- **Si affianca a**: [`adr`](/eng-skills/skills/adr/): registra le scelte come decisioni, quando `eng-skills` è installato.
+- **Revisore**: [`delivery-reviewer`](/eng-skills/ops-skills/agents/delivery-reviewer/): rivede log, metriche e obiettivi, in sola lettura.

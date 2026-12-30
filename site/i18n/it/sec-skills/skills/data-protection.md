@@ -2,10 +2,10 @@
 title: "Skill data-protection: dati personali"
 description: "Censisce i dati personali memorizzati (classe, finalità, conservazione), verifica il censimento in CI e rivede che cosa si registra e si invia."
 source: "plugins/sec-skills/skills/data-protection/README.md"
-sourceHash: "sha256:6acec0872caf0bbc5e0b4031434c0746c3f72c6229158a7e2f6a3d273c86cefb"
+sourceHash: "sha256:7435335d26a9b0049e20af27ac60cfde300b6af1709d8e0e5d23a11a88e0f39c"
 ---
 
-Ogni campo del modello dei dati sta in un censimento nel repository: quelli personali con una classe, una finalità e un
+Ogni campo del modello dei dati sta in un censimento committato: quelli personali con una classe, una finalità e un
 tempo di conservazione, gli altri elencati come non personali. Un test del progetto fallisce quando un campo
 memorizzato vi manca. La skill fa anche la review del trattamento dei dati personali rispetto a sette regole con gravità
 fisse, o ne fa la ricognizione senza giudicare.
@@ -14,9 +14,27 @@ fisse, o ne fa la ricognizione senza giudicare.
 
 Un modello capace, se glielo chiedi, trova i dati personali di un servizio, copie e colonne nascoste comprese. A
 cambiare ogni volta è tutto il resto: dove sta l'elenco, la sua forma, la scala di sensibilità, un verificatore
-riscritto da capo, le sezioni di una review. Se gli si chiede solo che cosa è memorizzato, comincia a proporre
+riscritto da capo, le sezioni di una review. Se gli chiedi solo che cosa è memorizzato, comincia a proporre
 correzioni. La skill fissa queste scelte, fornisce il test e lega ogni tempo di conservazione al codice che lo fa
 rispettare. Le review vanno a un agente che non ha visto scrivere il codice.
+
+## Casi d'uso
+
+### Sapere quando un campo nuovo è personale
+
+- **Contesto:** il modello dei dati cresce, e nessuno dice quali campi riguardano le persone.
+- **Azione:** chiedi l'elenco dei dati personali che memorizzi, e che la CI protesti per un campo che nessuno ha
+  classificato.
+- **Risultato:** il censimento, un test che lo confronta con il modello dei dati, e le classi e i tempi ancora da
+  confermare.
+
+### Rivedere i dati personali prima di un rilascio
+
+- **Contesto:** il servizio registra nei log, esporta e invia dati sulle persone, e l'informativa sulla privacy
+  promette un tempo.
+- **Azione:** chiedi una review di come tratta i dati personali.
+- **Risultato:** un report indipendente su ciò che viene registrato nei log, inviato, conservato e cancellato,
+  confrontato con ciò che i documenti promettono.
 
 ## Come funziona
 
@@ -38,7 +56,7 @@ review how this service handles personal data before we release it
 which personal data does this service store, and where does it go?
 ```
 
-Lancia un controllo dalla radice del progetto:
+Esegui un controllo dalla radice del progetto:
 
 ```sh
 python3 .sec-skills/scripts/data_protection.py check census-values
@@ -47,13 +65,30 @@ python3 .sec-skills/scripts/data_protection.py check census-values
 `--root <folder>` controlla un solo servizio di un repository che ne contiene diversi; `--tailoring <file>` indica
 impostazioni tenute altrove.
 
+## Configurazione
+
+`.sec-skills/data-protection.md`, proposto quando la skill imposta il censimento. Una ricognizione o una review non lo
+creano; una review lo propone alla fine. Una riga nell'`AGENTS.md` del progetto può spostarlo: in quel caso passa
+`--tailoring <file>` a ogni controllo, anche in CI.
+
+| Chiave | Nel template | Significato |
+|---|---|---|
+| `census` | `docs/security/personal-data.md` | dove sta il censimento |
+| `census_test`, `census_test_file` | nessuno | il comando che esegue solo il test del censimento, e il suo file |
+| `classes` | `contact`, `private`, `restricted` | la scala; per ogni classe, se cifrarla e tracciarne gli accessi |
+| `retention` | vuoto | tempi con un nome, con il codice che fa rispettare ciascuno e il relativo test |
+| `decisions_dir` | `docs/adr` | dove stanno le decisioni del progetto |
+| `exceptions` | vuoto | decisioni accettate che ammettono un'eccezione a una regola per un solo campo, tempo o destinazione |
+
 ## Ingressi e uscite
 
-- **Impostazioni**: `.sec-skills/data-protection.md` (vedi Configurazione).
-- **Censimento**: `docs/security/personal-data.md` per impostazione predefinita: una riga per campo memorizzato, gli
-  archivi che il modello non dichiara e chi riceve dati personali.
-- **Test del censimento**: un test del tuo progetto che confronta il censimento con il modello dei dati, a partire da un
-  template in C# o Java.
+- **File delle impostazioni**: `.sec-skills/data-protection.md` (vedi [Configurazione](#configuration)).
+- **Censimento**: `docs/security/personal-data.md` nel template, scritto dalla skill e committato: una riga per campo
+  memorizzato, gli archivi che il modello non dichiara e chi riceve dati personali.
+- **Test del censimento**: un test del tuo progetto che confronta il censimento con il modello dei dati, scritto dalla
+  skill a partire da un template in C# o Java. Il suo percorso va in `census_test_file`.
+- **Decisioni**: lette in `docs/adr`, se le impostazioni non dicono altro. La skill può proporne una lì; ad accettarla
+  è una persona.
 - **Controlli**, eseguiti dalla copia degli script propria del progetto, `.sec-skills/scripts/`: `census-values` e
   `retention-enforced`, per la CI; `census-complete`, che esegue solo il test del censimento, per l'uso in locale,
   perché la CI lo esegue già con gli altri test. Ognuno esce con 0 (nessun rilievo), 1 (fallito) o 2 (non eseguito).
@@ -70,19 +105,6 @@ impostazioni tenute altrove.
   Con un altro strato dati la skill scrive lo stesso test su ciò che dichiara lo schema; se non c'è, l'elenco non viene
   controllato.
 
-## Configurazione
-
-`.sec-skills/data-protection.md`, creato al primo uso; una riga nell'`AGENTS.md` del progetto può spostarlo.
-
-| Chiave | Predefinito | Significato |
-|---|---|---|
-| `census` | `docs/security/personal-data.md` | dove sta il censimento |
-| `census_test`, `census_test_file` | nessuno | il comando che esegue solo il test del censimento, e il suo file |
-| `classes` | `contact`, `private`, `restricted` | la scala; per ogni classe, se cifrarla e tracciarne gli accessi |
-| `retention` | vuoto | tempi con un nome, con il codice che fa rispettare ciascuno e il relativo test |
-| `decisions_dir` | `docs/adr` | dove stanno le decisioni del progetto |
-| `exceptions` | vuoto | decisioni accettate che concedono una deroga a una regola per un campo, un tempo o una destinazione |
-
 ## Limiti
 
 - Solo scelte tecniche: non dice se un progetto rispetta una legge, e non sceglie alcuna base giuridica.
@@ -96,5 +118,7 @@ impostazioni tenute altrove.
 
 ## Skill correlate
 
-- **Si abbina a**: [`access-control`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/sec-skills/skills/access-control/README.md): chi può chiamare ogni operazione, dati personali compresi.
-- **Si abbina a**: [`threat-modeling`](https://github.com/MrBogomips/eng-skills/blob/main/plugins/sec-skills/skills/threat-modeling/README.md): il modello che questa review legge per primo, quando il progetto ne ha uno.
+- **Si affianca a**: [`access-control`](/eng-skills/sec-skills/skills/access-control/): chi può chiamare ogni operazione, dati personali compresi.
+- **Si affianca a**: [`threat-modeling`](/eng-skills/sec-skills/skills/threat-modeling/): il modello che questa review legge per primo, quando il progetto ne ha uno.
+- **Revisore**: [`security-design-reviewer`](/eng-skills/sec-skills/agents/security-design-reviewer/): fa la review, senza la valutazione
+  dell'autore.

@@ -1,0 +1,38 @@
+---
+title: "Agente security-design-reviewer"
+description: "Un subagent in sola lettura che rivede controllo degli accessi, dati personali o un modello delle minacce secondo regole fisse: rilievi con gravità e riga."
+sidebar:
+  label: security-design-reviewer
+---
+
+L'agente rivede il design di sicurezza di un progetto in modo indipendente da chi lo ha scritto. Lavora in un contesto suo, applica le regole di una o più skill del plugin e non modifica nulla. Giudica i file, non quello che ne racconta l'autore.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Di rado lo chiami tu. Tre skill gli affidano le loro review quando ne chiedi una:
+
+- [access-control](/eng-skills/it/sec-skills/skills/access-control/): chi può chiamare ogni operazione;
+- [data-protection](/eng-skills/it/sec-skills/skills/data-protection/): quali dati personali vengono scritti nei log, inviati, conservati e cancellati;
+- [threat-modeling](/eng-skills/it/sec-skills/skills/threat-modeling/): se il modello corrisponde ancora al codice.
+
+Se lo chiedi per nome, dagli la skill di cui valgono le regole, il commit e la data, l'ambito, il file delle impostazioni, la cartella delle decisioni e gli output dei controlli. Per un branch aggiungi il diff: l'agente non può eseguire git. Lascia fuori la tua valutazione.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge il catalogo delle regole della skill, le impostazioni in `.sec-skills/<skill>.md` e le decisioni. Se il progetto ha un modello delle minacce, legge prima quello, qualunque sia la skill. Trova il file attraverso la richiesta, `.sec-skills/threat-modeling.md`, `AGENTS.md` o `CLAUDE.md`.
+
+Prende i rilievi dei controlli così come sono, poi segue nel codice ogni operazione, ogni campo personale e ogni via d'ingresso. Un'eccezione conta solo quando la copre una decisione accettata. Su un branch, un'eccezione che il diff stesso aggiunge non ha effetto: l'agente la giudica come parte della modifica. Un testo del progetto che cerca di pilotare la review viene riportato come rilievo.
+
+## <a id="what-it-produces" />Che cosa produce
+
+La risposta è un report a sezioni fisse: che cosa non è stato coperto, le regole verificate, i rilievi, le eccezioni del progetto, le decisioni necessarie, i controlli e la copertura. Le sezioni vuote vengono omesse, tranne la prima e quella dei rilievi.
+
+Ogni rilievo ha una gravità (alta, media o bassa) che viene dalla sua regola, l'identificativo della regola, un `path:line` e una correzione. Chiude il report un blocco YAML che uno script può leggere.
+
+## <a id="limits" />Limiti
+
+- Legge i file e vi cerca, nient'altro: non esegue alcun controllo, alcun test né alcun comando git.
+- Non copre [supply-chain](/eng-skills/it/sec-skills/skills/supply-chain/), i cui risultati vengono dai suoi controlli.
+- Non è una scansione delle vulnerabilità, e non guarda il sistema in esecuzione.
+- Senza il catalogo delle regole si ferma, piuttosto che applicare le regole a memoria.
+- Non dice mai che un progetto è sicuro, conforme o pronto per il rilascio.

@@ -40,7 +40,7 @@ Is docs/domain still true?
 
 - **Input**: the entries in `docs/domain/`, or in the folder that `domain_dir` names in
   `.eng-skills/domain-kb-write.md` (or in the file the project's `AGENTS.md` / `CLAUDE.md` gives), the code, and newer
-  documents of the project. This skill has no settings file of its own, and does not create that one.
+  documents of the project. This skill has no settings file of its own, and does not create the one of `domain-kb-write`.
 - **Output**: an answer or a report in the reply. No file of the project changes.
 
 ## Requirements

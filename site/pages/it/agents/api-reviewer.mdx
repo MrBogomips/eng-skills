@@ -1,0 +1,41 @@
+---
+title: "Agente api-reviewer"
+description: "Un subagent in sola lettura che rivede l'API HTTP e i messaggi di un servizio rispetto ai loro contratti, o li descrive senza giudicare, in un report fisso."
+sidebar:
+  label: api-reviewer
+---
+
+L'agente legge l'API di un servizio come un collega che ne mantiene i client. Lavora in un contesto suo, in modo indipendente da chi ha scritto il codice, e non modifica niente.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Chiedi con parole tue, e la skill [api-design](/eng-skills/it/skills/api-design/) manda l'agente in una di due modalità:
+
+- **`review`**, quella predefinita: prima di un rilascio, o quando una modifica può rompere i client;
+- **`survey`**: per sapere che cosa espone un'API, senza giudizio.
+
+```text
+rivedi l'API di questo servizio prima del rilascio
+quali operazioni espone questa API, e come sono gestiti gli errori e le versioni?
+```
+
+L'agente non può eseguire git né i controlli, quindi la richiesta deve portarne i risultati. La skill gli passa il commit e la data, i percorsi o il diff del branch, il percorso del file delle impostazioni (`.eng-skills/api-design.md` per impostazione predefinita), la cartella degli ADR e l'output dei controlli. Per una ricognizione gli passa l'inventario del contratto al posto dei controlli. Se chiami l'agente per nome, dagli le stesse cose, non la tua valutazione.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge il file del contratto, ogni definizione di endpoint nel perimetro e il codice che costruisce le risposte. Per i messaggi legge chi li invia, chi li legge e i loro test.
+
+In una review applica le regole della skill `api-design`: contratto e versioni (`API-C`), messaggi (`API-M`) e stile (`API-S`), per esempio formato degli errori, paginazione e idempotenza. Prende i rilievi dei controlli così come sono. Un controllo che non è stato eseguito viene riportato come non eseguito, e le sue regole sono giudicate leggendo. Un ADR accettato può ammettere un'eccezione a una regola, per i casi che consente.
+
+Senza un file delle impostazioni, deduce le scelte dal codice, e lo dice.
+
+## <a id="what-it-produces" />Che cosa produce
+
+- **Review**: rilievi con gravità (alta, media, bassa), regola, `path:line`, evidenza e correzione; l'esito di ogni controllo; note di mentoring; punti di forza; eccezioni ammesse; decisioni da prendere; copertura; e in chiusura un blocco YAML che uno script può leggere.
+- **Ricognizione**: com'è fatto il contratto, una riga per ogni operazione e per ogni messaggio, tutti i modi in cui il codice costruisce un corpo di errore, ciò che non è presente e le impostazioni proposte. Non ha rilievi né gravità.
+
+## <a id="limits" />Limiti
+
+- Legge i file e vi fa ricerche, nient'altro: non chiama endpoint e non esegue controlli.
+- Su un perimetro ampio legge per intero le definizioni degli endpoint e a campione gli handler. Il report dice quali.
+- Non progetta un'API. Il livello applicativo che le sta dietro spetta a [clean-architecture-reviewer](/eng-skills/it/agents/clean-architecture-reviewer/).

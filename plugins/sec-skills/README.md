@@ -11,7 +11,7 @@ threat modeling and supply chain, with checks that run in the project's own CI a
 
 A capable model finds most access control and personal data defects when asked, but each review has its own sections and
 scale, and each setup writes its own checker. What still goes in unseen is a permission nobody tests, a change in who
-holds one, a field about people nobody classified, a new way in the threat model never heard of, or a package from a new
+holds one, a field about people nobody classified, a new way in that the threat model never heard of, or a package from a new
 source. These skills give fixed rules and severities, small scripts the project runs in CI without the plugin, reports
 that open with what they do not cover, and a reviewer that never sees the author's own assessment.
 

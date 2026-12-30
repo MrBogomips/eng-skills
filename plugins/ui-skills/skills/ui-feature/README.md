@@ -60,7 +60,7 @@ of its own before the screen:
   `api_simulation` in `.ui-skills/ui-setup.md` and `prototype_dir` in `.ui-skills/ui-prototype.md`.
 - **Prototype**: for a new flow, the records in `prototypes/`. When the steps are undecided and nobody tried them, the skill
   stops and sends you to `ui-prototype`. When the choice was made, it goes into the matrix, and the skill **deletes the
-  prototype's folder** with the first screen, once the matrix is approved. At step 1 of the setup there is no matrix, and
+  prototype's folder** in the change that builds the first screen, once the matrix is approved. At step 1 of the setup there is no matrix, and
   the folder stays.
 - **Approved mockup**: `mockup/states.md` of the work, when there is one: the matrix starts from it too. Where the plan of
   the work and the mockup disagree, the plan wins.

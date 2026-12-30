@@ -49,7 +49,7 @@ Simplify docs/design.md.
 ## Configuration
 
 The settings file is `.eng-skills/design-simplifier.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives: where the
-requirements are, who maintains the system, its size, the parts that are given, the most an agent should open for one
+requirements are, who maintains the system, its size, the parts not up for discussion, the most an agent should open for one
 step, the language of the report. It is optional: the skill writes it only when you ask to keep these answers.
 
 ## Inputs and outputs

@@ -1,0 +1,41 @@
+---
+title: "Agente ui-reviewer per Claude Code"
+description: "Un subagent in sola lettura che cerca in una pull request di frontend ciò che i controlli non vedono: componenti quasi doppi, stati mancanti, test vuoti."
+sidebar:
+  label: ui-reviewer
+---
+
+L'agente rivede una modifica al frontend in un contesto suo, senza modificare nulla. Cerca ciò che uno script non sa giudicare, per esempio un nuovo componente che ne ripete uno che hai già.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Usalo su una pull request che aggiunge o modifica componenti del kit, schermate o i loro elenchi degli stati, oppure che cambia i livelli dei controlli o il workflow di CI. La skill [ui-check](/eng-skills/it/ui-skills/skills/ui-check/) lo propone su una pull request di questo tipo, e puoi chiederlo per nome.
+
+Dagli la base del diff, i percorsi modificati e, se c'è, il design o il contratto dell'API. Lascia fuori la tua valutazione.
+
+```text
+usa l'agente ui-reviewer sulle modifiche a partire da origin/main in src/features/plots/, con il contratto api/openapi.yaml
+```
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge le regole di [ui-tokens](/eng-skills/it/ui-skills/skills/ui-tokens/), [ui-kit](/eng-skills/it/ui-skills/skills/ui-kit/), [ui-feature](/eng-skills/it/ui-skills/skills/ui-feature/) e [ui-check](/eng-skills/it/ui-skills/skills/ui-check/). Nel progetto legge i file delle impostazioni in `.ui-skills/`, i contratti del kit, gli elenchi degli stati che la modifica tocca e le decisioni registrate, se ce ne sono. Poi cerca:
+
+- **Componenti simili**: uno nuovo che fa quasi ciò che fa uno esistente.
+- **Viste che sanno dei dati**: una vista che dà forma ai dati, li recupera o li mette in cache, oppure riceve un client al posto di semplici valori.
+- **Stati mancanti**: uno stato del design, o un codice di errore dell'API, senza una riga nell'elenco della schermata.
+- **Test che non dimostrano nulla**: in un campione delle nuove story, un'asserzione che regge qualunque cosa il componente mostri.
+- **Controlli che girano troppo poco**: quando cambiano i livelli o i workflow, un elenco `when` a cui manca un percorso che la sua parte legge.
+
+## <a id="what-it-produces" />Che cosa produce
+
+Un solo report. La prima riga riporta la data, l'ambito, le decisioni e i file delle impostazioni letti e il verdetto. Segue una tabella con gravità (alta, media o bassa), regola, punto, rilievo e correzione di ogni problema. Il verdetto è `changes requested` quando è aperto un rilievo di gravità alta o media, altrimenti `approved`.
+
+Seguono, solo quando non sono vuote, le sezioni: eccezioni del progetto, componenti simili, decisioni necessarie e copertura (che cosa è stato letto per intero, campionato o non letto). Una violazione coperta da una decisione accettata è un'eccezione, non un rilievo. Chiude il report un blocco YAML.
+
+## <a id="limits" />Limiti
+
+- Si ferma e chiede quando non ha una base per il diff. Senza un design, dice che gli stati non sono stati confrontati con un design.
+- Non modifica mai i file. Nella shell usa solo comandi Git in sola lettura e alcuni dei controlli del progetto.
+- Si ferma quando non riesce ad aprire le regole, ed elenca un controllo che non ha potuto eseguire come "not run".
+- Il suo verdetto non compila i campi di approvazione di un componente o di un elenco degli stati: lo fa una persona.

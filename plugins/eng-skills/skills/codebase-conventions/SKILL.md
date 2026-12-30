@@ -73,8 +73,8 @@ allows what the rule forbids.
    unless the user asked. Say what would make the choice wrong.
 7. Defects you meet are for the reply, not for the guide. Layers and dependencies between them belong to
    `clean-architecture`, modules to `ddd-architect`, what is tested and how to `test-strategy`, comments to
-   `technical-writing`, jobs of CI to `cicd-pipelines`: when the project has their record or document, the guide links
-   to it. Offer the choice of one repository or several to the project's decision register, through the `adr` skill when
+   `technical-writing`, jobs of CI to `delivery`, of the `ops-skills` plugin, or to `cicd-pipelines`, its earlier form:
+   when the project has their record or document, the guide links to it. Offer the choice of one repository or several to the project's decision register, through the `adr` skill when
    it is installed.
 8. Read both files again: valid YAML, no example left, every path opens, every rule held or named in the reply. The
    reply says how many conventions a tool keeps and how many only a reader does.

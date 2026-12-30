@@ -162,7 +162,7 @@ export function describe(text) {
     out = next;
     if (out.length >= DESCRIPTION_MIN) break;
   }
-  if (out.length >= DESCRIPTION_MIN) return out;
+  if (out.length >= DESCRIPTION_MIN) return out.replace(/:$/, ".");
   const cut = clean.slice(0, DESCRIPTION_MAX - 1);
   return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
 }

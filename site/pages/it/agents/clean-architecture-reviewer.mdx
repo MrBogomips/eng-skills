@@ -1,0 +1,48 @@
+---
+title: "Agente clean-architecture-reviewer"
+description: "Un subagent in sola lettura che rivede livelli, codice applicativo e design SOLID di una codebase, e dà un report fisso con una nota di mentoring per rilievo."
+sidebar:
+  label: clean-architecture-reviewer
+---
+
+L'agente rivede l'architettura applicativa di una codebase come un collega senior che aiuterà il team a migliorarla. Lavora in un contesto suo, in modo indipendente da chi ha scritto il codice, e non modifica niente.
+
+## <a id="when-to-use-it" />Quando usarlo
+
+Chiedi una review dell'architettura di un repository, di un servizio o di un modulo, e la skill [clean-architecture](/eng-skills/it/skills/clean-architecture/) manda l'agente:
+
+```text
+controlla se il modulo Lending ha problemi di livelli e di SOLID
+```
+
+La skill gli passa i percorsi o i moduli, il percorso del file delle impostazioni (`.eng-skills/clean-architecture.md` per impostazione predefinita) quando c'è, la cartella degli ADR e la cartella della skill stessa. Se chiami l'agente per nome, dagli i primi tre, non la tua valutazione. Senza percorsi, prende tutte le cartelle dei sorgenti.
+
+Quando il codice ha un modello di dominio, una review generale dell'architettura esegue anche [ddd-reviewer](/eng-skills/it/agents/ddd-reviewer/), e ricevi due report.
+
+## <a id="how-it-works" />Come funziona
+
+L'agente legge le impostazioni, ogni ADR, poi handler, servizi, consumer, endpoint, classi di dominio e adapter. Applica a tutti le regole della skill `clean-architecture`:
+
+- **Regola delle dipendenze** (`CA-D`): da che cosa possono dipendere il dominio e l'applicazione, e le porte per i sistemi esterni;
+- **Livello applicativo** (`CA-A`): transazioni, aspetti trasversali, comandi e query, consumer che possono essere eseguiti due volte;
+- **SOLID** (`CA-P`) e **igiene** (`CA-X`).
+
+Un difetto che si ripete è un solo rilievo, che ne elenca i punti. Le forme che il progetto ha scelto non sono rilievi, a meno che un modulo le applichi in modo incoerente. Un ADR accettato che nomina una regola può ammettere un'eccezione a quella regola; uno proposto no.
+
+Su codice senza modello di dominio, l'agente non dà consigli su aggregati, value object o outbox.
+
+## <a id="what-it-produces" />Che cosa produce
+
+Un report dalla forma fissa:
+
+- **Rilievi**: una tabella con gravità (alta, media, bassa), regola, `path:line`, il codice citato e la correzione. Ogni regola fissa la propria gravità.
+- **Mentoring**: per ogni rilievo, perché conta in questo codice, il passo successivo e il pattern, quando ce n'è uno.
+- **Punti di forza**, **Ammesso dal progetto** e **Decisioni da prendere**.
+- **Copertura**: che cosa è stato letto per intero, letto a campione o non letto.
+- **Fuori perimetro**: difetti seri del modello di dominio, una riga ciascuno, per `ddd-reviewer`.
+
+## <a id="limits" />Limiti
+
+- Legge i file e vi fa ricerche, nient'altro: non compila e non esegue niente, e non applica correzioni.
+- Non rivede il modello di dominio, non cerca bug e non giudica lo stile. L'API HTTP e il suo contratto spettano a [api-reviewer](/eng-skills/it/agents/api-reviewer/).
+- Su un perimetro ampio legge a campione una parte del codice, e il report dice quale.
