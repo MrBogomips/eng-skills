@@ -23,10 +23,10 @@ Read `.eng-skills/ddd-architect.md`, or the path the project's `AGENTS.md` / `CL
 none, create `.eng-skills/ddd-architect.md` from [assets/tailoring.md](assets/tailoring.md), filling what the
 repository shows: the stack, the topology (one deployable with module folders, or one service per context), the
 module paths, and the choices the code already makes (id types, statuses, repositories or `DbContext`, read
-side). Ask the user only for what the repository does not show, and tell them the file was created. An audit
-never creates it: it proposes it in its report (section 7). Before a review with no tailoring, offer to create
-it the same way: show the inferred values and ask about the uncertain ones; if the user declines, the review
-runs on inferred values and says so. The reviewer never writes the file.
+side). Ask the user only for what the repository does not show, and tell them the file was created. The file is
+committed with the project. An audit never creates it: it proposes it in its report (section 7). Before a review
+with no tailoring, offer to create it the same way: show the inferred values and ask about the uncertain ones;
+if the user declines, the review runs on inferred values and says so. The reviewer never writes the file.
 
 The values are the keys of the file's YAML front matter; keep the keys you do not know, and the Pattern choices and
 notes in the body. A file in the earlier form, with the values in a fenced `ddd-config` block, is rewritten when the

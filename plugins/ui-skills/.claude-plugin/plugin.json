@@ -1,6 +1,6 @@
 {
   "name": "ui-skills",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Skills for the frontend flow: design tokens, UI kit, features, mockups, prototypes and checks, on React, TypeScript, Storybook and Playwright.",
   "author": {
     "name": "MrBogomips",

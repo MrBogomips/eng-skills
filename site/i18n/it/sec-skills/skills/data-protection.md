@@ -2,7 +2,7 @@
 title: "Skill data-protection: dati personali"
 description: "Censisce i dati personali memorizzati (classe, finalità, conservazione), verifica il censimento in CI e rivede che cosa si registra e si invia."
 source: "plugins/sec-skills/skills/data-protection/README.md"
-sourceHash: "sha256:99f5e0d60517a2ff12c0f26e44276645521edb6715176d9c36f4d1038173b61b"
+sourceHash: "sha256:54f527ce79756ab944a68ccb522ffb054750a5755e74a3b40405461682a7aedb"
 ---
 
 Ogni campo del modello dei dati sta in un censimento committato: quelli personali con una classe, una finalità e un
@@ -68,8 +68,8 @@ impostazioni tenute altrove.
 ## Configurazione
 
 `.sec-skills/data-protection.md`, proposto quando la skill imposta il censimento. Una ricognizione o una review non lo
-creano; una review lo propone alla fine. Una riga nell'`AGENTS.md` del progetto può spostarlo: in quel caso passa
-`--tailoring <file>` a ogni controllo, anche in CI.
+creano; una review lo propone alla fine. Il file è committato con il progetto. Una riga nell'`AGENTS.md` del progetto
+può spostarlo: in quel caso passa `--tailoring <file>` a ogni controllo, anche in CI.
 
 | Chiave | Nel template | Significato |
 |---|---|---|

@@ -63,7 +63,8 @@ linter, the type checker and the story tests print their own output. The exit st
 ## Configuration
 
 `.ui-skills/ui-check.md`, in its front matter. A path that no part lists in its `when`, nor
-`unchecked_paths`, makes the whole level run. `ui-setup` creates the file from the template.
+`unchecked_paths`, makes the whole level run. `ui-setup` creates the file from the template. The file is committed with
+the project.
 
 | Setting | In the template | What it changes |
 |---|---|---|

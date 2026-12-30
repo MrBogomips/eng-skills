@@ -2,7 +2,7 @@
 title: "Skill docs-impact: impatto sulla documentazione"
 description: "Prima della consegna di un branch, indica quali sezioni della documentazione pubblica le sue modifiche rendono errate, incomplete o irraggiungibili."
 source: "plugins/eng-skills/skills/docs-impact/README.md"
-sourceHash: "sha256:00c7a3c7b44acc4ce94fe754dc0e217161cb95b89dbe4155dec874cbeb9b4b90"
+sourceHash: "sha256:9a71216366c05ddd6cbe5035c7395994a1e50e881f23593195253fcc0cbc2555"
 ---
 
 Controlla, prima che un branch venga consegnato, se le sue modifiche al codice toccano la documentazione
@@ -64,6 +64,7 @@ pages: off
 `docs` stabilisce i documenti da controllare; `source` indica una documentazione tenuta fuori dal repository, un
 percorso locale o un URL git; ogni voce di `map` lega il codice alle pagine che lo documentano; `pages: off` salta
 il rilevamento di GitHub Pages e il controllo della navigazione. [Tutte le chiavi in dettaglio](https://github.com/MrBogomips/eng-skills/blob/main/plugins/eng-skills/skills/docs-impact/references/configuration.md).
+Il file è committato con il progetto.
 
 Fino alla 0.14 erano righe di una sezione `## Documentation` del file di istruzioni: i loro valori vengono copiati
 nel file, e la sezione si può togliere quando esiste anche `.eng-skills/technical-writing.md`.

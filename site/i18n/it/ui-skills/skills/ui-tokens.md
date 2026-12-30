@@ -2,7 +2,7 @@
 title: "Skill ui-tokens: i design token"
 description: "Modifica i design token di un frontend (colori, spaziature, temi) nella loro unica fonte, ricompila gli stili e controlla il contrasto in ogni tema."
 source: "plugins/ui-skills/skills/ui-tokens/README.md"
-sourceHash: "sha256:f6c900bb50c2300f918be21bbca079db0106d5fd7e6bc382f70d958069af07ed"
+sourceHash: "sha256:dff0b97229a60218eabb87d8eb0cadf29432391c0a24612fa8fc4e2d016f67ef"
 ---
 
 Modifica un colore, una spaziatura, un raggio o un tema nei file di token che li definiscono, e ricompila i fogli di
@@ -50,7 +50,8 @@ node .ui-skills/scripts/ui-check.mjs token-list
 
 ## Configurazione
 
-`.ui-skills/ui-tokens.md`, nel suo front matter. `ui-setup` crea il file; se manca, lo crea questa skill:
+`.ui-skills/ui-tokens.md`, nel suo front matter. Il file è committato con il progetto. `ui-setup` lo crea; se manca, lo
+crea questa skill:
 
 | Impostazione | Nel template | Che cosa cambia |
 |---|---|---|

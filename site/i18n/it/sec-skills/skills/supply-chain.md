@@ -2,7 +2,7 @@
 title: "Skill supply-chain: dipendenze"
 description: "Descrive le dipendenze dirette di un progetto .NET, Maven o Gradle, verifica versioni e sorgenti e riporta ciò che trova il tuo scanner."
 source: "plugins/sec-skills/skills/supply-chain/README.md"
-sourceHash: "sha256:080b203e2434f6e2979c7883805190e0cd518c567ece667b387ebb7183ceb462"
+sourceHash: "sha256:e3c0bda0756b6ed3f1986432ecf4a74b6247b27e70ff02efd9d2b0baf8529548"
 ---
 
 Elenca ciò da cui dipende un progetto .NET, Maven o Gradle (versione, sorgente, licenza, dove è dichiarata ciascuna
@@ -75,9 +75,9 @@ python3 .sec-skills/scripts/supply_chain.py check declared-sources
 ## Configurazione
 
 `.sec-skills/supply-chain.md`, scritto da un setup una volta che sei d'accordo. Una ricognizione o un'esecuzione dei
-controlli non lo creano. Una riga nell'`AGENTS.md` del progetto può spostarlo, e in quel caso ogni comando richiede
-`--tailoring <file>`. `sources`, e `sdk_roll_forward` per .NET, sono obbligatorie: senza di esse il relativo controllo
-è `not run`.
+controlli non lo creano. Il file è committato con il progetto. Una riga nell'`AGENTS.md` del progetto può spostarlo, e
+in quel caso ogni comando richiede `--tailoring <file>`. `sources`, e `sdk_roll_forward` per .NET, sono obbligatorie:
+senza di esse il relativo controllo è `not run`.
 
 | Chiave | Che cosa scrive un setup | Significato |
 |---|---|---|

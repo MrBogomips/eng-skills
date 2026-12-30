@@ -2,7 +2,7 @@
 title: "Skill ddd-architect: architetture domain-driven"
 description: "Progetta architetture domain-driven, dai bounded context agli aggregati, e rivede il codice con un catalogo di regole DDD in report confrontabili."
 source: "plugins/eng-skills/skills/ddd-architect/README.md"
-sourceHash: "sha256:56138e6ca8cfbd4d1a87abfeff8627ba27b56e547cfbfa01900fe915db738a9d"
+sourceHash: "sha256:cc08562cdc98bba0bdd98ad10e068f0ae74f9a072630ae49cd26e8f2f913191e"
 ---
 
 Progetta architetture domain-driven, dai bounded context di un sistema agli aggregati di un modulo, e rivede
@@ -58,7 +58,7 @@ e registra l'eccezione come ADR proposto.
 Il file delle impostazioni è `.eng-skills/ddd-architect.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md`
 del progetto: stack, topologia, moduli e scelte di pattern. Quando manca, lo crea un design o un'implementazione, a
 partire da ciò che il repository mostra, e chiede il resto. Prima di una review la skill si limita a proporre di
-crearlo, e un audit lo propone nel suo report.
+crearlo, e un audit lo propone nel suo report. Il file è committato con il progetto.
 
 I valori sono le chiavi del suo front matter YAML. Un file di una versione precedente viene riscritto in questa
 forma, con tutti i valori conservati, la prossima volta che la skill progetta o scrive.

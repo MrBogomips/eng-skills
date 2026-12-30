@@ -66,7 +66,7 @@ Review this branch: it only moves code.
 
 The settings file is `.eng-skills/legacy-modernization.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The
 first change or plan creates it; a review, or a question on where to start, does not. A change puts it in its first
-commit. Its keys are in the YAML front matter:
+commit. The file is committed with the project. Its keys are in the YAML front matter:
 
 - `plan`: where the plan is;
 - `steps`: how the steps are kept apart, `commits` or `pull-requests`;

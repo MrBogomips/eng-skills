@@ -47,7 +47,8 @@ node .ui-skills/scripts/ui-check.mjs token-list
 
 ## Configuration
 
-`.ui-skills/ui-tokens.md`, in its front matter. `ui-setup` creates the file; if it is missing, this skill does:
+`.ui-skills/ui-tokens.md`, in its front matter. The file is committed with the project. `ui-setup` creates it; if it is
+missing, this skill does:
 
 | Setting | In the template | What it changes |
 |---|---|---|

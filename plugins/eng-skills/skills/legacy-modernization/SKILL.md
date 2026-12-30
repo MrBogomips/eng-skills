@@ -32,8 +32,9 @@ when an error stopped it, `not_run` when it could not start. If it prints nothin
 
 Read `.eng-skills/legacy-modernization.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are
 the keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
-[assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. When nobody can tell a
-missing value, choose, name the key in `proposed`, and say so.
+[assets/tailoring.md](assets/tailoring.md), whose values are all examples, and tell the user. The file is
+committed with the project. When nobody can tell a missing value, choose, name the key in `proposed`, and say
+so.
 
 When the user asks whether or where to start and does not ask for a document, answer from the code and its history,
 offer the plan, and write nothing, the tailoring included.

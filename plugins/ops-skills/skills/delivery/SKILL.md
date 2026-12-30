@@ -55,10 +55,10 @@ Modes:
 
 Read the project's tailoring file: `.ops-skills/delivery.md`, or the path its `AGENTS.md` / `CLAUDE.md` gives.
 If there is none, create `.ops-skills/delivery.md` from [assets/delivery.md](assets/delivery.md),
-filling every value the repository shows, and tell the user it was created. For the keys the repository cannot
-tell (security policy, cost context, required checks it cannot read), ask the user once, in one question. Write only
-keys whose value is known; leave the others out, never a placeholder. The keys sit in the file's YAML front matter;
-keys, sources and meaning: [references/configuration.md](references/configuration.md).
+filling every value the repository shows, and tell the user it was created. The file is committed with the project. For
+the keys the repository cannot tell (security policy, cost context, required checks it cannot read), ask the user once,
+in one question. Write only keys whose value is known; leave the others out, never a placeholder. The keys sit in the
+file's YAML front matter; keys, sources and meaning: [references/configuration.md](references/configuration.md).
 
 - **Migration**: if `.ops-skills/delivery.md` is missing and `.eng-skills/cicd-pipelines.md` exists, run
   `python3 "${CLAUDE_SKILL_DIR}/scripts/migrate_tailoring.py"` instead of starting from the template, then fill

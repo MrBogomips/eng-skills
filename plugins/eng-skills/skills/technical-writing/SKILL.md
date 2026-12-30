@@ -34,11 +34,11 @@ When there is none, the first case that fits:
 3. **Otherwise**: create it from the same template with what the repository shows. Take the ID patterns from the specs,
    the backlog and the references in the code.
 
-Take away the template keys that got no value, and tell the user the file was created. Do not edit the section. After a
-migration, tell the user that this skill now reads the file, and that `docs-impact` still reads `Published as a whole`,
-`Docs source`, `Docs impact map` and `Docs pages` in the section until `.eng-skills/docs-impact.md` exists. The section
-can go when both files exist, or at once when it has none of those four lines. When the section and the file both exist,
-the file wins.
+Take away the template keys that got no value, and tell the user the file was created. The file is committed
+with the project. Do not edit the section. After a migration, tell the user that this skill now reads the file,
+and that `docs-impact` still reads `Published as a whole`, `Docs source`, `Docs impact map` and `Docs pages` in
+the section until `.eng-skills/docs-impact.md` exists. The section can go when both files exist, or at once when
+it has none of those four lines. When the section and the file both exist, the file wins.
 
 ## 2. Decide the audience of each text
 

@@ -2,7 +2,7 @@
 title: "Skill api-design: contratti OpenAPI"
 description: "Tiene il contratto OpenAPI e gli esempi dei messaggi di un servizio REST come file controllati in CI, e ne fa review e ricognizione con report fissi."
 source: "plugins/eng-skills/skills/api-design/README.md"
-sourceHash: "sha256:6e8264ed01c41505503d523e72b4c274ebad765d30b1ba759de7c1bc57296c59"
+sourceHash: "sha256:31c9624cbcd0104e6f05adff655c76c9bd4c68d6c3e638aa76c92ab184eceeac"
 ---
 
 Tiene il contratto di un servizio REST in un unico file OpenAPI committato, generato dal codice, e lo protegge in CI:
@@ -55,7 +55,7 @@ Il file delle impostazioni è `.eng-skills/api-design.md`, o il percorso indicat
 progetto: percorso del contratto, comando di rigenerazione, branch di integrazione, politica di versione, formato degli
 errori, paginazione, idempotenza. Lo leggono anche i controlli; le eccezioni stanno negli ADR. Un setup lo crea e
 propone una riga per `AGENTS.md`. Una review o una ricognizione no: lavorano su una bozza fuori dal progetto e la
-propongono alla fine.
+propongono alla fine. Il file è committato con il progetto.
 
 I valori sono le chiavi del suo front matter YAML. In un setup, un file di una versione precedente viene riscritto in
 questa forma, con tutti i valori conservati, da `api_contract.py migrate`, e la copia dello script nel progetto viene

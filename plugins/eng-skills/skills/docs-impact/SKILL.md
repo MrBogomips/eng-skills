@@ -36,8 +36,8 @@ value: `Published as a whole` → `docs`, `Docs source: <path or URL>[@ref]` →
 map: <code> => <docs>` → an entry of `map`, `Docs pages` → `pages`. Do not edit the section. Tell the user that this
 skill now reads the file, and that `technical-writing` still reads the other lines and `Published as a whole` in the
 section until `.eng-skills/technical-writing.md` exists: the section can go when both files do. With no section the
-defaults hold: create the file only when the user gives a setting or the defaults do not fit the project. When both
-exist, the file wins.
+defaults hold: create the file only when the user gives a setting or the defaults do not fit the project. The
+file is committed with the project. When both exist, the file wins.
 
 Base: the branch the pull request targets when the user or the project names it (`--base`); otherwise leave
 `--base` out and the scanner uses origin's default branch, then `main`, then `master`.

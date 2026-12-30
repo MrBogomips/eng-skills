@@ -36,9 +36,9 @@ A review or a survey changes nothing in the project: when there is no tailoring,
 temporary folder outside it, pass that draft's absolute path with `--config`, and offer it to the user at the end. For a
 setup with no tailoring, create it from [assets/tailoring.md](assets/tailoring.md), filling what the repository shows
 (where the API project is, the error bodies it already returns, its paging parameters, the integration branch), ask the
-user only for what the code does not show, and tell them the file was created. Propose, as a diff the user accepts or
-not, one line for the project's `AGENTS.md` (or `CLAUDE.md`): "Use the `api-design` skill when the API contract or its
-checks change, and for API reviews."
+user only for what the code does not show, and tell them the file was created. The file is committed with the
+project. Propose, as a diff the user accepts or not, one line for the project's `AGENTS.md` (or `CLAUDE.md`):
+"Use the `api-design` skill when the API contract or its checks change, and for API reviews."
 
 The tailoring chooses variants; it never waives a rule. A waiver is a decision, so it lives in an ADR.
 

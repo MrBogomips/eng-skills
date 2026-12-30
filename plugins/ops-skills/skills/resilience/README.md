@@ -68,7 +68,7 @@ python3 .ops-skills/scripts/resilience.py data
 
 The keys are in the YAML front matter of `.ops-skills/resilience.md`, or of the path the project's `AGENTS.md` /
 `CLAUDE.md` gives. The skill creates the file when it works on dependencies or on data, and writes only that part. A
-review or a description does not create it. The project commits it.
+review or a description does not create it. The file is committed with the project.
 
 | Key | What it sets |
 |---|---|

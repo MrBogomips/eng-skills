@@ -105,8 +105,8 @@ nothing changed in the repository.
 
 Each skill keeps its settings in `.ops-skills/<skill>.md` at the project root, in the YAML front matter. The skill
 creates the file when it designs or changes something and there is none. A review does not create it, and neither does a
-description: those of `delivery` and `observability` may propose it, and write it only if you agree. The project commits
-the file. The skill's README lists its keys.
+description: those of `delivery` and `observability` may propose it, and write it only if you agree. The file is
+committed with the project. The skill's README lists its keys.
 
 ## Limitations
 

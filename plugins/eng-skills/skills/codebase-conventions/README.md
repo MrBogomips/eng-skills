@@ -53,7 +53,7 @@ Which conventions does this project follow, and what checks them?
 The settings file is `.eng-skills/codebase-conventions.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. It
 holds `guide`, `style`, `checks`, `generated`, `repositories` and `parts`. What is not built yet is marked `planned`, what
 nobody confirmed is listed in `proposed`. A design creates it, never a review or a survey; after a plain question the
-skill offers it.
+skill offers it. The file is committed with the project.
 
 ## Inputs and outputs
 

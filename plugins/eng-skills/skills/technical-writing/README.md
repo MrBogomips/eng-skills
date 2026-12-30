@@ -51,8 +51,8 @@ message, only the facts left out.
 
 The settings file is `.eng-skills/technical-writing.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The skill
 creates it the first time it works on a project's documents or code, from what the repository shows; not for an email or a
-chat message, not in a review, and not when you forbid other files: then it offers it. It is committed with the project.
-Its keys are in the YAML front matter, here with example values:
+chat message, not in a review, and not when you forbid other files: then it offers it. The file is committed with the
+project. Its keys are in the YAML front matter, here with example values:
 
 ```yaml
 id_patterns: ['FR-\d+', 'PROJ-\d+']

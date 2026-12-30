@@ -2,7 +2,7 @@
 title: "Skill environments: ambienti e costi"
 description: "Definisce le scelte di piattaforma di un progetto e il loro costo mensile, e controlla che ogni ambiente dia ciò che il codice legge."
 source: "plugins/ops-skills/skills/environments/README.md"
-sourceHash: "sha256:11b7ba0a2a0d42bbfb75a07ba026e35443d4b3a5e392f76e6234409796b83984"
+sourceHash: "sha256:62c16508e312bb15045598c41f533194d0360230c3d63dd58505ad8ed6b479bd"
 ---
 
 Definisce le scelte di piattaforma di un progetto, con il loro costo mensile, e lascia dei controlli che confrontano ciò
@@ -66,7 +66,7 @@ python3 .ops-skills/scripts/environments.py table
 Le chiavi stanno nel front matter YAML di `.ops-skills/environments.md`, o del percorso indicato dall'`AGENTS.md` /
 `CLAUDE.md` del progetto. La skill crea il file quando definisce una scelta o un costo, quando cambia un'impostazione,
 un segreto o un ambiente, o quando scrive codice di infrastruttura. Ci scrive ciò che il repository mostra e indica che
-cosa devi confermare tu. Una review, un confronto o una descrizione non lo creano. Il progetto ne fa il commit.
+cosa devi confermare tu. Una review, un confronto o una descrizione non lo creano. Il file è committato con il progetto.
 
 | Chiave | Che cosa imposta |
 |---|---|

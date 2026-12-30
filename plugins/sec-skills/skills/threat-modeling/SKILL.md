@@ -34,10 +34,10 @@ Read `.sec-skills/threat-modeling.md`, or the path the project's `AGENTS.md` or 
 `--tailoring` to `config`, `check` and `seen`, in CI too. The values are the keys of its YAML front matter; keep the
 keys you do not know. If the file is missing, a survey and a review go on without it, and the review offers it at the
 end; section 2 proposes it from [assets/threat-modeling.md](assets/threat-modeling.md) with what the code shows, and
-asks the person, in one message with a recommendation for each, only for what it does not show. When nobody can answer,
-go on with the recommendation, write it under "To confirm" in the file and list it in your reply. Then run `config`: it
-fails on a value the checks cannot use, and lists what nobody chose yet. Whether the files and folders exist, the checks
-say.
+asks the person, in one message with a recommendation for each, only for what it does not show. The file is committed
+with the project. When nobody can answer, go on with the recommendation, write it under "To confirm" in the file and
+list it in your reply. Then run `config`: it fails on a value the checks cannot use, and lists what nobody chose yet.
+Whether the files and folders exist, the checks say.
 
 The tailoring chooses variants; it never waives a rule. In a repository with several services, each has its own
 tailoring and model. Run from the repository's root with `--tailoring services/<name>/.sec-skills/threat-modeling.md`,

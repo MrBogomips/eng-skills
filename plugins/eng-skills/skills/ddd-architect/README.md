@@ -56,7 +56,7 @@ ask for a design that breaks a rule, the skill builds it and records the waiver 
 The settings file is `.eng-skills/ddd-architect.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives: stack,
 topology, modules and pattern choices. A design or an implementation creates it when it is missing, from what the
 repository shows, and asks for the rest. Before a review the skill only offers to create it, and an audit proposes it in
-its report.
+its report. The file is committed with the project.
 
 The values are the keys of its YAML front matter. A file from an earlier version is rewritten into that form, with every
 value kept, the next time the skill designs or writes.

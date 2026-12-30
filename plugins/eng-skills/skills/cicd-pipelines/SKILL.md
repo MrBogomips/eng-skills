@@ -41,10 +41,11 @@ error stopped it, `not_run` when it could not start. If it prints nothing, there
 
 Read the project's tailoring file: `.eng-skills/cicd-pipelines.md`, or the path its `AGENTS.md` / `CLAUDE.md` gives.
 If there is none, create `.eng-skills/cicd-pipelines.md` from [assets/cicd-pipelines.md](assets/cicd-pipelines.md),
-filling every value the repository shows, and tell the user it was created. For the keys the repository cannot
-tell (security policy, cost context, required checks it cannot read, branch roles), ask the user once, in one
-question. Write only keys whose value is known; leave the others out, never a `{...}` placeholder. Keys, sources and
-meaning: [references/configuration.md](references/configuration.md).
+filling every value the repository shows, and tell the user it was created. The file is committed with the
+project. For the keys the repository cannot tell (security policy, cost context, required checks it cannot read,
+branch roles), ask the user once, in one question. Write only keys whose value is known; leave the others out,
+never a `{...}` placeholder. Keys, sources and meaning:
+[references/configuration.md](references/configuration.md).
 
 The keys live in the file's YAML front matter; keep the keys you do not know. A file in the earlier form (one
 `- Key: value` bullet per key in the body) is rewritten into the front matter when the skill writes the pipeline,

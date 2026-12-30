@@ -2,7 +2,7 @@
 title: "Skill persistence-design: i dati salvati"
 description: "Decide come un sistema salva i dati, registra database, mapping, clienti, report e garanzie e li rivede secondo regole fisse."
 source: "plugins/eng-skills/skills/persistence-design/README.md"
-sourceHash: "sha256:e5c0237c445fe75e7e75ff673f4aa7af2ca04b4123e3b15c7a5b32f0bab32b94"
+sourceHash: "sha256:d3db19e2e71158c33f8830d71aa739104163903af3c461049e6d786f51676ed3"
 ---
 
 Stabilisce come un sistema salva i suoi dati e tiene la risposta in un unico file: quale database e chi approva una
@@ -53,7 +53,7 @@ How does this service store its data?
 
 Il file delle impostazioni è `.eng-skills/persistence-design.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md`
 del progetto. Lo crea il primo design, con lo storage così com'è nel codice; una review, una ricognizione o una domanda
-non lo creano. È committato con il progetto. Le sue chiavi stanno nel front matter YAML: database, migrazioni e
+non lo creano. Il file è committato con il progetto. Le sue chiavi stanno nel front matter YAML: database, migrazioni e
 loro approvazione, accesso e mapping, `tenancy`, `promises`, `readers`, `growth`, `reports` e `totals`. Ciò che non è
 ancora realizzato è segnato come `planned`, ciò che nessuno ha confermato è elencato in `proposed`.
 

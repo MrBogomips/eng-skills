@@ -19,8 +19,9 @@ root.
 
 Read `.eng-skills/domain-kb-write.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. `domain_dir` names the
 folder, `docs/domain` by default. When there is no tailoring, create it from [assets/tailoring.md](assets/tailoring.md):
-fill in what the project shows, take away the keys nothing shows, and read it again, so that no example is left. An
-`owner` nobody named is a question for the reply. In an existing file, keep the keys this skill does not define.
+fill in what the project shows, take away the keys nothing shows, and read it again, so that no example is left.
+The file is committed with the project. An `owner` nobody named is a question for the reply. In an existing
+file, keep the keys this skill does not define.
 
 List the entries, and read those that share a word with what you were given. A base in another form, such as a glossary
 in one page, is moved into entries only when the user agrees: propose it. Until then write in the form that is there,

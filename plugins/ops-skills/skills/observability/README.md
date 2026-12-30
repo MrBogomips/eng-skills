@@ -59,8 +59,8 @@ python3 .ops-skills/scripts/observability.py objectives
 
 The keys are in the YAML front matter of `.ops-skills/observability.md`, or of the path the project's `AGENTS.md` /
 `CLAUDE.md` gives. The skill creates the file when it sets up or changes logs, tracing or metrics, or defines
-objectives. It writes what the repository shows, asks once for the rest, and leaves out what nobody knows. The project
-commits it.
+objectives. It writes what the repository shows, asks once for the rest, and leaves out what nobody knows. The file is
+committed with the project.
 
 | Key | What it sets |
 |---|---|

@@ -2,7 +2,7 @@
 title: "Skill test-strategy: come si testa"
 description: "Registra come un progetto fa i test, li scrive e li rivede di conseguenza, e segnala i test saltati senza motivo o data, o scaduti."
 source: "plugins/eng-skills/skills/test-strategy/README.md"
-sourceHash: "sha256:e786dc13394892d7d75b0649b2040c47c233d006fc7153f13d846d1b9bf4cd1a"
+sourceHash: "sha256:ddf0a8070a95f5b47786905cdcf2169f3ecd487f6d48063e6016523fc1ddbfb0"
 ---
 
 Stabilisce come un progetto fa i test e tiene la risposta in un unico file con chiavi fisse. I nuovi test la seguono,
@@ -54,7 +54,7 @@ What do our tests replace with mocks?
 
 Il file delle impostazioni è `.eng-skills/test-strategy.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md` del
 progetto. Viene creato quando stabilisci la strategia o fai scrivere dei test; una review o una ricognizione non lo
-creano. Se è scritto per i test di una sola modifica, contiene solo le chiavi che servono a quella modifica. È
+creano. Se è scritto per i test di una sola modifica, contiene solo le chiavi che servono a quella modifica. Il file è
 committato con il progetto.
 
 Le sue chiavi stanno nel front matter YAML: livelli, che cos'è un'unità, che cosa è reale e che cosa è sostituito,

@@ -61,7 +61,7 @@ The plugin has a new version: update the check scripts.
 
 ## Configuration
 
-`.ui-skills/ui-setup.md`, in its front matter. The setup fills it:
+`.ui-skills/ui-setup.md`, in its front matter. The file is committed with the project. The setup fills it:
 
 | Setting | In the template | What it changes |
 |---|---|---|

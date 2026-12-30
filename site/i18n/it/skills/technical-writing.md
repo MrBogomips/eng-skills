@@ -2,7 +2,7 @@
 title: "Skill technical-writing: testi tecnici chiari"
 description: "Scrive, rivede e verifica testi tecnici per il pubblico di ciascuno: commenti doc, API, manuali, note di rilascio, senza far trapelare ID di progetto."
 source: "plugins/eng-skills/skills/technical-writing/README.md"
-sourceHash: "sha256:e83fa9db69e51a4f1a21bf70fe907aa196f74df7c755fe2d7e7b6c77b73e5535"
+sourceHash: "sha256:e24bcb15c47234d245b149005a30198c9018ff2fef4cb2650330025a479253a2"
 ---
 
 Scrive, rivede, traduce e fa la review di testi tecnici per il lettore a cui arrivano: commenti doc, riferimenti API,
@@ -55,8 +55,8 @@ messaggio di chat, solo i fatti lasciati fuori.
 Il file delle impostazioni è `.eng-skills/technical-writing.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md`
 del progetto. La skill lo crea la prima volta che lavora sui documenti o sul codice di un progetto, da ciò che il
 repository mostra; non lo crea per un'email o un messaggio di chat, né in una review, né quando vieti altri file: in
-quel caso lo propone. È committato con il progetto. Le sue chiavi stanno nel front matter YAML, qui con valori di
-esempio:
+quel caso lo propone. Il file è committato con il progetto. Le sue chiavi stanno nel front matter YAML, qui con valori
+di esempio:
 
 ```yaml
 id_patterns: ['FR-\d+', 'PROJ-\d+']

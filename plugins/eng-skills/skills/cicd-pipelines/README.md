@@ -57,10 +57,11 @@ wrote, and each open choice is marked as an assumption.
 
 ## Configuration
 
-The settings file is `.eng-skills/cicd-pipelines.md`, committed with the project, or the path the project's `AGENTS.md` /
-`CLAUDE.md` gives. The skill creates it whenever it is missing, a review included. It holds the security policy
-(`enforce`, `report` or `ignore`; `report` when you do not choose), cost context, required checks, platforms, and the role
-of each branch with how deep its verification goes. [Every key in detail](references/configuration.md).
+The settings file is `.eng-skills/cicd-pipelines.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The
+skill creates it whenever it is missing, a review included. The file is committed with the project. It holds the
+security policy (`enforce`, `report` or `ignore`; `report` when you do not choose), cost context, required checks,
+platforms, and the role of each branch with how deep its verification goes. [Every key in
+detail](references/configuration.md).
 
 Only known values are written, as keys of the file's YAML front matter. A file from an earlier version is rewritten into
 that form, with every value kept, the next time the skill writes the pipeline; a review only offers it.

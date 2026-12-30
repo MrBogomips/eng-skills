@@ -14,8 +14,9 @@ A prototype answers one question and is then deleted. It looks unfinished on pur
 application's colors judge the look, and take the page for the product.
 
 `prototype_dir` is the setting in `.ui-skills/ui-prototype.md`. If the file is missing, create it from
-[assets/tailoring.md](assets/tailoring.md) and tell the user. When `.ui-skills/ui-feature.md` holds the key, an earlier
-form, move the line with its value: the checks stop on a key set twice. Install nothing else: a prototype needs no setup.
+[assets/tailoring.md](assets/tailoring.md) and tell the user. The file is committed with the project. When
+`.ui-skills/ui-feature.md` holds the key, an earlier form, move the line with its value: the checks stop on a key set
+twice. Install nothing else: a prototype needs no setup.
 
 1. **Question.** Find in the request what is undecided and the two or three options worth trying; propose the options
    when it names only the doubt, and say that they are yours. When nothing is undecided there is nothing to prototype:

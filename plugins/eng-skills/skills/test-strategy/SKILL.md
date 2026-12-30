@@ -34,7 +34,8 @@ stopped it, `not_run` when it could not start. If it prints nothing, there is no
 Read `.eng-skills/test-strategy.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the keys
 of its YAML front matter; keep the keys you do not know. When there is none, create it from
 [assets/tailoring.md](assets/tailoring.md), whose values are all examples: `setup` settles every key, `tests` only those
-its change needs and takes the others away. Read the file again at the end: valid YAML, no example left. Tell the user.
+its change needs and takes the others away. Read the file again at the end: valid YAML, no example left. Tell
+the user. The file is committed with the project.
 
 A value records the choice that new tests follow once your change is in. Existing tests that do not follow it yet are
 listed in the notes, by path. Take the choices already made from the project's documents, its accepted decisions and its

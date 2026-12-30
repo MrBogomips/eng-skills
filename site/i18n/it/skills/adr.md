@@ -2,7 +2,7 @@
 title: "Skill adr: registri delle decisioni"
 description: "Scrive gli ADR nel template del progetto e tiene pulito il registro: archivio per le decisioni superate e un indice di una riga per ADR."
 source: "plugins/eng-skills/skills/adr/README.md"
-sourceHash: "sha256:f08b52805c05ff49f8d3ac9b12e16a267f54214436b1f4c96b780651f330e359"
+sourceHash: "sha256:6236fd8f8970ab43f28a6857ada769d836c5caf9758d70a7f60665e2e8e4f63e"
 ---
 
 Scrive gli ADR (architecture decision record) nel template del progetto, o in una struttura fissa quando il progetto
@@ -76,7 +76,7 @@ solo quando il suo successore è accettato.
 Il file delle impostazioni è `.eng-skills/adr.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md` del progetto.
 La skill lo crea la prima volta che scrive un ADR o imposta un registro, a partire da ciò che il registro mostra:
 cartelle, template, lingua, nomi dei campi, diciture degli stati, etichette dell'indice. Il resto lo chiede. Una review
-non lo crea mai.
+non lo crea mai. Il file è committato con il progetto.
 
 I valori sono le chiavi del suo front matter YAML. Un file di una versione precedente viene riscritto in questa forma,
 con tutti i valori conservati, da `adr_index.py migrate` la prossima volta che la skill scrive.

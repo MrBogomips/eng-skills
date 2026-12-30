@@ -2,7 +2,7 @@
 title: "Skill access-control: permessi"
 description: "Esplicita chi può chiamare ogni operazione: un permesso per operazione, un inventario generato e un test di rifiuto, verificati in CI."
 source: "plugins/sec-skills/skills/access-control/README.md"
-sourceHash: "sha256:8f4b04179ea78c6d46f1b7ddbf17cdb7f3a3a6279b141728aab5a0d5021b57dd"
+sourceHash: "sha256:98364290b71e0d738065bbda34f4e501f33a00d8f731d5cba0b8acd5a95fd91e"
 ---
 
 Ogni operazione di un servizio dichiara quale permesso richiede, un inventario committato mostra chi può chiamare che
@@ -59,8 +59,8 @@ python3 .sec-skills/scripts/access_control.py inventory --write
 ## Configurazione
 
 `.sec-skills/access-control.md`, proposto da un setup. Una ricognizione o una review non lo creano; una review lo
-propone alla fine. Una riga nell'`AGENTS.md` del progetto può spostarlo: in quel caso passa `--tailoring <file>` a ogni
-comando, anche in CI. Una scelta che nessuno può ancora fare è `null`.
+propone alla fine. Il file è committato con il progetto. Una riga nell'`AGENTS.md` del progetto può spostarlo: in quel
+caso passa `--tailoring <file>` a ogni comando, anche in CI. Una scelta che nessuno può ancora fare è `null`.
 
 | Chiave | Nel template | Significato |
 |---|---|---|

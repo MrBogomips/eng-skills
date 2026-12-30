@@ -70,8 +70,8 @@ requests, and the median is the middle one of the runs. The spread is the lowest
 
 The keys are in the YAML front matter of `.ops-skills/performance-engineering.md`, or of the path the project's
 `AGENTS.md` / `CLAUDE.md` gives. The skill creates the file when it sets objectives or looks for what is slow. A
-comparison of two versions, the repair of a cause you name, a review or a description does not create it. The project
-commits it.
+comparison of two versions, the repair of a cause you name, a review or a description does not create it. The file is
+committed with the project.
 
 | Key | What it sets |
 |---|---|

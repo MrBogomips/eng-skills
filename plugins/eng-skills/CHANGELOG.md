@@ -2,6 +2,13 @@
 
 Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
 
+## 0.15.3 - 2026-12-30
+
+### Changed
+
+- Every skill that creates a settings file says that the file is committed with the project, in its instructions and in
+  its README.
+
 ## 0.15.2 - 2026-12-30
 
 ### Changed

@@ -42,8 +42,8 @@ Read `.ops-skills/release-rollout.md`, or the path the project's `AGENTS.md` / `
 every check with `--tailoring`. The values are the keys of its YAML front matter; keep the keys you do not know. When
 there is none, create it from [assets/release-rollout.md](assets/release-rollout.md): keep its comments, which say what
 each key means. Every value is an example: replace it, or take its key away. Write the part your mode works on and leave
-the other part out. Tell the user. Units of one repository that are released apart, with their own strategy or flags,
-have a file each.
+the other part out. Tell the user. The file is committed with the project. Units of one repository that are released
+apart, with their own strategy or flags, have a file each.
 
 Figures and names the owner decides, such as the number that stops a release, come from the project's documents or
 from the user. With nobody to ask, propose them, list their keys in `proposed`, and say so in the reply. Never propose a

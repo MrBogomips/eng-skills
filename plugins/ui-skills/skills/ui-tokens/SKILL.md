@@ -15,9 +15,9 @@ When `ui-check.mjs` answers a command below with its usage text, the project's s
 without that command, and offer ui-setup to update them.
 
 Paths below are the settings in the front matter of `.ui-skills/ui-tokens.md`. If the file is missing, create it
-from [assets/tailoring.md](assets/tailoring.md) with the paths the project uses, and tell the user. If its settings
-are in a fenced `yaml settings` block in the body, an earlier form, convert it with
-`node .ui-skills/scripts/ui-check.mjs tailoring --convert`, which keeps every value, and tell the user. Keep the
+from [assets/tailoring.md](assets/tailoring.md) with the paths the project uses, and tell the user. The file is
+committed with the project. If its settings are in a fenced `yaml settings` block in the body, an earlier form, convert
+it with `node .ui-skills/scripts/ui-check.mjs tailoring --convert`, which keeps every value, and tell the user. Keep the
 keys you do not know.
 
 1. Change only the token source (`tokens_resolver` and the files it references). Never edit `tokens_out`: it is

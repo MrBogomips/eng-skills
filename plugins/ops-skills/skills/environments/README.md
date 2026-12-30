@@ -62,7 +62,7 @@ python3 .ops-skills/scripts/environments.py table
 The keys are in the YAML front matter of `.ops-skills/environments.md`, or of the path the project's `AGENTS.md` /
 `CLAUDE.md` gives. The skill creates the file when it settles a choice or a cost, changes a setting, a secret or an
 environment, or writes infrastructure code. It writes what the repository shows and names what you have to confirm. A
-review, a comparison or a description does not create it. The project commits it.
+review, a comparison or a description does not create it. The file is committed with the project.
 
 | Key | What it sets |
 |---|---|

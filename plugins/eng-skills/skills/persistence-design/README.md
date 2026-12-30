@@ -50,10 +50,10 @@ How does this service store its data?
 ## Configuration
 
 The settings file is `.eng-skills/persistence-design.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The
-first design creates it, with the storage as the code has it; a review, a survey or a question does not. It is committed
-with the project. Its keys are in the YAML front matter: database, migrations and their approval, access and mapping,
-`tenancy`, `promises`, `readers`, `growth`, `reports` and `totals`. What is not built yet is marked `planned`, what nobody
-confirmed is listed in `proposed`.
+first design creates it, with the storage as the code has it; a review, a survey or a question does not. The file is
+committed with the project. Its keys are in the YAML front matter: database, migrations and their approval, access and
+mapping, `tenancy`, `promises`, `readers`, `growth`, `reports` and `totals`. What is not built yet is marked `planned`,
+what nobody confirmed is listed in `proposed`.
 
 ## Inputs and outputs
 

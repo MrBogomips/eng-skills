@@ -41,10 +41,10 @@ place. Read settings files, `.tf` and `.tfvars` files with the values of secrets
 Read `.ops-skills/environments.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the
 keys of its YAML front matter; keep the keys you do not know. When there is none, create it from
 [assets/environments.md](assets/environments.md), whose comments say what each key means and whose values are
-examples: write only what the repository shows, leave the other keys out, and tell the user. Four things are always
-written, to be confirmed by the user, because the `settings` check rests on them: `production: true` on the environment
-users are on; `isolated`, with the settings that lead to data, queues and accounts; `secrets`; and `reads` for a service
-the check cannot read. Write a value in `known` only as section 4 says.
+examples: write only what the repository shows, leave the other keys out, and tell the user. The file is committed with
+the project. Four things are always written, to be confirmed by the user, because the `settings` check rests on them:
+`production: true` on the environment users are on; `isolated`, with the settings that lead to data, queues and
+accounts; `secrets`; and `reads` for a service the check cannot read. Write a value in `known` only as section 4 says.
 
 The tailoring chooses variants; it never waives a rule. A waiver is an accepted decision of the project whose
 `realizes` names the rule. Read the project's accepted decisions on these choices before you propose any.

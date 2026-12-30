@@ -2,7 +2,7 @@
 title: "Skill integration-design: scambi di dati"
 description: "Decide come le parti di un sistema e i sistemi esterni si scambiano dati, registra ogni scambio e job e li rivede con regole fisse."
 source: "plugins/eng-skills/skills/integration-design/README.md"
-sourceHash: "sha256:63e3808343db968a12ad584d38e1f6d6b6ca7606550b2338c03187e013628496"
+sourceHash: "sha256:9ec86925c0e53b20f7c293f0e5bbb99788ecb643703b41f7c1fd90b15a17cc2d"
 ---
 
 Stabilisce come i dati si muovono fra le parti di un sistema e verso i sistemi che lo circondano, e tiene la risposta
@@ -53,7 +53,7 @@ What runs on a schedule here?
 
 Il file delle impostazioni è `.eng-skills/integration-design.md`, o il percorso indicato dall'`AGENTS.md` / `CLAUDE.md`
 del progetto. Lo crea il primo design, con tutti gli scambi e i job che il codice ha; una review, una ricognizione o
-una domanda non lo creano. È committato con il progetto. Le sue chiavi stanno nel front matter YAML: stile,
+una domanda non lo creano. Il file è committato con il progetto. Le sue chiavi stanno nel front matter YAML: stile,
 consistenza, garanzia di consegna, broker, scheduler, i fatti che devono essere veri insieme, `exchanges` e `jobs`. Ciò
 che non è ancora realizzato è segnato come `planned`; i valori che nessuno ha ancora confermato sono elencati in
 `proposed`.

@@ -2,7 +2,7 @@
 title: "Skill codebase-conventions: le convenzioni"
 description: "Mette per iscritto le convenzioni di un codebase, da dove copiarle e chi le fa rispettare, e decide fra un repository o più."
 source: "plugins/eng-skills/skills/codebase-conventions/README.md"
-sourceHash: "sha256:483bff2b854b3edde2d3038bd4251a590e2dc62ec416291771e1e60a88a54b15"
+sourceHash: "sha256:6f3acad369c22201c809b99c519225c22ab818bcddc4b8be69a5fe97bcb19d2d"
 ---
 
 Scrive le convenzioni di un codebase in un unico documento, ciascuna con il punto da cui copiarla e ciò che la
@@ -58,7 +58,8 @@ Which conventions does this project follow, and what checks them?
 Il file delle impostazioni è `.eng-skills/codebase-conventions.md`, o il percorso indicato dall'`AGENTS.md` /
 `CLAUDE.md` del progetto. Contiene `guide`, `style`, `checks`, `generated`, `repositories` e `parts`. Ciò che non è
 ancora realizzato è segnato come `planned`, ciò che nessuno ha confermato è elencato in `proposed`. Lo crea un
-design, mai una review né una ricognizione; dopo una semplice domanda la skill propone di crearlo.
+design, mai una review né una ricognizione; dopo una semplice domanda la skill propone di crearlo. Il file è committato
+con il progetto.
 
 ## Ingressi e uscite
 

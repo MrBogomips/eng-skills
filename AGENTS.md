@@ -61,11 +61,14 @@ named.
 
 Skills are methodological: they carry a method, and each project tailors it. The tailoring lives in one
 file per skill, `.<plugin>/<skill-name>.md` (such as `.eng-skills/adr.md`) at the target project's root,
-committed with the project. The skill reads only its own file, creates it from a template in its `assets/` on first use and asks the
-user for the values it cannot find. A skill that only reads what another one writes (`domain-kb-read`) reads that skill's
-file and never creates it. A project can move the folder with one line in its `AGENTS.md`. Other
-project facts (where documents live, editorial rules) still come from the project's `CLAUDE.md` /
-`AGENTS.md`.
+committed with the project; each skill that creates one says so, in its `SKILL.md` and its README, with the sentence "The
+file is committed with the project." The skill reads only its own file, creates it from a template in its `assets/` when
+it sets something up, designs or writes, never for a review (`cicd-pipelines` excepted), and asks the user for the values
+it cannot find. A review can offer the file, and creates it only if the user agrees. A skill that works without one
+(`docs-impact`, `design-simplifier`) creates it only when there is a setting to keep. A skill that only reads what
+another one writes (`domain-kb-read`) reads that skill's file and never creates it. A project can move the folder with
+one line in its `AGENTS.md`. Other project facts (where documents live, editorial rules) still come from the project's
+`CLAUDE.md` / `AGENTS.md`.
 
 ## Commands
 

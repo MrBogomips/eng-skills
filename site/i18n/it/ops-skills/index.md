@@ -2,7 +2,7 @@
 title: "ops-skills: che cosa fa e come si installa"
 description: "Il plugin ops-skills per Claude Code: sette skill per piattaforma e operations, con le decisioni in un file e controlli che le confrontano con il repository."
 source: "plugins/ops-skills/README.md"
-sourceHash: "sha256:1f6dd9a3bdb2f938bda8034c665a464d3c3a76fed50137390c6cb37efb311054"
+sourceHash: "sha256:9619732cf0eb07ccd65b5190c0cf5e4441491c589a3a1c0ae76d43acd728f5f2"
 ---
 
 Un plugin per Claude Code per il lavoro di piattaforma e di operations: come le modifiche vengono costruite, approvate e
@@ -108,8 +108,8 @@ possibile leggere, senza che nel repository cambi nulla.
 
 Ogni skill tiene le sue impostazioni in `.ops-skills/<skill>.md` nella radice del progetto, nel front matter YAML. La
 skill crea il file quando progetta o cambia qualcosa e il file non c'è. Una review non lo crea, e nemmeno una
-descrizione: quelle di `delivery` e `observability` possono proporlo, e lo scrivono solo se sei d'accordo. Il progetto
-committa il file. Il README della skill ne elenca le chiavi.
+descrizione: quelle di `delivery` e `observability` possono proporlo, e lo scrivono solo se sei d'accordo. Il file è
+committato con il progetto. Il README della skill ne elenca le chiavi.
 
 ## Limiti
 

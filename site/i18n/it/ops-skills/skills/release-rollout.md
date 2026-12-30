@@ -2,7 +2,7 @@
 title: "Skill release-rollout: rilasci e flag"
 description: "Decide chi riceve per primo una nuova versione, che cosa la ferma e come la si ritira, e tiene in ordine i feature flag."
 source: "plugins/ops-skills/skills/release-rollout/README.md"
-sourceHash: "sha256:c73c2458db4a088885df81b1bcc085137a49bef23b4787ee3010590b2c5871b8"
+sourceHash: "sha256:2e770a46cd585063286543a9b85b1e466a72d64fe96ffa111b178f8047e464c2"
 ---
 
 Decide chi riceve per primo una nuova versione, che cosa la ferma e come la si ritira, e tiene in ordine i feature flag.
@@ -100,7 +100,7 @@ settimana, mai come condizione per il merge.
 
 Le chiavi stanno nel front matter YAML di `.ops-skills/release-rollout.md`, o del percorso indicato dall'`AGENTS.md` /
 `CLAUDE.md` del progetto. La skill crea il file quando decide un rilascio o cambia i flag, e scrive solo quella parte.
-Una review o una descrizione non lo creano. Il progetto ne fa il commit.
+Una review o una descrizione non lo creano. Il file è committato con il progetto.
 
 | Chiave | Che cosa imposta |
 |---|---|

@@ -49,8 +49,8 @@ Members can hold six loans now, not five. Correct the rule.
 ## Configuration
 
 The settings file is `.eng-skills/domain-kb-write.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The skill
-creates it on first use, with what the project shows. It is committed with the project. Its keys are in the YAML front
-matter:
+creates it on first use, with what the project shows. The file is committed with the project. Its keys are in the YAML
+front matter:
 
 - `domain_dir`: the folder of the entries, `docs/domain` when missing;
 - `contexts`: the parts of the business where one word can mean two things;

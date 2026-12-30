@@ -2,7 +2,7 @@
 title: "Skill resilience: guasti e backup"
 description: "Ripara e previene i disservizi, definisce backup, ripristini e conservazione dei dati, e cambia i dati salvati per passi da cui si può tornare indietro."
 source: "plugins/ops-skills/skills/resilience/README.md"
-sourceHash: "sha256:45de732778990ecf3f16a61790a6f5d4b73e97c92e202d9cb7982dd9db9a5fcd"
+sourceHash: "sha256:235488b12fb17b4d39dd75abc7a4d0f257c8eab4eaa8e8ada1bdd1e875062752"
 ---
 
 Ripara e previene i disservizi, definisce backup, ripristini e per quanto tempo si conservano i dati, e cambia i dati
@@ -71,7 +71,7 @@ python3 .ops-skills/scripts/resilience.py data
 
 Le chiavi stanno nel front matter YAML di `.ops-skills/resilience.md`, o del percorso indicato dall'`AGENTS.md` /
 `CLAUDE.md` del progetto. La skill crea il file quando lavora sulle dipendenze o sui dati, e scrive solo quella parte.
-Una review o una descrizione non lo creano. Il progetto ne fa il commit.
+Una review o una descrizione non lo creano. Il file è committato con il progetto.
 
 | Chiave | Che cosa imposta |
 |---|---|

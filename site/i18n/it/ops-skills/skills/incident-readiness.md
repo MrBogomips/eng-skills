@@ -2,7 +2,7 @@
 title: "Skill incident-readiness: reperibilità"
 description: "Prepara le persone che un allarme sveglia, e trasforma un incidente concluso in azioni di cui qualcuno è responsabile."
 source: "plugins/ops-skills/skills/incident-readiness/README.md"
-sourceHash: "sha256:311b332e9a0803578d9b4f010611ca6e762255b139c228061d4539e1df39ea97"
+sourceHash: "sha256:dbe7a246125ce40eb090ea3a79dccae0bcb52371e15dad7b20b162c8c06b0f6a"
 ---
 
 Prepara le persone che un allarme sveglia, e trasforma un incidente concluso in azioni di cui qualcuno è responsabile.
@@ -71,7 +71,8 @@ condizione per il merge. Finché `runbooks` fallisce su allarmi di cui non avevi
 
 Le chiavi stanno nel front matter YAML di `.ops-skills/incident-readiness.md`, o del percorso indicato
 dall'`AGENTS.md` / `CLAUDE.md` del progetto. La skill crea il file quando prepara chi è reperibile o scrive l'analisi di
-un incidente, e scrive solo quella parte. Una review o una descrizione non lo creano. Il progetto ne fa il commit.
+un incidente, e scrive solo quella parte. Una review o una descrizione non lo creano. Il file è committato con il
+progetto.
 
 | Chiave | Che cosa imposta |
 |---|---|

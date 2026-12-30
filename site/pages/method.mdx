@@ -42,7 +42,7 @@ Sentences that start work do not approve it. What counts as a yes depends on wha
 
 ## <a id="files" />The files it leaves
 
-Every plugin keeps its settings in a folder of its own at the root of your project: `.eng-skills/`, `.ui-skills/`, `.sec-skills/`, `.ops-skills/`. Almost every skill has one file there, with the choices of the project as keys at the top. You can read it, correct it by hand and commit it. Most skills create it when they set something up, design or write; the page of each skill says when, and what a review or a description does without one.
+Every plugin keeps its settings in a folder of its own at the root of your project: `.eng-skills/`, `.ui-skills/`, `.sec-skills/`, `.ops-skills/`. Almost every skill has one file there, with the choices of the project as keys at the top. The file is committed with the project. You can read it and correct it by hand. Most skills create it when they set something up, design or write; the page of each skill says when, and what a review or a description does without one.
 
 A skill that has checks for CI copies them into the project too, so that CI runs them without the plugin. A copy does not follow the updates of the plugin: ask the skill to bring the new one.
 

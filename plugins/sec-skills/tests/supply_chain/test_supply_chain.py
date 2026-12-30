@@ -347,7 +347,29 @@ class CatalogInStep(unittest.TestCase):
     def test_template_is_read_by_the_script(self):
         values, _ = common.read_front_matter(self.SKILL / "assets" / "supply-chain.md")
         self.assertIn(values["pinning"], sc.PINNING_VARIANTS)
-        self.assertEqual(values["script_version"], common.SCRIPT_VERSION)
+        self.assertFalse({"script", "script_version"} & set(values), "keys no script reads")
+
+
+class EarlierTailoring(Case):
+    """Up to 0.3.1 the template had two keys that no script read: a file that still has them works the same."""
+
+    OLD_KEYS = 'script: .sec-skills/scripts/supply_chain.py\nscript_version: "0.4.0"\n---\n\n# Notes'
+
+    def outcomes(self) -> dict:
+        commands = [("config",), *(("check", check) for check in sc.CHECK_RULES)]
+        return {command: self.run_cli(*command) for command in commands}
+
+    def test_the_old_keys_change_nothing(self):
+        self.write("src/App/App.csproj", project('<PackageReference Include="Foo" Version="2.*" />'))
+        now = self.outcomes()
+        self.write(".sec-skills/supply-chain.md", TAILORING.replace("---\n\n# Notes", self.OLD_KEYS))
+        before = self.outcomes()
+        code, printed = before.pop(("config",))
+        self.assertEqual(code, now.pop(("config",))[0])
+        self.assertEqual(code, common.EXIT_CLEAN)
+        self.assertIn('"script_version": "0.4.0"', printed)
+        self.assertEqual(before, now)
+        self.assertEqual(now[("check", "pinned-versions")][0], common.EXIT_FINDINGS)
 
 
 class Survey(Case):

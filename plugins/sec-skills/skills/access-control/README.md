@@ -55,8 +55,8 @@ python3 .sec-skills/scripts/access_control.py inventory --write
 ## Configuration
 
 `.sec-skills/access-control.md`, proposed by a setup. A survey or a review does not create it; a review offers it at the
-end. A line in the project's `AGENTS.md` can move it: then pass `--tailoring <file>` to every command, in CI too. A
-choice nobody can make yet is `null`.
+end. The file is committed with the project. A line in the project's `AGENTS.md` can move it: then pass
+`--tailoring <file>` to every command, in CI too. A choice nobody can make yet is `null`.
 
 | Key | In the template | Meaning |
 |---|---|---|

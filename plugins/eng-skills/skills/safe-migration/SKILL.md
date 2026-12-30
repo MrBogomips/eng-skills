@@ -32,7 +32,8 @@ error stopped it, `not_run` when it could not start. If it prints nothing, there
 
 Read `.eng-skills/safe-migration.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The values are the keys
 of its YAML front matter; keep the keys you do not know. When there is none, create it from
-[assets/tailoring.md](assets/tailoring.md) with the project's own values, and tell the user.
+[assets/tailoring.md](assets/tailoring.md) with the project's own values, and tell the user. The file is
+committed with the project.
 
 A question, such as whether a column can go, is answered first, from what uses it; the plan is then offered, and nothing
 is written.

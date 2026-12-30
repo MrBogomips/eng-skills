@@ -36,9 +36,9 @@ Read `.sec-skills/data-protection.md`, or the path the project's `AGENTS.md` or 
 `--tailoring` to `config` and `check`, in CI too. The values are the keys of its YAML front matter; keep the keys you do
 not know. If the file is missing, a survey and a review go on without it, and the review offers it at the end; a setup
 proposes it from [assets/data-protection.md](assets/data-protection.md) with what the code and the documents show, and
-asks the person, in one message with a recommendation for each, only for what they do not show. When nobody can answer,
-go on with the recommendation, write it under "To confirm" in the file and list it in your reply. Then run `config`: it
-fails on a malformed value, and lists what nobody chose yet.
+asks the person, in one message with a recommendation for each, only for what they do not show. The file is committed
+with the project. When nobody can answer, go on with the recommendation, write it under "To confirm" in the file and
+list it in your reply. Then run `config`: it fails on a malformed value, and lists what nobody chose yet.
 
 The tailoring chooses variants; it never waives a rule. An exception is a decision a person accepted, listed under
 `exceptions`. One whose decision is missing or not accepted waives nothing, and the check of its rule fails on it; those

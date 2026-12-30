@@ -90,9 +90,9 @@ python3 .sec-skills/scripts/threat_modeling.py seen --file src/Hooks/BookingHook
 ## Configuration
 
 `.sec-skills/threat-modeling.md`, proposed when the skill writes the model. A survey or a review does not create it; a
-review offers it at the end. A line in the project's `AGENTS.md` can move it: then pass `--tailoring <file>` to every
-command, in CI too. A repository with several services has one file per service, used the
-same way from the repository's root.
+review offers it at the end. The file is committed with the project. A line in the project's `AGENTS.md` can move it:
+then pass `--tailoring <file>` to every command, in CI too. A repository with several services has one file per service,
+used the same way from the repository's root.
 
 | Key | In the template | Meaning |
 |---|---|---|

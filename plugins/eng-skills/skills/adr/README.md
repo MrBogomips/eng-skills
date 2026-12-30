@@ -73,7 +73,8 @@ archive only once its successor is accepted.
 
 The settings file is `.eng-skills/adr.md`, or the path the project's `AGENTS.md` / `CLAUDE.md` gives. The skill creates it
 the first time it writes an ADR or sets up a register, from what the register shows: folders, template, language, field
-names, status wording, index labels. It asks for the rest. A review never creates it.
+names, status wording, index labels. It asks for the rest. A review never creates it. The file is committed with the
+project.
 
 The values are the keys of its YAML front matter. A file from an earlier version is rewritten into that form, with every
 value kept, by `adr_index.py migrate` the next time the skill writes.
