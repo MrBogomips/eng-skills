@@ -49,6 +49,7 @@ Change the confirmation: the new due date first. Then show me again.
   root when it says nothing. A `work/<name>/` or `design-<name>/` folder that the work already has is used as it is.
 - **Page**: `mockup/index.html` there, with what it needs beside it: it opens with a double click.
 - **Images**: `mockup/screens/`, one per screen and state.
+- **Status**: `status.md` of the work folder, created with `State: in design` when there is none.
 - **List**: `mockup/states.md`: screens and states, what was not drawn and why, new texts, open questions, and who
   approved and when.
 
