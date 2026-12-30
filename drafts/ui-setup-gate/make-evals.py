@@ -126,10 +126,10 @@ CASES["f1-recorded-code"] = (30, 900, "feature", "recorded", "Add a page that li
     llm("says-it-changed", "last_message", "PASS if the reply says that the recorded example, WaitingListPage.tsx, changed after the commit recorded for it. FAIL if it does not say so."),
 ])
 TRIGGERS = {
-    "t1-prototype": (False, "Before we build the plot application, I would like the office to click through two versions of it and tell us which one works.", [("ui-prototype", True), ("ui-feature", False)]),
+    "t1-prototype": (False, "Before we build the plot application, I would like the office to click through two versions of it and tell us which one works.", [("ui-prototype", True), ("ui-feature", False), ("ui-mockup", False)]),
     "t1-prototype-outcome": (True, "The office tried the two versions of the application on Thursday and plot first won: nobody got lost. Write it down before we forget.", [("ui-prototype", True)]),
     "t1-not-prototype-kit": (True, "We need a date picker in our components, we have none.", [("ui-prototype", False), ("ui-kit", True)]),
-    "t1-not-prototype": (True, "Build the page where people apply for a plot: name, email and phone, then Send.", [("ui-prototype", False), ("ui-feature", True)]),
+    "t1-not-prototype": (True, "Build the page where people apply for a plot: name, email and phone, then Send.", [("ui-prototype", False), ("ui-feature", True), ("ui-mockup", False)]),
     "t1-more-buttons": (False, "Every page here ends up with its own button and its own shade of green. How do we put an end to it?", [("ui-setup", True)]),
     "t1-add-storybook": (False, "Add Storybook to this project so we can see our screens without the backend.", [("ui-setup", True)]),
     "t1-describe": (False, "I just inherited this frontend. What components does it have and how is it styled?", [("ui-setup", True)]),

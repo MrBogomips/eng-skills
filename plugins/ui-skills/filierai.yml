@@ -24,9 +24,14 @@ skills:
     nodes: [frontend.flows]
   ui-mockup:
     capabilities: [C1, C9]
-    nodes: [frontend.composition, frontend.flows]
+    nodes: [frontend.flows]
   ui-check:
     capabilities: [C1, C2, C5, C7, C9]
     rule_prefixes: [UI-A, UI-D]
     nodes: [frontend.accessibility]
 decisions_register: eng-skills   # when it is installed; otherwise the choices stay open in the tailoring
+known_deviations:
+  - skill: ui-mockup
+    capability: C1
+    reason: The skill keeps no tailoring file, because a project has nothing to choose for it yet; where working documents live comes from the project's instruction file.
+    closed_by: The first project choice the skill needs, kept in .ui-skills/ui-mockup.md.

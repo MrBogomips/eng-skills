@@ -26,6 +26,9 @@ A skill reads only its own tailoring file, except that:
 
 The scripts read them all as one set of settings.
 
+`ui-mockup` has no tailoring file: the project chooses nothing for it beyond where working documents live, which its
+instruction file says. The contract asks C1 of every skill, so `filierai.yml` declares it as a known deviation.
+
 ## Toolchain the plugin configures
 
 - The plugin configures the official Storybook skills in the target project. It does not copy or rewrite them.
