@@ -2,7 +2,7 @@
 title: "ops-skills: che cosa fa e come si installa"
 description: "Il plugin ops-skills per Claude Code: sette skill per piattaforma e operations, con le decisioni in un file e controlli che le confrontano con il repository."
 source: "plugins/ops-skills/README.md"
-sourceHash: "sha256:9619732cf0eb07ccd65b5190c0cf5e4441491c589a3a1c0ae76d43acd728f5f2"
+sourceHash: "sha256:f3875b731ee2758b58343ae8624042b3cc926b8a02428ca81993e77f1b9cba48"
 ---
 
 Un plugin per Claude Code per il lavoro di piattaforma e di operations: come le modifiche vengono costruite, approvate e
@@ -78,6 +78,9 @@ reperibile.
 
 - [`delivery-reviewer`](/eng-skills/ops-skills/agents/delivery-reviewer/): rivede uno dei sette temi in modo
   indipendente, in sola lettura, con un report fisso.
+
+Usa il modello della tua sessione, o quello che imposti per i subagent con `CLAUDE_CODE_SUBAGENT_MODEL`. In Claude Code è
+giallo, il colore degli agenti che leggono file ed eseguono comandi.
 
 ## Installazione
 

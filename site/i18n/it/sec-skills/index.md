@@ -2,7 +2,7 @@
 title: "sec-skills: che cosa fa e come si installa"
 description: "Il plugin sec-skills per Claude Code: controllo degli accessi, protezione dei dati, modello delle minacce e supply chain, con controlli in CI."
 source: "plugins/sec-skills/README.md"
-sourceHash: "sha256:82257efc862704a9c2860d7dfa8fd6f31b9f794f833519ad3b2718a43e931311"
+sourceHash: "sha256:c6a36fbf02244f7f29720b695146d54d3a3e3ca15157c497b7c4418df0e70355"
 ---
 
 Un plugin per Claude Code per le scelte tecniche di sicurezza di un prodotto software: controllo degli accessi,
@@ -72,6 +72,9 @@ skill li copi di nuovo.
 - [`security-design-reviewer`](/eng-skills/sec-skills/agents/security-design-reviewer/): rivede un progetto rispetto
   alle regole di `access-control`, `data-protection` o `threat-modeling`, in modo indipendente, in sola lettura, con un
   report fisso. Non copre `supply-chain`.
+
+Usa Opus, qualunque sia il modello della tua sessione, perché un rilievo mancato costa caro. In Claude Code è blu, il
+colore degli agenti che leggono soltanto i file.
 
 ## Installazione
 

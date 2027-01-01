@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 SCRIPT_VERSION = "0.5.1"
-PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.3.2"
+PLUGIN_NAME, PLUGIN_VERSION = "sec-skills", "0.3.3"
 TRACE_VARIABLE = "HARNESS_TRACE_DIR"
 EXIT_CLEAN, EXIT_FINDINGS, EXIT_NOT_RUN = 0, 1, 2
 SEVERITIES = ("high", "medium", "low")

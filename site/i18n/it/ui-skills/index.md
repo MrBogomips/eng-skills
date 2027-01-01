@@ -2,7 +2,7 @@
 title: "ui-skills: che cosa fa e come si installa"
 description: "Un plugin per Claude Code che tiene coerente un frontend React e TypeScript: design token, kit di componenti, schermate con i loro stati e controlli."
 source: "plugins/ui-skills/README.md"
-sourceHash: "sha256:ce228624e006db3bc0aa78abdfc1603fdfa4fc8b478430b24df319dab09e5187"
+sourceHash: "sha256:1ee3e54688b241dd3c27574eb59f701606be4533096f12330e5027276b230a16"
 ---
 
 Un plugin per Claude Code che tiene coerente un frontend in React e TypeScript mentre lo modificano agenti di
@@ -123,6 +123,9 @@ nuovi possono trovare più problemi.
 
 - [`ui-reviewer`](/eng-skills/ui-skills/agents/ui-reviewer/): rivede una pull request, in sola lettura, per ciò che i
   controlli non possono vedere, come i componenti che sono quasi il duplicato l'uno dell'altro. Lo propone `ui-check`.
+
+Usa il modello della tua sessione, o quello che imposti per i subagent con `CLAUDE_CODE_SUBAGENT_MODEL`. In Claude Code è
+giallo, il colore degli agenti che leggono file ed eseguono comandi.
 
 ## Installazione
 

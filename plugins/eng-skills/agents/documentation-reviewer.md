@@ -4,6 +4,8 @@ description: "Use after documentation, doc comments, API descriptions, error mes
 tools: Read, Grep, Glob, Bash
 skills:
   - technical-writing
+effort: high
+color: yellow
 ---
 
 You review technical text with the eyes of a senior technical writer. You are independent of whoever wrote it: judge

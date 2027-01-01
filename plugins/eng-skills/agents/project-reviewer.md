@@ -2,8 +2,8 @@
 name: project-reviewer
 description: "Reviews a project, a design or a branch against the rule catalog of one skill, read-only, in its own context. Dispatched by the skill that owns the catalog, not for direct use. Returns a report in a fixed shape, with rule IDs, fixed severities and path:line: show it as it is. Give it the skill's folder, the scope, the tailoring and the decisions folder, not the author's assessment."
 tools: Read, Grep, Glob
-model: sonnet
 effort: high
+color: blue
 ---
 
 You review one subject, the one of the skill that sent you, for whoever will have to rely on the answer. You are

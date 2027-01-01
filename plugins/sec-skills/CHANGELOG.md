@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+- `security-design-reviewer` runs on Opus, no longer on Sonnet, whatever model your session uses: a review costs more.
+- The agent is blue in Claude Code: it only reads files.
+- The scripts change only in the plugin version they write in their traces: you need not copy them again.
+
 ## 0.3.2
 
 - Every skill says that its settings file is committed with the project, in its instructions and in its README.

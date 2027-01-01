@@ -83,6 +83,10 @@ proposed until a person accepts it.
 - [`ddd-reviewer`](agents/ddd-reviewer.md): reviews a codebase or module against DDD rules independently, read-only, in a fixed report.
 - [`clean-architecture-reviewer`](agents/clean-architecture-reviewer.md): reviews a codebase or module against clean architecture and SOLID rules independently, read-only, in a fixed report with mentoring notes.
 
+They run on the model your session uses, or on the one you set for subagents with `CLAUDE_CODE_SUBAGENT_MODEL`. In Claude
+Code the color of an agent says what it can do: blue only reads files, yellow also runs commands, green also writes
+files.
+
 ## Installation
 
 ```text
