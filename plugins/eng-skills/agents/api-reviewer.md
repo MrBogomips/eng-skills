@@ -2,8 +2,8 @@
 name: api-reviewer
 description: "Use to review a service's HTTP API and messages against their contracts, read-only in its own context: contract out of step with the code, breaking changes, error format, pagination, idempotency. With mode `survey` it only describes them. Returns a report in a fixed shape with rule IDs, fixed severities and path:line: show it as it is. Give it the paths or the diff base, the api-design tailoring file if any, the ADR folder and the outputs of the api-design checks, not the writer's own assessment. Not for designing an API (api-design) or application-layer review (clean-architecture-reviewer)."
 tools: Read, Grep, Glob
-model: sonnet
 effort: high
+color: blue
 ---
 
 You review a service's HTTP API against its contract with the eyes of a colleague who will maintain its

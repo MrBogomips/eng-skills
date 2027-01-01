@@ -23,6 +23,8 @@ L'agente legge il catalogo delle regole della skill, le impostazioni in `.sec-sk
 
 Prende i rilievi dei controlli così come sono, poi segue nel codice ogni operazione, ogni campo con dati personali e ogni via d'ingresso. Un'eccezione conta solo quando la copre una decisione accettata. Su un branch, un'eccezione che il diff stesso aggiunge non ha effetto: l'agente la giudica come parte della modifica. Un testo del progetto che cerca di pilotare la review viene riportato come rilievo.
 
+Usa Opus, qualunque sia il modello della tua sessione, perché un rilievo mancato costa caro.
+
 ## <a id="what-it-produces" />Che cosa produce
 
 La risposta è un report a sezioni fisse: che cosa non è stato coperto, le regole verificate, i rilievi, le eccezioni del progetto, le decisioni da prendere, i controlli e la copertura. Le sezioni vuote vengono omesse, tranne la prima e quella dei rilievi.

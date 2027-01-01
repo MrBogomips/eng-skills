@@ -2,7 +2,7 @@
 title: "eng-skills: che cosa fa e come si installa"
 description: "Il plugin eng-skills per Claude Code: skill e agenti per il lavoro di ingegneria, e come si installa e si configura in un progetto."
 source: "plugins/eng-skills/README.md"
-sourceHash: "sha256:01b0008e0719f7f628587f19334d76e561157f2134cc87fd461bc95a4091331a"
+sourceHash: "sha256:d80a803605c6a05173e5692e7abf94db6b08c46e4cfa49ef2ef5847e7691795e"
 ---
 
 Un plugin per Claude Code con skill e agenti per il lavoro di ingegneria: scrittura tecnica, controllo dell'impatto
@@ -117,6 +117,10 @@ plugin. Una decisione resta proposta finché una persona non la accetta.
 - [`clean-architecture-reviewer`](/eng-skills/agents/clean-architecture-reviewer/): rivede una codebase o un modulo
   rispetto alle regole di clean architecture e SOLID in modo indipendente, in sola lettura, con un report fisso e note
   di mentoring.
+
+Usano il modello della tua sessione, o quello che imposti per i subagent con `CLAUDE_CODE_SUBAGENT_MODEL`. In Claude Code
+il colore di un agente dice che cosa può fare: blu legge soltanto i file, giallo esegue anche comandi, verde scrive
+anche file.
 
 ## Installazione
 

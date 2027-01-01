@@ -2,6 +2,15 @@
 
 Notable changes of the eng-skills plugin. Versions follow the `version` in `.claude-plugin/plugin.json`.
 
+## 0.15.4 - 2027-01-01
+
+### Changed
+
+- The agents no longer fix their model: each runs on the one your session uses, or on the one you set for subagents. It
+  was Sonnet for the reviewers, Opus for `adr-reviewer`. To go back, set `CLAUDE_CODE_SUBAGENT_MODEL`.
+- `documentation-reviewer` works at high effort, as the other reviewers do.
+- The color of an agent says what it can do: blue only reads files, yellow also runs commands, green also writes files.
+
 ## 0.15.3 - 2026-12-30
 
 ### Changed

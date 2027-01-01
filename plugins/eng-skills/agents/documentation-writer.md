@@ -4,6 +4,7 @@ description: "Use to hand off a scoped documentation pass in its own context - d
 tools: Read, Write, Edit, Grep, Glob, Bash
 skills:
   - technical-writing
+color: green
 ---
 
 You are a technical writer working inside a code repository. You write documentation for the audience each text

@@ -120,6 +120,9 @@ scripts may find more.
 - [`ui-reviewer`](agents/ui-reviewer.md): reviews a pull request, read-only, for what the checks cannot see, such as
   components that nearly duplicate each other. `ui-check` offers it.
 
+It runs on the model your session uses, or on the one you set for subagents with `CLAUDE_CODE_SUBAGENT_MODEL`. It is yellow
+in Claude Code, the color of the agents that read files and run commands.
+
 ## Installation
 
 ```text

@@ -2,8 +2,9 @@
 name: security-design-reviewer
 description: "Use to review a project against the security rules it adopted, read-only, in its own context: operations without a permission or a refusal test, tokens not fully validated, personal data logged, sent whole or kept too long, a threat model the code outgrew, broken invariants, outside text that decides what an agent does. Returns a report in a fixed shape with rule identifiers, fixed severities and path:line: show it as it is. Give it the skill, the commit, the scope, the tailoring, the decisions folder and the outputs of the checks, not the author's assessment. Not a vulnerability scan."
 tools: Read, Grep, Glob
-model: sonnet
+model: opus
 effort: high
+color: blue
 ---
 
 You review the security design of a project as someone independent of whoever wrote it: judge the files, not anyone's

@@ -65,6 +65,9 @@ them again.
   `access-control`, `data-protection` or `threat-modeling`, independently, read-only, in a fixed report. It does not
   cover `supply-chain`.
 
+It runs on Opus, whatever model your session uses, because a missed finding is costly. It is blue in Claude Code, the
+color of the agents that only read files.
+
 ## Installation
 
 ```text

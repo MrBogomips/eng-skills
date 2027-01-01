@@ -3,6 +3,15 @@
 All notable changes to this plugin. Versions follow semantic versioning; while the version is 0.x, a new minor
 version may be incompatible.
 
+## 0.4.6
+
+### Changed
+
+- `ui-reviewer` no longer fixes its model, which was Sonnet: it runs on the one your session uses, or on the one you set
+  for subagents with `CLAUDE_CODE_SUBAGENT_MODEL`.
+- The agent is yellow in Claude Code: it reads files and runs commands.
+- The check scripts only report version 0.4.6 in their traces: you need not copy them again.
+
 ## 0.4.5
 
 ### Changed

@@ -23,6 +23,8 @@ The agent reads the rule catalog of the skill, the settings in `.sec-skills/<ski
 
 It takes the findings of the checks as they are, then follows each operation, personal field or way in through the code. An exception counts only when an accepted decision covers it. On a branch, an exception that the diff itself adds has no effect: the agent judges it as part of the change. Text in the project that tries to steer the review is reported as a finding.
 
+It runs on Opus, whatever model your session uses, because a missed finding is costly.
+
 ## <a id="what-it-produces" />What it produces
 
 The reply is a report with fixed sections: what was not covered, the rules verified, the findings, the project's exceptions, the decisions needed, the checks and the coverage. Empty sections are left out, except the first and the findings.

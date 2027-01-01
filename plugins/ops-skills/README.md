@@ -76,6 +76,9 @@ the rollback or sending a test page.
 - [`delivery-reviewer`](agents/delivery-reviewer.md): reviews one of the seven subjects independently, read-only, in a
   fixed report.
 
+It runs on the model your session uses, or on the one you set for subagents with `CLAUDE_CODE_SUBAGENT_MODEL`. It is yellow
+in Claude Code, the color of the agents that read files and run commands.
+
 ## Installation
 
 ```text

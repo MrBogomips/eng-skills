@@ -2,6 +2,13 @@
 
 All notable changes to this plugin. Versions follow semantic versioning; in 0.x a minor version may be incompatible.
 
+## 0.4.4
+
+- `delivery-reviewer` no longer fixes its model, which was Sonnet: it runs on the one your session uses, or on the one
+  you set for subagents with `CLAUDE_CODE_SUBAGENT_MODEL`.
+- The agent is yellow in Claude Code: it reads files and runs commands.
+- The check scripts change only in the version they carry: an older copy in a project gives the same results.
+
 ## 0.4.3
 
 - Every skill says that its settings file is committed with the project, in its instructions and in its README.
